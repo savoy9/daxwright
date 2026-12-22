@@ -17,7 +17,7 @@ Early development. There is no usable command yet.
 
 | Crate | Purpose | State |
 |---|---|---|
-| `dax-tmdl` | Read TMDL files with exact source positions | In progress |
+| `dax-tmdl` | Read TMDL files with exact source positions and recover from errors | Syntax layer works. Edits come later. |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -35,6 +35,8 @@ You need stable Rust.
 cargo test --workspace
 cargo build -p dax-tmdl --target wasm32-unknown-unknown
 ```
+
+Some tests need public models that are not in the repo. [fixtures/README.md](fixtures/README.md) explains how to fetch and run them.
 
 ## License
 

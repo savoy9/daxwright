@@ -25,7 +25,9 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Fetch public models
+        run: python3 fixtures/fetch.py
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --release -- --include-ignored
       - name: Build dax-tmdl for WASM
         run: cargo build --locked -p dax-tmdl --target wasm32-unknown-unknown
