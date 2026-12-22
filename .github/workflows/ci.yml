@@ -17,6 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Replay agent evaluation controls
+        run: |
+          python3 benchmarks/agent-eval/run.py --dry-run
+          python3 -m unittest discover -s benchmarks/agent-eval
       - name: Install Rust
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown

@@ -1,0 +1,19 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    ROLLUPADDISSUBTOTAL ( Dispatch[Depot], "allDepots" ),
+    ROLLUPADDISSUBTOTAL ( Dispatch[Sku], "allSkus" ),
+    "keep", 1, "result", [@measure]
+)
+ORDER BY Dispatch[Depot], Dispatch[Sku]
+
+EVALUATE
+SUMMARIZECOLUMNS (
+    ROLLUPADDISSUBTOTAL ( Dispatch[Depot], "allDepots" ),
+    TREATAS ( { "North", "West" }, Dispatch[Depot] ),
+    TREATAS ( { "Kit", "Bag" }, Dispatch[Sku] ),
+    "keep", 1, "result", [@measure]
+)
+ORDER BY Dispatch[Depot]
+
+EVALUATE
+ROW ( "result", CALCULATE ( [@measure], Dispatch[Depot] = "East", Dispatch[Sku] = "Bag" ) )

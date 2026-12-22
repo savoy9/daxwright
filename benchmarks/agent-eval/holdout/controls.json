@@ -1,0 +1,37 @@
+{
+  "name": {
+    "failure": "engine_rejected",
+    "good": "SUM ( Dispatch[Fee] )",
+    "alternative": "SUMX ( Dispatch, Dispatch[Fee] )"
+  },
+  "arguments": {
+    "failure": "engine_rejected",
+    "good": "COALESCE ( ROUND ( DIVIDE ( [Billed], [Total Units] ), 2 ), 0 )",
+    "alternative": "IF ( [Total Units] = 0, 0, ROUND ( [Billed] / [Total Units], 2 ) )"
+  },
+  "row": {
+    "failure": "engine_rejected",
+    "good": "SUMX ( Dispatch, Dispatch[Units] * Dispatch[Rate] )",
+    "alternative": "[Billed] - SUM ( Dispatch[Fee] )"
+  },
+  "filters": {
+    "failure": "wrong_value",
+    "good": "DIVIDE ( [Billed], CALCULATE ( [Billed], REMOVEFILTERS ( Dispatch[Depot] ) ) )",
+    "alternative": "VAR Whole = CALCULATE ( [Billed], ALL ( Dispatch[Depot] ) ) RETURN IF ( Whole <> 0, [Billed] / Whole )"
+  },
+  "blank": {
+    "failure": "wrong_blank",
+    "good": "IF ( NOT ISEMPTY ( Dispatch ), DIVIDE ( [Billed], [Total Units], 0 ) )",
+    "alternative": "IF ( COUNTROWS ( Dispatch ) > 0, COALESCE ( DIVIDE ( [Billed], [Total Units] ), 0 ) )"
+  },
+  "total": {
+    "failure": "wrong_value",
+    "good": "SUMX ( VALUES ( Dispatch[Depot] ), MIN ( [Total Units], 5 ) )",
+    "alternative": "SUMX ( DISTINCT ( Dispatch[Depot] ), VAR N = CALCULATE ( SUM ( Dispatch[Units] ) ) RETURN IF ( N > 5, 5, N ) )"
+  },
+  "rewrite": {
+    "failure": "wrong_value",
+    "good": "CALCULATE ( [Billed], KEEPFILTERS ( Dispatch[Sku] <> \"Kit\" ) )",
+    "alternative": "SUMX ( FILTER ( Dispatch, Dispatch[Sku] <> \"Kit\" ), Dispatch[Units] * Dispatch[Rate] + Dispatch[Fee] )"
+  }
+}

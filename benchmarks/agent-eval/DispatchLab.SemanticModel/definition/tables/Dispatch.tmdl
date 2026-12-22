@@ -1,0 +1,47 @@
+table Dispatch
+
+	measure 'Total Units' = SUM ( Dispatch[Units] )
+
+	measure Billed = SUMX ( Dispatch, Dispatch[Units] * Dispatch[Rate] + Dispatch[Fee] )
+
+	column Depot
+		dataType: string
+		isNameInferred
+		sourceColumn: [Depot]
+
+	column Sku
+		dataType: string
+		isNameInferred
+		sourceColumn: [Sku]
+
+	column Units
+		dataType: int64
+		isNameInferred
+		sourceColumn: [Units]
+
+	column Rate
+		dataType: int64
+		isNameInferred
+		sourceColumn: [Rate]
+
+	column Fee
+		dataType: int64
+		isNameInferred
+		sourceColumn: [Fee]
+
+	partition Dispatch = calculated
+		mode: import
+		source =
+			DATATABLE (
+			    "Depot", STRING, "Sku", STRING, "Units", INTEGER, "Rate", INTEGER, "Fee", INTEGER,
+			    {
+			        { "East", "Kit", 4, 12, 2 },
+			        { "East", "Kit", 2, 15, 1 },
+			        { "East", "Box", 7, 5, 0 },
+			        { "West", "Box", 3, 9, 4 },
+			        { "West", "Bag", 0, 6, 3 },
+			        { "North", "Kit", 1, 10, 1 },
+			        { "North", "Bag", 2, 8, 2 },
+			        { "North", "Bag", 2, 8, 2 }
+			    }
+			)

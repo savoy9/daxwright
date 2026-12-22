@@ -1,0 +1,8 @@
+{
+  "config": "{\"version\":\"5.59\",\"activeSectionIndex\":0}",
+  "layoutOptimization": 0,
+  "sections": [{
+    "name": "Page1", "displayName": "DispatchLab", "displayOption": 1,
+    "height": 720, "width": 1280, "filters": "[]", "config": "{}", "visualContainers": []
+  }]
+}
