@@ -1,0 +1,102 @@
+use dax_contract::{Outcome, Severity, Source};
+use dax_model::load_tmdl;
+use dax_semantics::{Input, check};
+
+const DISPATCH: &str = include_str!(
+    "../../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition/tables/Dispatch.tmdl"
+);
+
+#[test]
+fn desktop_verdicts() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let mut differences = Vec::new();
+    for line in include_str!("check.dax")
+        .lines()
+        .filter(|l| !l.starts_with("--"))
+    {
+        let (verdict, dax) = line.split_once(' ').unwrap();
+        let result = check(&load, Input::Query(dax));
+        let errors: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.severity == Severity::Error)
+            .map(|d| d.code.as_str())
+            .collect();
+        let matches = match verdict {
+            "ok" | "gap" => errors.is_empty(),
+            code => !errors.is_empty() && errors.iter().all(|&e| e == code),
+        };
+        if !matches {
+            differences.push(format!("{line}: {:?}", result.diagnostics));
+        }
+    }
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[test]
+fn source_positions_and_dependencies_survive_partial_declarations() {
+    let a = "\u{feff}table T\r\n\tcolumn N\r\n\t\tdataType: int64\r\n\tcolumn C = T[N]+1\r\n\tmeasure A = [B]\r\n";
+    let b = "table T\r\n\tmeasure B =\r\n\t\t\tVAR label = \"caf\u{e9}\"\r\n\t\t\tRETURN [A] + T[N]\r\n";
+    let load = load_tmdl([("a.tmdl", a), ("b.tmdl", b)]);
+    let result = check(&load, Input::Model);
+    assert_eq!(result.diagnostics.len(), 2, "{:?}", result.diagnostics);
+    for d in &result.diagnostics {
+        let Source::Tmdl { path } = &d.span.source else {
+            panic!()
+        };
+        let file = if path == "a.tmdl" { a } else { b };
+        let text = &file[d.span.start as usize..d.span.end as usize];
+        match d.code.as_str() {
+            "no-row-context" => assert_eq!((path.as_str(), text), ("b.tmdl", "T[N]")),
+            "circular-measure" => assert!(matches!(text, "[A]" | "[B]")),
+            _ => panic!("{d:?}"),
+        }
+    }
+    assert!(matches!(result.outcome, Outcome::Refused { .. }));
+}
+
+#[test]
+fn recovery_and_unknown_facts_are_not_evidence() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for text in [
+        "VAR v=3 RETURN v + VAR x=4 RETURN x",
+        "'Fact'[D].[Date]",
+        "SUM('Fact'[D].[Date])",
+    ] {
+        let result = check(&load, Input::Expression(text));
+        assert!(
+            matches!(result.outcome, Outcome::Degraded { .. }),
+            "{text} {result:?}"
+        );
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .all(|d| d.severity == Severity::Warning)
+        );
+    }
+    for (text, code) in [
+        ("Newest(Dispatch,Dispatch[Units])", "unknown-function"),
+        ("SUM(Dispatch[Unit])", "unknown-member"),
+        ("SUM(Dispatch[Unit]", "DAXP1002"),
+    ] {
+        let result = check(&load, Input::Expression(text));
+        assert_eq!(result.diagnostics.len(), 1, "{text} {result:?}");
+        let d = &result.diagnostics[0];
+        assert_eq!(d.code, code);
+        assert!(d.fix.is_none());
+        assert_eq!(d.span.source, Source::Dax);
+        if code == "unknown-function" {
+            assert_eq!(d.severity, Severity::Warning);
+        } else if code == "unknown-member" {
+            assert!(d.message.contains("Did you mean 'Units'"));
+        }
+    }
+    let mixed = check(&load, Input::Query("EVALUATE {1 + VAR x=1 RETURN x, SUM(}"));
+    assert!(
+        mixed
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "DAXP1002" && d.severity == Severity::Error)
+    );
+}

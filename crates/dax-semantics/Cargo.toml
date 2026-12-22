@@ -8,6 +8,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+dax-contract = { path = "../dax-contract" }
 dax-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.1.1" }
 dax-model = { path = "../dax-model" }
 

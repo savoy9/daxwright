@@ -71,11 +71,82 @@ It checks every diagnostic against the inventory, not just the total:
   missing-table and bare-name controls on the synthetic model.
 - `pbir-store` uses `KMeansClustering`, outside this catalog (warning only).
 
-Two syntax gaps belong upstream in `dax-core` v0.1.1: `pbir-revenue` uses
-the date variation suffix in `'Fact'[EstimatedCloseDate].[Date]` (the suffix
-is skipped), and Desktop accepts `VAR v=3 RETURN v + VAR x=4 RETURN x`
-(7) where the parser needs parentheses around the inner `VAR`. These are
-not handled with a second parser here.
+## Checking
+
+`check(&load, Input::Model)` checks model bodies and direct measure cycles.
+`Input::Query(text)` also checks cycles between `DEFINE` measures, separately
+from model definitions. `Input::Expression(text)` checks a standalone expression.
+All three return the same `dax_contract::CommandResult` without I/O.
+Parser codes pass through; recovered bodies do not produce binding errors,
+type errors or dependency edges. A spelling suggestion is not a safe `fix`.
+
+- `argument-count` checks catalog bounds and complete `ROW` and `ADDCOLUMNS`
+  pairs. It does not try to match every optional, skipped or repeating slot.
+- `argument-type` covers clear first-argument shape mismatches in selected
+  column aggregations and table functions. It does not predict scalar conversions.
+- `no-row-context` requires a bound model column used as a value without a
+  possible current row. Calculated columns, filter arguments, column references,
+  iterators and calls without an iteration fact are not evidence of misuse.
+- `circular-measure` points at a reference closing a cycle. Metadata references
+  such as `NAMEOF([X])` do not evaluate `[X]`. Unresolved references, user
+  functions and indirect dependencies can hide cycles.
+
+Two known or likely false errors in
+[dax-core v0.1.1](https://github.com/savoy9/DaxParse-RS/issues/11) are
+warnings here. Desktop accepts `VAR v=3 RETURN v + VAR x=4 RETURN x`
+where the parser needs parentheses around the inner `VAR`. The date
+variation `'Fact'[EstimatedCloseDate].[Date]` in `pbir-revenue` reports
+`DAXP1006` at the suffix (`DAXP1005` inside a call). We recognize recovery
+at the tokens, not a second grammar. This does not establish that a
+variation exists on the target model.
+
+### Desktop comparison
+
+[65 independent queries](tests/check.dax) were run on a clean local
+[DispatchLab](../../benchmarks/agent-eval/) in Power BI Desktop. `ok` means
+accepted (22, zero false errors); all others were rejected (43). The code
+names the expected checker diagnostic, not an engine code. **38 caught, five
+missed** (`gap`): `EARLIER` without an outer row, a column inside `CALCULATE`
+under `SUMX` after context transition, a nonnumeric string in arithmetic,
+`COUNTROWS()` without a home table, and `DEFINE MEASURE bad = 1 EVALUATE {1}`
+(the parser accepts an unqualified declaration). Unknown functions are warnings.
+
+To refresh from the repo root, open a disposable copy as described in the
+benchmark, set `$port` to that instance's local port and run in PowerShell:
+
+```powershell
+$cases = Get-Content crates/dax-semantics/tests/check.dax | Where-Object { $_ -notmatch '^--' }
+Push-Location benchmarks/agent-eval
+try {
+    dotnet build engine
+    $engine = '.\engine\bin\Debug\net9.0\Desktop.exe'
+    & $engine $port --check
+    if ($LASTEXITCODE) { throw 'Not clean DispatchLab' }
+    foreach ($case in $cases) {
+        $code, $query = $case -split ' ', 2
+        $result = $query | & $engine $port
+        if ($LASTEXITCODE -or (($result -notmatch 'engine_rejected') -ne ($code -eq 'ok'))) { throw $case }
+    }
+} finally { Pop-Location }
+```
+
+### Public folders
+
+The [CLI test](../dax-cli/tests/check.rs) fixes the diagnostic inventory for
+all 48 [pinned folders](../../fixtures/README.md). 42 have no errors. The
+four TOM rejects stop before binding (eight load errors):
+
+| Folder | Explanation |
+|---|---|
+| `bi-edge` | A tab inside a column name. |
+| `bi-tom` | `stringIndexingBehavior` requires compatibility level 1707. |
+| `query-capacity` | Two unindented M template placeholders: each leaves an empty `source =` and one unreadable line. |
+| `smv-contoso` | Unquoted multiword database and column names. |
+
+Of the 44 clean loads, only `bi-tom-props` (three KPI markers) and
+`fuam-core` (two absent table references) have errors, explained in
+[binding evidence](#binding-evidence). `pbir-revenue` and `pbir-store`
+each have one warning: date variation and unknown function respectively.
 
 ## Function catalog
 

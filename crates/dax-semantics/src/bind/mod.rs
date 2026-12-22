@@ -587,7 +587,7 @@ impl Binder<'_> {
 
 // Fold repeated slots only for a single trailing group. A signature with
 // several groups (e.g. SUMMARIZECOLUMNS) needs its own shape rule.
-fn formal(f: &Function, index: usize) -> Option<usize> {
+pub(crate) fn formal(f: &Function, index: usize) -> Option<usize> {
     let args = f.arguments;
     if index < args.len() {
         return Some(index);

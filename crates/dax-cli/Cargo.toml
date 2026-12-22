@@ -1,0 +1,21 @@
+[package]
+name = "dax-cli"
+version = "0.1.0"
+description = "Offline DAX checks against TMDL models"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "daxwright"
+path = "src/main.rs"
+
+[dependencies]
+dax-contract = { path = "../dax-contract" }
+dax-model = { path = "../dax-model" }
+dax-semantics = { path = "../dax-semantics" }
+serde_json = "1"
+
+[lints]
+workspace = true

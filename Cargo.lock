@@ -37,6 +37,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dax-cli"
+version = "0.1.0"
+dependencies = [
+ "dax-contract",
+ "dax-model",
+ "dax-semantics",
+ "serde_json",
+]
+
+[[package]]
 name = "dax-contract"
 version = "0.1.0"
 dependencies = [
@@ -65,6 +75,7 @@ dependencies = [
 name = "dax-semantics"
 version = "0.1.0"
 dependencies = [
+ "dax-contract",
  "dax-core",
  "dax-model",
 ]
