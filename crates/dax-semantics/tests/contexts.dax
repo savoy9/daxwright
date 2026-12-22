@@ -1,0 +1,52 @@
+DEFINE
+    TABLE __CatalogRows = DATATABLE("N", INTEGER, {{2}, {4}, {9}})
+EVALUATE
+ROW(
+    "SUMX", SUMX(__CatalogRows, __CatalogRows[N]^2),
+    "AVERAGEX", AVERAGEX(__CatalogRows, __CatalogRows[N]),
+    "MINX", MINX(__CatalogRows, __CatalogRows[N]),
+    "MAXX", MAXX(__CatalogRows, __CatalogRows[N]),
+    "COUNTX", COUNTX(__CatalogRows, IF(__CatalogRows[N] < 9, 1)),
+    "PRODUCTX", PRODUCTX(__CatalogRows, __CatalogRows[N]),
+    "FILTER", COUNTROWS(FILTER(__CatalogRows, __CatalogRows[N] > 2)),
+    "CONCATENATEX", CONCATENATEX(__CatalogRows, __CatalogRows[N], "", __CatalogRows[N], DESC),
+    "ADDCOLUMNS", SUMX(ADDCOLUMNS(__CatalogRows, "C1", __CatalogRows[N]+1, "C2", __CatalogRows[N]*3), [C1]+[C2]),
+    "SELECTCOLUMNS", SUMX(SELECTCOLUMNS(__CatalogRows, "C1", __CatalogRows[N]+1, "C2", __CatalogRows[N]*2), [C1]+[C2]),
+    "TOPN", SUMX(TOPN(2, __CatalogRows, __CatalogRows[N], DESC), __CatalogRows[N]),
+    "RANKX", RANKX(__CatalogRows, __CatalogRows[N], 4, DESC),
+    "GENERATE", SUMX(GENERATE(__CatalogRows, ROW("C1", __CatalogRows[N]+1)), [C1])
+)
+-- next query
+DEFINE
+    TABLE __CatalogRows = DATATABLE("N", INTEGER, {{2}, {4}, {9}})
+EVALUATE
+ROW(
+    "total", SUM(__CatalogRows[N]),
+    "transition", SUMX(__CatalogRows, CALCULATE(SUM(__CatalogRows[N]))),
+    "filter", CALCULATE(SUM(__CatalogRows[N]), __CatalogRows[N]=4),
+    "table", COUNTROWS(CALCULATETABLE(__CatalogRows, __CatalogRows[N] < 9))
+)
+-- next query
+DEFINE
+    TABLE __CatalogRows = DATATABLE("N", INTEGER, {{2}, {4}, {9}})
+EVALUATE
+ROW(
+    "outer", SUMX(__CatalogRows, SUM(__CatalogRows[N])),
+    "nested", SUMX(__CatalogRows, CALCULATE(SUM(__CatalogRows[N]), __CatalogRows[N]=4)),
+    "keep", CALCULATE(CALCULATE(SUM(__CatalogRows[N]), KEEPFILTERS(__CatalogRows[N] < 9)), __CatalogRows[N] >= 4),
+    "clear", CALCULATE(CALCULATE(SUM(__CatalogRows[N]), REMOVEFILTERS(__CatalogRows)), __CatalogRows[N] >= 4),
+    "all", CALCULATE(CALCULATE(SUM(__CatalogRows[N]), ALL(__CatalogRows)), __CatalogRows[N] >= 4),
+    "transitiontable", SUMX(__CatalogRows, COUNTROWS(CALCULATETABLE(__CatalogRows))),
+    "replace", CALCULATE(CALCULATE(SUM(__CatalogRows[N]), __CatalogRows[N] < 9), __CatalogRows[N] >= 4)
+)
+-- next query
+DEFINE
+    TABLE __CatalogRows = DATATABLE("N", INTEGER, {{2}, {4}, {9}})
+EVALUATE
+ROW(
+    "CT", SUMX(__CatalogRows, COUNTROWS(RELATEDTABLE(__CatalogRows))),
+    "R", CALCULATE(COUNTROWS(CALCULATETABLE(__CatalogRows, __CatalogRows[N] < 9)), __CatalogRows[N] >= 4),
+    "K", CALCULATE(COUNTROWS(CALCULATETABLE(__CatalogRows, KEEPFILTERS(__CatalogRows[N] < 9))), __CatalogRows[N] >= 4),
+    "SUM", SUMX(__CatalogRows, CALCULATE(SUM(__CatalogRows[N]), FILTER(__CatalogRows, __CatalogRows[N] < 9))),
+    "NO", SUMX(__CatalogRows, COUNTROWS(__CatalogRows))
+)

@@ -1,0 +1,11 @@
+[package]
+name = "dax-semantics"
+version = "0.1.0"
+description = "Offline DAX function signatures and evaluation contexts"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
