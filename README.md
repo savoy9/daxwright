@@ -39,6 +39,8 @@ cargo build -p dax-tmdl --target wasm32-unknown-unknown
 
 Some tests need public models that are not in the repo. [fixtures/README.md](fixtures/README.md) explains how to fetch and run them.
 
+The [agent evaluation](benchmarks/agent-eval/) tests measure repairs on a synthetic model. Its offline replay needs only Python.
+
 ## License
 
 [MIT](LICENSE)

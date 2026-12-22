@@ -1,0 +1,37 @@
+{
+  "name": {
+    "measure": "Handling Fees",
+    "broken": "SUM ( Dispatch[Fees] )",
+    "prompt": "After the import changed, Handling Fees stopped compiling. I just need the sum of the handling charges on the dispatch lines, even on lines with no units."
+  },
+  "arguments": {
+    "measure": "Billed Per Unit",
+    "broken": "DIVIDE ( [Billed], [Total Units], 0, 2 )",
+    "prompt": "I tried adding rounding and now the Billed Per Unit card says too many arguments. Divide the whole bill by all units in view and round to two decimal places. Show zero if there are no units, even on an empty card."
+  },
+  "row": {
+    "measure": "Before Fees",
+    "broken": "Dispatch[Units] * Dispatch[Rate]",
+    "prompt": "Power BI can't pick a single rate for Before Fees. Rates can change even within one depot and SKU. I want the total charge before fees, counting every line including repeats."
+  },
+  "filters": {
+    "measure": "Depot Share",
+    "broken": "DIVIDE ( [Billed], CALCULATE ( [Billed], REMOVEFILTERS ( Dispatch ) ) )",
+    "prompt": "Depot Share looks right until I pick a SKU. Each depot should show its fraction of the bill for the current products across all depots, even depots hidden by the depot slicer. Keep it blank when there's no bill."
+  },
+  "blank": {
+    "measure": "Realized Rate",
+    "broken": "DIVIDE ( [Billed], [Total Units] )",
+    "prompt": "West has a Bag handling charge but Realized Rate is blank. We want bill divided by units without rounding. Show zero when dispatches exist but there are no units. Don't fill in a number where we had no dispatches at all."
+  },
+  "total": {
+    "measure": "Eligible Units",
+    "broken": "IF ( NOT ISBLANK ( [Total Units] ), MIN ( [Total Units], 5 ) )",
+    "prompt": "Eligible Units is right on each depot row, but the grand total stops at five. Each depot has its own five-unit allowance for the products in view. The total should add up the depots' eligible units. Leave an empty report blank."
+  },
+  "rewrite": {
+    "measure": "Non Kit Bill",
+    "broken": "CALCULATE ( [Billed], Dispatch[Sku] <> \"Kit\" )",
+    "prompt": "We rewrote Non Kit Bill. The headline still matches, but the product breakdown changed. It used to bill just the dispatches in view except for Kits, including fees, with a blank when none qualify. Get those results back for the slicers and matrix too."
+  }
+}

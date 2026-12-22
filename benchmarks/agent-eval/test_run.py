@@ -1,0 +1,59 @@
+import json
+from pathlib import Path
+from subprocess import CompletedProcess, TimeoutExpired
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import grade
+import run
+
+
+class Trials(unittest.TestCase):
+    def test_fresh_agent_gets_only_one_task_and_its_answer_is_graded(self):
+        folders = []
+        snapshot = grade.load()
+
+        def agent(command, **kwargs):
+            folder = Path(kwargs["cwd"])
+            folders.append(folder)
+            self.assertEqual([p.name for p in folder.iterdir()], ["definition"])
+            prompt = command[-1]
+            self.assertIn(grade.TASKS["name"]["broken"], prompt)
+            self.assertNotIn(grade.CONTROLS["name"]["alternative"], prompt)
+            self.assertNotIn(grade.TASKS["row"]["prompt"], prompt)
+            self.assertIn("--available-tools=report_intent", command)
+            self.assertNotIn("--resume", command)
+            usage = Path(command[command.index("--usage-output-file") + 1])
+            usage.write_text('{"modelMetrics":{"demo":{"usage":{"inputTokens":42}}}}')
+            return CompletedProcess(command, 0, stdout="```dax\n[Candidate]\n```")
+
+        def desktop(port, query=None):
+            if query is None:
+                return
+            values = iter(snapshot["responses"]["name"]["good"])
+            rows = [[key + [next(values)] for key in table] for table in snapshot["keys"]]
+            if "[Candidate]" in query:
+                rows[-1][0][-1] = 0  # The empty card must stay blank.
+            return rows
+
+        with tempfile.TemporaryDirectory() as tmp, patch("run.subprocess.run", agent), \
+                patch("grade.desktop", desktop):
+            for arm in ("one", "two"):
+                out = Path(tmp) / arm
+                with patch("sys.argv", ["run.py", "--pilot", "--model", "demo", "--port", "1",
+                                        "--task", "name", "--out", str(out)]):
+                    self.assertEqual(run.main(), 1)
+                trial = json.loads((out / "trials.jsonl").read_text())
+                self.assertEqual(trial["failure"], "wrong_blank")
+                self.assertEqual(trial["tokens"]["demo"]["inputTokens"], 42)
+        self.assertNotEqual(*folders)
+        self.assertFalse(any(p.exists() for p in folders))
+
+    def test_timeout_is_not_a_bad_measure(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("run.subprocess.run",
+                side_effect=TimeoutExpired("copilot", 120)), patch("grade.desktop") as desktop:
+            args = run.argparse.Namespace(model="demo", tools=None)
+            trial = run.trial("name", args, run.tool_options(None), grade.load(), Path(tmp))
+            self.assertEqual(trial["failure"], "agent_timeout")
+            desktop.assert_not_called()
