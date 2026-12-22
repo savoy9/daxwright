@@ -99,7 +99,7 @@ def main():
     parser.add_argument("--port", type=int)
     parser.add_argument("--task", choices=grade.TASKS, action="append")
     parser.add_argument("--model")
-    parser.add_argument("--tools", type=Path, help="future daxwright MCP config (off by default)")
+    parser.add_argument("--tools", type=Path, help="local daxwright MCP config (off by default)")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     if args.dry_run:

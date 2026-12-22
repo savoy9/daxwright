@@ -12,9 +12,11 @@
 mod bind;
 mod catalog;
 mod check;
+mod model_lookup;
 
 pub use bind::*;
-pub use check::{Input, check, load_diagnostics};
+pub use check::{Input, check};
+pub use model_lookup::lookup_model;
 
 /// Iterate in canonical (uppercase, ASCII) name order.
 pub fn functions() -> &'static [Function] {

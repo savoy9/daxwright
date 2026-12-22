@@ -62,11 +62,11 @@ first failure. A bad answer, engine rejection, unexpected row shape, wrong
 blank or wrong value fails that trial. Agent startup errors, timeouts and
 grader process errors stop the run. Any failure gives a nonzero exit.
 
-There is no Daxwright command yet. Once there is a local MCP server, add
-`--tools <config.json>` to the same invocation. Supply a trusted Copilot MCP
-config with just `mcpServers.daxwright`, its local `command`, `args` and an
-explicit `tools` list, not `*`. Run it in the temporary directory against
-`definition` only. Confirm the CLI exposes the named tools before comparing
+For the local MCP arm, add `--tools <config.json>` to the same invocation.
+Use the [Copilot MCP configuration](../../README.md#register-the-mcp-server)
+with **`"args": ["mcp", "definition"]`**, not an absolute model path: each
+trial runs in its own temporary directory. Include just `mcpServers.daxwright`
+and list `check` and `lookup` explicitly, not `*`. Confirm the CLI exposes the named tools before comparing
 arms; the arm records configuration, not whether the agent used a tool.
 Keep model, tasks and budget fixed and repeat both arms before drawing conclusions.
 
