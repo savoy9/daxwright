@@ -1,0 +1,627 @@
+1 ADDCALCULATEDMEMBERS
+1 AGGREGATE
+1 ALLMEMBERS
+1 ALLMEMBERS
+1 ANCESTOR
+1 ANCESTOR
+1 ANCESTORS
+1 ANCESTORS
+1 ASCENDANTS
+1 AVG
+1 AXIS
+1 BOTTOMCOUNT
+1 BOTTOMPERCENT
+1 BOTTOMSUM
+1 CALCULATIONCURRENTPASS
+1 CALCULATIONPASSVALUE
+1 CHILDREN
+1 CLOSINGPERIOD
+1 COALESCEEMPTY
+1 CORRELATION
+1 COUNT
+1 COUNT
+1 COUNT
+1 COUSIN
+1 COVARIANCE
+1 COVARIANCEN
+1 CROSSJOIN
+1 CURRENT
+1 CURRENTMEMBER
+1 CURRENTORDINAL
+1 CUSTOMDATA
+1 DATAMEMBER
+1 DEFAULTMEMBER
+1 DESCENDANTS
+1 DESCENDANTS
+1 DIMENSIONS.COUNT
+1 DISTINCT
+1 DISTINCTCOUNT
+1 DRILLDOWNLEVEL
+1 DRILLDOWNLEVEL
+1 DRILLDOWNLEVELBOTTOM
+1 DRILLDOWNLEVELTOP
+1 DRILLDOWNMEMBER
+1 DRILLDOWNMEMBERBOTTOM
+1 DRILLDOWNMEMBERTOP
+1 DRILLUPLEVEL
+1 DRILLUPMEMBER
+1 EXCEPT
+1 EXISTING
+1 EXISTS
+1 EXTRACT
+1 FILTER
+1 FIRSTCHILD
+1 FIRSTSIBLING
+1 GENERATE
+1 GENERATE
+1 HEAD
+1 HIERARCHIZE
+1 HIERARCHY
+1 HIERARCHY
+1 IIF
+1 INTERSECT
+1 IS
+1 ISANCESTOR
+1 ISEMPTY
+1 ISGENERATION
+1 ISLEAF
+1 ISSIBLING
+1 ITEM
+1 ITEM
+1 KPICURRENTTIMEMEMBER
+1 KPIGOAL
+1 KPISTATUS
+1 KPITREND
+1 KPIVALUE
+1 KPIWEIGHT
+1 LAG
+1 LASTCHILD
+1 LASTPERIODS
+1 LASTSIBLING
+1 LEAD
+1 LEVEL
+1 LEVELS
+1 LEVELS.COUNT
+1 LINKMEMBER
+1 LINREGINTERCEPT
+1 LINREGPOINT
+1 LINREGR2
+1 LINREGSLOPE
+1 LINREGVARIANCE
+1 LOOKUPCUBE
+1 MAX
+1 MEASUREGROUPMEASURES
+1 MEDIAN
+1 MEMBERS
+1 MEMBERS
+1 MEMBERTOSTR
+1 MEMBERVALUE
+1 MIN
+1 MTD
+1 NAME
+1 NAME
+1 NAME
+1 NAMETOSET
+1 NEXTMEMBER
+1 NONEMPTY
+1 NONEMPTYCROSSJOIN
+1 OPENINGPERIOD
+1 ORDER
+1 ORDINAL
+1 PARALLELPERIOD
+1 PARENT
+1 PERIODSTODATE
+1 PREDICT
+1 PREVMEMBER
+1 PROPERTIES
+1 QTD
+1 RANK
+1 ROLLUPCHILDREN
+1 SETTOARRAY
+1 SETTOSTR
+1 SIBLINGS
+1 STDDEV
+1 STDDEVP
+1 STDEVP
+1 STDEVP
+1 STRIPCALCULATEDMEMBERS
+1 STRTOMEMBER
+1 STRTOSET
+1 STRTOTUPLE
+1 STRTOVALUE
+1 SUBSET
+1 SUM
+1 TAIL
+1 TOGGLEDRILLSTATE
+1 TOPCOUNT
+1 TOPPERCENT
+1 TOPSUM
+1 TUPLETOSTR
+1 UNION
+1 UNIQUENAME
+1 UNIQUENAME
+1 UNIQUENAME
+1 UNKNOWNMEMBER
+1 UNORDER
+1 VALIDMEASURE
+1 VALUE
+1 VAR
+1 VARIANCE
+1 VARIANCEP
+1 VARP
+1 VISUALTOTALS
+1 WTD
+1 YTD
+3 ADDCOLUMNS Table Name* Expression*
+3 ADDMISSINGITEMS ShowAll_ColumnName?*1 Table GroupBy_ColumnName?*2 FilterTable?*3
+3 ALL TableNameOrColumnName? ColumnName?*
+3 ALLCROSSFILTERED TableName
+3 ALLEXCEPT TableName ColumnName*
+3 ALLNOBLANKROW TableNameOrColumnName ColumnName?*
+3 ALLSELECTED TableNameOrColumnName? ColumnName?*
+3 APPROXIMATEDISTINCTCOUNT ColumnName
+3 AVERAGE ColumnName
+3 AVERAGEA ColumnName
+3 AVERAGEX Table Expression
+3 CALCULATE Expression Filter?*
+3 CALCULATETABLE Table Filter?*
+3 CALENDAR StartDate EndDate
+3 CALENDARAUTO FiscalYearEndMonth?
+3 CLOSINGBALANCEMONTH Expression Dates Filter?
+3 CLOSINGBALANCEQUARTER Expression Dates Filter?
+3 CLOSINGBALANCEWEEK Expression Calendar Filter?
+3 CLOSINGBALANCEYEAR Expression Dates Filter? YearEndDate?
+3 COLLAPSE Expression?! Axis?! Column?*! N?!
+3 COLLAPSEALL Expression?! Axis
+3 COLUMNSTATISTICS
+3 COUNT ColumnName
+3 COUNTA ColumnName
+3 COUNTAX Table Expression
+3 COUNTBLANK ColumnName
+3 COUNTROWS Table?
+3 COUNTX Table Expression
+3 CROSSFILTER LeftColumnName RightColumnName CrossFilterType
+3 CROSSJOIN Table*
+3 CURRENTGROUP
+3 DATATABLE Name* DataType* Data
+3 DATEADD Dates NumberOfIntervals Interval Extension? Truncation?
+3 DATESBETWEEN Dates StartDate EndDate
+3 DATESINPERIOD Dates StartDate NumberOfIntervals Interval EndBehavior?
+3 DATESMTD Dates
+3 DATESQTD Dates
+3 DATESWTD Calendar
+3 DATESYTD Dates YearEndDate?
+3 DETAILROWS Measure
+3 DISTINCT ColumnNameOrTableExpr
+3 DISTINCTCOUNT ColumnName
+3 DISTINCTCOUNTNOBLANK ColumnName
+3 DIVIDE Numerator Denominator AlternateResult?
+3 EARLIER ColumnName Number?
+3 EARLIEST ColumnName
+3 ENDOFMONTH Dates
+3 ENDOFQUARTER Dates
+3 ENDOFWEEK Calendar
+3 ENDOFYEAR Dates YearEndDate?
+3 EXCEPT LeftTable RightTable
+3 EXPAND Expression?! Axis?! Column?*! N?!
+3 EXPANDALL Expression?! Axis
+3 FILTER Table FilterExpression
+3 FILTERS ColumnName
+3 FIRST Column Axis?! OrderBy?! Blanks?! Reset?!
+3 FIRSTDATE Dates
+3 FIRSTNONBLANK ColumnName Expression
+3 FIRSTNONBLANKVALUE ColumnName Expression
+3 GENERATE Table1 Table2
+3 GENERATEALL Table1 Table2
+3 GENERATESERIES StartValue EndValue IncrementValue?
+3 GEOMEAN ColumnName
+3 GEOMEANX Table Expression
+3 GROUPBY Table GroupBy_ColumnName?*1 Name?*2 Expression?*2
+3 IGNORE Measure_Expression
+3 INDEX Position Relation?! OrderBy?! Blanks?! PartitionBy?! MatchBy?! Reset?!
+3 INFO.ALTERNATEOFDEFINITIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.ANNOTATIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.ATTRIBUTEHIERARCHIES RestrictionName?*1 RestrictionValue?*1
+3 INFO.ATTRIBUTEHIERARCHYSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.CALCDEPENDENCY RestrictionName?*1 RestrictionValue?*1
+3 INFO.CALCULATIONGROUPS RestrictionName?*1 RestrictionValue?*1
+3 INFO.CALCULATIONITEMS RestrictionName?*1 RestrictionValue?*1
+3 INFO.CALENDARCOLUMNGROUPS RestrictionName?*1 RestrictionValue?*1
+3 INFO.CALENDARCOLUMNREFERENCES RestrictionName?*1 RestrictionValue?*1
+3 INFO.CALENDARS RestrictionName?*1 RestrictionValue?*1
+3 INFO.CATALOGS RestrictionName?*1 RestrictionValue?*1
+3 INFO.CHANGEDPROPERTIES RestrictionName?*1 RestrictionValue?*1
+3 INFO.COLUMNPARTITIONSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.COLUMNPERMISSIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.COLUMNS RestrictionName?*1 RestrictionValue?*1
+3 INFO.COLUMNSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.CSDLMETADATA RestrictionName?*1 RestrictionValue?*1
+3 INFO.CULTURES RestrictionName?*1 RestrictionValue?*1
+3 INFO.DATACOVERAGEDEFINITIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.DATASOURCES RestrictionName?*1 RestrictionValue?*1
+3 INFO.DELTATABLEMETADATASTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.DEPENDENCIES RestrictionName?*1 RestrictionValue?*1
+3 INFO.DETAILROWSDEFINITIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.DICTIONARYSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.EXCLUDEDARTIFACTS RestrictionName?*1 RestrictionValue?*1
+3 INFO.EXPRESSIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.EXTENDEDPROPERTIES RestrictionName?*1 RestrictionValue?*1
+3 INFO.FORMATSTRINGDEFINITIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.FUNCTIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.GENERALSEGMENTMAPSEGMENTMETADATASTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.GROUPBYCOLUMNS RestrictionName?*1 RestrictionValue?*1
+3 INFO.HIERARCHIES RestrictionName?*1 RestrictionValue?*1
+3 INFO.HIERARCHYSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.KPIS RestrictionName?*1 RestrictionValue?*1
+3 INFO.LEVELS RestrictionName?*1 RestrictionValue?*1
+3 INFO.LINGUISTICMETADATA RestrictionName?*1 RestrictionValue?*1
+3 INFO.MEASURES RestrictionName?*1 RestrictionValue?*1
+3 INFO.MODEL RestrictionName?*1 RestrictionValue?*1
+3 INFO.OBJECTTRANSLATIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.PARQUETFILESTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.PARTITIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.PARTITIONSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.PERSPECTIVECOLUMNS RestrictionName?*1 RestrictionValue?*1
+3 INFO.PERSPECTIVEHIERARCHIES RestrictionName?*1 RestrictionValue?*1
+3 INFO.PERSPECTIVEMEASURES RestrictionName?*1 RestrictionValue?*1
+3 INFO.PERSPECTIVES RestrictionName?*1 RestrictionValue?*1
+3 INFO.PERSPECTIVETABLES RestrictionName?*1 RestrictionValue?*1
+3 INFO.PROPERTIES RestrictionName?*1 RestrictionValue?*1
+3 INFO.QUERYGROUPS RestrictionName?*1 RestrictionValue?*1
+3 INFO.REFRESHPOLICIES RestrictionName?*1 RestrictionValue?*1
+3 INFO.RELATEDCOLUMNDETAILS RestrictionName?*1 RestrictionValue?*1
+3 INFO.RELATIONSHIPINDEXSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.RELATIONSHIPS RestrictionName?*1 RestrictionValue?*1
+3 INFO.RELATIONSHIPSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.ROLEMEMBERSHIPS RestrictionName?*1 RestrictionValue?*1
+3 INFO.ROLES RestrictionName?*1 RestrictionValue?*1
+3 INFO.SEGMENTMAPSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.SEGMENTSTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.STORAGEFILES RestrictionName?*1 RestrictionValue?*1
+3 INFO.STORAGEFOLDERS RestrictionName?*1 RestrictionValue?*1
+3 INFO.STORAGETABLECOLUMNS RestrictionName?*1 RestrictionValue?*1
+3 INFO.STORAGETABLECOLUMNSEGMENTS RestrictionName?*1 RestrictionValue?*1
+3 INFO.STORAGETABLES RestrictionName?*1 RestrictionValue?*1
+3 INFO.TABLEPERMISSIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.TABLES RestrictionName?*1 RestrictionValue?*1
+3 INFO.TABLESTORAGES RestrictionName?*1 RestrictionValue?*1
+3 INFO.USERDEFINEDFUNCTIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.VARIATIONS RestrictionName?*1 RestrictionValue?*1
+3 INFO.VIEW.COLUMNS
+3 INFO.VIEW.FUNCTIONS
+3 INFO.VIEW.MEASURES
+3 INFO.VIEW.RELATIONSHIPS
+3 INFO.VIEW.TABLES
+3 INTERSECT LeftTable RightTable
+3 ISAFTER Value1* Value2* Order?*
+3 ISATLEVEL Column
+3 ISONORAFTER Value1* Value2* Order?*
+3 ISSELECTEDMEASURE Measure*
+3 KEEPFILTERS Expression
+3 LAST Column Axis?! OrderBy?! Blanks?! Reset?!
+3 LASTDATE Dates
+3 LASTNONBLANK ColumnName Expression
+3 LASTNONBLANKVALUE ColumnName Expression
+3 LINEST ColumnY ColumnX* Const?
+3 LINESTX Table ExpressionY ExpressionX* Const?
+3 LOOKUP Result_ColumnOrExpression Search_Column*1 Search_Value*1 AssociatedColumnsBehavior?
+3 LOOKUPVALUE Result_ColumnName Search_ColumnName* Search_Value* Alternate_Result?
+3 LOOKUPWITHTOTALS Result_ColumnOrExpression Search_Column*1 Search_Value*1
+3 MATCHBY MatchBy_ColumnName?*!
+3 MAX ColumnNameOrScalar1 Scalar2?
+3 MAXA ColumnName
+3 MAXX Table Expression Variant?
+3 MEDIAN Column
+3 MEDIANX Table Expression
+3 MIN ColumnNameOrScalar1 Scalar2?
+3 MINA ColumnName
+3 MINX Table Expression Variant?
+3 MOVINGAVERAGE Column WindowSize IncludeCurrent?! Axis?! OrderBy?! Blanks?! Reset?!
+3 NATURALINNERJOIN LeftTable RightTable
+3 NATURALJOINUSAGE Expression
+3 NATURALLEFTOUTERJOIN LeftTable RightTable
+3 NEXT Column Steps?! Axis?! OrderBy?! Blanks?! Reset?!
+3 NEXTDAY Dates
+3 NEXTMONTH Dates
+3 NEXTQUARTER Dates
+3 NEXTWEEK Calendar
+3 NEXTYEAR Dates YearEndDate?
+3 NONVISUAL Expression
+3 OFFSET Delta Relation?! OrderBy?! Blanks?! PartitionBy?! MatchBy?! Reset?!
+3 OPENINGBALANCEMONTH Expression Dates Filter?
+3 OPENINGBALANCEQUARTER Expression Dates Filter?
+3 OPENINGBALANCEWEEK Expression Calendar Filter?
+3 OPENINGBALANCEYEAR Expression Dates Filter? YearEndDate?
+3 ORDERBY OrderBy_Expression?*! OrderBy_Direction?*!
+3 PARALLELPERIOD Dates NumberOfIntervals Interval
+3 PARTITIONBY PartitionBy_ColumnName?*!
+3 PATH ID_ColumnName Parent_ColumnName
+3 PATHCONTAINS Path Item
+3 PATHITEM Path Position Type?
+3 PATHITEMREVERSE Path Position Type?
+3 PATHLENGTH Path
+3 PERCENTILE.EXC Column K
+3 PERCENTILE.INC Column K
+3 PERCENTILEX.EXC Table Expression K
+3 PERCENTILEX.INC Table Expression K
+3 PREVIOUS Column Steps?! Axis?! OrderBy?! Blanks?! Reset?!
+3 PREVIOUSDAY Dates
+3 PREVIOUSMONTH Dates
+3 PREVIOUSQUARTER Dates
+3 PREVIOUSWEEK Calendar
+3 PREVIOUSYEAR Dates YearEndDate?
+3 PRODUCT ColumnName
+3 PRODUCTX Table Expression
+3 RANGE Step IncludeCurrent?! Axis?! OrderBy?! Blanks?! Reset?!
+3 RANK Ties?! Relation?! OrderBy?! Blanks?! PartitionBy?! MatchBy?! Reset?!
+3 RANK.EQ Value ColumnName Order?
+3 RANKX Table Expression Value? Order? Ties?
+3 RELATED ColumnName
+3 RELATEDTABLE Table
+3 REMOVEFILTERS TableNameOrColumnName? ColumnName?*
+3 ROLLUP GroupBy_ColumnName*
+3 ROLLUPADDISSUBTOTAL GrandtotalFilter? GroupBy_ColumnName*1 Name*1 GroupLevelFilter?*1
+3 ROLLUPGROUP GroupBy_ColumnName*
+3 ROLLUPISSUBTOTAL GrandtotalFilter? GroupBy_ColumnName*1 IsSubtotal_ColumnName*1 GroupLevelFilter?*1
+3 ROW Name* Expression*
+3 ROWNUMBER Relation?! OrderBy?! Blanks?! PartitionBy?! MatchBy?! Reset?!
+3 RUNNINGSUM Column Axis?! OrderBy?! Blanks?! Reset?!
+3 SAMEPERIODLASTYEAR Dates
+3 SAMPLE Size Table OrderBy* Order?*
+3 SAMPLEAXISWITHLOCALMINMAX Size Table Axis Measure* MinResolution DynamicSeries?* DynamicSeriesSelectionCriteria? DynamicSeriesSelectionOrder? MaxResolution? MaxDynamicSeries? MaxIterations?
+3 SAMPLECARTESIANPOINTSBYCOVER Size Table XAxis YAxis Radius? MaxMinRatio? MaxBlankRatio?
+3 SELECTCOLUMNS Table Name?*1! Expression*1
+3 SELECTEDMEASURE
+3 SELECTEDMEASUREFORMATSTRING
+3 SELECTEDMEASURENAME
+3 SELECTEDVALUE ColumnName AlternateResult?
+3 STARTOFMONTH Dates
+3 STARTOFQUARTER Dates
+3 STARTOFWEEK Calendar
+3 STARTOFYEAR Dates YearEndDate?
+3 STDEV.P ColumnName
+3 STDEV.S ColumnName
+3 STDEVX.P Table Expression
+3 STDEVX.S Table Expression
+3 SUBSTITUTEWITHINDEX Table Name SemiJoinIndexTable Expression*1 Order?*1
+3 SUM ColumnName
+3 SUMMARIZE Table GroupBy_ColumnName?*1 Name?*2 Expression?*2
+3 SUMMARIZECOLUMNS GroupBy_ColumnName?*1! FilterTable?*2! Name?*3! Expression?*3!
+3 SUMX Table Expression
+3 TOPN N_Value Table OrderBy_Expression?* Order?*
+3 TOPNSKIP N_Value Skip_Rows_Value Table OrderBy_Expression?* Order?* Ties?
+3 TOTALMTD Expression Dates Filter?
+3 TOTALQTD Expression Dates Filter?
+3 TOTALWTD Expression Calendar Filter?
+3 TOTALYTD Expression Dates Filter? YearEndDate?
+3 TREATAS Expression ColumnName*
+3 UNION Table*
+3 USERELATIONSHIP ColumnName1 ColumnName2
+3 VALUES TableNameOrColumnName
+3 VAR.P ColumnName
+3 VAR.S ColumnName
+3 VARX.P Table Expression
+3 VARX.S Table Expression
+3 WINDOW From FromType?! To ToType?! Relation?! OrderBy?! Blanks?! PartitionBy?! MatchBy?! Reset?!
+3 XIRR Table Values Dates Guess? AlternateResult?
+3 XNPV Table Values Dates Rate
+4 ABS Number
+4 ACCRINT Issue First_interest Settlement Rate Par Frequency Basis? Calc_method?
+4 ACCRINTM Issue Maturity Rate Par Basis?
+4 ACOS Number
+4 ACOSH Number
+4 ACOT Number
+4 ACOTH Number
+4 AMORDEGRC Cost Date_purchased First_period Salvage Period Rate Basis?
+4 AMORLINC Cost Date_purchased First_period Salvage Period Rate Basis?
+4 AND Logical1 Logical2
+4 ASIN Number
+4 ASINH Number
+4 ATAN Number
+4 ATANH Number
+4 BETA.DIST X Alpha Beta Cumulative A? B?
+4 BETA.INV Probability Alpha Beta A? B?
+4 BITAND Number1 Number2
+4 BITLSHIFT Number ShiftAmount
+4 BITOR Number1 Number2
+4 BITRSHIFT Number ShiftAmount
+4 BITXOR Number1 Number2
+4 BLANK
+4 CEILING Number Significance
+4 CHISQ.DIST X Deg_freedom Cumulative
+4 CHISQ.DIST.RT X Deg_freedom
+4 CHISQ.INV Probability Deg_freedom
+4 CHISQ.INV.RT Probability Deg_freedom
+4 COALESCE Value1 Value2*
+4 COMBIN Number Number_chosen
+4 COMBINA Number Number_chosen
+4 COMBINEVALUES Delimiter Expression1 Expression2*
+4 CONCATENATE Text1 Text2
+4 CONCATENATEX Table Expression Delimiter? OrderBy_Expression?* Order?*
+4 CONFIDENCE.NORM Alpha Standard_dev Size
+4 CONFIDENCE.T Alpha Standard_dev Size
+4 CONTAINS Table ColumnName* Value*
+4 CONTAINSROW Table Value*
+4 CONTAINSSTRING WithinText FindText
+4 CONTAINSSTRINGEXACT WithinText FindText
+4 CONVERT Expression DataType
+4 COS Number
+4 COSH Number
+4 COT Number
+4 COTH Number
+4 COUPDAYBS Settlement Maturity Frequency Basis?
+4 COUPDAYS Settlement Maturity Frequency Basis?
+4 COUPDAYSNC Settlement Maturity Frequency Basis?
+4 COUPNCD Settlement Maturity Frequency Basis?
+4 COUPNUM Settlement Maturity Frequency Basis?
+4 COUPPCD Settlement Maturity Frequency Basis?
+4 CUMIPMT Rate Nper Pv Start_period End_period Type
+4 CUMPRINC Rate Nper Pv Start_period End_period Type
+4 CURRENCY Value
+4 CUSTOMDATA
+4 DATE Year Month Day
+4 DATEDIFF Date1 Date2 Interval
+4 DATEVALUE DateText
+4 DAY Date
+4 DB Cost Salvage Life Period Month?
+4 DDB Cost Salvage Life Period Factor?
+4 DEGREES Number
+4 DISC Settlement Maturity Pr Redemption Basis?
+4 DOLLARDE Fractional_dollar Fraction
+4 DOLLARFR Decimal_dollar Fraction
+4 DURATION Settlement Maturity Coupon Yld Frequency Basis?
+4 EDATE StartDate Months
+4 EFFECT Nominal_rate Npery
+4 EOMONTH StartDate Months
+4 ERROR ErrorText
+4 EVALUATEANDLOG Value Label? MaxRows?
+4 EVEN Number
+4 EXACT Text1 Text2
+4 EXP Number
+4 EXPON.DIST X Lambda Cumulative
+4 EXTERNALMEASURE MeasureName Type? Datasource?
+4 FACT Number
+4 FALSE
+4 FIND FindText WithinText StartPosition? NotFoundValue?
+4 FIXED Number Decimals? NoCommas?
+4 FLOOR Number Significance
+4 FORMAT Value Format LocaleName?
+4 FV Rate Nper Pmt Pv? Type?
+4 GCD Number1 Number2
+4 HASONEFILTER ColumnName
+4 HASONEVALUE ColumnName
+4 HOUR Datetime
+4 IF LogicalTest ResultIfTrue ResultIfFalse?
+4 IF.EAGER LogicalTest ResultIfTrue ResultIfFalse?
+4 IFERROR Value ValueIfError
+4 INT Number
+4 INTRATE Settlement Maturity Investment Redemption Basis?
+4 IPMT Rate Per Nper Pv Fv? Type?
+4 ISBLANK Value
+4 ISBOOLEAN Value
+4 ISCROSSFILTERED TableNameOrColumnName
+4 ISCURRENCY Value
+4 ISDATETIME Value
+4 ISDECIMAL Value
+4 ISDOUBLE Value
+4 ISEMPTY Table
+4 ISERROR Value
+4 ISEVEN Number
+4 ISFILTERED TableNameOrColumnName
+4 ISINSCOPE ColumnName
+4 ISINT64 Value
+4 ISINTEGER Value
+4 ISLOGICAL Value
+4 ISNONTEXT Value
+4 ISNUMBER Value
+4 ISNUMERIC Value
+4 ISO.CEILING Number Significance?
+4 ISODD Number
+4 ISPMT Rate Per Nper Pv
+4 ISSTRING Value
+4 ISSUBTOTAL ColumnName
+4 ISTEXT Value
+4 LCM Number1 Number2
+4 LEFT Text NumberOfCharacters?
+4 LEN Text
+4 LN Number
+4 LOG Number Base?
+4 LOG10 Number
+4 LOWER Text
+4 MDURATION Settlement Maturity Coupon Yld Frequency Basis?
+4 MID Text StartPosition NumberOfCharacters
+4 MINUTE Datetime
+4 MOD Number Divisor
+4 MONTH Date
+4 MROUND Number Multiple
+4 NAMEOF Value Component? Escaped?
+4 NETWORKDAYS start_date end_date weekend? holidays?
+4 NOMINAL Effect_rate Npery
+4 NORM.DIST X Mean Standard_dev Cumulative
+4 NORM.INV Probability Mean Standard_dev
+4 NORM.S.DIST Z Cumulative
+4 NORM.S.INV Probability
+4 NOT Logical
+4 NOW
+4 NPER Rate Pmt Pv Fv? Type?
+4 ODD Number
+4 ODDFPRICE Settlement Maturity Issue First_coupon Rate Yld Redemption Frequency Basis?
+4 ODDFYIELD Settlement Maturity Issue First_coupon Rate Pr Redemption Frequency Basis?
+4 ODDLPRICE Settlement Maturity Last_interest Rate Yld Redemption Frequency Basis?
+4 ODDLYIELD Settlement Maturity Last_interest Rate Pr Redemption Frequency Basis?
+4 OR Logical1 Logical2
+4 PDURATION Rate Pv Fv
+4 PERMUT Number Number_chosen
+4 PI
+4 PMT Rate Nper Pv Fv? Type?
+4 POISSON.DIST X Mean Cumulative
+4 POWER Number Power
+4 PPMT Rate Per Nper Pv Fv? Type?
+4 PRICE Settlement Maturity Rate Yld Redemption Frequency Basis?
+4 PRICEDISC Settlement Maturity Discount Redemption Basis?
+4 PRICEMAT Settlement Maturity Issue Rate Yld Basis?
+4 PV Rate Nper Pmt Fv? Type?
+4 QUARTER Date
+4 QUOTIENT Numerator Denominator
+4 RADIANS Number
+4 RAND
+4 RANDBETWEEN Bottom Top
+4 RATE Nper Pmt Pv Fv? Type? Guess?
+4 RECEIVED Settlement Maturity Investment Discount Basis?
+4 REPLACE OldText StartPosition NumberOfCharacters NewText
+4 REPT Text NumberOfTimes
+4 RIGHT Text NumberOfCharacters?
+4 ROUND Number NumberOfDigits
+4 ROUNDDOWN Number NumberOfDigits
+4 ROUNDUP Number NumberOfDigits
+4 RRI Nper Pv Fv
+4 SEARCH FindText WithinText StartPosition? NotFoundValue?
+4 SECOND Datetime
+4 SIGN Number
+4 SIN Number
+4 SINH Number
+4 SLN Cost Salvage Life
+4 SQRT Number
+4 SQRTPI Number
+4 SUBSTITUTE Text OldText NewText InstanceNumber?
+4 SWITCH Expression Value* Result* Else?
+4 SYD Cost Salvage Life Per
+4 T.DIST X Deg_freedom Cumulative
+4 T.DIST.2T X Deg_freedom
+4 T.DIST.RT X Deg_freedom
+4 T.INV Probability Deg_freedom
+4 T.INV.2T Probability Deg_freedom
+4 TABLEOF Reference
+4 TAN Number
+4 TANH Number
+4 TBILLEQ Settlement Maturity Discount
+4 TBILLPRICE Settlement Maturity Discount
+4 TBILLYIELD Settlement Maturity Pr
+4 TEXTCONTAINS WithinTextColumn SearchText MatchMode?
+4 TEXTSIMILARITY WithinTextColumn SearchText MatchMode?
+4 TIME Hour Minute Second
+4 TIMEVALUE TimeText
+4 TOCSV Table MaxRows? Delimiter? IncludeHeaders?
+4 TODAY
+4 TOJSON Table MaxRows?
+4 TRIM Text
+4 TRUE
+4 TRUNC Number NumberOfDigits?
+4 UNICHAR Number
+4 UNICODE Text
+4 UPPER Text
+4 USERCULTURE
+4 USERNAME
+4 USEROBJECTID
+4 USERPRINCIPALNAME
+4 UTCNOW
+4 UTCTODAY
+4 VALUE Text
+4 VDB Cost Salvage Life Start_period End_period Factor? No_switch?
+4 WEEKDAY Date ReturnType?
+4 WEEKNUM Date ReturnType?
+4 YEAR Date
+4 YEARFRAC StartDate EndDate Basis?
+4 YIELD Settlement Maturity Rate Pr Redemption Frequency Basis?
+4 YIELDDISC Settlement Maturity Pr Redemption Basis?
+4 YIELDMAT Settlement Maturity Issue Rate Pr Basis?
