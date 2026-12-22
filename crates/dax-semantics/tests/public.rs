@@ -1,6 +1,6 @@
 use dax_model::load_tmdl;
-use dax_semantics::{Severity, Target, bind_model};
-use std::{fs, path::Path};
+use dax_semantics::{FilterEffect, Iteration, Severity, Target, Volatility, bind_model, lookup};
+use std::{collections::BTreeMap, fs, path::Path};
 
 fn files(folder: &Path, out: &mut Vec<(String, String)>) {
     let mut paths: Vec<_> = fs::read_dir(folder)
@@ -26,6 +26,8 @@ fn public_models() {
     let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/corpus");
     let (mut models, mut loaded, mut expressions, mut measures) = (0, 0, 0, 0);
     let (mut references, mut unresolved, mut warnings) = (0, 0, 0);
+    let mut calls = 0;
+    let mut unknown = BTreeMap::new();
     let mut errors = Vec::new();
     for entry in fs::read_dir(corpus).unwrap() {
         let path = entry.unwrap().path();
@@ -62,7 +64,20 @@ fn public_models() {
             }
             for r in b.syntax.references(text) {
                 references += 1;
-                unresolved += usize::from(b.target(r.node).unwrap() == &Target::Unresolved);
+                match b.target(r.node).unwrap() {
+                    Target::Unresolved => unresolved += 1,
+                    Target::Builtin(name) => {
+                        calls += 1;
+                        let f = lookup(name).unwrap();
+                        if f.iteration() == Iteration::Unknown
+                            || f.filter_effect() == FilterEffect::Unknown
+                            || f.volatility() == Volatility::Unknown
+                        {
+                            *unknown.entry(*name).or_insert(0) += 1;
+                        }
+                    }
+                    _ => {}
+                }
             }
             for d in b.diagnostics {
                 let token = &text[d.span];
@@ -78,6 +93,10 @@ fn public_models() {
     eprintln!(
         "{models} models ({loaded} loaded cleanly), {expressions} expressions ({measures} measures), {references} references ({unresolved} unresolved), {warnings} warnings"
     );
+    let remaining = unknown.values().sum::<usize>();
+    let mut ranked: Vec<_> = unknown.into_iter().collect();
+    ranked.sort_by_key(|&(_, n)| std::cmp::Reverse(n));
+    eprintln!("{remaining}/{calls} built-in calls with unknown behavior: {ranked:?}");
     assert_eq!(
         (models, loaded, expressions, measures),
         (48, 44, 7034, 5780)

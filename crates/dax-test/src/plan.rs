@@ -2,7 +2,10 @@ use crate::{Candidate, Request};
 use dax_core::{NodeKind, quote_bracketed_name, quote_table_name};
 use dax_live::{Edits, LiveModel};
 use dax_model::{CrossFiltering, DataType, Mode, Model};
-use dax_semantics::{SourceKind, Target, Volatility, bind, bind_expression, bind_query, lookup};
+use dax_semantics::{
+    FilterEffect, ImplicitContext, Iteration, SourceKind, Target, Volatility, bind,
+    bind_expression, bind_query, lookup,
+};
 use std::collections::{BTreeSet, HashSet};
 
 pub(crate) struct Plan<'a> {
@@ -89,27 +92,22 @@ impl Dependencies {
                         pending.push((body.text(), SourceKind::UdfBody, None));
                     }
                     Some(Target::Builtin(name)) => {
-                        if matches!(
-                            *name,
-                            "ISSELECTEDMEASURE"
-                                | "SELECTEDMEASURE"
-                                | "SELECTEDMEASURENAME"
-                                | "SELECTEDMEASUREFORMATSTRING"
-                        ) || lookup(name).is_some_and(|f| f.volatility() == Volatility::Volatile)
+                        let f = lookup(name).expect("bound built-in must be in the catalog");
+                        if f.implicit_context() == ImplicitContext::SelectedMeasure
+                            || f.volatility() == Volatility::Volatile
                         {
                             return Err(format!(
                                 "Cannot compare volatile or selection-sensitive function {name}."
                             ));
                         }
-                        if *name == "ALLSELECTED" {
-                            self.cautions.insert("ALLSELECTED depends on the query shape. Only the exact replays were compared.".into());
-                        } else if lookup(name)
-                            .is_some_and(|f| f.volatility() == Volatility::Unknown)
-                            && !matches!(
-                                *name,
-                                "SUMMARIZECOLUMNS" | "TREATAS" | "SUMMARIZE" | "ERROR"
-                            )
+                        if f.filter_effect() == FilterEffect::RestoreSelection
+                            || matches!(f.iteration(), Iteration::Window { .. })
                         {
+                            self.cautions.insert(format!("{name} depends on the query shape. Only the exact replays were compared."));
+                        } else if f.implicit_context() == ImplicitContext::Session {
+                            self.cautions
+                                .insert(format!("{name} depends on the session."));
+                        } else if f.volatility() == Volatility::Unknown {
                             self.cautions
                                 .insert(format!("Unverified volatility of {name}."));
                         }

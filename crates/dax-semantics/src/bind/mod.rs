@@ -331,7 +331,9 @@ impl Binder<'_> {
         };
         let args: Vec<_> = self.tree.argument_slots(call).collect();
         let f = self.builtin(callee);
-        let mut grouping = matches!(f.map(|f| f.name), Some("SUMMARIZE" | "GROUPBY"));
+        let iteration = f.map(Function::iteration);
+        let mut grouping = matches!(iteration, Some(Iteration::Groups { table: Some(_), .. }))
+            || f.is_some_and(|f| f.name == "GROUPBY");
         let mut possible_input = false;
         for (index, &arg) in args.iter().enumerate() {
             let Some(arg) = arg else { continue };
@@ -341,7 +343,7 @@ impl Binder<'_> {
             let slot = f.and_then(|f| match f.name {
                 "DATATABLE" if index + 1 < args.len() => Some(index % 2),
                 "SELECTCOLUMNS" if index > 0 && self.kind(arg) != N::LiteralExpression => Some(2),
-                _ => formal(f, index),
+                _ => formal(f, index, args.len()),
             });
             let role = slot
                 .zip(f)
@@ -354,7 +356,7 @@ impl Binder<'_> {
                 }
                 continue;
             }
-            match f.map(Function::iteration) {
+            match iteration {
                 Some(Iteration::Rows { table, expressions })
                     if slot.is_some_and(|i| expressions.contains(&i)) =>
                 {
@@ -362,15 +364,24 @@ impl Binder<'_> {
                         self.rows.insert(arg, self.shape(input, SHAPE_BUDGET));
                     }
                 }
+                Some(Iteration::Window { relation, .. }) if index > relation => {
+                    // Clauses can slide left over omitted optional slots.
+                    // A missing relation is implicit, never the ORDERBY call.
+                    if self
+                        .tree
+                        .callee(arg)
+                        .and_then(|c| self.builtin(c))
+                        .is_some_and(|f| f.returns == crate::Return::Clause)
+                    {
+                        let row = args[relation]
+                            .map_or_else(Shape::unknown, |n| self.shape(n, SHAPE_BUDGET));
+                        self.rows.insert(arg, row);
+                    }
+                }
                 Some(Iteration::Unknown) | None => {
                     // A missing iteration fact cannot prove a name invalid. In
                     // particular an earlier table argument may introduce columns.
-                    if possible_input
-                        && !matches!(
-                            f.map(|f| f.name),
-                            Some("SUMMARIZECOLUMNS" | "SUMMARIZE" | "GROUPBY")
-                        )
-                    {
+                    if possible_input && !f.is_some_and(|f| f.name == "GROUPBY") {
                         self.rows.insert(arg, Shape::unknown());
                     }
                     possible_input |= self.may_be_table(arg);
@@ -587,7 +598,15 @@ impl Binder<'_> {
 
 // Fold repeated slots only for a single trailing group. A signature with
 // several groups (e.g. SUMMARIZECOLUMNS) needs its own shape rule.
-pub(crate) fn formal(f: &Function, index: usize) -> Option<usize> {
+pub(crate) fn formal(f: &Function, index: usize, count: usize) -> Option<usize> {
+    // The optional fallback follows *all* search column/value pairs.
+    if f.name == "LOOKUPVALUE" && index > 0 {
+        return Some(if index + 1 == count && count.is_multiple_of(2) {
+            3
+        } else {
+            1 + (index - 1) % 2
+        });
+    }
     let args = f.arguments;
     if index < args.len() {
         return Some(index);

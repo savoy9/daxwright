@@ -35,6 +35,54 @@ fn desktop_verdicts() {
 }
 
 #[test]
+fn accepted_desktop_context_controls_have_no_false_errors() {
+    let load = load_tmdl([
+        ("Dispatch.tmdl", DISPATCH),
+        (
+            "Tariff.tmdl",
+            "table Tariff\n\tcolumn Sku\n\tcolumn Charge\n",
+        ),
+        ("Days.tmdl", "table Days\n\tcolumn Date\n"),
+        ("Adjustment.tmdl", "table Adjustment\n\tcolumn Adjustment\n"),
+    ]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    for query in include_str!("desktop.dax")
+        .lines()
+        .filter(|s| !s.starts_with("--"))
+    {
+        let result = check(&load, Input::Query(query));
+        assert!(
+            result.diagnostics.is_empty(),
+            "{query}: {:?}",
+            result.diagnostics
+        );
+    }
+}
+
+#[test]
+fn outer_row_requires_a_definitely_rowless_call_before_reporting() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for text in [
+        "EVALUATE { ABS(EARLIEST(Dispatch[Units])) }",
+        "EVALUATE { EARLIER(Dispatch[Units], 2) }",
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert_eq!(result.diagnostics.len(), 1, "{text}: {result:?}");
+        let d = &result.diagnostics[0];
+        assert_eq!(d.code, "no-row-context");
+        assert!(text[d.span.start as usize..d.span.end as usize].starts_with("EARL"));
+    }
+    for text in [
+        "EVALUATE SUMMARIZE(Dispatch,Dispatch[Sku],\"n\",COUNTROWS(FILTER(Dispatch,Dispatch[Sku]=EARLIER(Dispatch[Sku]))))",
+        "EVALUATE { LOOKUPVALUE(Dispatch[Units],Dispatch[Rate],12,Dispatch[Fee],2) }",
+        "EVALUATE INDEX(1,ALL(Dispatch[Units]),ORDERBY(ABS(Dispatch[Units]-3),ASC))",
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert!(result.diagnostics.is_empty(), "{text}: {result:?}");
+    }
+}
+
+#[test]
 fn live_spans_distinguish_same_error_in_different_model_properties() {
     let mut load = load_tmdl([("t", "table T\n\tmeasure A = 1\n\tmeasure B = 2\n")]);
     let measures = &mut load.model.tables[0].measures;

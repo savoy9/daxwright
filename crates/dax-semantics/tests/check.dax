@@ -62,5 +62,5 @@ argument-type EVALUATE FILTER(Dispatch[Units],TRUE())
 argument-type EVALUATE { AVERAGEX(Dispatch[Units],1) }
 argument-type EVALUATE ADDCOLUMNS(Dispatch[Units],"X",1)
 argument-type EVALUATE SELECTCOLUMNS(Dispatch[Units],"X",1)
-gap EVALUATE { EARLIER(Dispatch[Units]) }
+no-row-context EVALUATE { EARLIER(Dispatch[Units]) }
 gap EVALUATE { "not a number" + 1 }

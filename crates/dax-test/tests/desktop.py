@@ -52,6 +52,9 @@ def verify(root, port, binary):
         assert data["engine"]["queries"][0]["resultSets"][0]["rows"] == [[{"kind": "integer", "value": "2"}]]
 
     original()
+    check("lookup pairs", "noDifferenceFound", "[Total Units]",
+          "SUMX(Dispatch,LOOKUPVALUE(Dispatch[Units],Dispatch[Rate],Dispatch[Rate],Dispatch[Fee],Dispatch[Fee]))",
+          *axes)
     controls = json.loads((LAB / "holdout" / "controls.json").read_text("utf-8"))
     tasks = json.loads((LAB / "tasks.json").read_text("utf-8"))
     for name, task in controls.items():

@@ -48,7 +48,7 @@ roles = {
     "Measure": "Measure",
     "DateSet": "Dates",
     "Calendar": "Calendar",
-    "Filter": "Filter",
+    "Filter": "Filter GrandtotalFilter GroupLevelFilter",
     "Predicate": "FilterExpression",
     "Name": "Name",
     "Rows": "Data",
@@ -57,7 +57,7 @@ roles = {
     "Reference": "Reference",
     "Axis": "Axis",
     "TableOrAxis": "Relation",
-    "Unknown": "Datasource MeasureName GrandtotalFilter GroupLevelFilter",
+    "Unknown": "Datasource MeasureName",
 }
 labels = {label: kind for kind, group in roles.items() for label in group.split()}
 overrides = {

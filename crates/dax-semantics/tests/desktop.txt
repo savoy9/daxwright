@@ -1,0 +1,30 @@
+english=1 french=0
+english1036=0 french1036=1
+plain=21 twice=42 match=1 other=0 name=11 otherName=6 format=5 otherFormat=0
+groupMax=3 selected=5 unfiltered=8
+groups=2 nonvisual=8
+tuple=3 split=4 before=8 mapped=2
+summary=8 groupRow=1 noTransition=24 columns=8
+ignored=1 included=3 missing=3 suppressed=1
+roll=10 together=7 leaf=6 subtotals=4 detail=3
+grand=3 level=2 all=8
+projectedRows=10
+bare=3
+related=49 filtered=40 lookup=2 miss=-1 fallback=64 transition=10
+depth=22511
+mtd=4 qtd=34 ytd=125 tableYtd=365 allDates=1096
+first=4 last=4 minimum=1 maximum=31 shift=5 prior=2023 parallel=30 current=2024
+between=610 rowEnd=4 period=12 rowStart=5
+monthTotal=4 quarterTotal=34 yearTotal=125 dayTotal=1 noDate=1096
+anchor=20240504 startM=20240501 endM=20240531 startQ=20240401 endQ=20240630 startY=20240101 endY=20241231
+prevD=3 nextD=5 prevM=4 nextM=6 prevQ=1 nextQ=7 prevY=2023 nextY=2025
+openM=20240430 closeM=20240531 openQ=20240331 closeQ=20240630 openY=20231231 closeY=20241231 daily=20240504
+firstDesc=12 firstAsc=3 global=7
+prev=2 reverse=7 prefix=6 suffix=11
+nearest=5 lowest=2
+implicitIndex=5 implicitOffset=5 implicitWindow=16 explicitAll=2
+asc=3 desc=6 found=3 constant=0
+innerRows=2 leftRows=3 crossRows=6
+range=3 distance=2 caught=9 value=1 object=17 number=21
+length=3 chars=6 item=7 reverseItem=11 member=1 substring=0
+pathDepth=6 rows=3
