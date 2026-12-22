@@ -1,0 +1,3624 @@
+{
+ "facts": {
+  "annotation|column|Metrics|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|capacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|creatorUserPrincipalName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|folderId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|fuam_deleted|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|fuam_modified_at|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|lastUpdatedDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|state|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|active_items|workspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ActivityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Activity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|AggregatedWorkspaceInformation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|AppId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|AppName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|AppReportId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ArtifactAccessRequestInfo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ArtifactId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ArtifactKind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ArtifactName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|BillingType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CapacityName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CapacityState|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CapacityUsers|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ClientIP|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ConsumptionMethod|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CopiedReportId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CopiedReportName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CreationDateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CreationDate|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|activities|CreationDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CreationHour|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CreationMinute|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CreationTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CredentialSetupMode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CustomVisualAccessTokenResourceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|CustomVisualAccessTokenSiteUri|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DashboardId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DashboardName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DataConnectivityMode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DataflowId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DataflowName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DataflowRefreshScheduleType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DataflowType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DatasetId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DatasetName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Datasets|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DatasourceDetails|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DatasourceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DatasourceInformations|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DatasourceObjectIds|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DeploymentPipelineAccesses|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DeploymentPipelineDisplayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DeploymentPipelineId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DeploymentPipelineObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DeploymentPipelineOperationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DeploymentPipelineStageOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|DistributionMethod|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ExcludePersonalWorkspaces|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Experience|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ExportEventEndDateTimeParameter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ExportEventStartDateTimeParameter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ExportedArtifactDownloadInfo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ExportedArtifactInfo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ExternalResource|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ExternalSubscribeeInformation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|FolderAccessRequests|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|FolderDisplayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|FolderObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GatewayClusterDatasources|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GatewayClusterId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GatewayClustersObjectIds|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GatewayClusters|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GatewayId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GatewayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GatewayStatus|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GatewayType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|GitIntegrationRequest|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|HasFullReportAttachment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ImportDisplayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ImportId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ImportSource|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ImportType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|IncludeExpressions|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|IncludeSubartifacts|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|IsSuccess|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|IsTemplateAppFromMarketplace|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|IsTenantAdminApi|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|IsUpdateAppActivity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ItemName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ItemsCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|LastRefreshTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Lineage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ModelSettings|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ModelsSnapshots|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Monikers|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ObjectDisplayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ObjectType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Operation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|OrgAppPermission|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|OrganizationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|OrganizationalGalleryItemDisplayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|OrganizationalGalleryItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|OrganizationalGalleryItemPublishTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|OwningAppContext|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|PackageId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|PaginatedReportDataSources|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|RecordType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|RefreshEnforcementPolicy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|RefreshType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ReportId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ReportMobileLayoutAction|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ReportName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ReportType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|RequiredWorkspaces|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|ResultStatus|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Schedules|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SharingAction|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SharingInformation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SharingScope|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SubfolderId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SubfolderName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SubfolderObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SubscribeeInformation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SubscriptionDetails|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SubscriptionSchedule|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|SwitchState|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TargetWorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TemplateAppFolderObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TemplateAppIsInstalledWithAutomation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TemplateAppObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TemplateAppOwnerTenantObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TemplateAppVersion|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TemplatePackageName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TenantAdminFeatureSwitchProperties|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TenantAdminFeatureSwitches|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|TileText|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|UpdateDatasourcesRequest|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|UserAgent|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|UserId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|UserInformation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|UserKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|UserType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|WorkSpaceName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|Workload|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|WorkspaceAccessList|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|activities|WorkspacesSemicolonDelimitedList|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|Activity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|CountOfActivities|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|CreationDateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|CreationDate|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|aggregated_activities_last_30days|CreationDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|CreationHour|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|DistinctCountOfUsers|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|Experience|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|GatewayId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|IsSuccess|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|ObjectType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|ResultStatus|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|Workload|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|fuam_activity_status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|fuam_item_id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|aggregated_activities_last_30days|fuam_item_kind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Date2Key|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|calendar|Date2Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|DayOfWeekNum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|DayOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsCurrentMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsCurrentQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsCurrentYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsInLast14Days|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsInLast30Days|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsPreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsPreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|WeekOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|YearMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacities|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacities|capacityUserAccessRight|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacities|displayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacities|fuam_deleted|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacities|fuam_modified_at|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacities|region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacities|sku|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacities|state|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|CancelledOperationCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|Date|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|DurationInSec|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|DurationInSec|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|FailureOperationCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|InvalidOperationCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|ItemKind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|OperationCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|OperationName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|RejectedOperationCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|SuccessOperationCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|ThrottlingInMin|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|ThrottlingInMin|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|TotalCUs|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|TotalCUs|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|UserCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_metrics_by_item_by_operation_by_day|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_days|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_days|Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_days|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_days|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|DurationInSeconds|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|ItemName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|LastRefreshEndDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|LastRefreshEndHour|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|LastRefreshEndTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|LastRefreshStartDateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|LastRefreshStartDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|LastRefreshStartHour|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|LastRefreshStartTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|RefreshType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_details|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|ConsiderationDurationSeconds|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|ConsideredEndDate|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|capacity_refreshable_summaries|ConsideredEndDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|ConsideredEndTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|ConsideredStartDateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|ConsideredStartDate|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|capacity_refreshable_summaries|ConsideredStartDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|ConsideredStartTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|ItemName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|RefreshAverageDuration|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|capacity_refreshable_summaries|RefreshAverageDuration|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|RefreshCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|RefreshMedianDuration|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|capacity_refreshable_summaries|RefreshMedianDuration|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_summaries|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_times|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_times|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_times|Time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshable_times|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshables|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshables|IsRefreshEnabled|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshables|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshables|ItemName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshables|Kind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshables|LocalTimeZoneId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_refreshables|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|DatasourceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|DatasourceType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|GatewayId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.account|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.database|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.domain|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.extensionDataSourceKind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.extensionDataSourcePath|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.path|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.server|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.sharePointSiteUrl|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|datasource_instances|connectionDetails.url|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|AppId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|CreatedById|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|CreatedDateTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|ModifiedById|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|ModifiedDateTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|OriginalReportObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|ReportId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|ReportType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|SemanticModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|SemanticModelWorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|sensitivityLabel.labelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|tags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reports|users|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|AnalyzerMode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|CompatibilityLevel|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|DataSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|DictionarySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|HierarchySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|RelationshipSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|RunId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|RunName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|RunTimestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|SemanticModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|SemanticModelRunKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|TableCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|TotalSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|UserHierarchySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_analyzer_runs|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|ObjectName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|RuleId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|RunId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|RunName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|Scope|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|SemanticModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|SemanticModelRunKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|Timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_results|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|ImpactArea|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|RuleId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|RuleName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|Scope|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|Severity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|URL|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_bpa_rule_catalog|WithDependency|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_content_types|ContentProviderType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_content_types|IsDefaultSemanticModel|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_content_types|IsIncludedInOptimizationModule|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_content_types|MappedName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|Active|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|CrossFilteringBehavior|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|FromColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|FromObject|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|FromTable|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|JoinOnDateBehavior|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|Multiplicity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|RelationshipName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|RelyOnReferentialIntegrity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|RunId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|SecurityFilteringBehavior|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|SemanticModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|SemanticModelRunKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|ToColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|ToObject|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|ToTable|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|UsedSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_relationships|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|Columns|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|DataCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|DataSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|DictionarySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|Hidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|HierarchySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|Partitions|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|PercentageOfDB|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|PercentageOfDB|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|RefreshPolicy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|RelationshipSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|RowCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|RunId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|SemanticModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|SemanticModelRunKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|TotalSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|UserHierarchySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_model_vertipaq_tables|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|ConfiguredById|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|ContentProviderType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|CreatedDateTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|CreatedDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|SemanticModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|StorageMode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|directQueryRefreshSchedule.frequency|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|semantic_models|directQueryRefreshSchedule.frequency|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|directQueryRefreshSchedule.localTimeZoneId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|isEffectiveIdentityRequired|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|isEffectiveIdentityRolesRequired|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|refreshSchedule.enabled|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|refreshSchedule.localTimeZoneId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|refreshSchedule.notifyOption|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|semantic_models|tags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|size_units|UnitKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|size_units|UnitValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|size_units|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces_scanned_users|GraphId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces_scanned_users|GroupUserAccessRight|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces_scanned_users|Identifier|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces_scanned_users|PrincipalType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces_scanned_users|UserType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces_scanned_users|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|CapacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|CapacityMigrationStatus|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|DefaultDatasetStorageFormat|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|HasWorkspaceLevelSettings|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|IsOnDedicatedCapacity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|IsReadOnly|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|WorkspaceName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|fuam_deleted|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|workspaces|fuam_modified_at|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Metrics|Avg CU by Item by Day 14d IOD|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Avg CU by Item by Day 30d IOD|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Avg CU by Item by Day 7d IOD|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Avg CU by Item by Day 90d IOD|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Avg Capacity CU 90d IOD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Avg Capacity CU 90d vs SM CU 7d IOD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Avg Refresh Duration Minutes (Det.)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Avg Refresh Duration Minutes|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Considered Days|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Last Run Datetime OM-SM|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Metrics|Max CU by Item by Day 90d IOD|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Max CU by Item by Day IOD|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Max Throttling (min) IOD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Median Refresh Duration Minutes|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Tables (model)|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Total CUs IOD|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Total Duration (s) IOD|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Metrics|Total Size Last Run (model)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Total Throttling (min) IOD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"WebModelingEdit\",\"RemoteModeling\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "[\"DatabaseQuery\"]"
+  },
+  "annotation|model|__PBIService_Versioning_SaveVersion": {
+   "value": "2f4f74ca-375d-47e0-b841-bc9e794fc8b2"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|model|__TEdtr": {
+   "value": "1"
+  },
+  "column|Metrics|Value": {
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "column|active_items|capacityId": {
+   "dataType": "string",
+   "sourceColumn": "capacityId"
+  },
+  "column|active_items|creatorUserPrincipalName": {
+   "dataType": "string",
+   "sourceColumn": "creatorUserPrincipalName"
+  },
+  "column|active_items|description": {
+   "dataType": "string",
+   "sourceColumn": "description"
+  },
+  "column|active_items|folderId": {
+   "dataType": "string",
+   "sourceColumn": "folderId"
+  },
+  "column|active_items|fuam_deleted": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "fuam_deleted"
+  },
+  "column|active_items|fuam_modified_at": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "fuam_modified_at"
+  },
+  "column|active_items|id": {
+   "dataType": "string",
+   "sourceColumn": "id"
+  },
+  "column|active_items|lastUpdatedDate": {
+   "dataType": "string",
+   "sourceColumn": "lastUpdatedDate"
+  },
+  "column|active_items|name": {
+   "dataType": "string",
+   "sourceColumn": "name"
+  },
+  "column|active_items|state": {
+   "dataType": "string",
+   "sourceColumn": "state"
+  },
+  "column|active_items|type": {
+   "dataType": "string",
+   "sourceColumn": "type"
+  },
+  "column|active_items|workspaceId": {
+   "dataType": "string",
+   "sourceColumn": "workspaceId"
+  },
+  "column|activities|Activity": {
+   "dataType": "string",
+   "sourceColumn": "Activity"
+  },
+  "column|activities|ActivityId": {
+   "dataType": "string",
+   "sourceColumn": "ActivityId"
+  },
+  "column|activities|AggregatedWorkspaceInformation": {
+   "dataType": "string",
+   "sourceColumn": "AggregatedWorkspaceInformation"
+  },
+  "column|activities|AppId": {
+   "dataType": "string",
+   "sourceColumn": "AppId"
+  },
+  "column|activities|AppName": {
+   "dataType": "string",
+   "sourceColumn": "AppName"
+  },
+  "column|activities|AppReportId": {
+   "dataType": "string",
+   "sourceColumn": "AppReportId"
+  },
+  "column|activities|ArtifactAccessRequestInfo": {
+   "dataType": "string",
+   "sourceColumn": "ArtifactAccessRequestInfo"
+  },
+  "column|activities|ArtifactId": {
+   "dataType": "string",
+   "sourceColumn": "ArtifactId"
+  },
+  "column|activities|ArtifactKind": {
+   "dataType": "string",
+   "sourceColumn": "ArtifactKind"
+  },
+  "column|activities|ArtifactName": {
+   "dataType": "string",
+   "sourceColumn": "ArtifactName"
+  },
+  "column|activities|BillingType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "BillingType"
+  },
+  "column|activities|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|activities|CapacityName": {
+   "dataType": "string",
+   "sourceColumn": "CapacityName"
+  },
+  "column|activities|CapacityState": {
+   "dataType": "string",
+   "sourceColumn": "CapacityState"
+  },
+  "column|activities|CapacityUsers": {
+   "dataType": "string",
+   "sourceColumn": "CapacityUsers"
+  },
+  "column|activities|ClientIP": {
+   "dataType": "string",
+   "sourceColumn": "ClientIP"
+  },
+  "column|activities|ConsumptionMethod": {
+   "dataType": "string",
+   "sourceColumn": "ConsumptionMethod"
+  },
+  "column|activities|CopiedReportId": {
+   "dataType": "string",
+   "sourceColumn": "CopiedReportId"
+  },
+  "column|activities|CopiedReportName": {
+   "dataType": "string",
+   "sourceColumn": "CopiedReportName"
+  },
+  "column|activities|CreationDate": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "CreationDate"
+  },
+  "column|activities|CreationDateKey": {
+   "dataType": "string",
+   "sourceColumn": "CreationDateKey"
+  },
+  "column|activities|CreationHour": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CreationHour"
+  },
+  "column|activities|CreationMinute": {
+   "dataType": "string",
+   "sourceColumn": "CreationMinute"
+  },
+  "column|activities|CreationTime": {
+   "dataType": "string",
+   "sourceColumn": "CreationTime"
+  },
+  "column|activities|CredentialSetupMode": {
+   "dataType": "string",
+   "sourceColumn": "CredentialSetupMode"
+  },
+  "column|activities|CustomVisualAccessTokenResourceId": {
+   "dataType": "string",
+   "sourceColumn": "CustomVisualAccessTokenResourceId"
+  },
+  "column|activities|CustomVisualAccessTokenSiteUri": {
+   "dataType": "string",
+   "sourceColumn": "CustomVisualAccessTokenSiteUri"
+  },
+  "column|activities|DashboardId": {
+   "dataType": "string",
+   "sourceColumn": "DashboardId"
+  },
+  "column|activities|DashboardName": {
+   "dataType": "string",
+   "sourceColumn": "DashboardName"
+  },
+  "column|activities|DataConnectivityMode": {
+   "dataType": "string",
+   "sourceColumn": "DataConnectivityMode"
+  },
+  "column|activities|DataflowId": {
+   "dataType": "string",
+   "sourceColumn": "DataflowId"
+  },
+  "column|activities|DataflowName": {
+   "dataType": "string",
+   "sourceColumn": "DataflowName"
+  },
+  "column|activities|DataflowRefreshScheduleType": {
+   "dataType": "string",
+   "sourceColumn": "DataflowRefreshScheduleType"
+  },
+  "column|activities|DataflowType": {
+   "dataType": "string",
+   "sourceColumn": "DataflowType"
+  },
+  "column|activities|DatasetId": {
+   "dataType": "string",
+   "sourceColumn": "DatasetId"
+  },
+  "column|activities|DatasetName": {
+   "dataType": "string",
+   "sourceColumn": "DatasetName"
+  },
+  "column|activities|Datasets": {
+   "dataType": "string",
+   "sourceColumn": "Datasets"
+  },
+  "column|activities|DatasourceDetails": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "DatasourceDetails"
+  },
+  "column|activities|DatasourceId": {
+   "dataType": "string",
+   "sourceColumn": "DatasourceId"
+  },
+  "column|activities|DatasourceInformations": {
+   "dataType": "string",
+   "sourceColumn": "DatasourceInformations"
+  },
+  "column|activities|DatasourceObjectIds": {
+   "dataType": "string",
+   "sourceColumn": "DatasourceObjectIds"
+  },
+  "column|activities|DeploymentPipelineAccesses": {
+   "dataType": "string",
+   "sourceColumn": "DeploymentPipelineAccesses"
+  },
+  "column|activities|DeploymentPipelineDisplayName": {
+   "dataType": "string",
+   "sourceColumn": "DeploymentPipelineDisplayName"
+  },
+  "column|activities|DeploymentPipelineId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DeploymentPipelineId"
+  },
+  "column|activities|DeploymentPipelineObjectId": {
+   "dataType": "string",
+   "sourceColumn": "DeploymentPipelineObjectId"
+  },
+  "column|activities|DeploymentPipelineOperationId": {
+   "dataType": "string",
+   "sourceColumn": "DeploymentPipelineOperationId"
+  },
+  "column|activities|DeploymentPipelineStageOrder": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DeploymentPipelineStageOrder"
+  },
+  "column|activities|DistributionMethod": {
+   "dataType": "string",
+   "sourceColumn": "DistributionMethod"
+  },
+  "column|activities|ExcludePersonalWorkspaces": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ExcludePersonalWorkspaces"
+  },
+  "column|activities|Experience": {
+   "dataType": "string",
+   "sourceColumn": "Experience"
+  },
+  "column|activities|ExportEventEndDateTimeParameter": {
+   "dataType": "string",
+   "sourceColumn": "ExportEventEndDateTimeParameter"
+  },
+  "column|activities|ExportEventStartDateTimeParameter": {
+   "dataType": "string",
+   "sourceColumn": "ExportEventStartDateTimeParameter"
+  },
+  "column|activities|ExportedArtifactDownloadInfo": {
+   "dataType": "string",
+   "sourceColumn": "ExportedArtifactDownloadInfo"
+  },
+  "column|activities|ExportedArtifactInfo": {
+   "dataType": "string",
+   "sourceColumn": "ExportedArtifactInfo"
+  },
+  "column|activities|ExternalResource": {
+   "dataType": "string",
+   "sourceColumn": "ExternalResource"
+  },
+  "column|activities|ExternalSubscribeeInformation": {
+   "dataType": "string",
+   "sourceColumn": "ExternalSubscribeeInformation"
+  },
+  "column|activities|FolderAccessRequests": {
+   "dataType": "string",
+   "sourceColumn": "FolderAccessRequests"
+  },
+  "column|activities|FolderDisplayName": {
+   "dataType": "string",
+   "sourceColumn": "FolderDisplayName"
+  },
+  "column|activities|FolderObjectId": {
+   "dataType": "string",
+   "sourceColumn": "FolderObjectId"
+  },
+  "column|activities|GatewayClusterDatasources": {
+   "dataType": "string",
+   "sourceColumn": "GatewayClusterDatasources"
+  },
+  "column|activities|GatewayClusterId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayClusterId"
+  },
+  "column|activities|GatewayClusters": {
+   "dataType": "string",
+   "sourceColumn": "GatewayClusters"
+  },
+  "column|activities|GatewayClustersObjectIds": {
+   "dataType": "string",
+   "sourceColumn": "GatewayClustersObjectIds"
+  },
+  "column|activities|GatewayId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayId"
+  },
+  "column|activities|GatewayName": {
+   "dataType": "string",
+   "sourceColumn": "GatewayName"
+  },
+  "column|activities|GatewayStatus": {
+   "dataType": "string",
+   "sourceColumn": "GatewayStatus"
+  },
+  "column|activities|GatewayType": {
+   "dataType": "string",
+   "sourceColumn": "GatewayType"
+  },
+  "column|activities|GitIntegrationRequest": {
+   "dataType": "string",
+   "sourceColumn": "GitIntegrationRequest"
+  },
+  "column|activities|HasFullReportAttachment": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "HasFullReportAttachment"
+  },
+  "column|activities|Id": {
+   "dataType": "string",
+   "sourceColumn": "Id"
+  },
+  "column|activities|ImportDisplayName": {
+   "dataType": "string",
+   "sourceColumn": "ImportDisplayName"
+  },
+  "column|activities|ImportId": {
+   "dataType": "string",
+   "sourceColumn": "ImportId"
+  },
+  "column|activities|ImportSource": {
+   "dataType": "string",
+   "sourceColumn": "ImportSource"
+  },
+  "column|activities|ImportType": {
+   "dataType": "string",
+   "sourceColumn": "ImportType"
+  },
+  "column|activities|IncludeExpressions": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IncludeExpressions"
+  },
+  "column|activities|IncludeSubartifacts": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IncludeSubartifacts"
+  },
+  "column|activities|IsSuccess": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsSuccess"
+  },
+  "column|activities|IsTemplateAppFromMarketplace": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsTemplateAppFromMarketplace"
+  },
+  "column|activities|IsTenantAdminApi": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsTenantAdminApi"
+  },
+  "column|activities|IsUpdateAppActivity": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsUpdateAppActivity"
+  },
+  "column|activities|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|activities|ItemName": {
+   "dataType": "string",
+   "sourceColumn": "ItemName"
+  },
+  "column|activities|ItemsCount": {
+   "dataType": "string",
+   "sourceColumn": "ItemsCount"
+  },
+  "column|activities|LastRefreshTime": {
+   "dataType": "string",
+   "sourceColumn": "LastRefreshTime"
+  },
+  "column|activities|Lineage": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Lineage"
+  },
+  "column|activities|ModelId": {
+   "dataType": "string",
+   "sourceColumn": "ModelId"
+  },
+  "column|activities|ModelSettings": {
+   "dataType": "string",
+   "sourceColumn": "ModelSettings"
+  },
+  "column|activities|ModelsSnapshots": {
+   "dataType": "string",
+   "sourceColumn": "ModelsSnapshots"
+  },
+  "column|activities|Monikers": {
+   "dataType": "string",
+   "sourceColumn": "Monikers"
+  },
+  "column|activities|ObjectDisplayName": {
+   "dataType": "string",
+   "sourceColumn": "ObjectDisplayName"
+  },
+  "column|activities|ObjectId": {
+   "dataType": "string",
+   "sourceColumn": "ObjectId"
+  },
+  "column|activities|ObjectType": {
+   "dataType": "string",
+   "sourceColumn": "ObjectType"
+  },
+  "column|activities|Operation": {
+   "dataType": "string",
+   "sourceColumn": "Operation"
+  },
+  "column|activities|OrgAppPermission": {
+   "dataType": "string",
+   "sourceColumn": "OrgAppPermission"
+  },
+  "column|activities|OrganizationId": {
+   "dataType": "string",
+   "sourceColumn": "OrganizationId"
+  },
+  "column|activities|OrganizationalGalleryItemDisplayName": {
+   "dataType": "string",
+   "sourceColumn": "OrganizationalGalleryItemDisplayName"
+  },
+  "column|activities|OrganizationalGalleryItemId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "OrganizationalGalleryItemId"
+  },
+  "column|activities|OrganizationalGalleryItemPublishTime": {
+   "dataType": "string",
+   "sourceColumn": "OrganizationalGalleryItemPublishTime"
+  },
+  "column|activities|OwningAppContext": {
+   "dataType": "string",
+   "sourceColumn": "OwningAppContext"
+  },
+  "column|activities|PackageId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "PackageId"
+  },
+  "column|activities|PaginatedReportDataSources": {
+   "dataType": "string",
+   "sourceColumn": "PaginatedReportDataSources"
+  },
+  "column|activities|RecordType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RecordType"
+  },
+  "column|activities|RefreshEnforcementPolicy": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RefreshEnforcementPolicy"
+  },
+  "column|activities|RefreshType": {
+   "dataType": "string",
+   "sourceColumn": "RefreshType"
+  },
+  "column|activities|ReportId": {
+   "dataType": "string",
+   "sourceColumn": "ReportId"
+  },
+  "column|activities|ReportMobileLayoutAction": {
+   "dataType": "string",
+   "sourceColumn": "ReportMobileLayoutAction"
+  },
+  "column|activities|ReportName": {
+   "dataType": "string",
+   "sourceColumn": "ReportName"
+  },
+  "column|activities|ReportType": {
+   "dataType": "string",
+   "sourceColumn": "ReportType"
+  },
+  "column|activities|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|activities|RequiredWorkspaces": {
+   "dataType": "string",
+   "sourceColumn": "RequiredWorkspaces"
+  },
+  "column|activities|ResultStatus": {
+   "dataType": "string",
+   "sourceColumn": "ResultStatus"
+  },
+  "column|activities|Schedules": {
+   "dataType": "string",
+   "sourceColumn": "Schedules"
+  },
+  "column|activities|SharingAction": {
+   "dataType": "string",
+   "sourceColumn": "SharingAction"
+  },
+  "column|activities|SharingInformation": {
+   "dataType": "string",
+   "sourceColumn": "SharingInformation"
+  },
+  "column|activities|SharingScope": {
+   "dataType": "string",
+   "sourceColumn": "SharingScope"
+  },
+  "column|activities|SubfolderId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SubfolderId"
+  },
+  "column|activities|SubfolderName": {
+   "dataType": "string",
+   "sourceColumn": "SubfolderName"
+  },
+  "column|activities|SubfolderObjectId": {
+   "dataType": "string",
+   "sourceColumn": "SubfolderObjectId"
+  },
+  "column|activities|SubscribeeInformation": {
+   "dataType": "string",
+   "sourceColumn": "SubscribeeInformation"
+  },
+  "column|activities|SubscriptionDetails": {
+   "dataType": "string",
+   "sourceColumn": "SubscriptionDetails"
+  },
+  "column|activities|SubscriptionSchedule": {
+   "dataType": "string",
+   "sourceColumn": "SubscriptionSchedule"
+  },
+  "column|activities|SwitchState": {
+   "dataType": "string",
+   "sourceColumn": "SwitchState"
+  },
+  "column|activities|TargetWorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "TargetWorkspaceId"
+  },
+  "column|activities|TemplateAppFolderObjectId": {
+   "dataType": "string",
+   "sourceColumn": "TemplateAppFolderObjectId"
+  },
+  "column|activities|TemplateAppIsInstalledWithAutomation": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "TemplateAppIsInstalledWithAutomation"
+  },
+  "column|activities|TemplateAppObjectId": {
+   "dataType": "string",
+   "sourceColumn": "TemplateAppObjectId"
+  },
+  "column|activities|TemplateAppOwnerTenantObjectId": {
+   "dataType": "string",
+   "sourceColumn": "TemplateAppOwnerTenantObjectId"
+  },
+  "column|activities|TemplateAppVersion": {
+   "dataType": "string",
+   "sourceColumn": "TemplateAppVersion"
+  },
+  "column|activities|TemplatePackageName": {
+   "dataType": "string",
+   "sourceColumn": "TemplatePackageName"
+  },
+  "column|activities|TenantAdminFeatureSwitchProperties": {
+   "dataType": "string",
+   "sourceColumn": "TenantAdminFeatureSwitchProperties"
+  },
+  "column|activities|TenantAdminFeatureSwitches": {
+   "dataType": "string",
+   "sourceColumn": "TenantAdminFeatureSwitches"
+  },
+  "column|activities|TileText": {
+   "dataType": "string",
+   "sourceColumn": "TileText"
+  },
+  "column|activities|UpdateDatasourcesRequest": {
+   "dataType": "string",
+   "sourceColumn": "UpdateDatasourcesRequest"
+  },
+  "column|activities|UserAgent": {
+   "dataType": "string",
+   "sourceColumn": "UserAgent"
+  },
+  "column|activities|UserId": {
+   "dataType": "string",
+   "sourceColumn": "UserId"
+  },
+  "column|activities|UserInformation": {
+   "dataType": "string",
+   "sourceColumn": "UserInformation"
+  },
+  "column|activities|UserKey": {
+   "dataType": "string",
+   "sourceColumn": "UserKey"
+  },
+  "column|activities|UserType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UserType"
+  },
+  "column|activities|WorkSpaceName": {
+   "dataType": "string",
+   "sourceColumn": "WorkSpaceName"
+  },
+  "column|activities|Workload": {
+   "dataType": "string",
+   "sourceColumn": "Workload"
+  },
+  "column|activities|WorkspaceAccessList": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceAccessList"
+  },
+  "column|activities|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|activities|WorkspacesSemicolonDelimitedList": {
+   "dataType": "string",
+   "sourceColumn": "WorkspacesSemicolonDelimitedList"
+  },
+  "column|aggregated_activities_last_30days|Activity": {
+   "dataType": "string",
+   "sourceColumn": "Activity"
+  },
+  "column|aggregated_activities_last_30days|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|aggregated_activities_last_30days|CountOfActivities": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CountOfActivities"
+  },
+  "column|aggregated_activities_last_30days|CreationDate": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "CreationDate"
+  },
+  "column|aggregated_activities_last_30days|CreationDateKey": {
+   "dataType": "string",
+   "sourceColumn": "CreationDateKey"
+  },
+  "column|aggregated_activities_last_30days|CreationHour": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CreationHour"
+  },
+  "column|aggregated_activities_last_30days|DistinctCountOfUsers": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DistinctCountOfUsers"
+  },
+  "column|aggregated_activities_last_30days|Experience": {
+   "dataType": "string",
+   "sourceColumn": "Experience"
+  },
+  "column|aggregated_activities_last_30days|GatewayId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayId"
+  },
+  "column|aggregated_activities_last_30days|IsSuccess": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsSuccess"
+  },
+  "column|aggregated_activities_last_30days|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|aggregated_activities_last_30days|ObjectType": {
+   "dataType": "string",
+   "sourceColumn": "ObjectType"
+  },
+  "column|aggregated_activities_last_30days|ResultStatus": {
+   "dataType": "string",
+   "sourceColumn": "ResultStatus"
+  },
+  "column|aggregated_activities_last_30days|Workload": {
+   "dataType": "string",
+   "sourceColumn": "Workload"
+  },
+  "column|aggregated_activities_last_30days|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|aggregated_activities_last_30days|fuam_activity_status": {
+   "dataType": "string",
+   "sourceColumn": "fuam_activity_status"
+  },
+  "column|aggregated_activities_last_30days|fuam_item_id": {
+   "dataType": "string",
+   "sourceColumn": "fuam_item_id"
+  },
+  "column|aggregated_activities_last_30days|fuam_item_kind": {
+   "dataType": "string",
+   "sourceColumn": "fuam_item_kind"
+  },
+  "column|calendar|Date": {
+   "dataType": "string",
+   "sourceColumn": "Date"
+  },
+  "column|calendar|Date2Key": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Date2Key"
+  },
+  "column|calendar|DateKey": {
+   "dataType": "string",
+   "sourceColumn": "DateKey"
+  },
+  "column|calendar|Day": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Day"
+  },
+  "column|calendar|DayOfWeek": {
+   "dataType": "string",
+   "sortByColumn": "DayOfWeekNum",
+   "sourceColumn": "DayOfWeek"
+  },
+  "column|calendar|DayOfWeekNum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DayOfWeekNum"
+  },
+  "column|calendar|IsCurrentMonth": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsCurrentMonth"
+  },
+  "column|calendar|IsCurrentQuarter": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsCurrentQuarter"
+  },
+  "column|calendar|IsCurrentYear": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsCurrentYear"
+  },
+  "column|calendar|IsInLast14Days": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsInLast14Days"
+  },
+  "column|calendar|IsInLast30Days": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsInLast30Days"
+  },
+  "column|calendar|IsPreviousMonth": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsPreviousMonth"
+  },
+  "column|calendar|IsPreviousYear": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsPreviousYear"
+  },
+  "column|calendar|Month": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Month"
+  },
+  "column|calendar|WeekOfYear": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "WeekOfYear"
+  },
+  "column|calendar|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|calendar|YearMonth": {
+   "dataType": "string",
+   "sourceColumn": "YearMonth"
+  },
+  "column|capacities|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|capacities|capacityUserAccessRight": {
+   "dataType": "string",
+   "sourceColumn": "capacityUserAccessRight"
+  },
+  "column|capacities|displayName": {
+   "dataType": "string",
+   "sourceColumn": "displayName"
+  },
+  "column|capacities|fuam_deleted": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "fuam_deleted"
+  },
+  "column|capacities|fuam_modified_at": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "fuam_modified_at"
+  },
+  "column|capacities|region": {
+   "dataType": "string",
+   "sourceColumn": "region"
+  },
+  "column|capacities|sku": {
+   "dataType": "string",
+   "sourceColumn": "sku"
+  },
+  "column|capacities|state": {
+   "dataType": "string",
+   "sourceColumn": "state"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|CancelledOperationCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CancelledOperationCount"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Date"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|DateKey": {
+   "dataType": "string",
+   "sourceColumn": "DateKey"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|DurationInSec": {
+   "dataType": "double",
+   "sourceColumn": "DurationInSec"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|FailureOperationCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "FailureOperationCount"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|InvalidOperationCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "InvalidOperationCount"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|ItemKind": {
+   "dataType": "string",
+   "sourceColumn": "ItemKind"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|OperationCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "OperationCount"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|OperationName": {
+   "dataType": "string",
+   "sourceColumn": "OperationName"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|RejectedOperationCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RejectedOperationCount"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|SuccessOperationCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SuccessOperationCount"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|ThrottlingInMin": {
+   "dataType": "double",
+   "sourceColumn": "ThrottlingInMin"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|TotalCUs": {
+   "dataType": "double",
+   "sourceColumn": "TotalCUs"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|UserCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UserCount"
+  },
+  "column|capacity_metrics_by_item_by_operation_by_day|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|capacity_refreshable_days|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|capacity_refreshable_days|Day": {
+   "dataType": "string",
+   "sourceColumn": "Day"
+  },
+  "column|capacity_refreshable_days|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|capacity_refreshable_days|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|capacity_refreshable_details|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|capacity_refreshable_details|DurationInSeconds": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DurationInSeconds"
+  },
+  "column|capacity_refreshable_details|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|capacity_refreshable_details|ItemName": {
+   "dataType": "string",
+   "sourceColumn": "ItemName"
+  },
+  "column|capacity_refreshable_details|LastRefreshEndDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "LastRefreshEndDate"
+  },
+  "column|capacity_refreshable_details|LastRefreshEndHour": {
+   "dataType": "string",
+   "sourceColumn": "LastRefreshEndHour"
+  },
+  "column|capacity_refreshable_details|LastRefreshEndTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "LastRefreshEndTime"
+  },
+  "column|capacity_refreshable_details|LastRefreshStartDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "LastRefreshStartDate"
+  },
+  "column|capacity_refreshable_details|LastRefreshStartDateKey": {
+   "dataType": "string",
+   "sourceColumn": "LastRefreshStartDateKey"
+  },
+  "column|capacity_refreshable_details|LastRefreshStartHour": {
+   "dataType": "string",
+   "sourceColumn": "LastRefreshStartHour"
+  },
+  "column|capacity_refreshable_details|LastRefreshStartTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "LastRefreshStartTime"
+  },
+  "column|capacity_refreshable_details|RefreshType": {
+   "dataType": "string",
+   "sourceColumn": "RefreshType"
+  },
+  "column|capacity_refreshable_details|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|capacity_refreshable_details|Status": {
+   "dataType": "string",
+   "sourceColumn": "Status"
+  },
+  "column|capacity_refreshable_details|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|capacity_refreshable_summaries|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|capacity_refreshable_summaries|ConsiderationDurationSeconds": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ConsiderationDurationSeconds"
+  },
+  "column|capacity_refreshable_summaries|ConsideredEndDate": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "ConsideredEndDate"
+  },
+  "column|capacity_refreshable_summaries|ConsideredEndTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ConsideredEndTime"
+  },
+  "column|capacity_refreshable_summaries|ConsideredStartDate": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "ConsideredStartDate"
+  },
+  "column|capacity_refreshable_summaries|ConsideredStartDateKey": {
+   "dataType": "string",
+   "sourceColumn": "ConsideredStartDateKey"
+  },
+  "column|capacity_refreshable_summaries|ConsideredStartTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ConsideredStartTime"
+  },
+  "column|capacity_refreshable_summaries|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|capacity_refreshable_summaries|ItemName": {
+   "dataType": "string",
+   "sourceColumn": "ItemName"
+  },
+  "column|capacity_refreshable_summaries|RefreshAverageDuration": {
+   "dataType": "double",
+   "sourceColumn": "RefreshAverageDuration"
+  },
+  "column|capacity_refreshable_summaries|RefreshCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RefreshCount"
+  },
+  "column|capacity_refreshable_summaries|RefreshMedianDuration": {
+   "dataType": "double",
+   "sourceColumn": "RefreshMedianDuration"
+  },
+  "column|capacity_refreshable_summaries|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|capacity_refreshable_times|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|capacity_refreshable_times|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|capacity_refreshable_times|Time": {
+   "dataType": "string",
+   "sourceColumn": "Time"
+  },
+  "column|capacity_refreshable_times|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|capacity_refreshables|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|capacity_refreshables|IsRefreshEnabled": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsRefreshEnabled"
+  },
+  "column|capacity_refreshables|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|capacity_refreshables|ItemName": {
+   "dataType": "string",
+   "sourceColumn": "ItemName"
+  },
+  "column|capacity_refreshables|Kind": {
+   "dataType": "string",
+   "sourceColumn": "Kind"
+  },
+  "column|capacity_refreshables|LocalTimeZoneId": {
+   "dataType": "string",
+   "sourceColumn": "LocalTimeZoneId"
+  },
+  "column|capacity_refreshables|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|datasource_instances|DatasourceId": {
+   "dataType": "string",
+   "sourceColumn": "DatasourceId"
+  },
+  "column|datasource_instances|DatasourceType": {
+   "dataType": "string",
+   "sourceColumn": "DatasourceType"
+  },
+  "column|datasource_instances|GatewayId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayId"
+  },
+  "column|datasource_instances|connectionDetails.account": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.account"
+  },
+  "column|datasource_instances|connectionDetails.database": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.database"
+  },
+  "column|datasource_instances|connectionDetails.domain": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.domain"
+  },
+  "column|datasource_instances|connectionDetails.extensionDataSourceKind": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.extensionDataSourceKind"
+  },
+  "column|datasource_instances|connectionDetails.extensionDataSourcePath": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.extensionDataSourcePath"
+  },
+  "column|datasource_instances|connectionDetails.path": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.path"
+  },
+  "column|datasource_instances|connectionDetails.server": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.server"
+  },
+  "column|datasource_instances|connectionDetails.sharePointSiteUrl": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.sharePointSiteUrl"
+  },
+  "column|datasource_instances|connectionDetails.url": {
+   "dataType": "string",
+   "sourceColumn": "connectionDetails.url"
+  },
+  "column|reports|AppId": {
+   "dataType": "string",
+   "sourceColumn": "AppId"
+  },
+  "column|reports|CreatedById": {
+   "dataType": "string",
+   "sourceColumn": "CreatedById"
+  },
+  "column|reports|CreatedDateTime": {
+   "dataType": "string",
+   "sourceColumn": "CreatedDateTime"
+  },
+  "column|reports|ModifiedById": {
+   "dataType": "string",
+   "sourceColumn": "ModifiedById"
+  },
+  "column|reports|ModifiedDateTime": {
+   "dataType": "string",
+   "sourceColumn": "ModifiedDateTime"
+  },
+  "column|reports|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|reports|OriginalReportObjectId": {
+   "dataType": "string",
+   "sourceColumn": "OriginalReportObjectId"
+  },
+  "column|reports|ReportId": {
+   "dataType": "string",
+   "sourceColumn": "ReportId"
+  },
+  "column|reports|ReportType": {
+   "dataType": "string",
+   "sourceColumn": "ReportType"
+  },
+  "column|reports|SemanticModelId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelId"
+  },
+  "column|reports|SemanticModelWorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelWorkspaceId"
+  },
+  "column|reports|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|reports|description": {
+   "dataType": "string",
+   "sourceColumn": "description"
+  },
+  "column|reports|sensitivityLabel.labelId": {
+   "dataType": "string",
+   "sourceColumn": "sensitivityLabel.labelId"
+  },
+  "column|reports|tags": {
+   "dataType": "string",
+   "sourceColumn": "tags"
+  },
+  "column|reports|users": {
+   "dataType": "string",
+   "sourceColumn": "users"
+  },
+  "column|semantic_model_analyzer_runs|AnalyzerMode": {
+   "dataType": "string",
+   "sourceColumn": "AnalyzerMode"
+  },
+  "column|semantic_model_analyzer_runs|CompatibilityLevel": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CompatibilityLevel"
+  },
+  "column|semantic_model_analyzer_runs|DataSize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataSize"
+  },
+  "column|semantic_model_analyzer_runs|DictionarySize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DictionarySize"
+  },
+  "column|semantic_model_analyzer_runs|HierarchySize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "HierarchySize"
+  },
+  "column|semantic_model_analyzer_runs|RelationshipSize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RelationshipSize"
+  },
+  "column|semantic_model_analyzer_runs|RunId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RunId"
+  },
+  "column|semantic_model_analyzer_runs|RunName": {
+   "dataType": "string",
+   "sortByColumn": "RunId",
+   "sourceColumn": "RunName"
+  },
+  "column|semantic_model_analyzer_runs|RunTimestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "RunTimestamp"
+  },
+  "column|semantic_model_analyzer_runs|SemanticModelId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelId"
+  },
+  "column|semantic_model_analyzer_runs|SemanticModelRunKey": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelRunKey"
+  },
+  "column|semantic_model_analyzer_runs|TableCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TableCount"
+  },
+  "column|semantic_model_analyzer_runs|TotalSize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TotalSize"
+  },
+  "column|semantic_model_analyzer_runs|UserHierarchySize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UserHierarchySize"
+  },
+  "column|semantic_model_analyzer_runs|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|semantic_model_bpa_results|ObjectName": {
+   "dataType": "string",
+   "sourceColumn": "ObjectName"
+  },
+  "column|semantic_model_bpa_results|RuleId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RuleId"
+  },
+  "column|semantic_model_bpa_results|RunId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RunId"
+  },
+  "column|semantic_model_bpa_results|RunName": {
+   "dataType": "string",
+   "sourceColumn": "RunName"
+  },
+  "column|semantic_model_bpa_results|Scope": {
+   "dataType": "string",
+   "sourceColumn": "Scope"
+  },
+  "column|semantic_model_bpa_results|SemanticModelId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelId"
+  },
+  "column|semantic_model_bpa_results|SemanticModelRunKey": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelRunKey"
+  },
+  "column|semantic_model_bpa_results|Timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Timestamp"
+  },
+  "column|semantic_model_bpa_results|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|semantic_model_bpa_rule_catalog|Category": {
+   "dataType": "string",
+   "sourceColumn": "Category"
+  },
+  "column|semantic_model_bpa_rule_catalog|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|semantic_model_bpa_rule_catalog|ImpactArea": {
+   "dataType": "string",
+   "sourceColumn": "ImpactArea"
+  },
+  "column|semantic_model_bpa_rule_catalog|RuleId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RuleId"
+  },
+  "column|semantic_model_bpa_rule_catalog|RuleName": {
+   "dataType": "string",
+   "sourceColumn": "RuleName"
+  },
+  "column|semantic_model_bpa_rule_catalog|Scope": {
+   "dataType": "string",
+   "sourceColumn": "Scope"
+  },
+  "column|semantic_model_bpa_rule_catalog|Severity": {
+   "dataType": "string",
+   "sourceColumn": "Severity"
+  },
+  "column|semantic_model_bpa_rule_catalog|URL": {
+   "dataType": "string",
+   "sourceColumn": "URL"
+  },
+  "column|semantic_model_bpa_rule_catalog|WithDependency": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "WithDependency"
+  },
+  "column|semantic_model_content_types|ContentProviderType": {
+   "dataType": "string",
+   "sourceColumn": "ContentProviderType"
+  },
+  "column|semantic_model_content_types|IsDefaultSemanticModel": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsDefaultSemanticModel"
+  },
+  "column|semantic_model_content_types|IsIncludedInOptimizationModule": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsIncludedInOptimizationModule"
+  },
+  "column|semantic_model_content_types|MappedName": {
+   "dataType": "string",
+   "sourceColumn": "MappedName"
+  },
+  "column|semantic_model_vertipaq_relationships|Active": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Active"
+  },
+  "column|semantic_model_vertipaq_relationships|CrossFilteringBehavior": {
+   "dataType": "string",
+   "sourceColumn": "CrossFilteringBehavior"
+  },
+  "column|semantic_model_vertipaq_relationships|FromColumn": {
+   "dataType": "string",
+   "sourceColumn": "FromColumn"
+  },
+  "column|semantic_model_vertipaq_relationships|FromObject": {
+   "dataType": "string",
+   "sourceColumn": "FromObject"
+  },
+  "column|semantic_model_vertipaq_relationships|FromTable": {
+   "dataType": "string",
+   "sourceColumn": "FromTable"
+  },
+  "column|semantic_model_vertipaq_relationships|JoinOnDateBehavior": {
+   "dataType": "string",
+   "sourceColumn": "JoinOnDateBehavior"
+  },
+  "column|semantic_model_vertipaq_relationships|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|semantic_model_vertipaq_relationships|Multiplicity": {
+   "dataType": "string",
+   "sourceColumn": "Multiplicity"
+  },
+  "column|semantic_model_vertipaq_relationships|RelationshipName": {
+   "dataType": "string",
+   "sourceColumn": "RelationshipName"
+  },
+  "column|semantic_model_vertipaq_relationships|RelyOnReferentialIntegrity": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "RelyOnReferentialIntegrity"
+  },
+  "column|semantic_model_vertipaq_relationships|RunId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RunId"
+  },
+  "column|semantic_model_vertipaq_relationships|SecurityFilteringBehavior": {
+   "dataType": "string",
+   "sourceColumn": "SecurityFilteringBehavior"
+  },
+  "column|semantic_model_vertipaq_relationships|SemanticModelId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelId"
+  },
+  "column|semantic_model_vertipaq_relationships|SemanticModelRunKey": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelRunKey"
+  },
+  "column|semantic_model_vertipaq_relationships|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|semantic_model_vertipaq_relationships|ToColumn": {
+   "dataType": "string",
+   "sourceColumn": "ToColumn"
+  },
+  "column|semantic_model_vertipaq_relationships|ToObject": {
+   "dataType": "string",
+   "sourceColumn": "ToObject"
+  },
+  "column|semantic_model_vertipaq_relationships|ToTable": {
+   "dataType": "string",
+   "sourceColumn": "ToTable"
+  },
+  "column|semantic_model_vertipaq_relationships|UsedSize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UsedSize"
+  },
+  "column|semantic_model_vertipaq_relationships|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|semantic_model_vertipaq_tables|Columns": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Columns"
+  },
+  "column|semantic_model_vertipaq_tables|DataCategory": {
+   "dataType": "string",
+   "sourceColumn": "DataCategory"
+  },
+  "column|semantic_model_vertipaq_tables|DataSize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataSize"
+  },
+  "column|semantic_model_vertipaq_tables|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|semantic_model_vertipaq_tables|DictionarySize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DictionarySize"
+  },
+  "column|semantic_model_vertipaq_tables|Hidden": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Hidden"
+  },
+  "column|semantic_model_vertipaq_tables|HierarchySize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "HierarchySize"
+  },
+  "column|semantic_model_vertipaq_tables|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|semantic_model_vertipaq_tables|Partitions": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Partitions"
+  },
+  "column|semantic_model_vertipaq_tables|PercentageOfDB": {
+   "dataType": "double",
+   "sourceColumn": "PercentageOfDB"
+  },
+  "column|semantic_model_vertipaq_tables|RefreshPolicy": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "RefreshPolicy"
+  },
+  "column|semantic_model_vertipaq_tables|RelationshipSize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RelationshipSize"
+  },
+  "column|semantic_model_vertipaq_tables|RowCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RowCount"
+  },
+  "column|semantic_model_vertipaq_tables|RunId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RunId"
+  },
+  "column|semantic_model_vertipaq_tables|SemanticModelId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelId"
+  },
+  "column|semantic_model_vertipaq_tables|SemanticModelRunKey": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelRunKey"
+  },
+  "column|semantic_model_vertipaq_tables|TotalSize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TotalSize"
+  },
+  "column|semantic_model_vertipaq_tables|Type": {
+   "dataType": "string",
+   "sourceColumn": "Type"
+  },
+  "column|semantic_model_vertipaq_tables|UserHierarchySize": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UserHierarchySize"
+  },
+  "column|semantic_model_vertipaq_tables|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|semantic_models|ConfiguredById": {
+   "dataType": "string",
+   "sourceColumn": "ConfiguredById"
+  },
+  "column|semantic_models|ContentProviderType": {
+   "dataType": "string",
+   "sourceColumn": "ContentProviderType"
+  },
+  "column|semantic_models|CreatedDate": {
+   "dataType": "string",
+   "sourceColumn": "CreatedDate"
+  },
+  "column|semantic_models|CreatedDateTime": {
+   "dataType": "string",
+   "sourceColumn": "CreatedDateTime"
+  },
+  "column|semantic_models|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|semantic_models|SemanticModelId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelId"
+  },
+  "column|semantic_models|StorageMode": {
+   "dataType": "string",
+   "sourceColumn": "StorageMode"
+  },
+  "column|semantic_models|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|semantic_models|description": {
+   "dataType": "string",
+   "sourceColumn": "description"
+  },
+  "column|semantic_models|directQueryRefreshSchedule.frequency": {
+   "dataType": "double",
+   "sourceColumn": "directQueryRefreshSchedule.frequency"
+  },
+  "column|semantic_models|directQueryRefreshSchedule.localTimeZoneId": {
+   "dataType": "string",
+   "sourceColumn": "directQueryRefreshSchedule.localTimeZoneId"
+  },
+  "column|semantic_models|isEffectiveIdentityRequired": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "isEffectiveIdentityRequired"
+  },
+  "column|semantic_models|isEffectiveIdentityRolesRequired": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "isEffectiveIdentityRolesRequired"
+  },
+  "column|semantic_models|refreshSchedule.enabled": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "refreshSchedule.enabled"
+  },
+  "column|semantic_models|refreshSchedule.localTimeZoneId": {
+   "dataType": "string",
+   "sourceColumn": "refreshSchedule.localTimeZoneId"
+  },
+  "column|semantic_models|refreshSchedule.notifyOption": {
+   "dataType": "string",
+   "sourceColumn": "refreshSchedule.notifyOption"
+  },
+  "column|semantic_models|tags": {
+   "dataType": "string",
+   "sourceColumn": "tags"
+  },
+  "column|size_units|Unit": {
+   "sortByColumn": "UnitKey",
+   "sourceColumn": "[Unit]"
+  },
+  "column|size_units|UnitKey": {
+   "formatString": "0",
+   "sourceColumn": "[UnitKey]"
+  },
+  "column|size_units|UnitValue": {
+   "formatString": "0",
+   "sourceColumn": "[UnitValue]"
+  },
+  "column|workspaces_scanned_users|GraphId": {
+   "dataType": "string",
+   "sourceColumn": "GraphId"
+  },
+  "column|workspaces_scanned_users|GroupUserAccessRight": {
+   "dataType": "string",
+   "sourceColumn": "GroupUserAccessRight"
+  },
+  "column|workspaces_scanned_users|Identifier": {
+   "dataType": "string",
+   "sourceColumn": "Identifier"
+  },
+  "column|workspaces_scanned_users|PrincipalType": {
+   "dataType": "string",
+   "sourceColumn": "PrincipalType"
+  },
+  "column|workspaces_scanned_users|UserType": {
+   "dataType": "string",
+   "sourceColumn": "UserType"
+  },
+  "column|workspaces_scanned_users|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|workspaces|CapacityId": {
+   "dataType": "string",
+   "sourceColumn": "CapacityId"
+  },
+  "column|workspaces|CapacityMigrationStatus": {
+   "dataType": "string",
+   "sourceColumn": "CapacityMigrationStatus"
+  },
+  "column|workspaces|DefaultDatasetStorageFormat": {
+   "dataType": "string",
+   "sourceColumn": "DefaultDatasetStorageFormat"
+  },
+  "column|workspaces|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|workspaces|HasWorkspaceLevelSettings": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "HasWorkspaceLevelSettings"
+  },
+  "column|workspaces|IsOnDedicatedCapacity": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsOnDedicatedCapacity"
+  },
+  "column|workspaces|IsReadOnly": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsReadOnly"
+  },
+  "column|workspaces|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|workspaces|Type": {
+   "dataType": "string",
+   "sourceColumn": "Type"
+  },
+  "column|workspaces|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|workspaces|WorkspaceName": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceName"
+  },
+  "column|workspaces|fuam_deleted": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "fuam_deleted"
+  },
+  "column|workspaces|fuam_modified_at": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "fuam_modified_at"
+  },
+  "culture|en-US": {},
+  "expression|DatabaseQuery": {
+   "expression": "sha256:179:9301bd22467225b7ad8acf1b6d1d4271ae4a78cb7d9752e097c0ef99826bae69"
+  },
+  "measure|Metrics|# Capacities": {
+   "displayFolder": "Capacities",
+   "expression": "sha256:91:f309a56b2a50200245be241bd504085d83ea9b213c5973426e8ba3dd3ce9db41",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Disabled Refreshables": {
+   "displayFolder": "Refreshables",
+   "expression": "sha256:398:00bde3e2f2421bf4624a8d0335ef03b528b05b9812c9dac8b4f69457b1a7770d",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Enabled Refreshables": {
+   "displayFolder": "Refreshables",
+   "expression": "sha256:396:970d592d021b6dbc004cdb5d0451170d80311a5ee89862a7acd3c3b9968e6a05",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Item Activities": {
+   "displayFolder": "Activities\\Item",
+   "expression": "SUM(aggregated_activities_last_30days[CountOfActivities])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Refreshable Items": {
+   "displayFolder": "Refreshables",
+   "expression": "\nCOUNTROWS(capacity_refreshables)",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Refreshes": {
+   "displayFolder": "Refreshables\\Summary",
+   "expression": "SUM(capacity_refreshable_summaries[RefreshCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Report Activities": {
+   "displayFolder": "Activities\\Report",
+   "expression": "COUNTROWS(activities)",
+   "formatString": "0"
+  },
+  "measure|Metrics|# Report Users": {
+   "displayFolder": "Activities\\Report",
+   "expression": "DISTINCTCOUNT(activities[UserId])",
+   "formatString": "0"
+  },
+  "measure|Metrics|# Scheduled Refreshables": {
+   "displayFolder": "Refreshables",
+   "expression": "sha256:441:ff6070351fe660d035080a439e151fe8e0682f532653d8b63125f8d4afbeb766",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Semantic models in Composite mode": {
+   "displayFolder": "Semantic Models\\Storage Modes",
+   "expression": "sha256:123:2b156f6cf7f1dfd94982a971b5644ced7d1a8e899cf0e4e32074aac76f6595c7",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Semantic models in DirectQuery mode": {
+   "displayFolder": "Semantic Models\\Storage Modes",
+   "expression": "sha256:125:2399789a5319dfb8b729f5a67dbe221c0b7aae2197e98bb618c00e53274b4315",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Semantic models in Import mode": {
+   "displayFolder": "Semantic Models\\Storage Modes",
+   "expression": "sha256:120:e2e9d267cc45d3c0296ac5b7fb110537bc413a21d252602cd87195531ef6836f",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|# Users": {
+   "displayFolder": "Activities\\Item",
+   "expression": "DISTINCTCOUNT(aggregated_activities_last_30days[DistinctCountOfUsers])",
+   "formatString": "0"
+  },
+  "measure|Metrics|# Viewed Reports": {
+   "displayFolder": "Activities\\Report",
+   "expression": "sha256:93:06be1f25e4ea3d8a0b0ae4a67582f2325da2c482c27b653ef34958a357aa75aa",
+   "formatString": "0"
+  },
+  "measure|Metrics|# Workspaces": {
+   "displayFolder": "Workspaces",
+   "expression": "sha256:88:d73675bc2fe509128f0df20f0e98aa5f6419d341294098561cddc24a83e6a56a",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Avg CU by Item by Day 14d IOD": {
+   "displayFolder": "Capacity IOD Metrics\\Time Intelligence",
+   "expression": "sha256:81:587f0d4e535da007dcf9c5c5f8bc1c36e669c72841ab9220a9f9f2031e881122",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Avg CU by Item by Day 30d IOD": {
+   "displayFolder": "Capacity IOD Metrics\\Time Intelligence",
+   "expression": "sha256:81:300f0da7c2e25262c9510295341943b8252b5113e0d562fc84e8fef275be3201",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Avg CU by Item by Day 7d IOD": {
+   "displayFolder": "Capacity IOD Metrics\\Time Intelligence",
+   "expression": "sha256:84:251cbdbb7764fd85beed9c8dd39311eb1d63c1438e80581837a234ac3d77f0d6",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Avg CU by Item by Day 90d IOD": {
+   "displayFolder": "Capacity IOD Metrics\\Time Intelligence",
+   "expression": "sha256:85:5f9e3d2e64826b7f0ec2668d0abe4afbb31b0756be77d8039abbde5a34fbe0a1",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Avg CU by Item by Day IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "sha256:286:11ae35fa7950e0a4c6ad63af0aa6df6e6fbf00363e55ba6a43662a870386fd1c",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Avg Capacity CU 90d IOD": {
+   "description": "sha256:134:276647a4681e5f3ef0949783562a7d467cd7a63a31ca8126519d0f168adf495c",
+   "displayFolder": "Semantic Models\\Optimization Module\\Capacity IOD Metrics",
+   "expression": "sha256:91:23f8621c0ac8c225b31140c5fd51cce36891c715835b09e344c7727c29d0097d"
+  },
+  "measure|Metrics|Avg Capacity CU 90d vs SM CU 7d % IOD": {
+   "displayFolder": "Semantic Models\\Optimization Module\\Capacity IOD Metrics",
+   "expression": "sha256:241:a409bbfc4290a8d825869a47bb62409b855f40cc842e9d6c99557b163eb9e4d4",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Metrics|Avg Capacity CU 90d vs SM CU 7d Bool IOD": {
+   "displayFolder": "Semantic Models\\Optimization Module\\Capacity IOD Metrics",
+   "expression": "\nIF(\n    [Avg Capacity CU 90d vs SM CU 7d IOD] > 0, \n    TRUE(),\n    FALSE()\n)\n",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\""
+  },
+  "measure|Metrics|Avg Capacity CU 90d vs SM CU 7d Color IOD": {
+   "displayFolder": "Semantic Models\\Optimization Module\\Capacity IOD Metrics",
+   "expression": "sha256:193:a12c1017863bce28850998c9d54d2a43b01f584e6d874d3b368db2e8ea411aac"
+  },
+  "measure|Metrics|Avg Capacity CU 90d vs SM CU 7d IOD": {
+   "displayFolder": "Semantic Models\\Optimization Module\\Capacity IOD Metrics",
+   "expression": "sha256:155:20b1103d1da3072a045f80edecf0626693bd9a19ce871e924a4d3d57f071e544"
+  },
+  "measure|Metrics|Avg Refresh Duration Minutes": {
+   "displayFolder": "Refreshables\\Summary",
+   "expression": "sha256:86:cc2da5d97971c913365aac92b13e32e1c74054670b0c3fe6c361ec22dd01b90e"
+  },
+  "measure|Metrics|Avg Refresh Duration Minutes (Det.)": {
+   "displayFolder": "Refreshables\\Details",
+   "expression": "\nDIVIDE(\n    AVERAGE(capacity_refreshable_details[DurationInSeconds]),\n    60\n)"
+  },
+  "measure|Metrics|BPA Rules": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "COUNTROWS(semantic_model_bpa_rule_catalog)",
+   "formatString": "0"
+  },
+  "measure|Metrics|BPA Violations": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "COUNTROWS(semantic_model_bpa_results)",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|BPA Violations (Background Impact)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:112:4c36a008c5f5834cb4e47328b53e006db837b2837f14930ce089aa52fcd7861b",
+   "formatString": "0"
+  },
+  "measure|Metrics|BPA Violations (Background Impact) Last Run": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:153:6c0d5d4c63a25250306f3ecb685b5178eb835b695112916163e608cfa048997e",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|BPA Violations (Error)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:95:eb13ef7d67605f870037c1543531fb8b83743160df9bc7c7b7909547200c43aa",
+   "formatString": "0"
+  },
+  "measure|Metrics|BPA Violations (Info)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:94:f031e4b5b670a6e02e5ad9fc62868d8899b9f79e06cef6555a987da915e6c589",
+   "formatString": "0"
+  },
+  "measure|Metrics|BPA Violations (Query Impact)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:107:60441b7133be6e9e9133c6b099f345e8053fc8cc362459825925e41484040d8a",
+   "formatString": "0"
+  },
+  "measure|Metrics|BPA Violations (Query Impact) Last Run": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:148:1db4666b743950c797bf9c27d2926c67a83cdcc29ff7af0f7c77f4fe42a8acb8",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|BPA Violations (Usability Impact)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:101:adc0497e17256bd9c4e00b850acab3e78581e75e3584e20bbd2bd2761b8cb9fe",
+   "formatString": "0"
+  },
+  "measure|Metrics|BPA Violations (Usability Impact) Last Run": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:152:bc80a9c1dc211132905c09b60d4983c65b131d8650c58d777500d1ddb2db0440",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|BPA Violations (Warning)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\BPA",
+   "expression": "sha256:97:21161f0fc91e2c63de2e413288ac83cfd31285f9bfbd3df2206a4f0daabfc3c2",
+   "formatString": "0"
+  },
+  "measure|Metrics|Cancelled Ops IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[CancelledOperationCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Columns (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "SUM(semantic_model_vertipaq_tables[Columns])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Consideration End": {
+   "displayFolder": "Refreshables\\Summary",
+   "expression": "MIN(capacity_refreshable_summaries[ConsideredEndTime])",
+   "formatString": "General Date"
+  },
+  "measure|Metrics|Consideration Start": {
+   "displayFolder": "Refreshables\\Summary",
+   "expression": "MIN(capacity_refreshable_summaries[ConsideredStartTime])",
+   "formatString": "General Date"
+  },
+  "measure|Metrics|Considered Days": {
+   "displayFolder": "Refreshables\\Summary",
+   "expression": "sha256:120:35d3749877ea4b8c1105d93de2f6dce5f13ee18426fcca071bf6617ede41c965"
+  },
+  "measure|Metrics|Data Size (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "sha256:85:3532b98b592715274a0dfd85f406926b6352d043634dc93111f3a5ece1d83d6c",
+   "formatString": "#,0.0"
+  },
+  "measure|Metrics|Data Size (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "sha256:87:4e4d835f6b0269049696c88ad5f2cbdb0ca04a7a8d66430b74ccaa9a46cfb430",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Dictionary Size (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "sha256:91:2e264365c391c58f93890c023a943dec1d3ca92449590357741c6fbc475210e9",
+   "formatString": "#,0.0"
+  },
+  "measure|Metrics|Dictionary Size (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "sha256:93:2560dded19ecc136e6ad8df17287892f6354fd96a5d0b42b356e6796373f24de",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|FUAM Release": {
+   "displayFolder": "Meta",
+   "expression": "\"2026.2.1\""
+  },
+  "measure|Metrics|Failure Ops IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[FailureOperationCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Hierarchy Size (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "sha256:90:18913e28453cbde7d444981dfc7a588848a7f881f1f21550d94d29e18d0198d2",
+   "formatString": "#,0.0"
+  },
+  "measure|Metrics|Hierarcy Size (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "sha256:92:4f46c4c3a2a01ee136d7151115d168bb88f0e5afac75001a20b4a13fc7513858",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Invalid Ops IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[InvalidOperationCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Last Run Datetime OM-SM": {
+   "displayFolder": "Semantic Models\\Optimization Module\\General",
+   "expression": "MAX(semantic_model_analyzer_runs[RunTimestamp])",
+   "formatString": "yyyy-mm-dd"
+  },
+  "measure|Metrics|Last Run OM-SM": {
+   "displayFolder": "Semantic Models\\Optimization Module\\General",
+   "expression": "sha256:114:14b79ba28392005c8869b460f7a4ad18168a4ea0d09f818d5596ab6f334e4b5f",
+   "formatString": "0"
+  },
+  "measure|Metrics|Max CU by Item by Day 14d IOD": {
+   "displayFolder": "Capacity IOD Metrics\\Time Intelligence",
+   "expression": "sha256:81:fae387b105277def0ec7a1c279eb0c260f70a4a6e4a16b0ae9372feb92630193",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Max CU by Item by Day 30d IOD": {
+   "displayFolder": "Capacity IOD Metrics\\Time Intelligence",
+   "expression": "sha256:81:96b2afde47cc6b6c6953b0b441e348ccb24a01c1316d8143d90a81d5ce9eebe7",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Max CU by Item by Day 7d IOD": {
+   "displayFolder": "Capacity IOD Metrics\\Time Intelligence",
+   "expression": "sha256:84:0aaaeb6ca9049e3c3e5fd7d5c9e16b382dfae5bf2cdffb41a1a22d06e07b1a50",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Max CU by Item by Day 90d IOD": {
+   "displayFolder": "Capacity IOD Metrics\\Time Intelligence",
+   "expression": "sha256:85:080394ed2bf914dc6447ff2e4ff379d8144796e3506ec7d8347816202b01f545",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Max CU by Item by Day IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "sha256:282:035381b5e2150040ecbb08727d8734f31369891cea613747b139c4e173d9a0c0",
+   "formatString": "0"
+  },
+  "measure|Metrics|Max Throttling (min) IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "\nMAX(capacity_metrics_by_item_by_operation_by_day[ThrottlingInMin])"
+  },
+  "measure|Metrics|Median Refresh Duration Minutes": {
+   "displayFolder": "Refreshables\\Summary",
+   "expression": "sha256:84:f94950e056eb1eff40ea8125dcfde64dbe23f84033ad8d8b1998535e577c259e"
+  },
+  "measure|Metrics|Operations IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[OperationCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Partitions (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "SUM(semantic_model_vertipaq_tables[Partitions])",
+   "formatString": "0"
+  },
+  "measure|Metrics|Refresh Duration Minutes": {
+   "displayFolder": "Refreshables\\Details",
+   "expression": "\nDIVIDE(\n    SUM(capacity_refreshable_details[DurationInSeconds]),\n    60\n)",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Rejected Ops IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[RejectedOperationCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Relationship Size (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "sha256:93:0433a1935b3b5188e0d808f533bce3e4c2f90c2a7f2127cd646790b9eeae79cf",
+   "formatString": "#,0.0"
+  },
+  "measure|Metrics|Relationship Size (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "sha256:95:17d31a80d7549ac2122de32d012a145ee7d449c55f9c6976fc559bd0a23a8e81",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Rows (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "SUM(semantic_model_vertipaq_tables[RowCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Runs OM-SM": {
+   "displayFolder": "Semantic Models\\Optimization Module\\General",
+   "expression": "COUNT(semantic_model_analyzer_runs[RunId])",
+   "formatString": "0"
+  },
+  "measure|Metrics|Selected Capacity": {
+   "displayFolder": "Helper",
+   "expression": "sha256:192:cffcbf382902a9b53797c35eecf1878fed6c9c7ee2c5d03db677d9f69b0ccce7"
+  },
+  "measure|Metrics|Selected Capacity SKU": {
+   "displayFolder": "Helper",
+   "expression": "sha256:184:ff38733e9a70fe6426b629f8996d6b3cb6a1dc0a80cef15475311353665991b9"
+  },
+  "measure|Metrics|Selected SM Connectivity Mode": {
+   "displayFolder": "Helper",
+   "expression": "sha256:175:b789ccd898a5be7d90622052310806940e7db26dc8a8d3f0f37953b2704550d2"
+  },
+  "measure|Metrics|Selected Unit Name": {
+   "displayFolder": "Helper",
+   "expression": "SELECTEDVALUE(size_units[Unit])"
+  },
+  "measure|Metrics|Selected Unit Value": {
+   "displayFolder": "Helper",
+   "expression": "SELECTEDVALUE(size_units[UnitValue])",
+   "formatString": "0"
+  },
+  "measure|Metrics|Selected Workspace": {
+   "displayFolder": "Helper",
+   "expression": "sha256:123:abbe9b7eb35a57ea7d2ac1558f405319a9034014d59b3d29748884c3cf4e92f0"
+  },
+  "measure|Metrics|Selected Workspace Storage Format": {
+   "displayFolder": "Helper",
+   "expression": "sha256:137:c2d463272e38b2fc6d700f25b2801db283f492b8318a60890c84b62b2befd292"
+  },
+  "measure|Metrics|Selected Workspace Storage Mode": {
+   "displayFolder": "Helper",
+   "expression": "\nCALCULATE(\n    MIN(semantic_models[StorageMode])\n)"
+  },
+  "measure|Metrics|Succeeded Ops IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[SuccessOperationCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Tables (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "SUM(semantic_model_analyzer_runs[TableCount])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Tables Last Run (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "sha256:133:55b8cb2b740f7234310983d594af3d1aedeada17d9842927e447a660c2b5da54",
+   "formatString": "0"
+  },
+  "measure|Metrics|Total CUs IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[TotalCUs])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Total Duration (s) IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[DurationInSec])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Total Size (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "sha256:86:102215e846b2ad0975e157f478e101a898d4dd2eae5f2919ae310aead3487d27",
+   "formatString": "#,0.0"
+  },
+  "measure|Metrics|Total Size (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "sha256:88:6895380639f5cfbdb7ba5dac9e3857e52a71258dbd07d9030ca7e8da5703f9c0",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Total Size Last Run (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "sha256:137:2d2e9491bd04a2d3167b2d223dee8cc3bd1d2b66191b572285f8bc5a2e14da7d"
+  },
+  "measure|Metrics|Total Throttling (min) IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "\nSUM(capacity_metrics_by_item_by_operation_by_day[ThrottlingInMin])"
+  },
+  "measure|Metrics|User Hierarchy Size (model)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Model level",
+   "expression": "sha256:94:4686bbe5e6c670d503721d5d76d85bae19704bddf7ecff20785924f33acaeea7",
+   "formatString": "#,0.0"
+  },
+  "measure|Metrics|User Hierarchy Size (table)": {
+   "displayFolder": "Semantic Models\\Optimization Module\\VertiPaq\\Table level",
+   "expression": "SUM(semantic_model_vertipaq_tables[UserHierarchySize])",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Users IOD": {
+   "displayFolder": "Capacity IOD Metrics\\General",
+   "expression": "SUM(capacity_metrics_by_item_by_operation_by_day[UserCount])",
+   "formatString": "#,0"
+  },
+  "order|tables": {
+   "value": "sha256:543:7741ac542bbaf3d7fcbd50be579ec388992c023c52ae0aa24562db9e31f5b642"
+  },
+  "partition|Metrics|New Calculated Table": {
+   "expression": "{\"metrics bucket\"}"
+  },
+  "partition|active_items|active_items": {},
+  "partition|activities|activities": {},
+  "partition|aggregated_activities_last_30days|aggregated_activities_last_30days": {},
+  "partition|calendar|calendar": {},
+  "partition|capacities|capacities": {},
+  "partition|capacity_metrics_by_item_by_operation_by_day|capacity_metrics_by_item_by_operation_by_day": {},
+  "partition|capacity_refreshable_days|capacity_refreshable_days": {},
+  "partition|capacity_refreshable_details|capacity_refreshable_details": {},
+  "partition|capacity_refreshable_summaries|capacity_refreshable_summaries": {},
+  "partition|capacity_refreshable_times|capacity_refreshable_times": {},
+  "partition|capacity_refreshables|capacity_refreshables": {},
+  "partition|datasource_instances|datasource_instances": {},
+  "partition|reports|reports": {},
+  "partition|semantic_model_analyzer_runs|semantic_model_analyzer_runs": {},
+  "partition|semantic_model_bpa_results|semantic_model_bpa_results": {},
+  "partition|semantic_model_bpa_rule_catalog|semantic_model_bpa_rule_catalog": {},
+  "partition|semantic_model_content_types|semantic_model_content_types": {},
+  "partition|semantic_model_vertipaq_relationships|semantic_model_vertipaq_relationships": {},
+  "partition|semantic_model_vertipaq_tables|semantic_model_vertipaq_tables": {},
+  "partition|semantic_models|semantic_models": {},
+  "partition|size_units|New Calculated Table": {
+   "expression": "sha256:224:ff77eb58fbc0e54becbe3d86fb9beae6161586ba1ed0e43b78bd5c7fe14cec27"
+  },
+  "partition|workspaces_scanned_users|workspaces_scanned_users": {},
+  "partition|workspaces|workspaces": {},
+  "relationship|0221e251-e715-39d6-2780-2fd70e2bf5a6": {
+   "bothDirections": "true",
+   "from": "capacity_refreshable_times|ItemId",
+   "to": "capacity_refreshables|ItemId"
+  },
+  "relationship|10b47dd9-eb08-f7df-91f1-6dd9b386e4fc": {
+   "from": "workspaces_scanned_users|WorkspaceId",
+   "to": "workspaces|WorkspaceId"
+  },
+  "relationship|186329d2-0c2a-d60f-7ce1-aa2d1ed31ffa": {
+   "bothDirections": "true",
+   "from": "semantic_models|SemanticModelId",
+   "to": "capacity_refreshables|ItemId"
+  },
+  "relationship|2a90311f-f24b-3837-6e69-93ed171528a0": {
+   "bothDirections": "true",
+   "from": "active_items|id",
+   "to": "semantic_models|SemanticModelId"
+  },
+  "relationship|3d2ebb4a-4a50-70fc-5cdb-1adc0cad9a48": {
+   "from": "semantic_model_vertipaq_tables|SemanticModelRunKey",
+   "to": "semantic_model_analyzer_runs|SemanticModelRunKey"
+  },
+  "relationship|407901ed-c2f3-e959-94bd-493a344c019d": {
+   "from": "capacity_refreshable_details|ItemId",
+   "to": "capacity_refreshables|ItemId"
+  },
+  "relationship|417a66ff-6e60-6322-74e4-32eb15a6979d": {
+   "bothDirections": "true",
+   "from": "capacity_refreshable_days|ItemId",
+   "to": "capacity_refreshables|ItemId"
+  },
+  "relationship|5fbdde08-6e2b-e35e-ef5c-43da39faf441": {
+   "from": "activities|CreationDateKey",
+   "to": "calendar|DateKey"
+  },
+  "relationship|610c1016-10e9-f6fa-50f4-0132cbea8b7a": {
+   "from": "semantic_models|ContentProviderType",
+   "to": "semantic_model_content_types|ContentProviderType"
+  },
+  "relationship|6c19e63d-d8df-6aba-8801-d8d3974a069b": {
+   "from": "semantic_model_bpa_results|SemanticModelRunKey",
+   "to": "semantic_model_analyzer_runs|SemanticModelRunKey"
+  },
+  "relationship|84236f40-6ed1-eacf-6de8-16d099a04396": {
+   "from": "workspaces|CapacityId",
+   "to": "capacities|CapacityId"
+  },
+  "relationship|ad656f4e-a33e-56a2-70fb-909a263aaa96": {
+   "from": "semantic_model_bpa_results|RuleId",
+   "to": "semantic_model_bpa_rule_catalog|RuleId"
+  },
+  "relationship|b685bb19-3c46-0dbf-4dc5-41d78ccb6819": {
+   "from": "capacity_refreshable_summaries|ItemId",
+   "to": "capacity_refreshables|ItemId"
+  },
+  "relationship|b8976822-9208-ae6c-dae7-d8502f8e4c9a": {
+   "from": "reports|SemanticModelId",
+   "to": "semantic_models|SemanticModelId"
+  },
+  "relationship|b8d83c2a-9ae1-e832-1601-12b23994db6c": {
+   "from": "semantic_model_vertipaq_relationships|SemanticModelRunKey",
+   "to": "semantic_model_analyzer_runs|SemanticModelRunKey"
+  },
+  "relationship|d7ef097c-51bc-54b3-b019-f6a39803026f": {
+   "from": "aggregated_activities_last_30days|fuam_item_id",
+   "to": "active_items|id"
+  },
+  "relationship|dadda672-b9dd-1368-25c6-039db7d2b764": {
+   "from": "active_items|workspaceId",
+   "to": "workspaces|WorkspaceId"
+  },
+  "relationship|ea164a71-a3ad-93cc-4488-1bbf0cb66a4c": {
+   "from": "aggregated_activities_last_30days|CreationDateKey",
+   "to": "calendar|DateKey"
+  },
+  "relationship|f9bcaa6c-62d0-3e8c-3b21-51ea514219e1": {
+   "from": "capacity_metrics_by_item_by_operation_by_day|ItemId",
+   "to": "active_items|id"
+  },
+  "relationship|fcf4a48b-4a5b-23f0-de3e-13e0ec383628": {
+   "from": "activities|ReportId",
+   "to": "reports|ReportId"
+  },
+  "relationship|fe4d87c2-ea7b-ffcf-570d-cadc2ce0aac9": {
+   "bothDirections": "true",
+   "from": "semantic_model_analyzer_runs|SemanticModelId",
+   "to": "semantic_models|SemanticModelId"
+  },
+  "table|Metrics": {},
+  "table|active_items": {},
+  "table|activities": {},
+  "table|aggregated_activities_last_30days": {},
+  "table|calendar": {},
+  "table|capacities": {},
+  "table|capacity_metrics_by_item_by_operation_by_day": {},
+  "table|capacity_refreshable_days": {},
+  "table|capacity_refreshable_details": {},
+  "table|capacity_refreshable_summaries": {},
+  "table|capacity_refreshable_times": {},
+  "table|capacity_refreshables": {},
+  "table|datasource_instances": {},
+  "table|reports": {},
+  "table|semantic_model_analyzer_runs": {},
+  "table|semantic_model_bpa_results": {},
+  "table|semantic_model_bpa_rule_catalog": {},
+  "table|semantic_model_content_types": {},
+  "table|semantic_model_vertipaq_relationships": {},
+  "table|semantic_model_vertipaq_tables": {},
+  "table|semantic_models": {},
+  "table|size_units": {},
+  "table|workspaces": {},
+  "table|workspaces_scanned_users": {}
+ },
+ "ok": true
+}

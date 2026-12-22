@@ -1,0 +1,602 @@
+{
+ "facts": {
+  "annotation|column|Business Area|Business Area ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Business Area|Business Area ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Business Area|Business Area|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Cost Element|Cost Element Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Cost Element|Cost Element ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Cost Element|Cost Element Sub Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Cost Element|Cost element name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Country Region|Country/Region ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Country Region|Country/Region ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Country Region|Country/Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Country Region|Sales Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Date|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Period|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Year|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Department|Department|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Department|VP|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Business Area ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Fact|Business Area ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Cost Element ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Country/Region ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Fact|Country/Region ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Department|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Fact|Department|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|IT Sub Area ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Fact|IT Sub Area ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Scenario ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Fact|Scenario ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Fact|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|IT Area|IT Area|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|IT Area|IT Sub Area ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|IT Area|IT Sub Area|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Range|www.obvience.com|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Scenario|Scenario ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Scenario|Scenario ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Scenario|ScenarioDescription|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Scenario|Scenario|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Fact|Actual/Plan|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Actual|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Amount|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|LE1|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|LE2|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|LE3|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Plan|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Var LE1|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Var LE2|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Var LE3|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Var Plan|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.146.1254.0 (25.08)+791a7518fadc83da883d79322a2658aff57c8db3"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:105:bf2f206b12ada4a5d24fc2921ea441675630d293bf68a8772c152d2816725e60"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "1"
+  },
+  "annotation|table|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|DefaultItem": {
+   "value": "DateHierarchy"
+  },
+  "annotation|table|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|__PBI_TemplateDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Date|__PBI_LegacyCustomDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "column|Business Area|Business Area": {
+   "dataType": "string",
+   "sourceColumn": "Business Area"
+  },
+  "column|Business Area|Business Area ID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Business Area ID"
+  },
+  "column|Cost Element|Cost Element Group": {
+   "dataType": "string",
+   "sourceColumn": "Cost Element Group"
+  },
+  "column|Cost Element|Cost Element ID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Cost Element ID"
+  },
+  "column|Cost Element|Cost Element Sub Group": {
+   "dataType": "string",
+   "sourceColumn": "Cost Element Sub Group"
+  },
+  "column|Cost Element|Cost element name": {
+   "dataType": "string",
+   "sourceColumn": "Cost element name"
+  },
+  "column|Country Region|Country/Region": {
+   "dataType": "string",
+   "sourceColumn": "Country/Region"
+  },
+  "column|Country Region|Country/Region ID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Country/Region ID"
+  },
+  "column|Country Region|Sales Region": {
+   "dataType": "string",
+   "sourceColumn": "Sales Region"
+  },
+  "column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|Date|Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "Date"
+  },
+  "column|Date|Month": {
+   "expression": "Format([Date],\"MMM\")",
+   "sortByColumn": "Period"
+  },
+  "column|Date|Period": {
+   "dataType": "int64",
+   "sourceColumn": "Period"
+  },
+  "column|Date|Year": {
+   "dataType": "int64",
+   "sourceColumn": "Year"
+  },
+  "column|Department|Department": {
+   "dataType": "int64",
+   "sourceColumn": "Department"
+  },
+  "column|Department|VP": {
+   "dataType": "string",
+   "sourceColumn": "VP"
+  },
+  "column|Fact|Business Area ID": {
+   "dataType": "double",
+   "sourceColumn": "Business Area ID"
+  },
+  "column|Fact|Cost Element ID": {
+   "dataType": "string",
+   "sourceColumn": "Cost Element ID"
+  },
+  "column|Fact|Country/Region ID": {
+   "dataType": "double",
+   "sourceColumn": "Country/Region ID"
+  },
+  "column|Fact|Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Date"
+  },
+  "column|Fact|Department": {
+   "dataType": "double",
+   "sourceColumn": "Department"
+  },
+  "column|Fact|IT Sub Area ID": {
+   "dataType": "double",
+   "sourceColumn": "IT Sub Area ID"
+  },
+  "column|Fact|Scenario ID": {
+   "dataType": "double",
+   "sourceColumn": "Scenario ID"
+  },
+  "column|Fact|Value": {
+   "dataType": "double",
+   "sourceColumn": "Value"
+  },
+  "column|IT Area|IT Area": {
+   "dataType": "string",
+   "sourceColumn": "IT Area"
+  },
+  "column|IT Area|IT Sub Area": {
+   "dataType": "string",
+   "sourceColumn": "IT Sub Area"
+  },
+  "column|IT Area|IT Sub Area ID": {
+   "dataType": "double",
+   "sourceColumn": "IT Sub Area ID"
+  },
+  "column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|Range|www.obvience.com": {
+   "dataType": "string",
+   "sourceColumn": "www.obvience.com"
+  },
+  "column|Scenario|Scenario": {
+   "dataType": "string",
+   "sortByColumn": "Scenario ID",
+   "sourceColumn": "Scenario"
+  },
+  "column|Scenario|Scenario ID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Scenario ID"
+  },
+  "column|Scenario|ScenarioDescription": {
+   "dataType": "string",
+   "sourceColumn": "ScenarioDescription"
+  },
+  "culture|en-US": {},
+  "hierarchy|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "measure|Fact|Actual": {
+   "expression": "CALCULATE([Amount], Scenario[ScenarioDescription]=\"Actual\")",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|Actual/Plan": {
+   "expression": "[Actual]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0",
+   "kpiStatus": "sha256:128:6900a889cfdf9b9a3f5695a321f19fdb52af8723e799fa52dadf48fa776c9f3c",
+   "kpiTarget": "'Fact'[Plan]"
+  },
+  "measure|Fact|Amount": {
+   "expression": "TOTALYTD(SUM([Value]), 'Date'[Date])*.3",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|LE1": {
+   "expression": "CALCULATE([Amount], Scenario[ScenarioDescription]=\"Latest Estimate 1\")",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|LE2": {
+   "expression": "CALCULATE([Amount], Scenario[ScenarioDescription]=\"Latest Estimate 2\")",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|LE3": {
+   "expression": "CALCULATE([Amount], Scenario[ScenarioDescription]=\"Latest Estimate 3\")",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|Plan": {
+   "expression": "CALCULATE([Amount], Scenario[ScenarioDescription]=\"Plan\")",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|Var LE1": {
+   "expression": "[Actual]-[LE1]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|Var LE1 %": {
+   "expression": "DIVIDE([Var LE1],[LE1], BLANK())",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Fact|Var LE2": {
+   "expression": "[Actual]-[LE2]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|Var LE2 %": {
+   "expression": "DIVIDE([Var LE2],[LE2], BLANK())",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Fact|Var LE3": {
+   "expression": "[Actual]-[LE3]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Fact|Var LE3 %": {
+   "expression": "DIVIDE([Var LE3],[LE3], BLANK())",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Fact|Var Plan": {
+   "expression": "[Actual]-[Plan]"
+  },
+  "measure|Fact|Var Plan %": {
+   "expression": "DIVIDE([Var Plan],[Plan], BLANK())",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "order|tables": {
+   "value": "sha256:192:64ae71233e52ed7a2dfe11179c1c32bb52bdf48f2c960c572f29bf3bb103f8ec"
+  },
+  "partition|Business Area|Business Area": {
+   "expression": "sha256:549:124210d3d51af838756712150e1dca3d9e2561637e491035d504bbb487db4f57"
+  },
+  "partition|Cost Element|Cost Element": {
+   "expression": "sha256:731:f8ec8f717309d9bfbc46b4fb14d5818f0ff0d32faabb8efabd5551ab1a3506a6"
+  },
+  "partition|Country Region|Country": {
+   "expression": "sha256:592:1910c0b1daddb8635d3d526175037123a6d1c38a5765ac16099a935e45959cbf"
+  },
+  "partition|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6-db4ef748-4da9-4455-a73c-0c1645c85a2b": {
+   "expression": "Calendar(Date(2015,1,1), Date(2015,1,1))"
+  },
+  "partition|Date|Date": {
+   "expression": "sha256:526:dfd7501b17bcb6ccb7bf1ba48ba2363fe0ab12f57eab28ab3eedbdf485df4cf6"
+  },
+  "partition|Department|Department": {
+   "expression": "sha256:494:03b28de8efb63ca90734f6bb01779c0b578e632e191e2803b103de74a74fce19"
+  },
+  "partition|Fact|Fact": {
+   "expression": "sha256:898:08775d07214d56a34e35a9daf64be90993d02590dc349ad604baeefd07a3e25e"
+  },
+  "partition|IT Area|IT Area": {
+   "expression": "sha256:579:35f601b5809cf4e4f6eec63d6b163935b02318fe65eeedec6bfa1cb299dcb920"
+  },
+  "partition|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66-befc4558-5178-4a6c-8daa-0449b38c9931": {
+   "expression": "sha256:84:ecbf07ce166380fd7a01fd2c629ef355739880d8f756a78b7edad175d894180e"
+  },
+  "partition|Range|Range": {
+   "expression": "sha256:596:37f5056d11ca6b8388d19f49d35d38ec71083cfb4a55279626dc522036c8f8c7"
+  },
+  "partition|Scenario|Scenario": {
+   "expression": "sha256:598:1b7d53c8d5893f6d998986c1762251b544789ae0d9ccacb5311dd2fb593f49c8"
+  },
+  "relationship|16eae15a-3aea-445b-94b6-43eb0d1c86b0": {
+   "from": "Fact|IT Sub Area ID",
+   "to": "IT Area|IT Sub Area ID"
+  },
+  "relationship|3a0ed39a-366d-407a-ade6-67c9755849f8": {
+   "from": "Fact|Department",
+   "to": "Department|Department"
+  },
+  "relationship|5eb17777-e9c8-493b-9d81-c5adb900e09a": {
+   "from": "Fact|Scenario ID",
+   "to": "Scenario|Scenario ID"
+  },
+  "relationship|8f584f25-177a-4def-ac05-f3ba08364533": {
+   "from": "Fact|Country/Region ID",
+   "to": "Country Region|Country/Region ID"
+  },
+  "relationship|9c249f02-e6dc-4107-8564-81d8f98ee1c6": {
+   "from": "Date|Date",
+   "to": "LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66|Date"
+  },
+  "relationship|b8fa9cc0-0e1d-45c7-853c-1533595a20b0": {
+   "from": "Fact|Date",
+   "to": "Date|Date"
+  },
+  "relationship|c4633d95-838e-4156-a8c1-906d157a153f": {
+   "from": "Fact|Business Area ID",
+   "to": "Business Area|Business Area ID"
+  },
+  "relationship|f18fc136-4954-40db-9c7a-08bab06c5a8d": {
+   "from": "Fact|Cost Element ID",
+   "to": "Cost Element|Cost Element ID"
+  },
+  "table|Business Area": {},
+  "table|Cost Element": {},
+  "table|Country Region": {},
+  "table|Date": {},
+  "table|DateTableTemplate_5db4a9d0-37ae-4eb8-b985-081b6a9bccc6": {
+   "isHidden": "true"
+  },
+  "table|Department": {},
+  "table|Fact": {},
+  "table|IT Area": {},
+  "table|LocalDateTable_c659a3fc-ad91-4f80-b458-6b22a6d14a66": {
+   "isHidden": "true"
+  },
+  "table|Range": {},
+  "table|Scenario": {}
+ },
+ "ok": true
+}

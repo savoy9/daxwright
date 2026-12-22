@@ -1,0 +1,28 @@
+table Sales
+
+	column Doubled = Sales[Amount] * 2
+		dataType: double
+		isDataTypeInferred
+
+	column Multi =
+			VAR r = Sales[Amount]
+			RETURN r
+		formatString: 0
+
+	column Id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Id
+
+	column Amount
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: Amount
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = #table({"Id"}, {})
+				in
+				    Source

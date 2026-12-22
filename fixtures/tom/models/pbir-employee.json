@@ -1,0 +1,1168 @@
+{
+ "facts": {
+  "annotation|column|AgeGroup|AgeGroupID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|AgeGroup|AgeGroupID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|AgeGroup|AgeGroup|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|BU|BU|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|BU|RegionSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|BU|Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|BU|VP|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Date|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Day|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|MonthEndDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|MonthIncrementNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|MonthIncrementNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|MonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|MonthStartDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|PeriodNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|PeriodNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|QtrNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Qtr|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Qtr|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Year|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|AgeGroupID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee|AgeGroupID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|Age|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee|Age|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|BU|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|BadHires|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee|BadHires|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|EmplID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee|EmplID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|EthnicGroup|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|FP|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|Gender|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|HireDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|PayTypeID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|TenureDays|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee|TenureDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|TenureMonths|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee|TenureMonths|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|TermDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|TermReason|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee|isNewHire|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee|isNewHire|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Ethnicity|Ethnic Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Ethnicity|Ethnicity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FP|FPDesc|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FP|FP|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gender|Gender|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gender|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gender|Sort|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Gender|Sort|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|PayType|PayTypeID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|PayType|PayType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Separation Reasons|SeparationReason|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Separation Reasons|SeparationTypeID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Separation Reasons|Sort|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|SeparationReason|SeparationReason|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SeparationReason|SeparationTypeID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|BU|Count of BU|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Date|Count of Date|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Employee|AVG Age|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.146.1254.0 (25.08)+791a7518fadc83da883d79322a2658aff57c8db3"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:111:eddf5e3db57a507e0983fc50461baf4b1a4275435c6d870e0f711f4d3eb57275"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "1"
+  },
+  "annotation|table|BU|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|BU|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|DefaultItem": {
+   "value": "DateHierarchy"
+  },
+  "annotation|table|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|__PBI_TemplateDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Date|__PBI_LegacyCustomDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Separation Reasons|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|SeparationReason|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|SeparationReason|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "column|AgeGroup|AgeGroup": {
+   "dataType": "string",
+   "sourceColumn": "AgeGroup"
+  },
+  "column|AgeGroup|AgeGroupID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "AgeGroupID"
+  },
+  "column|BU|BU": {
+   "dataType": "string",
+   "sourceColumn": "BU"
+  },
+  "column|BU|Region": {
+   "expression": "mid([RegionSeq], 3,15)",
+   "sortByColumn": "RegionSeq"
+  },
+  "column|BU|RegionSeq": {
+   "dataType": "string",
+   "sourceColumn": "RegionSeq"
+  },
+  "column|BU|VP": {
+   "dataType": "string",
+   "sourceColumn": "VP"
+  },
+  "column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|Date|Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Date"
+  },
+  "column|Date|Day": {
+   "dataType": "int64",
+   "sourceColumn": "Day"
+  },
+  "column|Date|Month": {
+   "dataType": "string",
+   "sortByColumn": "MonthNumber",
+   "sourceColumn": "Month"
+  },
+  "column|Date|MonthEndDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "MonthEndDate"
+  },
+  "column|Date|MonthIncrementNumber": {
+   "expression": "([Year]-MIN([Year]))*12 +[MonthNumber]",
+   "isHidden": "true"
+  },
+  "column|Date|MonthNumber": {
+   "dataType": "int64",
+   "sourceColumn": "MonthNumber"
+  },
+  "column|Date|MonthStartDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "MonthStartDate"
+  },
+  "column|Date|Period": {
+   "dataType": "string",
+   "sortByColumn": "PeriodNumber",
+   "sourceColumn": "Period"
+  },
+  "column|Date|PeriodNumber": {
+   "dataType": "int64",
+   "sourceColumn": "PeriodNumber"
+  },
+  "column|Date|Qtr": {
+   "dataType": "int64",
+   "sourceColumn": "Qtr"
+  },
+  "column|Date|QtrNumber": {
+   "dataType": "string",
+   "sourceColumn": "QtrNumber"
+  },
+  "column|Date|Year": {
+   "dataType": "int64",
+   "sourceColumn": "Year"
+  },
+  "column|Employee|Age": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Age"
+  },
+  "column|Employee|AgeGroupID": {
+   "expression": "IF([Age]<30, 1, IF([Age]<50, 2, 3))",
+   "isHidden": "true"
+  },
+  "column|Employee|BU": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "BU"
+  },
+  "column|Employee|BadHires": {
+   "dataType": "double",
+   "expression": "IF(OR((([HireDate]-[TermDate])*-1)>=61,ISBLANK([TermDate])),0,1)"
+  },
+  "column|Employee|EmplID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "EmplID"
+  },
+  "column|Employee|EthnicGroup": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "EthnicGroup"
+  },
+  "column|Employee|FP": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "FP"
+  },
+  "column|Employee|Gender": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Gender"
+  },
+  "column|Employee|HireDate": {
+   "dataType": "dateTime",
+   "isHidden": "true",
+   "sourceColumn": "HireDate"
+  },
+  "column|Employee|PayTypeID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "PayTypeID"
+  },
+  "column|Employee|TenureDays": {
+   "dataType": "double",
+   "expression": "IF([date]-[HireDate]<0,[HireDate]-[date],[date]-[HireDate])",
+   "isHidden": "true"
+  },
+  "column|Employee|TenureMonths": {
+   "expression": "CEILING([TenureDays]/30, 1) -1",
+   "isHidden": "true"
+  },
+  "column|Employee|TermDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "TermDate"
+  },
+  "column|Employee|TermReason": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "TermReason"
+  },
+  "column|Employee|date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "date"
+  },
+  "column|Employee|isNewHire": {
+   "expression": "IF(YEAR([date]) = YEAR([HireDate]) && MONTH([date])=MONTH([HireDate]), 1)",
+   "isHidden": "true"
+  },
+  "column|Ethnicity|Ethnic Group": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Ethnic Group"
+  },
+  "column|Ethnicity|Ethnicity": {
+   "dataType": "string",
+   "sourceColumn": "Ethnicity"
+  },
+  "column|FP|FP": {
+   "dataType": "string",
+   "sourceColumn": "FP"
+  },
+  "column|FP|FPDesc": {
+   "dataType": "string",
+   "sourceColumn": "FPDesc"
+  },
+  "column|Gender|Gender": {
+   "dataType": "string",
+   "sortByColumn": "Sort",
+   "sourceColumn": "Gender"
+  },
+  "column|Gender|ID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ID"
+  },
+  "column|Gender|Sort": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Sort"
+  },
+  "column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|PayType|PayType": {
+   "dataType": "string",
+   "sourceColumn": "PayType"
+  },
+  "column|PayType|PayTypeID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "PayTypeID"
+  },
+  "column|Separation Reasons|SeparationReason": {
+   "dataType": "string",
+   "sortByColumn": "Sort",
+   "sourceColumn": "SeparationReason"
+  },
+  "column|Separation Reasons|SeparationTypeID": {
+   "dataType": "string",
+   "sourceColumn": "SeparationTypeID"
+  },
+  "column|Separation Reasons|Sort": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Sort"
+  },
+  "column|SeparationReason|SeparationReason": {
+   "dataType": "string",
+   "sourceColumn": "SeparationReason"
+  },
+  "column|SeparationReason|SeparationTypeID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "SeparationTypeID"
+  },
+  "culture|en-US": {},
+  "hierarchy|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|Date|YQM": {
+   "levels": "Year=Year|QtrNumber=QtrNumber|PeriodNumber=PeriodNumber"
+  },
+  "hierarchy|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "measure|BU|Count of BU": {
+   "expression": "COUNTA('BU'[BU])"
+  },
+  "measure|Date|Count of Date": {
+   "expression": "COUNTA('Date'[Date])"
+  },
+  "measure|Employee|AVG Age": {
+   "expression": "ROUND(AVERAGE([Age]), 0)"
+  },
+  "measure|Employee|AVG Tenure Days": {
+   "expression": "AVERAGE([TenureDays])",
+   "formatString": "#,0"
+  },
+  "measure|Employee|AVG Tenure Months": {
+   "expression": "ROUND([AVG Tenure Days]/30, 1)-1",
+   "formatString": "0"
+  },
+  "measure|Employee|Actives": {
+   "expression": "CALCULATE([EmpCount], FILTER(Employee, ISBLANK(Employee[TermDate])))",
+   "formatString": "#,0"
+  },
+  "measure|Employee|Actives SPLY": {
+   "expression": "CALCULATE([Actives],SAMEPERIODLASTYEAR('Date'[Date]))",
+   "formatString": "#,0"
+  },
+  "measure|Employee|Actives YoY % Change": {
+   "expression": "DIVIDE([Actives YoY Var], [Actives SPLY])",
+   "formatString": "#,0.0%;-#,0.0%;#,0.0%"
+  },
+  "measure|Employee|Actives YoY Var": {
+   "expression": "[Actives]-[Actives SPLY]",
+   "formatString": "#,0"
+  },
+  "measure|Employee|Bad Hires SPLY": {
+   "expression": "CALCULATE([Sum of BadHires],SAMEPERIODLASTYEAR('Date'[Date]))",
+   "formatString": "#,0"
+  },
+  "measure|Employee|Bad Hires YoY % Change": {
+   "expression": "DIVIDE([Bad Hires YoY Var], [Bad Hires SPLY])",
+   "formatString": "#,0.0%;-#,0.0%;#,0.0%"
+  },
+  "measure|Employee|Bad Hires YoY Var": {
+   "expression": "[Sum of BadHires]-[Bad Hires SPLY]",
+   "formatString": "#,0"
+  },
+  "measure|Employee|BadHire%ofActiveSPLY": {
+   "expression": "DIVIDE([Bad Hires SPLY],[Actives SPLY])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employee|BadHire%ofActives": {
+   "expression": "DIVIDE([Sum of BadHires],[Actives])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employee|EmpCount": {
+   "expression": "sha256:111:8b2aa7acf06bc1fd5a8a17a0679dff1478d5b8da5c8b6bbd4ba84f64e3fa7c19",
+   "formatString": "#,0"
+  },
+  "measure|Employee|EmpCount SPLY": {
+   "expression": "sha256:144:d3d8e718c24d8d7c3b5e539cdcb3ebb8c8edf312e162587ad2dcc2b85617a286",
+   "formatString": "#,0"
+  },
+  "measure|Employee|New Hires": {
+   "expression": "SUM([isNewHire])",
+   "formatString": "#,0"
+  },
+  "measure|Employee|New Hires SPLY": {
+   "expression": "CALCULATE([New Hires],SAMEPERIODLASTYEAR('Date'[Date]))",
+   "formatString": "#,0"
+  },
+  "measure|Employee|New Hires YoY % Change": {
+   "expression": "DIVIDE([New Hires YoY Var], [New Hires SPLY])",
+   "formatString": "#,0.0%;-#,0.0%;#,0.0%"
+  },
+  "measure|Employee|New Hires YoY Var": {
+   "expression": "[New Hires]-[New Hires SPLY]",
+   "formatString": "#,0"
+  },
+  "measure|Employee|Sep%ofActive": {
+   "expression": "DIVIDE([Seps],[Actives])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employee|Sep%ofSMLYActives": {
+   "expression": "DIVIDE([Seps SPLY],[Actives SPLY])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employee|Seps": {
+   "expression": "CALCULATE(COUNT([EmplID]), FILTER(Employee, NOT(ISBLANK(Employee[TermDate]))))",
+   "formatString": "#,0"
+  },
+  "measure|Employee|Seps SPLY": {
+   "expression": "CALCULATE([Seps],SAMEPERIODLASTYEAR('Date'[Date]))",
+   "formatString": "#,0"
+  },
+  "measure|Employee|Seps YoY % Change": {
+   "expression": "DIVIDE([Seps YoY Var], [Seps SPLY])",
+   "formatString": "#,0.0%;-#,0.0%;#,0.0%"
+  },
+  "measure|Employee|Seps YoY Var": {
+   "expression": "[Seps]-[Seps SPLY]",
+   "formatString": "#,0"
+  },
+  "measure|Employee|Sum of BadHires": {
+   "expression": "SUM([BadHires])",
+   "formatString": "#,0"
+  },
+  "measure|Employee|TO %": {
+   "expression": "DIVIDE([Seps], [Actives])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employee|TO % Norm": {
+   "expression": "CALCULATE([TO %], all(Gender[Gender]), ALL(Ethnicity[Ethnicity]))",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employee|TO % Var": {
+   "expression": "[TO %]-[TO % Norm]",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employee|blank": {
+   "expression": "\"\""
+  },
+  "order|tables": {
+   "value": "sha256:404:e1d33545073378b506b21e6e951534fb8ec1609104a9954ff54ce4ff64c65da6"
+  },
+  "partition|AgeGroup|AgeGroup": {
+   "expression": "sha256:443:a1785c0721ac9eeeacbe2d8d20ed661beac2e677589f29706b07293d0c4e5700"
+  },
+  "partition|BU|BU": {
+   "expression": "sha256:411:39e874c094460b8df701f53ce7513feaca66bf96c60b56e9929c79463b8a047c"
+  },
+  "partition|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d-a77c7bd2-b06b-4692-81d1-b28cb1313ae7": {
+   "expression": "Calendar(Date(2015,1,1), Date(2015,1,1))"
+  },
+  "partition|Date|Date": {
+   "expression": "sha256:805:9af9cbaed015d4acafb004dbb3be0dbef138d941d2a3285817c49ef6a6b6d45a"
+  },
+  "partition|Employee|Employee": {
+   "expression": "sha256:2114:f0aca451d4758d48f1ce7b8e5ec7e793774ef0fdfcc9fcb9037f22106772f998"
+  },
+  "partition|Ethnicity|Ethnicity": {
+   "expression": "sha256:468:5cf3cd3d7687aa00753fcf17c3337e8af9cadbb87208a96e6bdd65fbf505bc37"
+  },
+  "partition|FP|FP": {
+   "expression": "sha256:316:ed2d46484f3e3a2d285e4a9675d262404b0dbe623d75eb7e42b13420e23da286"
+  },
+  "partition|Gender|Gender": {
+   "expression": "sha256:453:1d44885c51f6d9b472e15ddaa2e1c6dfb6d6cb65407cdf7ce5e67424e9eb7d35"
+  },
+  "partition|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782-18b38778-d461-40be-8bdc-5cabd9622731": {
+   "expression": "sha256:84:ecbf07ce166380fd7a01fd2c629ef355739880d8f756a78b7edad175d894180e"
+  },
+  "partition|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29-effb8a4b-4446-46fa-b675-98489db2a49a": {
+   "expression": "sha256:100:f5598931f6d9993ce445d9ed618482b3a5ec57bb47af92d01ed015dcbd13e970"
+  },
+  "partition|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac-fda95d47-f471-4e23-a11c-368e4a09cd75": {
+   "expression": "sha256:100:3de289ef54a7600ea9fd715ff580fb59d105275073c073876017607340c16e46"
+  },
+  "partition|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b-83843428-aaf8-48a2-a87d-94f90c4f36b7": {
+   "expression": "sha256:100:bbfd6b7dff7cf6f956601c9ce2aee68ac84e5de3a407047432ee3fd628fad870"
+  },
+  "partition|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6-4c3da6c6-9d21-4e9f-abd6-8f10391041fe": {
+   "expression": "sha256:104:b41d61f9e32f07c6ed69f71175886e1c9bc002086d74500f414b607e0650662f"
+  },
+  "partition|PayType|PayGroup": {
+   "expression": "sha256:380:6b50f46253e132de125a1c488b7f987fa1df5ed9589fc14836b83fb5cfed1e10"
+  },
+  "partition|Separation Reasons|Separation Reasons-1728e7e8-4af8-41be-9503-66466298c01a": {
+   "expression": "sha256:478:d0bd1c12e91d3861cc4f8e8e92d4aac1965b8031de2c091773b21212f414441d"
+  },
+  "partition|SeparationReason|TermReason": {
+   "expression": "sha256:449:0ee8bb0271ecaaa184d7debdd406896d4b0c9e23a7c1cbf2decb6547470a7111"
+  },
+  "relationship|0f809af4-d31b-4977-a214-8f13fa42f41d": {
+   "from": "Date|Date",
+   "to": "LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782|Date"
+  },
+  "relationship|1c53ee81-f20a-40a6-a5bd-97e57652fc88": {
+   "from": "Employee|TermReason",
+   "to": "SeparationReason|SeparationTypeID"
+  },
+  "relationship|20c07ef2-2c50-4fd4-ad56-8b0e0e36ddc4": {
+   "from": "Employee|EthnicGroup",
+   "to": "Ethnicity|Ethnic Group"
+  },
+  "relationship|35cbfa94-d30d-4da9-8fb6-e7d469edb9bb": {
+   "from": "Employee|AgeGroupID",
+   "to": "AgeGroup|AgeGroupID"
+  },
+  "relationship|3e454a13-2d74-4769-b44d-91ce492acf1a": {
+   "from": "Employee|HireDate",
+   "to": "LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29|Date"
+  },
+  "relationship|497871a2-f5e1-40ff-90d7-6f980ca1119a": {
+   "from": "Employee|FP",
+   "to": "FP|FP"
+  },
+  "relationship|539493ca-f3e3-4c1f-b14e-54cba661f036": {
+   "from": "Employee|Gender",
+   "to": "Gender|ID"
+  },
+  "relationship|7c262a8a-d56f-4c97-95db-c0f56177e4cd": {
+   "from": "Employee|PayTypeID",
+   "to": "PayType|PayTypeID"
+  },
+  "relationship|7ddd41c5-a1f5-477b-9712-84fdc7313c7d": {
+   "from": "Employee|date",
+   "to": "Date|Date"
+  },
+  "relationship|b2a9d346-0212-432d-a1a9-57680b4a73ea": {
+   "from": "Date|MonthEndDate",
+   "to": "LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac|Date"
+  },
+  "relationship|b62d0246-0585-495b-8ae5-c30f124a3bc7": {
+   "bothDirections": "true",
+   "from": "SeparationReason|SeparationTypeID",
+   "to": "Separation Reasons|SeparationTypeID"
+  },
+  "relationship|e020e64e-e74a-4b8f-bed8-e879143ea6d8": {
+   "from": "Employee|TermDate",
+   "to": "LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b|Date"
+  },
+  "relationship|edfe54b9-43d8-4c14-a29d-f17ddb0dd421": {
+   "from": "Employee|BU",
+   "to": "BU|BU"
+  },
+  "relationship|f496f9ad-5665-4785-a30e-b1bbcf7be215": {
+   "from": "Date|MonthStartDate",
+   "to": "LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6|Date"
+  },
+  "table|AgeGroup": {},
+  "table|BU": {},
+  "table|Date": {},
+  "table|DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d": {
+   "isHidden": "true"
+  },
+  "table|Employee": {
+   "isHidden": "true"
+  },
+  "table|Ethnicity": {},
+  "table|FP": {},
+  "table|Gender": {},
+  "table|LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6": {
+   "isHidden": "true"
+  },
+  "table|PayType": {},
+  "table|Separation Reasons": {},
+  "table|SeparationReason": {}
+ },
+ "ok": true
+}

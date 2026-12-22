@@ -1,0 +1,1306 @@
+{
+ "facts": {
+  "annotation|column|CPUsage_|Rank|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|CPUsage_|max_props_value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|CPUsage_|name_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|CPUsage_|nanosecondsSoFar|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|CPUsage_|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|CPUsage_|utilization|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|CPUsage_|utilization|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DatesBin|BinDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DistinctJobsFirst|count_distinct_JobID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DistinctJobsSecond|count_distinct_JobID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DistinctStageFirst|count_distinct_rsn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DistinctStageSecond|count_distinct_rsn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DistinctStages_|count_distinct_rsn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ExecutorsFailureFirst|max_props_value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ExecutorsFailureSecond|max_props_value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ExecutorsFailure_|max_props_value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|GCTimeImport_|props_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|GCTimeImport_|sum_props_value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|GCTimeImport_|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|JobComparerProperties|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|JobComparerProperties|key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|JobComparerProperties|properties|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|JobComparerProperties|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|JobComparerProperties|value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageExecSizeFirst|Column1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageExecSizeSecond|Column1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImportFirstDriver|Column1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImportFirstDriver|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImportFirstDriver|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImportSecondDriver|Column1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImportSecondDriver|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImportSecondDriver|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImport_|avg_props_value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImport_|avg_props_value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImport_|props_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsageOutsideTableImport_|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsagePercentFirstExecs|Column1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsagePercentFirstExecs|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsagePercentFirstExecs|extracted|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsagePercentFirstExecs|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsagePercentSecondExecs|Column1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsagePercentSecondExecs|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsagePercentSecondExecs|extracted|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MemoryJvmUsagePercentSecondExecs|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NEE|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NEE|props_numFallbackNodes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NEE|props_numGlutenNodes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NEE|props_physicalPlanDescription|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NumExecutorsFirst|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NumExecutorsFirst|dcount_props_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NumExecutorsFirst|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NumExecutorsSecond|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NumExecutorsSecond|dcount_props_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|NumExecutorsSecond|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|RecordsRead_First|sum_props_count|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|RecordsRead_Second|sum_props_count|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|RecordsRead_|props_count|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|RecordsRead_|props_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|RecordsRead_|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ShuffleRead_|cnt_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ShuffleRead_|props_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ShuffleRead_|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SparkLensMetrics|app_id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SparkLensMetrics|metric|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SparkLensMetrics|value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|SparkLensMetrics|value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SparkLensRecommendation|recommendation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SparkVersionFirst|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SparkVersionFirst|props_message|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SparkVersionSecond|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SparkVersionSecond|props_message|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SpillToDiskImport_|props_count|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SpillToDiskImport_|props_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SpillToDiskImport_|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|StageComparer|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|StageComparer|key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|StageComparer|stageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|StageComparer|taskId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|StageComparer|timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|StageComparer|val|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stages|accumName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stages|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stages|max_val|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stages|min_val|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stages|percentile_val_25|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stages|percentile_val_50|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stages|percentile_val_75|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stages|stageId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TaskEndFailures_First|count_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TaskEndFailures_First|rsn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TaskEndFailures_Second|count_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TaskEndFailures_Second|rsn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TaskEndFailures_|count_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TaskEndFailures_|rsn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TaskFailures_|sum_props_Task Info_Attempt|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applicationsFirst|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applicationsFirst|max_timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applicationsFirst|min_timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applicationsSecond|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applicationsSecond|max_timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applicationsSecond|min_timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applications|applicationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applications|max_timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|applications|min_timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.144.1378.0 (25.06)+cba1e61f16ea36d44901f06fa446299040122394"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:1868:64f5836f32006167277869d318ccb25e898948254d87fe732647d589996a2c97"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|CPUsage_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|CPUsage_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DatesBin|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|DatesBin|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DistinctJobsFirst|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|DistinctJobsFirst|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DistinctJobsSecond|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|DistinctJobsSecond|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DistinctStageFirst|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|DistinctStageFirst|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DistinctStageSecond|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|DistinctStageSecond|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DistinctStages_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|DistinctStages_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|ExecutorsFailureFirst|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|ExecutorsFailureFirst|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|ExecutorsFailureSecond|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|ExecutorsFailureSecond|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|ExecutorsFailure_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|ExecutorsFailure_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|GCTimeImport_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|GCTimeImport_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|JobComparerProperties|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|JobComparerProperties|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|MemoryJvmUsageExecSizeFirst|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|MemoryJvmUsageExecSizeFirst|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|MemoryJvmUsageExecSizeSecond|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|MemoryJvmUsageExecSizeSecond|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|MemoryJvmUsageOutsideTableImportFirstDriver|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|MemoryJvmUsageOutsideTableImportFirstDriver|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|MemoryJvmUsageOutsideTableImportSecondDriver|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|MemoryJvmUsageOutsideTableImportSecondDriver|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|MemoryJvmUsageOutsideTableImport_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|MemoryJvmUsageOutsideTableImport_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|MemoryJvmUsagePercentFirstExecs|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|MemoryJvmUsagePercentFirstExecs|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|MemoryJvmUsagePercentSecondExecs|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|MemoryJvmUsagePercentSecondExecs|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|NEE|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|NEE|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|NumExecutorsFirst|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|NumExecutorsFirst|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|NumExecutorsSecond|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|NumExecutorsSecond|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|RecordsRead_First|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|RecordsRead_First|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|RecordsRead_Second|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|RecordsRead_Second|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|RecordsRead_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|RecordsRead_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|ShuffleRead_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|ShuffleRead_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|SparkLensMetrics|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|SparkLensMetrics|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|SparkLensRecommendation|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|SparkLensRecommendation|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|SparkVersionFirst|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|SparkVersionFirst|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|SparkVersionSecond|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|SparkVersionSecond|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|SpillToDiskImport_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|SpillToDiskImport_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|StageComparer|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|StageComparer|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Stages|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Stages|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|TaskEndFailures_First|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|TaskEndFailures_First|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|TaskEndFailures_Second|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|TaskEndFailures_Second|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|TaskEndFailures_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|TaskEndFailures_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|TaskFailures_|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|TaskFailures_|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|applicationsFirst|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|applicationsFirst|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|applicationsSecond|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|applicationsSecond|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|applications|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|applications|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|CPUsage_|Rank": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Rank"
+  },
+  "column|CPUsage_|max_props_value": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "max_props_value"
+  },
+  "column|CPUsage_|name_": {
+   "dataType": "string",
+   "sourceColumn": "name_"
+  },
+  "column|CPUsage_|nanosecondsSoFar": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "nanosecondsSoFar"
+  },
+  "column|CPUsage_|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|CPUsage_|utilization": {
+   "dataType": "double",
+   "sourceColumn": "utilization"
+  },
+  "column|DatesBin|BinDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "BinDate"
+  },
+  "column|DistinctJobsFirst|count_distinct_JobID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "count_distinct_JobID"
+  },
+  "column|DistinctJobsSecond|count_distinct_JobID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "count_distinct_JobID"
+  },
+  "column|DistinctStageFirst|count_distinct_rsn": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "count_distinct_rsn"
+  },
+  "column|DistinctStageSecond|count_distinct_rsn": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "count_distinct_rsn"
+  },
+  "column|DistinctStages_|count_distinct_rsn": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "count_distinct_rsn"
+  },
+  "column|ExecutorsFailureFirst|max_props_value": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "max_props_value"
+  },
+  "column|ExecutorsFailureSecond|max_props_value": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "max_props_value"
+  },
+  "column|ExecutorsFailure_|max_props_value": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "max_props_value"
+  },
+  "column|GCTimeImport_|props_name": {
+   "dataType": "string",
+   "sourceColumn": "props_name"
+  },
+  "column|GCTimeImport_|sum_props_value": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "sum_props_value"
+  },
+  "column|GCTimeImport_|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|JobComparerProperties|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|JobComparerProperties|key": {
+   "dataType": "string",
+   "sourceColumn": "key"
+  },
+  "column|JobComparerProperties|properties": {
+   "dataType": "string",
+   "sourceColumn": "properties"
+  },
+  "column|JobComparerProperties|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|JobComparerProperties|value": {
+   "dataType": "string",
+   "sourceColumn": "value"
+  },
+  "column|MemoryJvmUsageExecSizeFirst|Column1": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Column1"
+  },
+  "column|MemoryJvmUsageExecSizeSecond|Column1": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Column1"
+  },
+  "column|MemoryJvmUsageOutsideTableImportFirstDriver|Column1": {
+   "dataType": "double",
+   "formatString": "0",
+   "sourceColumn": "Column1"
+  },
+  "column|MemoryJvmUsageOutsideTableImportFirstDriver|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|MemoryJvmUsageOutsideTableImportFirstDriver|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|MemoryJvmUsageOutsideTableImportSecondDriver|Column1": {
+   "dataType": "double",
+   "formatString": "0",
+   "sourceColumn": "Column1"
+  },
+  "column|MemoryJvmUsageOutsideTableImportSecondDriver|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|MemoryJvmUsageOutsideTableImportSecondDriver|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|MemoryJvmUsageOutsideTableImport_|avg_props_value": {
+   "dataType": "double",
+   "sourceColumn": "avg_props_value"
+  },
+  "column|MemoryJvmUsageOutsideTableImport_|props_name": {
+   "dataType": "string",
+   "sourceColumn": "props_name"
+  },
+  "column|MemoryJvmUsageOutsideTableImport_|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|MemoryJvmUsagePercentFirstExecs|Column1": {
+   "dataType": "double",
+   "formatString": "0",
+   "sourceColumn": "Column1"
+  },
+  "column|MemoryJvmUsagePercentFirstExecs|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|MemoryJvmUsagePercentFirstExecs|extracted": {
+   "dataType": "string",
+   "sourceColumn": "extracted"
+  },
+  "column|MemoryJvmUsagePercentFirstExecs|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|MemoryJvmUsagePercentSecondExecs|Column1": {
+   "dataType": "double",
+   "formatString": "0",
+   "sourceColumn": "Column1"
+  },
+  "column|MemoryJvmUsagePercentSecondExecs|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|MemoryJvmUsagePercentSecondExecs|extracted": {
+   "dataType": "string",
+   "sourceColumn": "extracted"
+  },
+  "column|MemoryJvmUsagePercentSecondExecs|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|NEE|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|NEE|props_numFallbackNodes": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "props_numFallbackNodes"
+  },
+  "column|NEE|props_numGlutenNodes": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "props_numGlutenNodes"
+  },
+  "column|NEE|props_physicalPlanDescription": {
+   "dataType": "string",
+   "sourceColumn": "props_physicalPlanDescription"
+  },
+  "column|NumExecutorsFirst|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|NumExecutorsFirst|dcount_props_name": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "dcount_props_name"
+  },
+  "column|NumExecutorsFirst|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|NumExecutorsSecond|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|NumExecutorsSecond|dcount_props_name": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "dcount_props_name"
+  },
+  "column|NumExecutorsSecond|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|RecordsRead_First|sum_props_count": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "sum_props_count"
+  },
+  "column|RecordsRead_Second|sum_props_count": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "sum_props_count"
+  },
+  "column|RecordsRead_|props_count": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "props_count"
+  },
+  "column|RecordsRead_|props_name": {
+   "dataType": "string",
+   "sourceColumn": "props_name"
+  },
+  "column|RecordsRead_|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|ShuffleRead_|cnt_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "cnt_"
+  },
+  "column|ShuffleRead_|props_name": {
+   "dataType": "string",
+   "sourceColumn": "props_name"
+  },
+  "column|ShuffleRead_|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|SparkLensMetrics|app_id": {
+   "dataType": "string",
+   "sourceColumn": "app_id"
+  },
+  "column|SparkLensMetrics|metric": {
+   "dataType": "string",
+   "sourceColumn": "metric"
+  },
+  "column|SparkLensMetrics|value": {
+   "dataType": "double",
+   "sourceColumn": "value"
+  },
+  "column|SparkLensRecommendation|recommendation": {
+   "dataType": "string",
+   "sourceColumn": "recommendation"
+  },
+  "column|SparkVersionFirst|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|SparkVersionFirst|props_message": {
+   "dataType": "string",
+   "sourceColumn": "props_message"
+  },
+  "column|SparkVersionSecond|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|SparkVersionSecond|props_message": {
+   "dataType": "string",
+   "sourceColumn": "props_message"
+  },
+  "column|SpillToDiskImport_|props_count": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "props_count"
+  },
+  "column|SpillToDiskImport_|props_name": {
+   "dataType": "string",
+   "sourceColumn": "props_name"
+  },
+  "column|SpillToDiskImport_|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|StageComparer|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|StageComparer|key": {
+   "dataType": "string",
+   "sourceColumn": "key"
+  },
+  "column|StageComparer|stageID": {
+   "dataType": "string",
+   "sourceColumn": "stageID"
+  },
+  "column|StageComparer|taskId": {
+   "dataType": "string",
+   "sourceColumn": "taskId"
+  },
+  "column|StageComparer|timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "timestamp"
+  },
+  "column|StageComparer|val": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "val"
+  },
+  "column|Stages|accumName": {
+   "dataType": "string",
+   "sourceColumn": "accumName"
+  },
+  "column|Stages|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|Stages|max_val": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "max_val"
+  },
+  "column|Stages|min_val": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "min_val"
+  },
+  "column|Stages|percentile_val_25": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "percentile_val_25"
+  },
+  "column|Stages|percentile_val_50": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "percentile_val_50"
+  },
+  "column|Stages|percentile_val_75": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "percentile_val_75"
+  },
+  "column|Stages|stageId": {
+   "dataType": "string",
+   "sourceColumn": "stageId"
+  },
+  "column|TaskEndFailures_First|count_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "count_"
+  },
+  "column|TaskEndFailures_First|rsn": {
+   "dataType": "string",
+   "sourceColumn": "rsn"
+  },
+  "column|TaskEndFailures_Second|count_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "count_"
+  },
+  "column|TaskEndFailures_Second|rsn": {
+   "dataType": "string",
+   "sourceColumn": "rsn"
+  },
+  "column|TaskEndFailures_|count_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "count_"
+  },
+  "column|TaskEndFailures_|rsn": {
+   "dataType": "string",
+   "sourceColumn": "rsn"
+  },
+  "column|TaskFailures_|sum_props_Task Info_Attempt": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "sum_props_Task Info_Attempt"
+  },
+  "column|applicationsFirst|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|applicationsFirst|max_timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "max_timestamp"
+  },
+  "column|applicationsFirst|min_timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "min_timestamp"
+  },
+  "column|applicationsSecond|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|applicationsSecond|max_timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "max_timestamp"
+  },
+  "column|applicationsSecond|min_timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "min_timestamp"
+  },
+  "column|applications|applicationId": {
+   "dataType": "string",
+   "sourceColumn": "applicationId"
+  },
+  "column|applications|max_timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "max_timestamp"
+  },
+  "column|applications|min_timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "min_timestamp"
+  },
+  "culture|en-GB": {},
+  "expression|ApplicationFirst": {
+   "expression": "\"sss\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+  },
+  "expression|ApplicationInsert": {
+   "expression": "\"xxx\" meta [IsParameterQuery=true, Type=\"Any\", IsParameterQueryRequired=true]"
+  },
+  "expression|ApplicationMerge": {
+   "expression": "\"aaa\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+  },
+  "expression|ApplicationSecond": {
+   "expression": "\"sss\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+  },
+  "expression|ApplicationWithoutTable": {
+   "expression": "sha256:104:191a3744dff0f9f2361e9113b9d19b58095f3081b8b9ba2e915e9fe2f68c262a"
+  },
+  "expression|CPUusage_withTableContext": {
+   "expression": "sha256:835:828b471398736593b86f3d610e2c08394d11818579bcc298e60a45e31370548a"
+  },
+  "expression|CPUusage_withTableContextMerge": {
+   "expression": "sha256:834:4e219995b2ec6c23f736f4737abd5f0007c080524afc09dee0fd2671e431f32c"
+  },
+  "expression|DQ": {
+   "expression": "sha256:1008:5bebaafbe10b77788b8c9c3a942449fd8d481e4a5d5eaa463c4081ac847bfa36"
+  },
+  "expression|DistinctStagesWithTableContext": {
+   "expression": "sha256:451:f0f733ad22b3ef8815a17ea41dea81209ef3712330805c32aa51f183dd52a970"
+  },
+  "expression|DistinctStagesWithTableContextMerge": {
+   "expression": "sha256:450:810b902f69814a8da2a27bc6e1c1a46ad876980da6d2417355d7e17de0a9531a"
+  },
+  "expression|GCtime_withTableContext": {
+   "expression": "sha256:461:392ba3fca1385f2cb89b704e5b4cde489cb13f5db6b9878b8144fce5172ccedb"
+  },
+  "expression|GCtime_withTableContextMerge": {
+   "expression": "sha256:460:e5e419f955270fe0856f2a44fbb889a3160c4cd5bfe650ac0716aa7d7f93ec41"
+  },
+  "expression|HistoryTableOnly": {
+   "expression": "sha256:958:97770eedd78d3c3b8e1afea8c3aaf0ab6d18643965c96b5e978aaeb45c143584"
+  },
+  "expression|LakehouseSizes": {
+   "expression": "sha256:716:44c2982a2c7abbfd5860f5890e29786743e372e10998e138aea0369df1c05a82"
+  },
+  "expression|LakehouseSizesHistory": {
+   "expression": "sha256:682:0d287f9aa55b973d4ac8b83d4323a7a386cc8371299ca2966250e5465a351c6a"
+  },
+  "expression|MemoryJvmHeapUsage_withTableContext": {
+   "expression": "sha256:487:cda2edd7e60be8d95043f8b36486ccfbd902e083953a9e76c394bb5eeab22b06"
+  },
+  "expression|MemoryJvmHeapUsage_withTableContextMerge": {
+   "expression": "sha256:486:80808d4d7dc293a189d6fbffa2b43daad9a1d9f58a329017edc7f3007f997fe0"
+  },
+  "expression|MergeTableHistory": {
+   "expression": "sha256:1315:4d8f2f324d03dd4f5d185c4f991b09c5a512b2d13d241002df63d2973a39890b"
+  },
+  "expression|MetricsTableInsert": {
+   "expression": "sha256:1258:bc1d0459abcd23855da913114c8c9084c4c92bb43a179022cab1deead8b174a3"
+  },
+  "expression|MetricsTableMerge": {
+   "expression": "sha256:1257:06976dd4fca1b51fe6333f624c145c9b4de95b670ef69a4bca30ba1fdda22054"
+  },
+  "expression|MetricsTableOnly": {
+   "expression": "sha256:1341:d4f829fc6919a36c7c2e0eebb2808944458d08ce0101a1f857d79e29c6e9ced6"
+  },
+  "expression|RTIfqdn": {
+   "expression": "sha256:90:1075ea2cda2f62771c962eb2cffae40fc62ae05786071f5370e0400f71b55287"
+  },
+  "expression|RecordsRead_withTableContext": {
+   "expression": "sha256:435:a32f2c95d0de2f68ace116cc783f3fe10e85be9c15e44a34dddd40479897ea98"
+  },
+  "expression|RecordsRead_withTableContextMerge": {
+   "expression": "sha256:434:d689268ac45ae53071c7a4741c8a77a72ef5149c0d2f8477c3441c22f07ab3a8"
+  },
+  "expression|ShuffleReadWithTableContext": {
+   "expression": "sha256:445:5fad978d2d7b84ef121e3ad05ff8cbc477fcf574ad4226b74c126fd60ca94a93"
+  },
+  "expression|ShuffleReadWithTableContextMerge": {
+   "expression": "sha256:444:6741d48ec2da82c014ead615b277b654b7c54829be972ce9ecb8a552a6de0ff8"
+  },
+  "expression|SpillToDisk_withTableContext": {
+   "expression": "sha256:440:b0037faefd033c90a48ac2a587602e748f098a271f372c9695e2f8c4e8e8e92f"
+  },
+  "expression|SpillToDisk_withTableContextMerge": {
+   "expression": "sha256:439:d784b65cd928d81d6cd4d497e09db8b7bdb48524e4e3d6b4a7bb2426b252728b"
+  },
+  "expression|Tables": {
+   "expression": "sha256:381:fe86646923f2bde77eff64d9ecf56e2fc6ede6d0512e9edfe3dc35713715adb5"
+  },
+  "expression|TaskEndFailuresWithTableContext": {
+   "expression": "sha256:566:42087cb21a205cc1b6b97431b625d02aad11c4ab1d7dc7db05a18a13b0f9bd5f"
+  },
+  "expression|TaskEndFailuresWithTableContextMerge": {
+   "expression": "sha256:565:50ecb6d4c01217550a20b0e8aad4ece64071bd6158ec5a9a701c60ce02e3a734"
+  },
+  "expression|TaskFailuresWithTableContext": {
+   "expression": "sha256:510:09c8abe4c600347d91e64f535968bf8db86194225354bc2618d2cc04c8b5c279"
+  },
+  "expression|TaskFailuresWithTableContextMerge": {
+   "expression": "sha256:509:8b37d5798c2c62a45529fff6f5a00b613ccbd660a49efc40389defea0570fb92"
+  },
+  "expression|WriteTableHistory": {
+   "expression": "sha256:846:5834504484658a1c8e9b93a2eb11736d22c2aa0a29091388c3d817934ffdccd2"
+  },
+  "expression|executorsFailure_withTableContext": {
+   "expression": "sha256:428:54c99d81943d7665eef3f56b1bd5a00bf64e26c2cd3dc8dc0600731fec3bef0c"
+  },
+  "expression|executorsFailure_withTableContextMerge": {
+   "expression": "sha256:427:1f07779b6479e43cb833990d650d166e9c73449597c729638e214e088d493b9f"
+  },
+  "expression|tableNam": {
+   "expression": "\"dim_jj\" meta [IsParameterQuery=true, Type=\"Any\", IsParameterQueryRequired=true]"
+  },
+  "order|tables": {
+   "value": "sha256:801:a4fccdbf9082a736d2a53b3224d240ac20fa4a36408d1e0c383ace86d350a004"
+  },
+  "partition|CPUsage_|CPUsage_": {
+   "expression": "sha256:786:47cdc702196cefab54f78336f8136cd7f26b88131b34cf7f16f3a9cb46617619"
+  },
+  "partition|DatesBin|DatesBin": {
+   "expression": "sha256:405:471f55aa03dda49f87dcab626e69fd171f54fcf21874523594e8c10064dd311d"
+  },
+  "partition|DistinctJobsFirst|DistinctJobsFirst": {
+   "expression": "sha256:430:4d86f0fb734f478014dc8bc71ce583a70917ffc3043cad232668409fc62367f7"
+  },
+  "partition|DistinctJobsSecond|DistinctJobsSecond": {
+   "expression": "sha256:431:d453368141a6c8e6342e3bbc4ebee7da7b25106518146afc23aa36bab6275507"
+  },
+  "partition|DistinctStageFirst|DistinctStageFirst": {
+   "expression": "sha256:395:96c97dd174d4199e45963c7ca7b4682698e1f9ebe6f3e0b16c4199057362986a"
+  },
+  "partition|DistinctStageSecond|DistinctStageSecond": {
+   "expression": "sha256:396:501f9dfe7e460d7802d721042a53ea5186745f17f07e5617241489de248ee850"
+  },
+  "partition|DistinctStages_|DistinctStages_": {
+   "expression": "sha256:402:0db519f49b2f11345ed0071c290b58eebc7f470770d9f26cdccf32079a971585"
+  },
+  "partition|ExecutorsFailureFirst|ExecutorsFailureFirst": {
+   "expression": "sha256:372:b69c3bbaab604b63921a6765578771f4ca838a3bd1ab5a21de63e4dd1a190d3c"
+  },
+  "partition|ExecutorsFailureSecond|ExecutorsFailureSecond": {
+   "expression": "sha256:373:5a222392c84d9860968c3fc4c25fb3bb13198d70bbf112c527b1d872b62ff8d8"
+  },
+  "partition|ExecutorsFailure_|ExecutorsFailure_": {
+   "expression": "sha256:379:0b86e10246b147b6875bee6aa44d3419f6dc1baeb35a0d785fa2d6cfb6014fb0"
+  },
+  "partition|GCTimeImport_|GCTimeImport_": {
+   "expression": "sha256:412:72e02cf17e8f18bb5b1552019fedc057027fd3c3dfc0f5f4a203a4468e9ba1e5"
+  },
+  "partition|JobComparerProperties|JobComparerProperties": {
+   "expression": "sha256:849:1a2660fb2b70588932c766f9035295eada3055780111385502298cf949a9ce27"
+  },
+  "partition|MemoryJvmUsageExecSizeFirst|MemoryJvmUsageExecSizeFirst": {
+   "expression": "sha256:402:7a6838e1eca4968a812e5362a806ea82a14bd98a0f8759121fc2e5a07b1c4489"
+  },
+  "partition|MemoryJvmUsageExecSizeSecond|MemoryJvmUsageExecSizeSecond": {
+   "expression": "sha256:403:6b5e8105f4226b03a5fbf4ce6a9d0eb61daf0468c1f98107e75842489fd8fcd3"
+  },
+  "partition|MemoryJvmUsageOutsideTableImportFirstDriver|MemoryJvmUsageOutsideTableImportFirstDriver": {
+   "expression": "sha256:565:7881c85707bcca1509b364ed9a711c82c3a81c9576bf20a6a075914300dffa30"
+  },
+  "partition|MemoryJvmUsageOutsideTableImportSecondDriver|MemoryJvmUsageOutsideTableImportSecondDriver": {
+   "expression": "sha256:566:0d7ed9230a7e107626bc5afd20e95b0f089716aef145938e03ec7a863a52dd7c"
+  },
+  "partition|MemoryJvmUsageOutsideTableImport_|MemoryJvmUsageOutsideTableImport_": {
+   "expression": "sha256:438:533d53f8a06845346310e9eabddb4ad17516249439d6c7cc3bad16ed818307db"
+  },
+  "partition|MemoryJvmUsagePercentFirstExecs|MemoryJvmUsagePercentFirstExecs": {
+   "expression": "sha256:682:21b38c0039d07efb428dba2984325b99877e066bc5bb88da5cd7b12e0a1d1a03"
+  },
+  "partition|MemoryJvmUsagePercentSecondExecs|MemoryJvmUsagePercentSecondExecs": {
+   "expression": "sha256:683:9ce1de85becfefbd99bd36d78922d07ef3ba59cc2dc33750d68f8a456728ef98"
+  },
+  "partition|NEE|NEE": {
+   "expression": "sha256:476:b1f38d223d0bc59d04500fb5cbece49b5d56065446608ea0932ab28450c50fa0"
+  },
+  "partition|NumExecutorsFirst|NumExecutorsFirst": {
+   "expression": "sha256:428:294c3ef97324970f32f2a478b00dfdd0fadf6eeec6b5330b7bf7346cfcc929a1"
+  },
+  "partition|NumExecutorsSecond|NumExecutorsSecond": {
+   "expression": "sha256:429:389a63c598204d48a13abf5449f41a67e8e8d3d0ae4eea79cd12ba7a57f1c468"
+  },
+  "partition|RecordsRead_First|RecordsRead_First": {
+   "expression": "sha256:278:f6b55e869d3d22a23f13b592b0c2c84b298db34be9ecfff253997e7ef6aa8e77"
+  },
+  "partition|RecordsRead_Second|RecordsRead_Second": {
+   "expression": "sha256:279:a15c0dcab4dce70c1b57d96f07f1e0d92fa4b1518bf2e069b1eec6cdbd14a95b"
+  },
+  "partition|RecordsRead_|RecordsRead_": {
+   "expression": "sha256:309:0c7de2a5b3dbd805a46bcfe9133e95558525d8fad4fe6c5d93da70595aadaaf3"
+  },
+  "partition|ShuffleRead_|ShuffleRead_": {
+   "expression": "sha256:396:201349a89cac0137ba1313e05c30d6c1ab3e2bd3ef30e83179643e66143955c5"
+  },
+  "partition|SparkLensMetrics|SparkLensMetrics": {
+   "expression": "sha256:250:27ec2d922dcffd9b637ed3814565ca502a5d2216fa4dc4fabc58e2e5d9e2e319"
+  },
+  "partition|SparkLensRecommendation|SparkLensRecommendation": {
+   "expression": "sha256:288:d321693c671a78f14ef4f0996ff38a74976536845988a9ea02ca1ad02b3e7738"
+  },
+  "partition|SparkVersionFirst|SparkVersionFirst": {
+   "expression": "sha256:373:166124b09c9767aed66d4fb935730e4677d06b721dbb34182698b1cf7c5ced48"
+  },
+  "partition|SparkVersionSecond|SparkVersionSecond": {
+   "expression": "sha256:374:45de0fa9c3997ab6093dcdad2f21b628fe62bf58728564f86eed1aa12506eff9"
+  },
+  "partition|SpillToDiskImport_|SpillToDiskImport_": {
+   "expression": "sha256:391:621228ba372a383d774c6ae7b7eaf25feb6f67f665b0ae81e642b0d26459f471"
+  },
+  "partition|StageComparer|StageComparer": {
+   "expression": "sha256:619:e0a69e77403146df7707e38a831a217832d5461d138b62ad694d7b04f33c070f"
+  },
+  "partition|Stages|Stages": {
+   "expression": "sha256:723:9698a27c5ca81bf0c229e2b06cddee080bec7914df84b66cf81967c0f25b5a4d"
+  },
+  "partition|TaskEndFailures_First|TaskEndFailures_First": {
+   "expression": "sha256:510:6e3f99cb8816dc77d10851650a0611ef7701ef77b8f491143f745c42650f2485"
+  },
+  "partition|TaskEndFailures_Second|TaskEndFailures_Second": {
+   "expression": "sha256:511:4a15e0dc844c60e3b32f6f049bf9ee17d287e799382a1c3004f0cc4a3a1f351f"
+  },
+  "partition|TaskEndFailures_|TaskEndFailures_": {
+   "expression": "sha256:517:24b520900663338522a5d70d9a5bd2159ac7462996284c6c23a37f1eae88741b"
+  },
+  "partition|TaskFailures_|TaskFailures_": {
+   "expression": "sha256:461:dc57087e94bd9e5e9aa1cf13a2db8cc40435cf4f6a8feff9beac89f54dbbf675"
+  },
+  "partition|applicationsFirst|applicationsFirst": {
+   "expression": "sha256:267:23ddcda4bfc5216c3e4890936f5ecdcb64b1961e1a14ee88f12a3faf51371091"
+  },
+  "partition|applicationsSecond|applicationsSecond": {
+   "expression": "sha256:267:23ddcda4bfc5216c3e4890936f5ecdcb64b1961e1a14ee88f12a3faf51371091"
+  },
+  "partition|applications|applications": {
+   "expression": "sha256:267:23ddcda4bfc5216c3e4890936f5ecdcb64b1961e1a14ee88f12a3faf51371091"
+  },
+  "table|CPUsage_": {},
+  "table|DatesBin": {},
+  "table|DistinctJobsFirst": {},
+  "table|DistinctJobsSecond": {},
+  "table|DistinctStageFirst": {},
+  "table|DistinctStageSecond": {},
+  "table|DistinctStages_": {},
+  "table|ExecutorsFailureFirst": {},
+  "table|ExecutorsFailureSecond": {},
+  "table|ExecutorsFailure_": {},
+  "table|GCTimeImport_": {},
+  "table|JobComparerProperties": {},
+  "table|MemoryJvmUsageExecSizeFirst": {},
+  "table|MemoryJvmUsageExecSizeSecond": {},
+  "table|MemoryJvmUsageOutsideTableImportFirstDriver": {},
+  "table|MemoryJvmUsageOutsideTableImportSecondDriver": {},
+  "table|MemoryJvmUsageOutsideTableImport_": {},
+  "table|MemoryJvmUsagePercentFirstExecs": {},
+  "table|MemoryJvmUsagePercentSecondExecs": {},
+  "table|NEE": {},
+  "table|NumExecutorsFirst": {},
+  "table|NumExecutorsSecond": {},
+  "table|RecordsRead_": {},
+  "table|RecordsRead_First": {},
+  "table|RecordsRead_Second": {},
+  "table|ShuffleRead_": {},
+  "table|SparkLensMetrics": {},
+  "table|SparkLensRecommendation": {},
+  "table|SparkVersionFirst": {},
+  "table|SparkVersionSecond": {},
+  "table|SpillToDiskImport_": {},
+  "table|StageComparer": {},
+  "table|Stages": {},
+  "table|TaskEndFailures_": {},
+  "table|TaskEndFailures_First": {},
+  "table|TaskEndFailures_Second": {},
+  "table|TaskFailures_": {},
+  "table|applications": {},
+  "table|applicationsFirst": {},
+  "table|applicationsSecond": {}
+ },
+ "ok": true
+}

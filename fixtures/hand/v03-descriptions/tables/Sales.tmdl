@@ -1,0 +1,31 @@
+table Sales
+
+	/// One line
+	measure A = 1
+
+	/// First line
+	/// Second line with 'quotes' and = and :
+	///
+	///   Indented after a blank
+	measure B = 2
+
+	///no space
+	measure C = 3
+
+	column Id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Id
+
+	column Amount
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: Amount
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = #table({"Id"}, {})
+				in
+				    Source

@@ -1,0 +1,50 @@
+﻿table Sales
+
+	measure Inline = SUM(Sales[Amount])
+
+	measure Multi =
+			VAR a = 1
+
+			RETURN
+			    a + 1
+		formatString: 0
+
+	measure Fenced = ```
+			VAR a = 1   
+			  RETURN a
+			
+			```
+		formatString: 0.0
+
+	measure FencedInline = ```SUM(Sales[Amount])```
+
+	measure LooksLikeProps =
+			-- formatString: 0
+			/* measure Fake = 1 */
+			// a comment
+			/// not a description
+			VAR isHidden = 1
+			RETURN "formatString: x" & isHidden
+		displayFolder: F
+
+	measure DeepIndent =
+					1 +
+						2
+
+	column Id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Id
+
+	column Amount
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: Amount
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = #table({"Id"}, {})
+				in
+				    Source

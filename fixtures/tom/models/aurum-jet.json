@@ -1,0 +1,1559 @@
+{
+ "facts": {
+  "annotation|column|Avatar image|AvatarID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Avatar image|Chunk|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Avatar image|Gender|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Avatar image|Rank|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAircraft|AircraftID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAircraft|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAircraft|Tail|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAirport|AirportCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAirport|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAirport|Country|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAirport|Latitude|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAirport|Longitude|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimAirport|Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimClient|ClientID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimClient|Client|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimClient|Country|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimClient|FirstName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimClient|LastName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimClient|Phone|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimClient|Tier|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|DimDate|Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|MonthKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|MonthName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|MonthNum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|MonthShort|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|Month|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|DimDate|WeekdayNum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|Weekday|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimDate|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|CruiseKnots|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|HeightM|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|HourlyRateEUR|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|MaxSpeedKmh|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|Model|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|RangeKm|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DimModel|Seats|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactCancellation|CancellationID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactCancellation|Cause|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactCancellation|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactCancellation|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|FactCancellation|Destination|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactCancellation|FlightNo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactCancellation|Origin|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|AircraftID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|BaggageKg|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Boarding|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|CheckIn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|ClientID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|CruiseKnots|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|FactFlight|DelayCause|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|DelayMin|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Destination|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|DistanceKm|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|DurationMin|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|FlightID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|FlightNo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Landing|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Origin|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Passengers|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|RevenueEUR|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|TakeOff|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|FactFlight|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fleet picker|Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fleet picker|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Flight picker|FlightID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Flight picker|FlightNo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Flight picker|Ordre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Flight status|Ordre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Flight status|Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gauge mode|Mode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gauge mode|Ordre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Jet image|Chunk|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Jet image|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Jet image|Part|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Jet image|Theme|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Map mode|Mode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Map mode|Ordre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Period|Ordre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Period|Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Theme|Ordre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Theme|Theme|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|_Measures|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:117:8f52c3207419bea2973b05eacdd012502550cfe272f2f3d6abb1bd1f72b19a0d"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|DimAircraft|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DimAirport|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DimClient|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DimDate|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DimModel|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|FactCancellation|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|FactFlight|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|Avatar image|AvatarID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "[AvatarID]"
+  },
+  "column|Avatar image|Chunk": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "[Chunk]"
+  },
+  "column|Avatar image|Gender": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "[Gender]"
+  },
+  "column|Avatar image|Rank": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Rank]"
+  },
+  "column|DimAircraft|AircraftID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "AircraftID"
+  },
+  "column|DimAircraft|ModelID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ModelID"
+  },
+  "column|DimAircraft|Tail": {
+   "dataType": "string",
+   "sourceColumn": "Tail"
+  },
+  "column|DimAirport|AirportCode": {
+   "dataType": "string",
+   "sourceColumn": "AirportCode"
+  },
+  "column|DimAirport|City": {
+   "dataType": "string",
+   "sourceColumn": "City"
+  },
+  "column|DimAirport|Country": {
+   "dataType": "string",
+   "sourceColumn": "Country"
+  },
+  "column|DimAirport|Latitude": {
+   "dataType": "double",
+   "formatString": "0.000",
+   "sourceColumn": "Latitude"
+  },
+  "column|DimAirport|Longitude": {
+   "dataType": "double",
+   "formatString": "0.000",
+   "sourceColumn": "Longitude"
+  },
+  "column|DimAirport|Region": {
+   "dataType": "string",
+   "sourceColumn": "Region"
+  },
+  "column|DimClient|Client": {
+   "dataType": "string",
+   "sourceColumn": "Client"
+  },
+  "column|DimClient|ClientID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ClientID"
+  },
+  "column|DimClient|Country": {
+   "dataType": "string",
+   "sourceColumn": "Country"
+  },
+  "column|DimClient|FirstName": {
+   "dataType": "string",
+   "sourceColumn": "FirstName"
+  },
+  "column|DimClient|LastName": {
+   "dataType": "string",
+   "sourceColumn": "LastName"
+  },
+  "column|DimClient|Phone": {
+   "dataType": "string",
+   "sourceColumn": "Phone"
+  },
+  "column|DimClient|Tier": {
+   "dataType": "string",
+   "sourceColumn": "Tier"
+  },
+  "column|DimDate|Date": {
+   "dataType": "dateTime",
+   "formatString": "dd/mm/yyyy",
+   "sourceColumn": "Date"
+  },
+  "column|DimDate|Day": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Day"
+  },
+  "column|DimDate|Month": {
+   "dataType": "dateTime",
+   "formatString": "mmm yyyy",
+   "sourceColumn": "Month"
+  },
+  "column|DimDate|MonthKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "MonthKey"
+  },
+  "column|DimDate|MonthName": {
+   "dataType": "string",
+   "sortByColumn": "MonthNum",
+   "sourceColumn": "MonthName"
+  },
+  "column|DimDate|MonthNum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "MonthNum"
+  },
+  "column|DimDate|MonthShort": {
+   "dataType": "string",
+   "sortByColumn": "MonthNum",
+   "sourceColumn": "MonthShort"
+  },
+  "column|DimDate|Weekday": {
+   "dataType": "string",
+   "sortByColumn": "WeekdayNum",
+   "sourceColumn": "Weekday"
+  },
+  "column|DimDate|WeekdayNum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "WeekdayNum"
+  },
+  "column|DimDate|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|DimModel|Category": {
+   "dataType": "string",
+   "sourceColumn": "Category"
+  },
+  "column|DimModel|Code": {
+   "dataType": "string",
+   "sortByColumn": "ModelID",
+   "sourceColumn": "Code"
+  },
+  "column|DimModel|CruiseKnots": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CruiseKnots"
+  },
+  "column|DimModel|HeightM": {
+   "dataType": "double",
+   "formatString": "0.0",
+   "sourceColumn": "HeightM"
+  },
+  "column|DimModel|HourlyRateEUR": {
+   "dataType": "int64",
+   "formatString": "#,0 €",
+   "sourceColumn": "HourlyRateEUR"
+  },
+  "column|DimModel|MaxSpeedKmh": {
+   "dataType": "int64",
+   "formatString": "#,0",
+   "sourceColumn": "MaxSpeedKmh"
+  },
+  "column|DimModel|Model": {
+   "dataType": "string",
+   "sortByColumn": "ModelID",
+   "sourceColumn": "Model"
+  },
+  "column|DimModel|ModelID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ModelID"
+  },
+  "column|DimModel|RangeKm": {
+   "dataType": "int64",
+   "formatString": "#,0",
+   "sourceColumn": "RangeKm"
+  },
+  "column|DimModel|Seats": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Seats"
+  },
+  "column|FactCancellation|CancellationID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "CancellationID"
+  },
+  "column|FactCancellation|Cause": {
+   "dataType": "string",
+   "sourceColumn": "Cause"
+  },
+  "column|FactCancellation|Date": {
+   "dataType": "dateTime",
+   "formatString": "dd/mm/yyyy",
+   "sourceColumn": "Date"
+  },
+  "column|FactCancellation|Destination": {
+   "dataType": "string",
+   "sourceColumn": "Destination"
+  },
+  "column|FactCancellation|FlightNo": {
+   "dataType": "string",
+   "sourceColumn": "FlightNo"
+  },
+  "column|FactCancellation|Origin": {
+   "dataType": "string",
+   "sourceColumn": "Origin"
+  },
+  "column|FactFlight|AircraftID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "AircraftID"
+  },
+  "column|FactFlight|BaggageKg": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "BaggageKg"
+  },
+  "column|FactFlight|Boarding": {
+   "dataType": "dateTime",
+   "formatString": "hh:nn",
+   "sourceColumn": "Boarding"
+  },
+  "column|FactFlight|CheckIn": {
+   "dataType": "dateTime",
+   "formatString": "hh:nn",
+   "sourceColumn": "CheckIn"
+  },
+  "column|FactFlight|ClientID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ClientID"
+  },
+  "column|FactFlight|CruiseKnots": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CruiseKnots"
+  },
+  "column|FactFlight|Date": {
+   "dataType": "dateTime",
+   "formatString": "dd/mm/yyyy",
+   "sourceColumn": "Date"
+  },
+  "column|FactFlight|DelayCause": {
+   "dataType": "string",
+   "sourceColumn": "DelayCause"
+  },
+  "column|FactFlight|DelayMin": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DelayMin"
+  },
+  "column|FactFlight|Destination": {
+   "dataType": "string",
+   "sourceColumn": "Destination"
+  },
+  "column|FactFlight|DistanceKm": {
+   "dataType": "int64",
+   "formatString": "#,0",
+   "sourceColumn": "DistanceKm"
+  },
+  "column|FactFlight|DurationMin": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DurationMin"
+  },
+  "column|FactFlight|FlightID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "FlightID"
+  },
+  "column|FactFlight|FlightNo": {
+   "dataType": "string",
+   "sourceColumn": "FlightNo"
+  },
+  "column|FactFlight|Landing": {
+   "dataType": "dateTime",
+   "formatString": "hh:nn",
+   "sourceColumn": "Landing"
+  },
+  "column|FactFlight|Origin": {
+   "dataType": "string",
+   "sourceColumn": "Origin"
+  },
+  "column|FactFlight|Passengers": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Passengers"
+  },
+  "column|FactFlight|RevenueEUR": {
+   "dataType": "double",
+   "formatString": "#,0 €",
+   "sourceColumn": "RevenueEUR"
+  },
+  "column|FactFlight|Status": {
+   "dataType": "string",
+   "sourceColumn": "Status"
+  },
+  "column|FactFlight|TakeOff": {
+   "dataType": "dateTime",
+   "formatString": "hh:nn",
+   "sourceColumn": "TakeOff"
+  },
+  "column|FactFlight|Type": {
+   "dataType": "string",
+   "sourceColumn": "Type"
+  },
+  "column|Fleet picker|Code": {
+   "dataType": "string",
+   "sortByColumn": "ModelID",
+   "sourceColumn": "[Code]"
+  },
+  "column|Fleet picker|ModelID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[ModelID]"
+  },
+  "column|Flight picker|FlightID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FlightID]"
+  },
+  "column|Flight picker|FlightNo": {
+   "dataType": "string",
+   "sortByColumn": "Ordre",
+   "sourceColumn": "[FlightNo]"
+  },
+  "column|Flight picker|Ordre": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Ordre]"
+  },
+  "column|Flight status|Ordre": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Ordre]"
+  },
+  "column|Flight status|Status": {
+   "dataType": "string",
+   "sortByColumn": "Ordre",
+   "sourceColumn": "[Status]"
+  },
+  "column|Gauge mode|Mode": {
+   "dataType": "string",
+   "sortByColumn": "Ordre",
+   "sourceColumn": "[Mode]"
+  },
+  "column|Gauge mode|Ordre": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Ordre]"
+  },
+  "column|Jet image|Chunk": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "[Chunk]"
+  },
+  "column|Jet image|ModelID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[ModelID]"
+  },
+  "column|Jet image|Part": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Part]"
+  },
+  "column|Jet image|Theme": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "[Theme]"
+  },
+  "column|Map mode|Mode": {
+   "dataType": "string",
+   "sortByColumn": "Ordre",
+   "sourceColumn": "[Mode]"
+  },
+  "column|Map mode|Ordre": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Ordre]"
+  },
+  "column|Period|Ordre": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Ordre]"
+  },
+  "column|Period|Period": {
+   "dataType": "string",
+   "sortByColumn": "Ordre",
+   "sourceColumn": "[Period]"
+  },
+  "column|Theme|Ordre": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Ordre]"
+  },
+  "column|Theme|Theme": {
+   "dataType": "string",
+   "sortByColumn": "Ordre",
+   "sourceColumn": "[Theme]"
+  },
+  "column|_Measures|Value": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "culture|en-US": {},
+  "expression|DossierDonnees": {
+   "expression": "sha256:92:fe83f2970d101f0ae4746d275b5f7424978cb75cf65f3ab8a61fb20366082f6c"
+  },
+  "measure|_Measures|Active filters": {
+   "displayFolder": "00 Base",
+   "expression": "sha256:215:f9b653c3e42f258c15df10cd366940181049e3f44ebd53d01fa6f59c64ca6649",
+   "formatString": "0"
+  },
+  "measure|_Measures|Avg cruise speed": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:204:ca856efe0f5b2e898a8df0e933dcad5aeb0c8bdbefa78f66cc4fe4ae2dd697fb",
+   "formatString": "0"
+  },
+  "measure|_Measures|Avg distance change": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:103:75c10c0f776b9a2dfb2190d8fdf358810136b467be44591074835c49279d5bf4",
+   "formatString": "0 %"
+  },
+  "measure|_Measures|Avg distance change color": {
+   "displayFolder": "10 KPI",
+   "expression": "\nIF ( [Avg distance change] >= 0, \"#2F9E5B\", \"#D9534F\" )"
+  },
+  "measure|_Measures|Avg distance change label": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:177:56cee3bfdaedbedc5398f472f68f1b618b940cd2d3fb11fe69ea3f545ba0919f"
+  },
+  "measure|_Measures|Avg distance label": {
+   "displayFolder": "10 KPI",
+   "expression": "\nFORMAT ( [Avg distance this period], \"#,0\" ) & \" km\""
+  },
+  "measure|_Measures|Avg distance previous period": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:274:eeaffce48c1ed6693cac07735df5e87edfc0cb5b5d3674ca685ebd380ab174d8",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Avg distance this period": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:203:0b77f8a716e533daec4ac450d99db9ba1f02b09daddde86ec9867319971abf6f",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Avg duration change": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:103:490a55a8029e067182cf4fea9e465f7e74b3e66b669884db11a609cbdee9f218",
+   "formatString": "0 %"
+  },
+  "measure|_Measures|Avg duration change color": {
+   "displayFolder": "10 KPI",
+   "expression": "\nIF ( [Avg duration change] >= 0, \"#2F9E5B\", \"#D9534F\" )"
+  },
+  "measure|_Measures|Avg duration change label": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:177:368b9c5c3c007e7147fdb35e1b2856adb7c4dbe307da2af02859f4a4fea3dfa5"
+  },
+  "measure|_Measures|Avg duration label": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:145:f2d1709b4b161dbe52acd24b801c7591f8b9d71f39c672dd58edebb76ec0183a"
+  },
+  "measure|_Measures|Avg duration previous period": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:275:3047cc71b8f9245e7be5eda09531d2d847556f550791befd7d1f99200f99b715",
+   "formatString": "0"
+  },
+  "measure|_Measures|Avg duration this period": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:204:3cb32dc59556c80d4cc3ee5b39a59bb28748038699ddc2865b778811dda696ad",
+   "formatString": "0"
+  },
+  "measure|_Measures|Avg load": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:256:45f1227e4ba46f1e1cdd09875c494dad0ff2091925ca5ab0ee063ea72343b8f6",
+   "formatString": "0 %"
+  },
+  "measure|_Measures|Booking backdrop dashboard (SVG)": {
+   "displayFolder": "92 SVG Booking",
+   "expression": "sha256:23539:0029fff9b9a37e051924d0f0fcd5ed8e3754ded3c839e53741c918b4fed79e96"
+  },
+  "measure|_Measures|Booking backdrop flights (SVG)": {
+   "displayFolder": "92 SVG Booking",
+   "expression": "sha256:23567:6181e36cba2e66e8dc7bfc1bb244cac9467cd654ec0e9d4ac7aecd82dc792eb8"
+  },
+  "measure|_Measures|Booking dialog (SVG)": {
+   "displayFolder": "92 SVG Booking",
+   "expression": "sha256:5019:2d767c7d1bbc9cd1e6fe7b0c0128019af985123709dadfc4d8056513f3db47d1"
+  },
+  "measure|_Measures|Button bell (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:655:d331c021cd9e0c789b0b7dd074ad4a1aaf187fd6acd522d769650e72c3dcd82a"
+  },
+  "measure|_Measures|Button filter (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:967:f0c55a0da02269ddf758a0f30ad68184f7b9b7d9d00e8bdd29ce54c663ac7b39"
+  },
+  "measure|_Measures|Button messages (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:604:d3f56f30b5b133f36af81f6f8de6bcae455d1f313fb817b9013f4b4e634d69b2"
+  },
+  "measure|_Measures|Button search (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:537:4367d1a88d41d6abfe8443141fbc8fbae460cb3b7c3969e82c81e84aec7d0376"
+  },
+  "measure|_Measures|Cancellations this period": {
+   "displayFolder": "40 Flights",
+   "expression": "sha256:150:efe9a3d98d21a76a5dc7490c7b2fb6afbe7667fbd25cd2ef16de159759ce791e",
+   "formatString": "0"
+  },
+  "measure|_Measures|Cancelled share": {
+   "displayFolder": "40 Flights",
+   "expression": "\nDIVIDE ( [Cancellations this period], [Operations this period] )",
+   "formatString": "0%"
+  },
+  "measure|_Measures|Client avatar": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:908:78bb6a45629c12b1c61ce47d7e34f58089f31fe79c961fb7e53dda079f25cbe4"
+  },
+  "measure|_Measures|Color avg": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#E8E8EA\", \"#151515\" )"
+  },
+  "measure|_Measures|Color badge": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#2E2E33\", \"#EFEFF1\" )"
+  },
+  "measure|_Measures|Color barlight": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#7A6440\", \"#E9D0A1\" )"
+  },
+  "measure|_Measures|Color card": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#1B1B1E\", \"#F6F6F7\" )"
+  },
+  "measure|_Measures|Color cardalt": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#1E1C19\", \"#F5F2EC\" )"
+  },
+  "measure|_Measures|Color chip": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#2A2A2F\", \"#151515\" )"
+  },
+  "measure|_Measures|Color chipicon": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#E5CFA5\", \"#FFFFFF\" )"
+  },
+  "measure|_Measures|Color future": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#55555A\", \"#C9C9C9\" )"
+  },
+  "measure|_Measures|Color hairline": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#26262A\", \"#ECECEE\" )"
+  },
+  "measure|_Measures|Color halo": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#1B1B1E\", \"#FFFFFF\" )"
+  },
+  "measure|_Measures|Color iconbg": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#2A2724\", \"#F3EEE6\" )"
+  },
+  "measure|_Measures|Color ink": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#F4F4F5\", \"#191A21\" )"
+  },
+  "measure|_Measures|Color kpitrack": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#34302A\", \"#F1E6D2\" )"
+  },
+  "measure|_Measures|Color line": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#36363B\", \"#E3E3E3\" )"
+  },
+  "measure|_Measures|Color mapdim": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"0.62\", \"0\" )"
+  },
+  "measure|_Measures|Color muted": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#9A9AA0\", \"#8C8C8C\" )"
+  },
+  "measure|_Measures|Color page": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#0F0F11\", \"#FEFEFE\" )"
+  },
+  "measure|_Measures|Color sidebar": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#141416\", \"#FDFDFD\" )"
+  },
+  "measure|_Measures|Color thead": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#232327\", \"#F2F2F4\" )"
+  },
+  "measure|_Measures|Color tile": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#27272B\", \"#FFFFFF\" )"
+  },
+  "measure|_Measures|Color togglebg": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#1F1F22\", \"#F4F4F5\" )"
+  },
+  "measure|_Measures|Color togglepill": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#F4F4F5\", \"#151515\" )"
+  },
+  "measure|_Measures|Color toggletext": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#151515\", \"#FFFFFF\" )"
+  },
+  "measure|_Measures|Color track": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#3A352C\", \"#EFE4D0\" )"
+  },
+  "measure|_Measures|Color track2": {
+   "displayFolder": "80 Theme",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"#2A2A2E\", \"#F1F1F1\" )"
+  },
+  "measure|_Measures|Cruise speed (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:2834:a99674cdb81f0aaeb74157ae28851d9cc430153377b825e12efd4c5fec0e3578"
+  },
+  "measure|_Measures|Current aircraft ID": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:144:b17a63f412750193013c52f2970ed97d205df79ba875bfe403b4ced97fb6c24c",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current baggage": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:143:462a37a3f73fa37f83a063667d3a26cfa1c32b858069e1433873fca5ca815987",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current baggage label": {
+   "displayFolder": "20 Current flight",
+   "expression": "\n[Current baggage] & \" kg\""
+  },
+  "measure|_Measures|Current boarding time": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:162:dcb445db25b4e1ad485e4f809f113528dd58a9ca2cce391fe7303824e4ebe1cd"
+  },
+  "measure|_Measures|Current check-in time": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:161:758de1391535f7bc39588040c97364deb853c809e0a61824237a5f41c814fc9c"
+  },
+  "measure|_Measures|Current client": {
+   "displayFolder": "20 Current flight",
+   "expression": "\nLOOKUPVALUE ( DimClient[Client], DimClient[ClientID], [Current client ID] )"
+  },
+  "measure|_Measures|Current client ID": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:142:6974822fb5712e86adaff098c038e9941ba0e0caac42d277fe2263babc05f8ac",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current client phone": {
+   "displayFolder": "20 Current flight",
+   "expression": "\nLOOKUPVALUE ( DimClient[Phone], DimClient[ClientID], [Current client ID] )"
+  },
+  "measure|_Measures|Current cruise speed": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:145:a6c83f2181a7234c45de13773079663d8308fe33a16a4cbba2472cfb6fcbbd17",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current destination": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:145:bb25948d2b1fac671c2e564842b21cdc00207a0fba9ffd015a4d2840f7185659"
+  },
+  "measure|_Measures|Current destination city": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:81:2b8835cf163e1f4564bd878ce6d1e077dc6311e8a809a2bdb59d6bba2b18a9a4"
+  },
+  "measure|_Measures|Current distance": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:144:34cdc2845f641e872e260cdda00cc2b1cd2d4645f7e8cd498b3eba1f8e26d941",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Current duration": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:145:65f46664286fe7f449e70d01b3a4809925c3ad0e31d880119488b7c31eeefe87",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current duration label": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:137:e81d977c3e73d93c6fe2de7abfaaedf1bb149d6ee7e6f5b82a5e044efa419d9a"
+  },
+  "measure|_Measures|Current flight (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:8914:b4fe2c1dc608954371759a10316713c11c806b8f2a8160ddc189b1fe3a3e5168"
+  },
+  "measure|_Measures|Current flight ID": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:115:2af145cffeb7c3adb09c3c2d6c28ed9e14da249f09c5cafe2796765aaa4da4a7",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current flown km": {
+   "displayFolder": "20 Current flight",
+   "expression": "\nROUND ( [Current progress] * [Current distance], 0 )",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Current landing time": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:161:5bd0e8c0db45f916e06381040b0b192a3a0cce70a9939cb0e041a9279874f260"
+  },
+  "measure|_Measures|Current load": {
+   "displayFolder": "20 Current flight",
+   "expression": "\nDIVIDE ( [Current passengers], [Current seats] )",
+   "formatString": "0 %"
+  },
+  "measure|_Measures|Current model ID": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:85:2b86c81540909a5fb7bba6d677a3d3f0331b0001be3703503ed999ed640c10f9",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current origin": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:140:7bcdbcfe362a17e3965513d8ca3a01eaa6a22f7e9e7602ecca6b0a24dbb164ad"
+  },
+  "measure|_Measures|Current origin city": {
+   "displayFolder": "20 Current flight",
+   "expression": "\nLOOKUPVALUE ( DimAirport[City], DimAirport[AirportCode], [Current origin] )"
+  },
+  "measure|_Measures|Current passengers": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:144:187d5e4817726bbbb02011e2551d38a54e85787a60b6bf9c3bcde16b96a7663c",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current progress": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:370:45148d1df0087cfd24707d428c22560bc0686eb4509be45006e33cb0eb180b4a",
+   "formatString": "0 %"
+  },
+  "measure|_Measures|Current progress label": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:216:08f766aa18583c496b0ab074d98d1bc5be58a4b5cf261e13ed7b2faf53a4fca9"
+  },
+  "measure|_Measures|Current seats": {
+   "displayFolder": "20 Current flight",
+   "expression": "\nLOOKUPVALUE ( DimModel[Seats], DimModel[ModelID], [Current model ID] )",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current status label": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:387:9e0163e82b385fbe95cc13a40e846a5d532455b566a5482601c511368e16f95b"
+  },
+  "measure|_Measures|Current take-off time": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:161:66d58e58400d8c6e73fc3ae100acd61c6fb579154a521300c726d4294da012ac"
+  },
+  "measure|_Measures|Current type": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:138:19fcc283bd8e6c082e4e4c4caa40e667f1b2ce9c4c1ce187ac784c1dc26d2f35"
+  },
+  "measure|_Measures|Delayed share": {
+   "displayFolder": "40 Flights",
+   "expression": "\nDIVIDE ( [Delays this period], [Operations this period] )",
+   "formatString": "0%"
+  },
+  "measure|_Measures|Delays this period": {
+   "displayFolder": "40 Flights",
+   "expression": "sha256:231:4f6f2b96e2811d6ef5dd52644232408038d0ac21b89e1f28ebb0928f96d17860",
+   "formatString": "0"
+  },
+  "measure|_Measures|Filters backdrop dark (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:11322:79b8e79255755094c8855cd5a7193d40ac83085b7a9de06643cbb23ee1d3223d"
+  },
+  "measure|_Measures|Filters backdrop light (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:13034:22a46a0013249ce6f1912df661332c1f1c84bc2f7f1b84e666f463eaaf7b828a"
+  },
+  "measure|_Measures|Filters page": {
+   "displayFolder": "00 Base",
+   "expression": "\nIF ( [Selected theme] = \"Dark\", \"Filters dark\", \"Filters light\" )"
+  },
+  "measure|_Measures|Filters panel dark (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:4241:a7ba18235c92740e24afb32c0bb9bfcf388e369cac03fef2d6af39ff06110ae7"
+  },
+  "measure|_Measures|Filters panel light (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:4241:9588e04ca3480d4d97cfc16b8195214488b2e76393827a1191f6af9e64a38335"
+  },
+  "measure|_Measures|Fleet card (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:4083:720037064524ca5a8cf43727a67fe6a8e59877144c4025ab0e7b58570e5b6624"
+  },
+  "measure|_Measures|Fleet utilization": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:554:ebabae9d3d006bab2f9c3edd4c681250d5448acb44ded866512b8d54ad4be0b5",
+   "formatString": "0 %"
+  },
+  "measure|_Measures|Fleet utilization label": {
+   "displayFolder": "30 Fleet",
+   "expression": "\nFORMAT ( [Fleet utilization], \"0 %\" )"
+  },
+  "measure|_Measures|Flight details (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:3914:a25b8a8327d814df027db930cd7fc723ff1c4a07ca6489c05b696f7fefdd38b3"
+  },
+  "measure|_Measures|Flights KPI distance (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:3077:bca7769d62cf41c9deaf2735f52d7e1ac1eb98309d431f16924f5a93c298c0f7"
+  },
+  "measure|_Measures|Flights KPI duration (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:3341:3a110dce9fbcd0d047597721fb75d48110f829975e44ee8aee1a75516f13f755"
+  },
+  "measure|_Measures|Flights KPI passengers (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:4553:93f138bf4147cc8efeeb7b70949e52e8f65fd10804c47fc26b6b728c96355609"
+  },
+  "measure|_Measures|Flights activity (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:8061:587b843f0d20ddacee8ea51cfd2fad5ab0f2135c6d1e707ef41959c37b073ab0"
+  },
+  "measure|_Measures|Flights change": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:88:54c0970b755fd6077dbf1213cd8e179f5231e00fbd17ab893d4da2e228103a2d",
+   "formatString": "0 %"
+  },
+  "measure|_Measures|Flights change color": {
+   "displayFolder": "10 KPI",
+   "expression": "\nIF ( [Flights change] >= 0, \"#2F9E5B\", \"#D9534F\" )"
+  },
+  "measure|_Measures|Flights change label": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:172:65a8d1b3fbdfdc725e49cb27382e243b6669688282d49a7ad18cddd9be5cc8fe"
+  },
+  "measure|_Measures|Flights delay causes (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:5708:116ff2c31eb37c06e1c155cf9023229bf37cb07bde5dd0ca685edfca7feddd1e"
+  },
+  "measure|_Measures|Flights departed": {
+   "displayFolder": "00 Base",
+   "expression": "sha256:99:c5e38d5245d87b58613317f6c38f97137d60230d561e52296023e66d1125b917",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Flights destinations (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:29838:a96a1e735632b8e31898ea733cafb5e2bb016e6f8c5fbeab1309295ab0f773dc"
+  },
+  "measure|_Measures|Flights hero (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:3691:7f706457dfd892d73781e0832b63c1965860aff53fbc0809b40b6423188a5325"
+  },
+  "measure|_Measures|Flights page subtitle": {
+   "displayFolder": "40 Flights",
+   "expression": "\n\"Manage, track and explore all your flights\""
+  },
+  "measure|_Measures|Flights page title": {
+   "displayFolder": "40 Flights",
+   "expression": "\n\"Flights\""
+  },
+  "measure|_Measures|Flights performance (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:3966:c37aaa0765e19e6225e0a7a4ea91b6a1d8457d0d33959f9a1ad2d30a7685b8d5"
+  },
+  "measure|_Measures|Flights previous period": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:264:03951f9c9278f1228abe714b6b5c12cc7a06570216558323eec25893193dfbb4",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Flights reach (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:1101:3406935eafabb9fc900c7a7aa17f1172fb17711cc8fc910e653f7b0f5daf07fc"
+  },
+  "measure|_Measures|Flights this period": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:193:4d05936ff0c68c30a431d3d2a1cb70016000b572464bcc6dd95e56d0a59a55d4",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Flights title": {
+   "displayFolder": "05 Period",
+   "expression": "\n\"Flights \" & [Period phrase]"
+  },
+  "measure|_Measures|Flights top destinations (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:2661:76248e7becb83f374309ed31a6079ad0b09991d8277454bdda31454da1808d83"
+  },
+  "measure|_Measures|Flights upcoming (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:7510:fd218a994f5c2db1992534f790ff6c9cdc25a63a801eb2683ec70779116f7e60"
+  },
+  "measure|_Measures|In-progress flight ID": {
+   "displayFolder": "20 Current flight",
+   "expression": "sha256:163:1425d7bc22bdf38e76035fbbf218bee73a5e7cc4423ea2670c3912493489ceb3",
+   "formatString": "0"
+  },
+  "measure|_Measures|Jet image": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:268:2245c4481d145061b26afeef4bf7cf0ce5cac09a88270d97943b69509de18b2b"
+  },
+  "measure|_Measures|KPI distance (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:3039:91b6b1071a9254c2a7f7c2f2e98f9c4c524afda48aad535cfd2e7976f3f96a72"
+  },
+  "measure|_Measures|KPI duration (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:3166:4ac39f5891812ad8e957064b19a47bca15857e93c619b7af041b9d4409d339e2"
+  },
+  "measure|_Measures|KPI flights (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:3598:7ef6d23bc2a7db9c472fff27e81066e92fa6571a45b9873292624eea69440f9a"
+  },
+  "measure|_Measures|Landed today": {
+   "displayFolder": "00 Base",
+   "expression": "sha256:156:04b30603bf96af2e171184378e995eab34a844c80f24f89d2a267f274ad90260",
+   "formatString": "0"
+  },
+  "measure|_Measures|Logo name (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:406:d4db65a950e495d94502f9e7e444f1a0c668e458a90a26188da10d2baf7ad9da"
+  },
+  "measure|_Measures|Messages unread": {
+   "displayFolder": "00 Base",
+   "expression": "\n2",
+   "formatString": "0"
+  },
+  "measure|_Measures|Month start": {
+   "displayFolder": "00 Base",
+   "expression": "\nDATE ( YEAR ( [Reference date] ), MONTH ( [Reference date] ), 1 )",
+   "formatString": "dd/mm/yyyy"
+  },
+  "measure|_Measures|Nav dashboard (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:1058:7d329427fe4cc86147d9bbaf0affe7e8b9b38f6c69f6eb183a39108aa1e271a9"
+  },
+  "measure|_Measures|Nav dashboard flights (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:857:c309066dffcbe9b4d28a0bb554ea272f55c08bee2d0bbe2e741109f29b4f3c1a"
+  },
+  "measure|_Measures|Nav fleet (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:964:8813f4fd5b43f0aab23b34e116c55091c44ed7548ff9f968508e418dbb1e890f"
+  },
+  "measure|_Measures|Nav fleet flights (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:964:8813f4fd5b43f0aab23b34e116c55091c44ed7548ff9f968508e418dbb1e890f"
+  },
+  "measure|_Measures|Nav flights (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:896:f68405c701ef88a482b02487972280b6d71d9e6b2f3bb3f13378016e7e490803"
+  },
+  "measure|_Measures|Nav flights flights (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:1097:4c101cc7e560560fcfb19751b0bdaf643b975d38cf0e02aa48684b2b9a42807c"
+  },
+  "measure|_Measures|Nav messages (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:1019:a5d9b51e521305fb615a98242d65fdf062a52dd2357b12ed79541f55fe17b737"
+  },
+  "measure|_Measures|Nav messages flights (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:1019:a5d9b51e521305fb615a98242d65fdf062a52dd2357b12ed79541f55fe17b737"
+  },
+  "measure|_Measures|Nav routes (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:802:902539c3a55d249fb36a3f8a6816fc2585200351f6ed37a2ea559663a644fa7e"
+  },
+  "measure|_Measures|Nav routes flights (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:802:902539c3a55d249fb36a3f8a6816fc2585200351f6ed37a2ea559663a644fa7e"
+  },
+  "measure|_Measures|Nav settings (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:1059:9c9386d31365055a1f2453b21fd404c5147d46403838e6c9e6ea6f7f525a679b"
+  },
+  "measure|_Measures|Nav settings flights (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:1059:9c9386d31365055a1f2453b21fd404c5147d46403838e6c9e6ea6f7f525a679b"
+  },
+  "measure|_Measures|On time share": {
+   "displayFolder": "40 Flights",
+   "expression": "sha256:82:1929d2a18c31012122298998c37d6ef0609bec4a20002bd407ccc1f0221c6b52",
+   "formatString": "0%"
+  },
+  "measure|_Measures|Operations this period": {
+   "displayFolder": "40 Flights",
+   "expression": "\n[Flights this period] + [Cancellations this period]",
+   "formatString": "0"
+  },
+  "measure|_Measures|Page background (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:1451:f53fd6487b3f063124b11e956d1febfdb3b2b36fdd4176ae527e760515b1117a"
+  },
+  "measure|_Measures|Page background flights (SVG)": {
+   "displayFolder": "91 SVG Flights",
+   "expression": "sha256:1679:81e86f706b179e6fe556c2f429ea0af88b099d877a129ef1714118266a9beb16"
+  },
+  "measure|_Measures|Passengers change": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:97:ee4385e33117c1018dba0176dc2639423d98cdbab4596c5ecc74f69a1397d344",
+   "formatString": "0 %"
+  },
+  "measure|_Measures|Passengers change color": {
+   "displayFolder": "10 KPI",
+   "expression": "\nIF ( [Passengers change] >= 0, \"#2F9E5B\", \"#D9534F\" )"
+  },
+  "measure|_Measures|Passengers change label": {
+   "displayFolder": "10 KPI",
+   "expression": "sha256:175:015544af92cab000cce682a637271dd555929f1626d8e695caeb7e627975d2e3"
+  },
+  "measure|_Measures|Passengers previous period": {
+   "displayFolder": "40 Flights",
+   "expression": "sha256:270:3acc18b2e5ea7457d58adeaff35f1e704d81981f0bfc2c2972f88105fbeaf701",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Passengers this period": {
+   "displayFolder": "40 Flights",
+   "expression": "sha256:199:6c24b5d70b2af805f5bb827546c8f8c5dfb91cef3f0a4453d169c041ac158247",
+   "formatString": "#,0"
+  },
+  "measure|_Measures|Period end": {
+   "displayFolder": "05 Period",
+   "expression": "\n[Reference date]",
+   "formatString": "dd/mm/yyyy"
+  },
+  "measure|_Measures|Period phrase": {
+   "displayFolder": "05 Period",
+   "expression": "sha256:103:ee25ce046e1bbb222d47501049c42cd55e94ad3a9a78cc1e5171ebf4f3759c77"
+  },
+  "measure|_Measures|Period start": {
+   "displayFolder": "05 Period",
+   "expression": "sha256:170:aa26f717512c11c1698280344e088e3dc48717c163dd4aa610ee6f8c185e03cc",
+   "formatString": "dd/mm/yyyy"
+  },
+  "measure|_Measures|Previous end": {
+   "displayFolder": "05 Period",
+   "expression": "sha256:144:64daf560aa2d19a298126d17be1591bc86211b1c8cc900fbf0af48bf84294933",
+   "formatString": "dd/mm/yyyy"
+  },
+  "measure|_Measures|Previous start": {
+   "displayFolder": "05 Period",
+   "expression": "sha256:193:438b87923ffe860d5ea45efc23684cdaa874b25366c58571eaeb616da127a25d",
+   "formatString": "dd/mm/yyyy"
+  },
+  "measure|_Measures|Profile (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:558:14ad57f784870a88b3a26f8ddc6f8c05899f1e662305e6acf1d85b6a4905f6d2"
+  },
+  "measure|_Measures|Reference date": {
+   "displayFolder": "00 Base",
+   "expression": "\nDATE ( 2026, 10, 15 )",
+   "formatString": "dd/mm/yyyy"
+  },
+  "measure|_Measures|Reference time": {
+   "displayFolder": "00 Base",
+   "expression": "\nDATE ( 2026, 10, 15 ) + TIME ( 10, 43, 0 )",
+   "formatString": "dd/mm/yyyy hh:nn"
+  },
+  "measure|_Measures|Route map (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:9810:ec57d11381934a4fbe9dec433860c8243a114f2d73372949f1f876f5b2855970"
+  },
+  "measure|_Measures|Selected flight status": {
+   "displayFolder": "40 Flights",
+   "expression": "\nSELECTEDVALUE ( 'Flight status'[Status], \"All\" )"
+  },
+  "measure|_Measures|Selected gauge mode": {
+   "displayFolder": "30 Fleet",
+   "expression": "\nSELECTEDVALUE ( 'Gauge mode'[Mode], \"Speed\" )"
+  },
+  "measure|_Measures|Selected map mode": {
+   "displayFolder": "30 Fleet",
+   "expression": "\nSELECTEDVALUE ( 'Map mode'[Mode], \"Live\" )"
+  },
+  "measure|_Measures|Selected period": {
+   "displayFolder": "05 Period",
+   "expression": "\nSELECTEDVALUE ( Period[Period], \"Month\" )"
+  },
+  "measure|_Measures|Selected theme": {
+   "displayFolder": "80 Theme",
+   "expression": "\nSELECTEDVALUE ( Theme[Theme], \"Light\" )"
+  },
+  "measure|_Measures|Shown model": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:129:b8fe9d3ddd781dd92ad4785494a93c265e9b506ebf214a1254359cd6b439eea3"
+  },
+  "measure|_Measures|Shown model ID": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:108:0ca0b1549dae1f7514b0f98f18e85858064248920d24c6e40dd65b0342e7614e",
+   "formatString": "0"
+  },
+  "measure|_Measures|Shown model category": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:132:a9a82dc4fc9b07b087c4072a2ea6b1ba34a32dcb73d90161b29d1d16320dab99"
+  },
+  "measure|_Measures|Shown model height label": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:164:84e6af0c960e95957c791d432f019e4ef2f5143bbc978ff28de61941ba4b8983"
+  },
+  "measure|_Measures|Shown model range label": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:165:12e2100b32e64783be428e6cfefcac21bc0b9330093a2c89512408da46e78222"
+  },
+  "measure|_Measures|Shown model seats": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:129:b2a74e178fea5e62e6e4eedeb900735e51d6598a02f5a86e73352617edb71c8c",
+   "formatString": "0"
+  },
+  "measure|_Measures|Shown model speed label": {
+   "displayFolder": "30 Fleet",
+   "expression": "sha256:171:3672eda5b42a7b79e8bcef8c01bd7fccf1ee992bc1f182493c65e9a9de8ea9b8"
+  },
+  "measure|_Measures|Theme icon (SVG)": {
+   "displayFolder": "90 SVG",
+   "expression": "sha256:1002:bfb79aa8f4b73e09b361cf9d2e4b58a7dd4f57174fd9ae1b19be25e4ea9ac8fd"
+  },
+  "measure|_Measures|User city": {
+   "displayFolder": "00 Base",
+   "expression": "\n\"Paris, France\""
+  },
+  "measure|_Measures|User first name": {
+   "displayFolder": "00 Base",
+   "expression": "\n\"Claire\""
+  },
+  "measure|_Measures|User name": {
+   "displayFolder": "00 Base",
+   "expression": "\n\"Claire Moreau\""
+  },
+  "measure|_Measures|Welcome": {
+   "displayFolder": "00 Base",
+   "expression": "\n\"Welcome back, \" & [User first name] & \"!\""
+  },
+  "measure|_Measures|Welcome subtitle": {
+   "displayFolder": "00 Base",
+   "expression": "sha256:92:4b7be66ce2567c61dd4f16f2ebc8660b11a7b7eebd4eec59cf5ffefa0f61c771"
+  },
+  "order|tables": {
+   "value": "sha256:184:52b5fad067634efd17f539092ad8f67f5aa0d0941aa9f6e371e37009c6455c5b"
+  },
+  "partition|Avatar image|Avatar image": {
+   "expression": "sha256:97064:8b6a771f409b1018a1da3c5d80ea48bfb02fcb5aa4ade7d8f6fab68855eb8070"
+  },
+  "partition|DimAircraft|DimAircraft": {
+   "expression": "sha256:225:70e3ce67285888d7d28cb379f108f3d3479ae8d7b950d50a8c2ef85532864c7e"
+  },
+  "partition|DimAirport|DimAirport": {
+   "expression": "sha256:301:aa7a5e23a68c334104f1fd46b2d673c1a469c76c9754251ba148918da0926060"
+  },
+  "partition|DimClient|DimClient": {
+   "expression": "sha256:316:4e5ef4a0b1265bd39e35af3298c0c7e92e0ce122f0dc0d724c00b93fbc750be6"
+  },
+  "partition|DimDate|DimDate": {
+   "expression": "sha256:390:8d85ccb1d6071495fdd18a1eb2c6d202e3cac159988fbdc73402b23df5d5121a"
+  },
+  "partition|DimModel|DimModel": {
+   "expression": "sha256:404:1069b90570962b9047c6352b3e991496e2e809618aaed2b4b1b94823efaac727"
+  },
+  "partition|FactCancellation|FactCancellation": {
+   "expression": "sha256:307:71f259536b9bb4ff51e14962d5d3d4824f31a80f28ccd85f344e2984e57f691c"
+  },
+  "partition|FactFlight|FactFlight": {
+   "expression": "sha256:707:036ad9eeb93fa2ea6706a244afc1a855ea219fb62742c495148f5e5a407b858d"
+  },
+  "partition|Fleet picker|Fleet picker": {
+   "expression": "sha256:104:a284aab0075d3b158cdb3e32c147549954c128e7cba81b28435f18c95a072c19"
+  },
+  "partition|Flight picker|Flight picker": {
+   "expression": "sha256:223:c8e0ff2fa1a9178b5f332494be8878495dbab07e5cb67136414ca9d43cb1a799"
+  },
+  "partition|Flight status|Flight status": {
+   "expression": "sha256:128:e62e11452cfc1f2f65f2514a4960ca11e0f73ac7968af605d02f123894a91694"
+  },
+  "partition|Gauge mode|Gauge mode": {
+   "expression": "sha256:81:045101c1cf2fe874e1bffd34884edee9effb59f72ec57064c7ccd758816a59b9"
+  },
+  "partition|Jet image|Jet image": {
+   "expression": "sha256:256957:1ee665501434bc71ef0dc74efb564d6899fd1e8e21d9500fab42391b7bae38d6"
+  },
+  "partition|Map mode|Map mode": {
+   "expression": "sha256:83:e6bff237341a8a6674a7803d300d902b86ca9a36865573edca483cb9dfa53131"
+  },
+  "partition|Period|Period": {
+   "expression": "sha256:114:058d65f16e693f40ef3880dc11c332194f5c764b3791813612fe801fc51421b6"
+  },
+  "partition|Theme|Theme": {
+   "expression": "sha256:82:e35f7c41c5925562cb2aeaa00cddd345a3a498257696d85781d88796dea76a3a"
+  },
+  "partition|_Measures|_Measures": {
+   "expression": "DATATABLE ( \"Value\", INTEGER, { { 1 } } )"
+  },
+  "relationship|0e6a324f-f9eb-5a51-895c-f09b960f6906": {
+   "from": "FactFlight|AircraftID",
+   "to": "DimAircraft|AircraftID"
+  },
+  "relationship|57049dac-16de-59dd-ab1e-fa4f900c330f": {
+   "from": "FactFlight|Date",
+   "to": "DimDate|Date"
+  },
+  "relationship|5ed3cb4f-8715-5a6d-86f1-82d40bc4e5c0": {
+   "from": "FactCancellation|Date",
+   "to": "DimDate|Date"
+  },
+  "relationship|d85e2836-e861-5d44-a5cd-b31739dbfce6": {
+   "from": "DimAircraft|ModelID",
+   "to": "DimModel|ModelID"
+  },
+  "relationship|f157026d-ff19-5927-8f8e-eee3c42312c5": {
+   "from": "FactFlight|ClientID",
+   "to": "DimClient|ClientID"
+  },
+  "table|Avatar image": {},
+  "table|DimAircraft": {},
+  "table|DimAirport": {},
+  "table|DimClient": {},
+  "table|DimDate": {},
+  "table|DimModel": {},
+  "table|FactCancellation": {},
+  "table|FactFlight": {},
+  "table|Fleet picker": {},
+  "table|Flight picker": {},
+  "table|Flight status": {},
+  "table|Gauge mode": {},
+  "table|Jet image": {},
+  "table|Map mode": {},
+  "table|Period": {},
+  "table|Theme": {},
+  "table|_Measures": {}
+ },
+ "ok": true
+}

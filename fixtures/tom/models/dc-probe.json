@@ -1,0 +1,53 @@
+{
+ "facts": {
+  "calcItem|G|I": {
+   "expression": "SELECTEDMEASURE()"
+  },
+  "column|G|Name": {
+   "sortByColumn": "Ordinal"
+  },
+  "column|G|Ordinal": {},
+  "column|T|C": {
+   "expression": "T[V] * 2"
+  },
+  "column|T|K": {},
+  "column|T|V": {
+   "dataType": "int64"
+  },
+  "column|U|K": {},
+  "culture|en-US": {},
+  "expression|E": {
+   "expression": "1"
+  },
+  "hierarchy|T|H": {
+   "levels": "L=K"
+  },
+  "measure|T|M": {
+   "expression": "SUM(T[V])"
+  },
+  "order|tables": {
+   "value": "T|U|G"
+  },
+  "partition|T|T": {
+   "expression": "1"
+  },
+  "partition|U|U": {
+   "expression": "DATATABLE(\"K\", STRING, {{\"a\"}})"
+  },
+  "perspective|P": {
+   "tables": "T"
+  },
+  "relationship|r1": {
+   "from": "T|K",
+   "to": "U|K"
+  },
+  "role|R": {},
+  "tablePermission|R|T": {
+   "expression": "TRUE()"
+  },
+  "table|G": {},
+  "table|T": {},
+  "table|U": {}
+ },
+ "ok": true
+}

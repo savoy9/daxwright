@@ -1,0 +1,968 @@
+{
+ "facts": {
+  "annotation|column|ClusterMappingTable 2|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ClusterMappingTable 2|Category|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|column|ClusterMappingTable 2|ClusterId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ClusterMappingTable 2|ClusterId|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|District|BusinessUnitID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|District|BusinessUnitID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|District|DMImage|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|District|DMImage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|District|DM_Pic_fl|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|District|DM_Pic|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|District|DM|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|District|DistrictID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|District|DistrictID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|District|District|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Buyer|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Category (clusters) 2|GroupingDesignState": {
+   "value": "sha256:2483:7690970698ae7a4d0e0758f4596ab176c5c89c0e98f13af291828112ed7a4422"
+  },
+  "annotation|column|Item|Category (clusters) 2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Category|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|column|Item|FamilyNane|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|ItemID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Item|ItemID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Segment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Sales|ItemID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|ItemID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|LocationID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|LocationID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|MonthID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|MonthID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|ReportingPeriodID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|ScenarioID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|ScenarioID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|Sum_GrossMarginAmount|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|Sum_GrossMarginAmount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|Sum_Markdown_Sales_Dollars|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|Sum_Markdown_Sales_Dollars|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|Sum_Markdown_Sales_Units|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|Sum_Regular_Sales_Dollars|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|Sum_Regular_Sales_Dollars|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|Sum_Regular_Sales_Units|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Chain|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|City Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|DM_Pic|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|DM|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|DistrictName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|LocationID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Store|LocationID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Open Month No|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Store|Open Month No|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Open Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Open Year|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Store|Open Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|OpenDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|PostalCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|PostalCode|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|column|Store|SellingAreaSize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Store|SellingAreaSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Store Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Store Type|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|column|Store|StoreNumberName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|StoreNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Store|StoreNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Territory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time|FiscalMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time|FiscalYear|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Time|FiscalYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time|Month|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Time|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time|Period|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Time|Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time|ReportingPeriodID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Time|ReportingPeriodID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Sales|Average Unit Price Last Year|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Average Unit Price|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Avg $/Unit LY|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Avg $/Unit TY|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Avg $/Unit TY|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|measure|Sales|Gross Margin Last Year|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Gross Margin This Year|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Last Year Sales|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Markdown_Sales_Dollars|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sales|Markdown_Sales_Units|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sales|Regular_Sales_Dollars|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sales|Regular_Sales_Units|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sales|Sales Per Sq Ft|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|This Year Sales|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|This Year Sales|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|measure|Sales|Total Sales Variance %|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|measure|Sales|Total Sales Variance|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Total Sales Var|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Total Units Last Year|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Total Units This Year|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|TotalSalesLY|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|TotalSalesTY|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|TotalSales|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sales|TotalUnits|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Store|Count of OpenDate|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Store|New Stores Target|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Store|New Stores|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.146.1254.0 (25.08)+791a7518fadc83da883d79322a2658aff57c8db3"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "[\"Store\",\"Sales\",\"Item\",\"Time\",\"District\"]"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "1"
+  },
+  "annotation|table|ClusterMappingTable 2|ClusterMappingTable": {
+   "value": "true"
+  },
+  "annotation|table|ClusterMappingTable 2|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|table|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|DefaultItem": {
+   "value": "DateHierarchy"
+  },
+  "annotation|table|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|__PBI_TemplateDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Sales|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|table|Store|__PBI_SemanticLinks": {
+   "value": "sha256:117:28faf55d39bca5b9f326a5c0957c6cbed17193474acc90226bf4a126f138d6ab"
+  },
+  "annotation|table|Time|__PBI_LegacyCustomDateTable": {
+   "value": "true"
+  },
+  "column|ClusterMappingTable 2|Category": {
+   "sourceColumn": "[Category]"
+  },
+  "column|ClusterMappingTable 2|ClusterId": {
+   "formatString": "0",
+   "sourceColumn": "[ClusterId]"
+  },
+  "column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|District|BusinessUnitID": {
+   "dataType": "int64",
+   "sourceColumn": "BusinessUnitID"
+  },
+  "column|District|DM": {
+   "dataType": "string",
+   "sourceColumn": "DM"
+  },
+  "column|District|DMImage": {
+   "dataType": "binary",
+   "sourceColumn": "DMImage"
+  },
+  "column|District|DM_Pic": {
+   "dataType": "string",
+   "sourceColumn": "DM_Pic"
+  },
+  "column|District|DM_Pic_fl": {
+   "dataType": "string",
+   "sourceColumn": "DM_Pic_fl"
+  },
+  "column|District|District": {
+   "dataType": "string",
+   "sourceColumn": "District"
+  },
+  "column|District|DistrictID": {
+   "dataType": "int64",
+   "sourceColumn": "DistrictID"
+  },
+  "column|Item|Buyer": {
+   "dataType": "string",
+   "sourceColumn": "Buyer"
+  },
+  "column|Item|Category": {
+   "dataType": "string",
+   "sourceColumn": "Category"
+  },
+  "column|Item|Category (clusters) 2": {
+   "description": "Clusters for Category",
+   "expression": "sha256:251:6baf2d731c8b780a9f94a2a0fabafdc59d7e7f4e9a6da76915545c3ff6c4a929"
+  },
+  "column|Item|FamilyNane": {
+   "dataType": "string",
+   "sourceColumn": "FamilyNane"
+  },
+  "column|Item|ItemID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "ItemID"
+  },
+  "column|Item|Segment": {
+   "dataType": "string",
+   "sourceColumn": "Segment"
+  },
+  "column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|Sales|ItemID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "ItemID"
+  },
+  "column|Sales|LocationID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "LocationID"
+  },
+  "column|Sales|MonthID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "MonthID"
+  },
+  "column|Sales|ReportingPeriodID": {
+   "expression": "[MonthID]&\"01\"",
+   "isHidden": "true"
+  },
+  "column|Sales|ScenarioID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "ScenarioID"
+  },
+  "column|Sales|Sum_GrossMarginAmount": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Sum_GrossMarginAmount"
+  },
+  "column|Sales|Sum_Markdown_Sales_Dollars": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Sum_Markdown_Sales_Dollars"
+  },
+  "column|Sales|Sum_Markdown_Sales_Units": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Sum_Markdown_Sales_Units"
+  },
+  "column|Sales|Sum_Regular_Sales_Dollars": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Sum_Regular_Sales_Dollars"
+  },
+  "column|Sales|Sum_Regular_Sales_Units": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Sum_Regular_Sales_Units"
+  },
+  "column|Store|Chain": {
+   "dataType": "string",
+   "sourceColumn": "Chain"
+  },
+  "column|Store|City": {
+   "expression": "[City Name] & \", \"&[Territory]"
+  },
+  "column|Store|City Name": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "City Name"
+  },
+  "column|Store|DM": {
+   "dataType": "string",
+   "sourceColumn": "DM"
+  },
+  "column|Store|DM_Pic": {
+   "dataType": "string",
+   "sourceColumn": "DM_Pic"
+  },
+  "column|Store|DistrictID": {
+   "dataType": "int64",
+   "sourceColumn": "DistrictID"
+  },
+  "column|Store|DistrictName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "DistrictName"
+  },
+  "column|Store|LocationID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "LocationID"
+  },
+  "column|Store|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|Store|Open Month": {
+   "expression": "FORMAT([OpenDate], \"MMM\")",
+   "sortByColumn": "Open Month No"
+  },
+  "column|Store|Open Month No": {
+   "expression": "MONTH([OpenDate])"
+  },
+  "column|Store|Open Year": {
+   "expression": "YEAR([OpenDate])"
+  },
+  "column|Store|OpenDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "OpenDate"
+  },
+  "column|Store|PostalCode": {
+   "dataType": "string",
+   "sourceColumn": "PostalCode"
+  },
+  "column|Store|SellingAreaSize": {
+   "dataType": "int64",
+   "sourceColumn": "SellingAreaSize"
+  },
+  "column|Store|Store Type": {
+   "expression": "IF([Open Year]=2014, \"New Store\", \"Same Store\")"
+  },
+  "column|Store|StoreNumber": {
+   "dataType": "int64",
+   "sourceColumn": "StoreNumber"
+  },
+  "column|Store|StoreNumberName": {
+   "dataType": "string",
+   "sourceColumn": "StoreNumberName"
+  },
+  "column|Store|Territory": {
+   "dataType": "string",
+   "sourceColumn": "Territory"
+  },
+  "column|Time|FiscalMonth": {
+   "dataType": "string",
+   "sortByColumn": "Period",
+   "sourceColumn": "FiscalMonth"
+  },
+  "column|Time|FiscalYear": {
+   "dataType": "int64",
+   "sourceColumn": "FiscalYear"
+  },
+  "column|Time|Month": {
+   "dataType": "dateTime",
+   "formatString": "m/d/yy",
+   "sourceColumn": "Month"
+  },
+  "column|Time|Period": {
+   "dataType": "int64",
+   "sourceColumn": "Period"
+  },
+  "column|Time|ReportingPeriodID": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "ReportingPeriodID"
+  },
+  "culture|en-US": {},
+  "hierarchy|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "measure|Sales|Average Unit Price": {
+   "expression": "[Avg $/Unit TY]",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Sales|Average Unit Price Last Year": {
+   "expression": "[Avg $/Unit LY]",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Sales|Avg $/Unit LY": {
+   "expression": "IF([Total Units Last Year]<>0, [TotalSalesLY]/[Total Units Last Year], BLANK())",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Sales|Avg $/Unit TY": {
+   "expression": "IF([Total Units This Year]<>0, [TotalSalesTY]/[Total Units This Year], BLANK())",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Sales|Gross Margin Last Year": {
+   "expression": "CALCULATE(SUM([Sum_GrossMarginAmount]), Sales[ScenarioID]=2)",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Gross Margin Last Year %": {
+   "expression": "[Gross Margin Last Year]/[TotalSalesLY]",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sales|Gross Margin This Year": {
+   "expression": "CALCULATE(SUM([Sum_GrossMarginAmount]), Sales[ScenarioID]=1)",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Gross Margin This Year %": {
+   "expression": "[Gross Margin This Year]/[TotalSalesTY]",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sales|Last Year Sales": {
+   "expression": "[TotalSalesLY]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Markdown_Sales_Dollars": {
+   "expression": "SUM([Sum_Markdown_Sales_Dollars])"
+  },
+  "measure|Sales|Markdown_Sales_Units": {
+   "expression": "SUM([Sum_Markdown_Sales_Units])"
+  },
+  "measure|Sales|Regular_Sales_Dollars": {
+   "expression": "SUM([Sum_Regular_Sales_Dollars])"
+  },
+  "measure|Sales|Regular_Sales_Units": {
+   "expression": "SUM([Sum_Regular_Sales_Units])"
+  },
+  "measure|Sales|Sales Per Sq Ft": {
+   "expression": "([TotalSalesTY]/(DISTINCTCOUNT([MonthID])*SUM(Store[SellingAreaSize])))*12",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Sales|Store Count": {
+   "expression": "DISTINCTCOUNT([LocationID])",
+   "formatString": "0"
+  },
+  "measure|Sales|This Year Sales": {
+   "expression": "[TotalSalesTY]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0",
+   "kpiStatus": "sha256:139:7a15df4490dd5eaf42ae0b4165de85536344c5547f14bd005a061315692f69fe",
+   "kpiTarget": "'Sales'[Last Year Sales]"
+  },
+  "measure|Sales|Total Sales Var": {
+   "expression": "[TotalSalesTY]-[TotalSalesLY]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Total Sales Var %": {
+   "expression": "IF([TotalSalesLY]<>0, [Total Sales Var]/[TotalSalesLY], BLANK())",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sales|Total Sales Variance": {
+   "expression": "[Total Sales Var]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Total Sales Variance %": {
+   "expression": "[Total Sales Var %]",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sales|Total Units Last Year": {
+   "expression": "CALCULATE([TotalUnits], Sales[ScenarioID]=2)",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Total Units This Year": {
+   "expression": "CALCULATE([TotalUnits], Sales[ScenarioID]=1)",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|TotalSales": {
+   "expression": "[Regular_Sales_Dollars]+[Markdown_Sales_Dollars]"
+  },
+  "measure|Sales|TotalSalesLY": {
+   "expression": "CALCULATE([TotalSales], Sales[ScenarioID]=2)",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|TotalSalesTY": {
+   "expression": "CALCULATE([TotalSales], Sales[ScenarioID]=1)",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0",
+   "kpiStatus": "sha256:133:c6e9d9ab073522faca86045d5adef3727a75a154a00be8fc0184731523e451b6",
+   "kpiTarget": "'Sales'[TotalSalesLY]"
+  },
+  "measure|Sales|TotalUnits": {
+   "expression": "[Regular_Sales_Units]+[Markdown_Sales_Units]"
+  },
+  "measure|Store|Average Selling Area Size": {
+   "expression": "AVERAGE([SellingAreaSize])",
+   "formatString": "#,0"
+  },
+  "measure|Store|Count of OpenDate": {
+   "expression": "COUNTA('Store'[OpenDate])"
+  },
+  "measure|Store|New Stores": {
+   "expression": "CALCULATE(COUNTA([Store Type]), FILTER(ALL(Store), [Store Type]=\"New Store\"))"
+  },
+  "measure|Store|New Stores Target": {
+   "expression": "14"
+  },
+  "measure|Store|Open Store Count": {
+   "expression": "COUNTA([OpenDate])",
+   "formatString": "0"
+  },
+  "measure|Store|Total Stores": {
+   "expression": "COUNTA([StoreNumberName])",
+   "formatString": "0"
+  },
+  "order|tables": {
+   "value": "sha256:211:c94cb5f346afc9559ed05e37130d75946f684b9a246188ba522f84e0b9f12cb8"
+  },
+  "partition|ClusterMappingTable 2|ClusterMappingTable 2-9e456a84-98b0-4e52-b4a4-90843dd9458d": {
+   "expression": "sha256:995:72ddd440a4b39ec93152bfb569880a9ff604f52570d6f4577450bf89e2cdf0cb"
+  },
+  "partition|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7-f50d4e29-d68e-4eea-9003-c26d181178d7": {
+   "expression": "Calendar(Date(2015,1,1), Date(2015,1,1))"
+  },
+  "partition|District|District": {
+   "expression": "sha256:645:bf083a11807e67ab7f092b4473307fdac01a0a8a04fd0bcea8c9cf249a02105f"
+  },
+  "partition|Item|Item": {
+   "expression": "sha256:943:4e91f4013362e921645f499fb0c9e0385995441aca2aa54d50ac638666c4d463"
+  },
+  "partition|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4-55cf8299-46c2-4857-bfd2-5f2d006bbe39": {
+   "expression": "sha256:94:f9d94d68f7d49fa48e104802769b95d528e94a33f97e11de8fc0ef43bdfca8c1"
+  },
+  "partition|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8-210ecb21-c7a5-4359-8424-60d4683ea40c": {
+   "expression": "sha256:86:23990ea0773ca29b7386404b50ec08612c437e2c49322c5fd5775c026b4dbefd"
+  },
+  "partition|Sales|Sales": {
+   "expression": "sha256:1458:84fc102d4ffe541f39f71da3a91b8e1c198d59cec646d7988f978cfcd11a17e5"
+  },
+  "partition|Store|Store": {
+   "expression": "sha256:1002:951c690b7ad811530adea022b508aca90a32d857c5a450708e6443412acbc28f"
+  },
+  "partition|Time|Time": {
+   "expression": "sha256:1048:4b5cfea182ec2a847c203aecac7af9ac5b637b60e9c6c4be5d5cb88da26541f9"
+  },
+  "relationship|3eef198b-ca6c-4ee3-a0bd-9e35b5c725b8": {
+   "from": "Store|DistrictID",
+   "to": "District|DistrictID"
+  },
+  "relationship|4e8a6ba0-ddf4-46af-996a-c4b2b4dbe2bf": {
+   "from": "Sales|LocationID",
+   "to": "Store|LocationID"
+  },
+  "relationship|74e52eb9-ac73-4b07-bb52-1b4cca072b32": {
+   "from": "Store|OpenDate",
+   "to": "LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|Date"
+  },
+  "relationship|d3e1e755-e88f-4569-bd13-f1041030ae98": {
+   "from": "Sales|ReportingPeriodID",
+   "to": "Time|ReportingPeriodID"
+  },
+  "relationship|e16ca2b4-d139-4ef8-9a00-5b7616ecc5ac": {
+   "from": "Sales|ItemID",
+   "to": "Item|ItemID"
+  },
+  "relationship|ffdea654-6956-479d-9b81-f720c4647966": {
+   "from": "Time|Month",
+   "to": "LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|Date"
+  },
+  "table|ClusterMappingTable 2": {
+   "isHidden": "true"
+  },
+  "table|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7": {
+   "isHidden": "true"
+  },
+  "table|District": {},
+  "table|Item": {},
+  "table|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8": {
+   "isHidden": "true"
+  },
+  "table|Sales": {
+   "isHidden": "true"
+  },
+  "table|Store": {},
+  "table|Time": {}
+ },
+ "ok": true
+}

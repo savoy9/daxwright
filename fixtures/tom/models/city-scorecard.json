@@ -1,0 +1,1042 @@
+{
+ "facts": {
+  "annotation|column|City Lookup|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Lookup|Country|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Lookup|Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Lookup|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Metrics|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Metrics|EmissionsIndex|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|City Metrics|EmissionsIndex|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Metrics|GreenSpacePct|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|City Metrics|GreenSpacePct|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Metrics|HousingAffordabilityIndex|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|City Metrics|HousingAffordabilityIndex|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Metrics|LivabilityComposite|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|City Metrics|LivabilityComposite|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Metrics|TransitScore|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|City Metrics|TransitScore|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Metrics|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|City Slicer|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Page Parameter|Page Label|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Page Parameter|Page|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Parameter|Parameter Fields|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Parameter|Parameter Order|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Parameter|Parameter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|_Measures|Column|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|_Measures|Analysis - Period Change % (Emissions)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Analysis - Period Change % (Green Space)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Analysis - Period Change % (Housing)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Analysis - Period Change % (Livability)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Analysis - Period Change % (Transit)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Bar Chart - Emissions|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Bar Chart - Green|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Bar Chart - Housing|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Bar Chart - Livability|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Bar Chart - Transit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Bar Chart Value Display|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Gap Absolute|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Page 2 - Avg Global (All Cities)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Page 2 - Avg Global Emissions (All Cities)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Page 2 - Avg Global Green Space (All Cities)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Page 2 - Avg Global Housing Affordability (All Cities)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Page 2 - Avg Global Transit Quality (All Cities)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|_Measures|Selected Metric|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "[\"City Lookup\",\"City Metrics\"]"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "1"
+  },
+  "annotation|model|__TEdtr": {
+   "value": "1"
+  },
+  "annotation|table|City Lookup|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|City Lookup|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|City Metrics|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|City Metrics|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|City Slicer|PBI_Id": {
+   "value": "c81bf8c26f2048aa983c819ef794167d"
+  },
+  "annotation|table|Page Parameter|PBI_Id": {
+   "value": "41d75005d9e242fa96a75cc1e040db8c"
+  },
+  "annotation|table|Parameter|PBI_Id": {
+   "value": "31d8798458d64be7a3d4a183aed24800"
+  },
+  "annotation|table|_Measures|436ba87b-9c83-4389-a31b-ebd06a36be98": {
+   "value": "{\"Expression\":\"\"}"
+  },
+  "annotation|table|_Measures|PBI_Id": {
+   "value": "0615c36077274fccbf1c864c26d574a0"
+  },
+  "column|City Lookup|City": {
+   "dataType": "string",
+   "sourceColumn": "City"
+  },
+  "column|City Lookup|Country": {
+   "dataType": "string",
+   "sourceColumn": "Country"
+  },
+  "column|City Lookup|Region": {
+   "dataType": "string",
+   "sourceColumn": "Region"
+  },
+  "column|City Lookup|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|City Metrics|City": {
+   "dataType": "string",
+   "sourceColumn": "City"
+  },
+  "column|City Metrics|EmissionsIndex": {
+   "dataType": "double",
+   "sourceColumn": "EmissionsIndex"
+  },
+  "column|City Metrics|GreenSpacePct": {
+   "dataType": "double",
+   "sourceColumn": "GreenSpacePct"
+  },
+  "column|City Metrics|HousingAffordabilityIndex": {
+   "dataType": "double",
+   "sourceColumn": "HousingAffordabilityIndex"
+  },
+  "column|City Metrics|LivabilityComposite": {
+   "dataType": "double",
+   "sourceColumn": "LivabilityComposite"
+  },
+  "column|City Metrics|TransitScore": {
+   "dataType": "double",
+   "sourceColumn": "TransitScore"
+  },
+  "column|City Metrics|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|City Slicer|City": {
+   "isHidden": "true",
+   "sourceColumn": "City Lookup[City]"
+  },
+  "column|Page Parameter|Page": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Page]"
+  },
+  "column|Page Parameter|Page Label": {
+   "isHidden": "true",
+   "sortByColumn": "Page",
+   "sourceColumn": "[Page Label]"
+  },
+  "column|Parameter|Parameter": {
+   "isHidden": "true",
+   "sortByColumn": "Parameter Order",
+   "sourceColumn": "[Value1]"
+  },
+  "column|Parameter|Parameter Fields": {
+   "isHidden": "true",
+   "sortByColumn": "Parameter Order",
+   "sourceColumn": "[Value2]"
+  },
+  "column|Parameter|Parameter Order": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Value3]"
+  },
+  "column|_Measures|Column": {
+   "formatString": "0",
+   "sourceColumn": "[Column]"
+  },
+  "measure|_Measures|All Cities Avg Livability": {
+   "expression": "\nCALCULATE(\n    [Avg Livability Score],\n    ALL('City Lookup'[City])\n)",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|All Cities Benchmark": {
+   "description": "Benchmark line - always shows all cities average regardless of selection",
+   "expression": "\nCALCULATE(\n    [Selected Metric],\n    ALL('City Lookup'[City])\n)\n",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Alt Text - Emissions Line Chart": {
+   "expression": "sha256:1165:d5370d22db8496c373d810a116c007a0afd2c6012f91504a19b329898b27e11d"
+  },
+  "measure|_Measures|Alt Text - Green Space Line Chart": {
+   "expression": "sha256:901:8c14c7f114dd25e524e82c6070c0630c8c0bdedbf8f5abb4841f94a0073e82da"
+  },
+  "measure|_Measures|Alt Text - Header": {
+   "description": "Alt Text for page header/title section",
+   "expression": "sha256:678:26dafffedb677752a3a3de1ddf2af35723b5ea3d35eb0c67f0ce3b04a175496c"
+  },
+  "measure|_Measures|Alt Text - Housing Line Chart": {
+   "expression": "sha256:1201:09bf03d214f61fde5de1b83f14dbf31082540a6167e23cfdb5f9924b3ab811d3"
+  },
+  "measure|_Measures|Alt Text - Line Chart": {
+   "description": "Dynamic Alt Text for line chart visual",
+   "expression": "sha256:1061:8258269143bc4ec1eea51cd8628c0aba201233398d20b7907457d6bb177e0c38"
+  },
+  "measure|_Measures|Alt Text - Livability Line Chart": {
+   "expression": "sha256:895:3612c721f50361cb2617302aa9ae8aae7a8523b25666c92cb598345c126b44a2"
+  },
+  "measure|_Measures|Alt Text - Page 1 Card Livability": {
+   "expression": "sha256:948:1294beb35d052bc0d6653048a69d6aa133e7706da8d1209d2b1b1e0edab81ed7"
+  },
+  "measure|_Measures|Alt Text - Page 1 Card Rank": {
+   "expression": "sha256:1218:1b3a543102a21b5b1bd9ffe9a5b5589d965cf94ab9aaefac911cc65bb1b3a189"
+  },
+  "measure|_Measures|Alt Text - Page 1 Card Strongest Dimension": {
+   "expression": "sha256:1467:58a4a1a85d91ef129761f21ae4ba5410569d6e2d09abb550468d1c96013a6114"
+  },
+  "measure|_Measures|Alt Text - Page 1 Card Weakest Dimension": {
+   "expression": "sha256:1535:c6a0f4ca143cedbd827fa18f0933f06b0fa48ba551bffb9521917f76c7090690"
+  },
+  "measure|_Measures|Alt Text - Page 1 Header": {
+   "expression": "sha256:841:f1a1152c03ecdad043d5ad5c8f241edc4d84692220b207240814ea9d8e42565c"
+  },
+  "measure|_Measures|Alt Text - Page 2 Card Baseline": {
+   "expression": "sha256:2764:bef92ec23072b79e25d01211b061bdb2f74d6f99c0ba26b88d63768915ddb8a4"
+  },
+  "measure|_Measures|Alt Text - Page 2 Card Emissions": {
+   "expression": "sha256:1421:cb1cc09fea9cd6736227c7cacd5ef5452b6b3736a7ab6258d7f61d7ed092bd8b"
+  },
+  "measure|_Measures|Alt Text - Page 2 Card Green Space": {
+   "expression": "sha256:1464:4f444a9f319cd8b60bda7be6207248277a27cd099cb206866f0d0927d4c28d15"
+  },
+  "measure|_Measures|Alt Text - Page 2 Card Housing": {
+   "expression": "sha256:1469:5281d020102b19101b551135eca28f5989d92323424d31c69aff6fe765e6e2b4"
+  },
+  "measure|_Measures|Alt Text - Page 2 Card Livability": {
+   "expression": "sha256:1460:1dcc6564206d74559c9c114f1c6379cb7d23c42b1f9b4cec077db00f196d85ac"
+  },
+  "measure|_Measures|Alt Text - Page 2 Card Transit": {
+   "expression": "sha256:1442:101abe2e7e2d864ea67cdc7d8cac254189de38c37ab3fc0252294cf6e71782cf"
+  },
+  "measure|_Measures|Alt Text - Page 2 Radar Chart": {
+   "expression": "sha256:2158:0be506bbb21f204258735275749e7a2e64494579014854fc72591d623fdc2ed6"
+  },
+  "measure|_Measures|Alt Text - Page 3 Combined Emissions": {
+   "expression": "sha256:1848:5d756439250ffee40898bf34fa0de39c736ee0a83579e0049189c2e4a3bed32d"
+  },
+  "measure|_Measures|Alt Text - Page 3 Combined Green Space": {
+   "expression": "sha256:1879:47b35497589dcaa93ef682c45c460ba374837104cfc06051b04d27f0f2a07ce2"
+  },
+  "measure|_Measures|Alt Text - Page 3 Combined Housing": {
+   "expression": "sha256:1900:d10dc77149b88e9f0974e7f071a8b14322cf8897e7ab4f5aa889ce8be590d1ba"
+  },
+  "measure|_Measures|Alt Text - Page 3 Combined Livability": {
+   "expression": "sha256:1835:1b0a74f0a773bce05b99c68ab3dd544918a521d5416cef37b620eb30bd741ed4"
+  },
+  "measure|_Measures|Alt Text - Page 3 Combined Transit": {
+   "expression": "sha256:1853:c972dce1972cdc7f65ff15e8fbc1a6042de5bec6ddffd387cee148a8b80c441b"
+  },
+  "measure|_Measures|Alt Text - Transit Line Chart": {
+   "expression": "sha256:895:6145116d71d388a6b7f5e368eca09ab0c9dd7af285ab183db0409e3221c2f905"
+  },
+  "measure|_Measures|Analysis - Biggest Drop Year": {
+   "description": "Find year with biggest drop compared to previous year",
+   "expression": "sha256:828:22da79971b851fb63af0bc55539b362083005a3b73a7a220f340a3cc2cac2701",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - Current Gap vs Benchmark": {
+   "description": "Calculate current gap vs benchmark",
+   "expression": "sha256:219:5fb008b7a59b9ce91d7f11cbd932fa95ad38ef39be4807e7a46f85b6bb006d67",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Analysis - Lowest Year": {
+   "description": "Find the year with lowest value for selected metric",
+   "expression": "sha256:252:f55cd905c753cb2a7853e4882f1781f19ded77f213e522a4d77f5b35055e6f2c",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - Lowest Year (Emissions)": {
+   "expression": "sha256:236:b938b0442755e4cb51d02911a12208ce21d8da52f5162046de6bc14b766ee7c5"
+  },
+  "measure|_Measures|Analysis - Lowest Year (Green Space)": {
+   "expression": "sha256:236:b2b887cba4de0c775175ca401db26aa562bd685dd7e4063ebf313235f35c9147"
+  },
+  "measure|_Measures|Analysis - Lowest Year (Housing)": {
+   "expression": "sha256:248:6bb0a586c20d06bcb06c03351d1150892c299430942a49e8054575763057c41b"
+  },
+  "measure|_Measures|Analysis - Lowest Year (Livability)": {
+   "expression": "sha256:241:354326fd1e7418e8af8cf45ee08d232b2a72cca5f7b0d15d23765fe94aa89340"
+  },
+  "measure|_Measures|Analysis - Lowest Year (Transit)": {
+   "expression": "sha256:238:7e09bb14c6f66857ee9cbbadb954b0564821267ac447322d798b82b3f1a40902"
+  },
+  "measure|_Measures|Analysis - Peak Year": {
+   "description": "Find the year with highest value for selected metric",
+   "expression": "sha256:248:d0cae5362af3f45bd00e7521fd631c707fb5f58aa529fd266baec0e9a2437759",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - Peak Year (Emissions)": {
+   "expression": "sha256:235:f341da9c23e3fbbbf429b63d3edf745d781022d623cf4996190607ee6ed7ad4a"
+  },
+  "measure|_Measures|Analysis - Peak Year (Green Space)": {
+   "expression": "sha256:237:b3908cd5c92fb631bd02b8ba75b840ec14f097a44cab604f39a92f048ca93044"
+  },
+  "measure|_Measures|Analysis - Peak Year (Housing)": {
+   "expression": "sha256:247:40217b18aeddd52213dc0b2857d9b87d6bc56c2914f732b177042a13da27849b"
+  },
+  "measure|_Measures|Analysis - Peak Year (Livability)": {
+   "expression": "sha256:242:8e28d7846c457dd2fbc6ea04e430ccf5b7db9bb525ae68f2a744d3eae4bd26ec"
+  },
+  "measure|_Measures|Analysis - Peak Year (Transit)": {
+   "expression": "sha256:239:646561961bc21c97800c7f12ac48800790719c78c3dcea903cb56a64dab5d3dc"
+  },
+  "measure|_Measures|Analysis - Period Change %": {
+   "description": "Calculate percentage change from 2015 to 2024",
+   "expression": "sha256:255:48f24591f392c096da363a1be214cd07a1f4fdf4f605923e37316303fafeaf4f",
+   "formatString": "0.0%"
+  },
+  "measure|_Measures|Analysis - Period Change % (Emissions)": {
+   "expression": "sha256:379:0af7dbd21360177d60f79ae67976b468ccc88cf04bd7ea3b28664f1d8f43be0e"
+  },
+  "measure|_Measures|Analysis - Period Change % (Green Space)": {
+   "expression": "sha256:383:c93a2ca40e2063d73ba31200ed2d7c9d1d55a65298a837043525a85284c878d0"
+  },
+  "measure|_Measures|Analysis - Period Change % (Housing)": {
+   "expression": "sha256:403:9db794cbe4edcb6c6f16cc08e5b825aeddf010db87c0f49355b907f054c74215"
+  },
+  "measure|_Measures|Analysis - Period Change % (Livability)": {
+   "expression": "sha256:393:cce36359af9e4ff51f14f19ba482bae81b9d09989a334c0b3c2791a07a5c408f"
+  },
+  "measure|_Measures|Analysis - Period Change % (Transit)": {
+   "expression": "sha256:387:3cdf2b588d29a8e0bfcf1a474e7964208d91da3156233d20f1760c6794a485a2"
+  },
+  "measure|_Measures|Analysis - Trend Direction": {
+   "description": "Calculate trend direction for selected city",
+   "expression": "sha256:294:cf770b50c36122fdbd265adeca068837db2cb51afc3213294d92980c6f9910e6"
+  },
+  "measure|_Measures|Analysis - Trend Direction (Emissions)": {
+   "expression": "sha256:506:77b7662390992e8427cf5ff73eeea7a7cec1c1f38aff686852bf028801f79583"
+  },
+  "measure|_Measures|Analysis - Trend Direction (Green Space)": {
+   "expression": "sha256:504:a0b9da51b4f4a9726a35b3d086f581956d26fcc603f5b78fe515a08c2ec593c3"
+  },
+  "measure|_Measures|Analysis - Trend Direction (Housing)": {
+   "expression": "sha256:530:2d09680966c7d230ba6ebf478511e07ff0621c7aef29bb9de17f6c01ce511d6d"
+  },
+  "measure|_Measures|Analysis - Trend Direction (Livability)": {
+   "expression": "sha256:514:c4356e0a508ca064a592990615fed783d75157e5527377cad9a75a4ce632c7b7"
+  },
+  "measure|_Measures|Analysis - Trend Direction (Transit)": {
+   "expression": "sha256:508:2a39d15eb7480b07a5b760a0688188ef7c40109825cc8aebf345a867f6fe0d74"
+  },
+  "measure|_Measures|Analysis - Years Above Average": {
+   "description": "Count years when selected city was above all cities average",
+   "expression": "sha256:123:11597fa66fd69a948caf3fd711d21fb3ec944bc09268ced7b3433721ce113b9d",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - Years Above Avg (Emissions)": {
+   "expression": "sha256:546:cb603e2733a407085cdb2edba05bc248087cfc4c6e76109b3c865bdffdca481f",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - Years Above Avg (Green Space)": {
+   "expression": "sha256:548:a8322fce7bc86e785bc962d47f70023133d31ec5659b0d5b3bedf97bebc1c92d",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - Years Above Avg (Housing)": {
+   "expression": "sha256:570:9184f5214ee834dd50b3f853c9fef75c54be9d7bee9fc6af4546a46beced1ff3",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - Years Above Avg (Livability)": {
+   "expression": "sha256:558:93e220579f0ea59068d1268e3e8607ee82e3827a71696dcad13119b7ae05c3c0",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - Years Above Avg (Transit)": {
+   "expression": "sha256:552:8b866c0c5827eeb3586fd9bd4152a6753d693c22263709d3482f668c340666c3",
+   "formatString": "0"
+  },
+  "measure|_Measures|Analysis - YoY Change": {
+   "description": "Year over Year change - dynamic based on filter context",
+   "expression": "sha256:304:e31e27ae01e87394044729a2e80bb76c84234e53aac6764136575ab1e48b63c1",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Analysis - YoY Change %": {
+   "description": "Year over Year percentage change - dynamic based on filter context",
+   "expression": "sha256:324:1cf72316966be7e4613440f01173b67e4d7d7eb9d755e561374f4ff2366fa20f",
+   "formatString": "0.0%"
+  },
+  "measure|_Measures|Avg Emissions": {
+   "expression": "AVERAGE('City Metrics'[EmissionsIndex])",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Avg Green Space": {
+   "expression": "AVERAGE('City Metrics'[GreenSpacePct])",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Avg Housing Affordability": {
+   "expression": "AVERAGE('City Metrics'[HousingAffordabilityIndex])",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Avg Livability Score": {
+   "expression": "AVERAGE('City Metrics'[LivabilityComposite])",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Avg Transit Score": {
+   "expression": "AVERAGE('City Metrics'[TransitScore])",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Bar Chart - Emissions": {
+   "expression": "sha256:175:f322512220941fb8bcca6783641882006af0ac407f51f69039d2836deca4264c"
+  },
+  "measure|_Measures|Bar Chart - Green": {
+   "expression": "sha256:177:350c3d0f57d5784a4c1754038f33cccf0b2df101399055c22ed0d7a57729cfc3"
+  },
+  "measure|_Measures|Bar Chart - Housing": {
+   "expression": "sha256:187:0ba581327d855e4c4bff3373b27a443e95f46521f4ba1c14fc8161404ee187c5"
+  },
+  "measure|_Measures|Bar Chart - Livability": {
+   "expression": "sha256:182:68f0a163a3c330ea9a02a5d4acbc4778a06c04c9276c9b72306049cc73932e25"
+  },
+  "measure|_Measures|Bar Chart - Transit": {
+   "expression": "sha256:179:ef964d98ba12e3e2e565b087b2d9d89eed7c8c04ae6d51dc2f24628d87bfc67d"
+  },
+  "measure|_Measures|Bar Chart Color - Emissions": {
+   "expression": "sha256:252:ff22386dc661ea3970c12c76b0810f265da17141df6d4ebe6b9e7d37c5e8c4f7"
+  },
+  "measure|_Measures|Bar Chart Color - Green Space": {
+   "expression": "sha256:252:ff22386dc661ea3970c12c76b0810f265da17141df6d4ebe6b9e7d37c5e8c4f7"
+  },
+  "measure|_Measures|Bar Chart Color - Housing": {
+   "expression": "sha256:252:ff22386dc661ea3970c12c76b0810f265da17141df6d4ebe6b9e7d37c5e8c4f7"
+  },
+  "measure|_Measures|Bar Chart Color - Livability": {
+   "expression": "sha256:257:494c2ae800e696d480f6d213cd35b5da1fe63f98ec6b9dbd371556f9b1a6cd9c"
+  },
+  "measure|_Measures|Bar Chart Color - Transit": {
+   "expression": "sha256:252:ff22386dc661ea3970c12c76b0810f265da17141df6d4ebe6b9e7d37c5e8c4f7"
+  },
+  "measure|_Measures|Bar Chart Value Display": {
+   "expression": "sha256:182:251fc9517e8c3b707e87ab867e06f623c23e3050d22643519067becde75c73e4"
+  },
+  "measure|_Measures|Blank": {
+   "expression": "BLANK()",
+   "formatString": "0"
+  },
+  "measure|_Measures|Card Rank - Emissions HTML": {
+   "expression": "sha256:5295:d4b9654e1139813d5fa86ea2b0b385de1371be824e4bd5e215371178f7527955"
+  },
+  "measure|_Measures|Card Rank - Green Space HTML": {
+   "expression": "sha256:5251:7f8ff474fab6c71c8ee5754aba9aa7b413a519dae314766883a189968a39d034"
+  },
+  "measure|_Measures|Card Rank - Housing HTML": {
+   "expression": "sha256:5289:e6e3d312bf40d547b7592aaa198c135d69b28463cc6141a9e560eb703526bdb9"
+  },
+  "measure|_Measures|Card Rank - Livability HTML": {
+   "expression": "sha256:5271:be11456b14ef9d3ecb7611ec2611bc2c2d73c8a36dd80315670e52b04835cfaa"
+  },
+  "measure|_Measures|Card Rank - Transit HTML": {
+   "expression": "sha256:5267:9faa7d2384c82d0ed25427f4c8bf900a1ecad8048fd96036fc061d381794bb6b"
+  },
+  "measure|_Measures|City Rank": {
+   "expression": "sha256:236:5598068d4c336a6fed82b7870fbe3d9214eb8c5f8054650198148d9d18a976bd",
+   "formatString": "0"
+  },
+  "measure|_Measures|Field Parameter - Description Short": {
+   "description": "Ultra-short metric description for compact labels",
+   "expression": "sha256:476:46df3906cbfc1ec73127b4ca6aca2ccdfdd19dc3c122722bc17e590f403aecf7"
+  },
+  "measure|_Measures|Field Parameter - Icon URL": {
+   "description": "Public image URLs for metric icons - alternative to SVG inline",
+   "expression": "sha256:1984:d43d7a0c2b1652a6f995b7cd0ea62bf11b7e02f1aefbb998a797493d78e1ad0a"
+  },
+  "measure|_Measures|Filter Panel - Complete": {
+   "expression": "sha256:4674:07928471c3287612207c03500f9f8c8fbe5a73bf295e81d5cf9bf02a1f840ff7"
+  },
+  "measure|_Measures|Gap Absolute": {
+   "expression": "\n[Avg Livability Score] - [All Cities Avg Livability]"
+  },
+  "measure|_Measures|Gap with Sign": {
+   "expression": "sha256:92:9c20ba897df15f4d1e98112d9d75e45f0a5900ad689434fd3e7f70e2fd961f3e"
+  },
+  "measure|_Measures|General Performance Score": {
+   "description": "Combined score from all 5 city metrics normalized to 0-100% scale",
+   "expression": "sha256:396:483fe57eaa54964a267a700f7569614e917edc43bfeba305442131aa0b239c07",
+   "formatString": "0.0\"%\""
+  },
+  "measure|_Measures|Header - Main Title": {
+   "description": "Dynamic main title for page header",
+   "expression": "sha256:363:022b3934e1ac7b6cc4337d33d37914165deae57270d0fd8c1da6d77016bf0aa8"
+  },
+  "measure|_Measures|Header - Subtitle II": {
+   "expression": "sha256:1108:d8f3d697fd5175fdc3532f19d38b1c3fa39d9ad86f43368c9abb76f067d3830f"
+  },
+  "measure|_Measures|Icon - Emissions": {
+   "expression": "sha256:448:ffeb63934f651df2d2dfe980fee240a7533ab6f1a919a11d632b6adf2024e639"
+  },
+  "measure|_Measures|Icon - Green Space": {
+   "expression": "sha256:342:6e007d07858a91008d874a5e5b0dab4221a96f7643159781cd6c54d7262bd376"
+  },
+  "measure|_Measures|Icon - Housing": {
+   "expression": "sha256:400:bfdca1c623334b358d6a14db1ddfecf4b4287b5d28eabd4abfd385c97ff18885"
+  },
+  "measure|_Measures|Icon - Livability": {
+   "expression": "sha256:485:a111d5158ced47fa9083279f9349851682f3bd9848c0dd654823da6e80981ca1"
+  },
+  "measure|_Measures|Icon - Transit": {
+   "expression": "sha256:592:880adf24dc12aff98d3a8749354136de792959a0c83c20c22424e305a7f1b138"
+  },
+  "measure|_Measures|Notifications Panel - Complete": {
+   "expression": "sha256:9372:a3db54de5c367a1dc23e9e3eb22870773803a7d02969adaf2b060b26e34ef512"
+  },
+  "measure|_Measures|Page 1 - Bar Chart - HTML Header V2": {
+   "expression": "sha256:3054:25355a83e1fd9c34fa2961ef617c6f1827740a629ea15fc97483b7e8b60a584e"
+  },
+  "measure|_Measures|Page 1 - Bar Chart - Subtitle": {
+   "description": "Dynamic subtitle for bar chart with distribution and benchmark insights",
+   "expression": "sha256:1609:4aefd2992f4140c1809cdab3aa470dffaa10723e42ce5c14ba12ef448b965672"
+  },
+  "measure|_Measures|Page 1 - Bar Chart - Title": {
+   "description": "Dynamic title for bar chart showing city comparison insights",
+   "expression": "sha256:1080:f4935f1632252cc0656d20bfe3fea6881e80977835ce08f02571c80c5a0490fb"
+  },
+  "measure|_Measures|Page 1 - Bar Chart Color": {
+   "description": "Conditional color for bar chart - highlights selected city",
+   "expression": "sha256:584:3a36c25d5f38b6cfaedf95798586bff28d440a0a8715231bf558b9f14aeaf487"
+  },
+  "measure|_Measures|Page 1 - Card - Livability HTML": {
+   "expression": "sha256:3475:e83751da778bacb0bce000ff8f5325f44f0e07c2302b0da95d4fbd41b5d9c288"
+  },
+  "measure|_Measures|Page 1 - Card - Rank HTML": {
+   "expression": "sha256:3611:4cca2e0cbb16cf6bf5ee657b6a24a524da7221a564c37f847d6f4f189a35362e"
+  },
+  "measure|_Measures|Page 1 - Card - Strongest Dimension HTML": {
+   "expression": "sha256:5828:a312b751beb9b55bfecf3766c4bc91cdb79404af19970e0599a4eb8a2704ed76"
+  },
+  "measure|_Measures|Page 1 - Card - Weakest Dimension HTML": {
+   "expression": "sha256:5736:cf8efc2af21b363b9d06d94841216b5719ac1d28232d13e30294e02fdc18382a"
+  },
+  "measure|_Measures|Page 1 - Header - Title and Context": {
+   "expression": "sha256:1363:12c7628630c9f09f0ff7a96b3e4229ce3cb7544313c209ba2c3eb42b211dc9cb"
+  },
+  "measure|_Measures|Page 1 - Line Chart - HTML Header V2": {
+   "expression": "sha256:3122:ab37270849325caaaa71654a98dd801f9841b268980be951917ed3fa2e3805af"
+  },
+  "measure|_Measures|Page 1 - Line Chart - Subtitle": {
+   "description": "Dynamic subtitle with detailed insights",
+   "expression": "sha256:1552:943dce9038456ea71dc6c17234fd6875a4a0f3f7e35761593d9f40b7fc8e1f94"
+  },
+  "measure|_Measures|Page 1 - Line Chart - Title": {
+   "description": "Dynamic chart title with intelligent insights",
+   "expression": "sha256:747:e5b0febecc56a099ff91097ef34f7cb1d0ceb10edbfb1f913c3842d321de9ede"
+  },
+  "measure|_Measures|Page 1 - Line Chart - Y Axis Max Smart": {
+   "description": "Smart Y-axis range that focuses on data visibility",
+   "expression": "sha256:1010:1d485068bada132279b1a757209df3f54200e509ba6ee2ec730919aec14aceda",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Page 1 - Line Chart - Y Axis Min Smart": {
+   "description": "Smart Y-axis minimum that focuses on data visibility",
+   "expression": "sha256:1008:4a28070dab6539759ef9ff6f3a2799cdda67fc7e482d6e1933d3beab0c679f80",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Page 1 - Ranking Display Gap": {
+   "description": "Premium gap display with performance quadrant classification",
+   "expression": "sha256:1689:76d1367a4e50a3178d64c1555e69ac02b4f598cd7aac6fcbdd95319f3452c702"
+  },
+  "measure|_Measures|Page 1 - Ranking Display Sparkline": {
+   "description": "Premium sparkline with refined ASCII art and trend indicators",
+   "expression": "sha256:3163:37664baf5cb1849757a0364da17213d54d9ff2f4a7221deb0c3442febde837a9"
+  },
+  "measure|_Measures|Page 1 - Ranking Display Value": {
+   "description": "Sophisticated value display with context and position indicator",
+   "expression": "sha256:139:02067b4c18ea06b893466b4e0b7543f8ef6fccd8af297fe3d59391c37de4b645",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Page 1 - Ranking Fixed Rank": {
+   "expression": "sha256:212:3c3484ae7266e18c625b52a1d39d8598743b05bf1d1077e16fe58a12dde09b62"
+  },
+  "measure|_Measures|Page 1 - Ranking Sort Order Paginated": {
+   "expression": "sha256:422:a50c8ec23bc80c0bb994049f92ffea00a420542c6c8fdc2c836e80b6790949b3",
+   "formatString": "0"
+  },
+  "measure|_Measures|Page 1 - Ranking YoY Display": {
+   "description": "YoY change with arrow indicator for ranking table",
+   "expression": "sha256:1701:4886de8d902de146a2781baae233b878859053848aef50db77e5d82ce7308422"
+  },
+  "measure|_Measures|Page 1 - Table - HTML Header V2": {
+   "expression": "sha256:2788:3d16c36a7eb67c118fa2b8ba3e530531db5ce15d6477bf892a229e87b1140e65"
+  },
+  "measure|_Measures|Page 1 - Table - Subtitle": {
+   "description": "Dynamic subtitle for ranking table with distribution insights",
+   "expression": "sha256:2399:162081f6d44e84aae434d5941f68565b8bddba920a446f7efcfeb2251474e610"
+  },
+  "measure|_Measures|Page 1 - Table - Title": {
+   "description": "Dynamic title for ranking table showing top performers",
+   "expression": "sha256:760:81d00045c720ec6aa6a36f81cd8468de64a03fa2a26889ba45cbd60ee871b4ff"
+  },
+  "measure|_Measures|Page 2 - Avg Global (All Cities)": {
+   "expression": "\nCALCULATE(\n    [Avg Livability Score],\n    ALL('City Lookup'[City])\n)"
+  },
+  "measure|_Measures|Page 2 - Avg Global Emissions (All Cities)": {
+   "expression": "\nCALCULATE(\n    [Avg Emissions],\n    ALL('City Lookup'[City])\n)"
+  },
+  "measure|_Measures|Page 2 - Avg Global Green Space (All Cities)": {
+   "expression": "\nCALCULATE(\n    [Avg Green Space],\n    ALL('City Lookup'[City])\n)"
+  },
+  "measure|_Measures|Page 2 - Avg Global Housing Affordability (All Cities)": {
+   "expression": "\nCALCULATE(\n    [Avg Housing Affordability],\n    ALL('City Lookup'[City])\n)"
+  },
+  "measure|_Measures|Page 2 - Avg Global Transit Quality (All Cities)": {
+   "expression": "\nCALCULATE(\n    [Avg Transit Score],\n    ALL('City Lookup'[City])\n)"
+  },
+  "measure|_Measures|Page 2 - Card - Emissions HTML": {
+   "expression": "sha256:6233:207cd40cc5d94ba287563517aa7182a9b92e172d38f11e1413dba321dfd8c541"
+  },
+  "measure|_Measures|Page 2 - Card - Green Space HTML": {
+   "expression": "sha256:6096:3c05388368fe8dfeebc5508610da5d12d50cde8a780acf324a8ffffe7fd6a11f"
+  },
+  "measure|_Measures|Page 2 - Card - Housing Affordability HTML": {
+   "expression": "sha256:6213:a40e813f3954c238af642939fe170f2a9ff856a57e23f799e2e580ffba9877e4"
+  },
+  "measure|_Measures|Page 2 - Card - Livability HTML": {
+   "expression": "sha256:6105:e990f7efccf99d6f9025cc323ed9ad026b628f11d2d6276c31492f6b38a32e6c"
+  },
+  "measure|_Measures|Page 2 - Card - Overall Baseline HTML": {
+   "expression": "sha256:6978:97e2142ab8f953750f6e38aa6e3c4f18e2f68e27dd68c62689461279de44ff06"
+  },
+  "measure|_Measures|Page 2 - Card - Transit Score HTML": {
+   "expression": "sha256:6394:580b1baf260f6b0adc2e8082d20cd0b744f9c3cdd2d60dcac8a04cb44e67a500"
+  },
+  "measure|_Measures|Page 2 - City Performance Radar Elegant HTML": {
+   "expression": "sha256:10111:ccee5bfad43eb25d5b20ad2210f3a88c1e9d81c7cd421d3a9d6a3279efdfd42c"
+  },
+  "measure|_Measures|Page 2 - Emissions - Color": {
+   "expression": "sha256:185:d412c7b60bf9499efcce143b0ba773cc30b457a0e66f1b0565a9afa396424c53"
+  },
+  "measure|_Measures|Page 2 - Emissions - Subtitle": {
+   "expression": "sha256:904:9a435fbf957cad346455c707c613f8619e09145472cbbfcbcf1e8b7cb188d6ab"
+  },
+  "measure|_Measures|Page 2 - Emissions - Title": {
+   "expression": "sha256:265:bae35a86afcf4390898a2b026c4ce2ddde04f438972fdecda56a0313c60e1337"
+  },
+  "measure|_Measures|Page 2 - Green Space - Color": {
+   "expression": "sha256:187:28bb330f162db980002553685c07d4e14958b576a4c7540f180d276fd8e50f33"
+  },
+  "measure|_Measures|Page 2 - Green Space - Subtitle": {
+   "expression": "sha256:908:33a9d37e284d707160cf1d8b19b7842985c6ba2a2b930ba397c5227d26185587"
+  },
+  "measure|_Measures|Page 2 - Green Space - Title": {
+   "expression": "sha256:266:c93cd9d53870fd65f271a5a3503b75b6786fd4c05af517a5f58cc2e3094ef7ba"
+  },
+  "measure|_Measures|Page 2 - Header - Title and Context": {
+   "expression": "sha256:844:26f5bbe89c90473b5093c165503a52a2e561508814826bd35192bddec3bea362"
+  },
+  "measure|_Measures|Page 2 - Housing - Color": {
+   "expression": "sha256:183:9855f6fd9bc30f1eff977989d36bb129463d2f27ac7d71d0a9516a720a57a4ba"
+  },
+  "measure|_Measures|Page 2 - Housing Affordability - Subtitle": {
+   "expression": "sha256:914:0754bef7c8b1f50783e273c2630494eecf321523f6caac95b77887f4f8d50ef6"
+  },
+  "measure|_Measures|Page 2 - Housing Affordability - Title": {
+   "expression": "sha256:272:3cd6cb8afad10001fd77a915d1a66db21f6c3505ad0f14be772e4ee4bde43080"
+  },
+  "measure|_Measures|Page 2 - Insight - Performance Analysis": {
+   "expression": "sha256:3202:f211786c4cb4b7f8ef9dd0334c953eea3c226af849f1330e19a2d81d89754dac"
+  },
+  "measure|_Measures|Page 2 - Livability - Color": {
+   "expression": "sha256:186:bddb20ad4d5b50526b7f6926b21b12b8e0b144400cf8f3969c165f5e36551014"
+  },
+  "measure|_Measures|Page 2 - Notifications Panel": {
+   "expression": "sha256:12082:bba2c900ed70b7c610aa9f726518c81cc274ae321256eff7224810ca8af8e101"
+  },
+  "measure|_Measures|Page 2 - Overall Performance Card HTML": {
+   "expression": "sha256:7116:8fad50191238a9fe08d248e0ae36535a9cbdd8f12ed6a0afd1a14eb628a404f4"
+  },
+  "measure|_Measures|Page 2 - Temporal Analysis - Subtitle": {
+   "expression": "sha256:909:c130a2d4f4ccded39e2574c30b4b13ef5e26af5ee44a38cad801af5dcbf2de17"
+  },
+  "measure|_Measures|Page 2 - Temporal Analysis - Title": {
+   "expression": "sha256:264:f4051589c6269ae50376eb8ec471f682b0d842574a8fa91409395461827d9394"
+  },
+  "measure|_Measures|Page 2 - Transit - Color": {
+   "expression": "sha256:183:174c7e42cbf683e0d526ded28bc328b83469380260bbb8f5e1284150d7f4eaa1"
+  },
+  "measure|_Measures|Page 2 - Transit Quality - Subtitle": {
+   "expression": "sha256:907:64302b5bacdba4cad226063c408559d2f5bcf57c2e83dab233f054f358838bae"
+  },
+  "measure|_Measures|Page 2 - Transit Quality - Title": {
+   "expression": "sha256:266:3cb93dfc0c70d46e11651f41f3ec65fa5827bd11a4d597c99b68722478de1db4"
+  },
+  "measure|_Measures|Page 3 - Header - Title and Context": {
+   "expression": "sha256:840:f4fb549dc4d7a6dfd879ddd20c2a591f11af287cd9632ee016d3ec73d9cc2ae3"
+  },
+  "measure|_Measures|Page 4 - 10-Year Insights Panel": {
+   "expression": "sha256:12577:93d7714b1bdcb6b5d9660cdf1cb72c0ad885fe241d3ba6a1854be60fd58541e7"
+  },
+  "measure|_Measures|Page 4 - Affordability Peak Card": {
+   "expression": "sha256:4566:2ca3a8642f555b4929b0147e69b2a9432029137006655677ed93d3137c479250"
+  },
+  "measure|_Measures|Page 4 - Affordability YoY Pill": {
+   "expression": "sha256:1923:9aa53f9cbd1a27c6d924e20ec8e64f537fc4cd2d5cf599c86a98ced70c4563a9"
+  },
+  "measure|_Measures|Page 4 - Emissions Peak Card": {
+   "expression": "sha256:4673:2dc457e8f1620e956a0f2cfb341b778b60564e0062b4693cea21fc297aa99da9"
+  },
+  "measure|_Measures|Page 4 - Emissions YoY Pill": {
+   "expression": "sha256:1983:b879b6719c20d9ce3ed329645f2d54ff8f2672cf37a7d046c8bdf592179cc525"
+  },
+  "measure|_Measures|Page 4 - Green Space Peak Card": {
+   "expression": "sha256:4553:b10dbcfae06da9ff67d85de4301c353a7d78d4ba5e1121ff0d375bf2446c091c"
+  },
+  "measure|_Measures|Page 4 - Green Space YoY Pill": {
+   "expression": "sha256:1884:65cb5186a6825fae9e19b181114129c26e7c19fb48ef21c9bcd28660052b8922"
+  },
+  "measure|_Measures|Page 4 - Header - 10-Year Overview": {
+   "expression": "sha256:801:92fe02e3fce285805b07c7d1607210d06c4374980906d0fe81b478a0b0268000"
+  },
+  "measure|_Measures|Page 4 - Header - Temporal Analysis": {
+   "expression": "sha256:802:da13c489e87ad839283563c7518254968f12e45602d78bc23cbdb54effb6626c"
+  },
+  "measure|_Measures|Page 4 - Livability Peak Card": {
+   "expression": "sha256:4542:03126fddc1af539c2a28478da3f14b8508d59049e6284e12abf4aac86b41bff6"
+  },
+  "measure|_Measures|Page 4 - Livability YoY Pill": {
+   "expression": "sha256:1906:fbbb306ce0de559e0d2f5399f90ef4a6837458115edeb0eb89b837e9a4b6f38f"
+  },
+  "measure|_Measures|Page 4 - Overall Trend Sparkline": {
+   "expression": "sha256:3824:66ae483fa8bd9bc680460c77c2fa758ed1eaedf38a7944ab9f7a054d31b34cb9"
+  },
+  "measure|_Measures|Page 4 - Transit Peak Card": {
+   "expression": "sha256:4774:0b028232c9e38dc6288248b30ddb28978e74a8c21c87ce835903a89f8bc82fea"
+  },
+  "measure|_Measures|Page 4 - Transit YoY Pill": {
+   "expression": "sha256:1891:ef84b803ee8bb090a7d89db626b9e2bfe8bd0d524f8dcac5d3c4269457a3df2d"
+  },
+  "measure|_Measures|Performance Tier": {
+   "expression": "sha256:448:19e3e79efef7b708fe2cbfdac9b1e9fceee34b776a2c784c0c02e2243f267780"
+  },
+  "measure|_Measures|Rank - Emissions": {
+   "displayFolder": "Ranks",
+   "expression": "sha256:325:6b8a750702fb5ec088d9fc4e7e2a3ba1dd302fff48865f259a0ac01c9acadbdb",
+   "formatString": "#,##0"
+  },
+  "measure|_Measures|Rank - Green Space": {
+   "displayFolder": "Ranks",
+   "expression": "sha256:330:29d08fb49a3b8967f321a4ceb1600fdc4a570ffd648ee1e2461efea5724647f3",
+   "formatString": "#,##0"
+  },
+  "measure|_Measures|Rank - Housing": {
+   "displayFolder": "Ranks",
+   "expression": "sha256:349:362cbec6cc0b2846c80fec46a976b77a9ada69126b5f2ea2a7fb2486df4ec26b",
+   "formatString": "#,##0"
+  },
+  "measure|_Measures|Rank - Livability": {
+   "displayFolder": "Ranks",
+   "expression": "sha256:340:94fc2280eeb2223c940fedd51cfc62f367d71c5c90ef1980f1b2db84c3c50150",
+   "formatString": "#,##0"
+  },
+  "measure|_Measures|Rank - Transit": {
+   "displayFolder": "Ranks",
+   "expression": "sha256:334:2bff328ca4acab58a4c217c13792d320252a59878770a7ed8f5600db57e717f9",
+   "formatString": "#,##0"
+  },
+  "measure|_Measures|Rank Context": {
+   "expression": "sha256:129:a9b5be5e2f6369c6923ded498c7ac6be9ab2f37f57860aafb10e73a7f156529a"
+  },
+  "measure|_Measures|Rank Display": {
+   "expression": "sha256:104:7d44f1d1a29517bb68cc7bee0ebc1acc2c23eaf2a85dfca78ad47600daca169a"
+  },
+  "measure|_Measures|Selected City Metric": {
+   "description": "Main line - shows selected city(ies) metric",
+   "expression": "\n[Selected Metric]\n",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Selected Metric": {
+   "expression": "sha256:217:950a391688059106572daecf06e035f949b269f5f13ef257d643266a0f878dc6"
+  },
+  "measure|_Measures|Strongest Dimension Gap": {
+   "expression": "sha256:587:8c7e67604284bba123671d8ddc132a27d0258949531de53d91504d2eb0931b5f"
+  },
+  "measure|_Measures|Strongest Dimension Name": {
+   "expression": "sha256:1092:02f4bbd21dd91682a779ab9823e330c442973c3871474a310e2ac141461e2961"
+  },
+  "measure|_Measures|Strongest Dimension Value": {
+   "expression": "sha256:268:2eb7fc7473e629207eaa269b8ab9dcaf2068724e95727e373a0325d82ddf7673",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|Subtitle - Emissions": {
+   "expression": "sha256:482:5244587a71a95ca168e6c5d8f263f8897b24adb07735e60e9412ee9aa84e85b6"
+  },
+  "measure|_Measures|Subtitle - Green Space": {
+   "expression": "sha256:470:50f4da76130085a483e947d390f04390d0f202634d612aa7e682fee7c382c648"
+  },
+  "measure|_Measures|Subtitle - Housing": {
+   "expression": "sha256:515:69f68c592e068499f6aa5a0715c7869aa3bb5eb74c117094c7c291ac42f2ccef"
+  },
+  "measure|_Measures|Subtitle - Livability": {
+   "expression": "sha256:480:ebd17ac07a72bef0906ee2bcd9101555ea713fb86efb760a0ef07d11c6939a0d"
+  },
+  "measure|_Measures|Subtitle - Transit": {
+   "expression": "sha256:474:ed747f67eec068afc84fd144314b51023e511e634022aa2a3c3e7c2a45872d19"
+  },
+  "measure|_Measures|Tooltip - Gap vs Benchmark": {
+   "description": "Gap vs benchmark in current filter context - for tooltip",
+   "expression": "sha256:139:5838f256e25b5dcf3aadd086e722ef2671a4095df085c5f5790a0bd978cb4a74",
+   "formatString": "+0.0;-0.0"
+  },
+  "measure|_Measures|Tooltip - Gap vs Benchmark %": {
+   "description": "Gap percentage vs benchmark in current context - for tooltip",
+   "expression": "sha256:172:dcd2a132023196619b92dd416f992f065841870e738c96b557decd5d6490ca00",
+   "formatString": "+0.0%;-0.0%"
+  },
+  "measure|_Measures|Tutorial Page 1 - 01 Welcome": {
+   "expression": "sha256:1452:3b8f82583f93081c2665f8a91a71809265acc152c12164c0c7d7d990f60bf951"
+  },
+  "measure|_Measures|Tutorial Page 1 - 02 Filters": {
+   "expression": "sha256:2541:6d179d50996ae9706165134233be5c1917ec6cf39131bec9efdc9d610ff96836"
+  },
+  "measure|_Measures|Tutorial Page 1 - 03 KPI Cards": {
+   "expression": "sha256:3061:9fe6146916cfd3f199c53026a8a362e8fc434f5c892289cdfcb940b8d305dd63"
+  },
+  "measure|_Measures|Tutorial Page 1 - 04 Metric Selection": {
+   "expression": "sha256:2691:d82569dbff727cbca00fe9dd99e1dec5457dfa159988db4b50327e787c13618c"
+  },
+  "measure|_Measures|Tutorial Page 1 - 05 Visualization Modes": {
+   "expression": "sha256:2867:59eb77abadd7d540d4500c4a4a1369bf288091a07f7106187b02650394c5cdd0"
+  },
+  "measure|_Measures|Tutorial Page 1 - 06 Navigation": {
+   "expression": "sha256:2791:6de7afbb20a10411aebb19cd478a3e35d98591acc6ac381ff532b2b08b5cf23a"
+  },
+  "measure|_Measures|Tutorial Page 1 - 07 Complete": {
+   "expression": "sha256:2236:3dbcef2439df71d713471101b6d006239ffbc879dd621b182e09f63386b79b48"
+  },
+  "measure|_Measures|Tutorial Page 2 - 01 Welcome": {
+   "expression": "sha256:1476:b5130005354d179de30c52c64b2feaef77467ef0ac875c299c3bd0a093a60747"
+  },
+  "measure|_Measures|Tutorial Page 2 - 02 Radar Chart": {
+   "expression": "sha256:1507:c6d44f62aa249ca14023ad099a76d5880029e237b484a3b012488a6f9a83f3c3"
+  },
+  "measure|_Measures|Tutorial Page 2 - 03 Performance Insight": {
+   "expression": "sha256:1500:0f99307937a6fb355c7d0323a1a2f1fae083ac1fcebfc59439fe10e6cf7e7859"
+  },
+  "measure|_Measures|Tutorial Page 2 - 04 Performance Cards": {
+   "expression": "sha256:1487:8069b9d07f25610397536a7726564aabedde2efcc68f41279d82536c1b26d6af"
+  },
+  "measure|_Measures|Tutorial Page 2 - 07 Complete": {
+   "expression": "sha256:3786:dca64f93d877cc02613e33c9c1123d9b9dbb1f811f90a28d2ee506dff9e91c1b"
+  },
+  "measure|_Measures|Tutorial Page 3 - 01 Welcome": {
+   "expression": "sha256:1536:1b44916dd14606e84fef78c38bbc117bc4bf74eb2d072c14ff5b1f72fb2c2e47"
+  },
+  "measure|_Measures|Tutorial Page 3 - 02 Filters": {
+   "expression": "sha256:2543:db94ccaa525a86d6f72a9722a03928aafdd8481707faa82afeb337baff5bad9a"
+  },
+  "measure|_Measures|Tutorial Page 3 - 03 City Highlight": {
+   "expression": "sha256:1589:706fd8efda1da6f14cf65dc4adbe3c788e60348e44159e7bce29b3cfea389984"
+  },
+  "measure|_Measures|Tutorial Page 3 - 04 Rank Details": {
+   "expression": "sha256:1597:12f826a2a313710db854ff91b56462a4dbac5af509154f67005def292cac70c5"
+  },
+  "measure|_Measures|Tutorial Page 3 - 05 Analysis": {
+   "expression": "sha256:1568:ac32fe6749d9563e12565cf3a3e6d0ec1600961cf3b184f0637fd134b78eb0c9"
+  },
+  "measure|_Measures|Tutorial Page 3 - 06 Complete": {
+   "expression": "sha256:3816:700ee48b5d64a57894a81e9f5c0d2014915befdb3c21663ea45ff20d1c8858fa"
+  },
+  "measure|_Measures|Tutorial Page 4 - 01 Welcome": {
+   "expression": "sha256:1531:684d3890a95c3f51b1a3e3fe0c2c29f89570db7c0a7f311e5148487c3a61fd19"
+  },
+  "measure|_Measures|Tutorial Page 4 - 02 Line Chart": {
+   "expression": "sha256:1515:8ebe8317c28b32658289b3f1dd5f17ca60de94f0fe38ef05a436266b508f0cc9"
+  },
+  "measure|_Measures|Tutorial Page 4 - 03 Trend Classification": {
+   "expression": "sha256:1549:97e44037f64ac669cfed9a0d9c75988785ea78b2f7756f033047dbca294873c6"
+  },
+  "measure|_Measures|Tutorial Page 4 - 04 Overall Performance": {
+   "expression": "sha256:1575:b5492f2688488606218559723ef2396793037624bbee361dd9cc8c4a4e06a47d"
+  },
+  "measure|_Measures|Tutorial Page 4 - 07 Complete": {
+   "expression": "sha256:3833:e05cfe0f7d93604e9a3e61380394901b6b118bfe8fabb41dead98d3b7e42e53c"
+  },
+  "measure|_Measures|Video_HTML_MP4_Intro_Final_V6": {
+   "expression": "sha256:6399:879326c4aa5fa27993e178ade268c9aa2664c456d5f20b3594965409f3f2cea3"
+  },
+  "measure|_Measures|Weakest Dimension Gap": {
+   "expression": "sha256:583:ed776e227b4e74f9ebaae6cd8b0960c08d078999a9fb400ca2d21b7199a6a5ba"
+  },
+  "measure|_Measures|Weakest Dimension Name": {
+   "expression": "sha256:1070:729d48cd4f0247722d8263fb2864218c4b474cd1a187d7725dbfabd338e19fd3"
+  },
+  "measure|_Measures|Weakest Dimension Value": {
+   "expression": "sha256:266:96c161be48064512b77e5840264e24707f789d4ba4757c00c56bd6ee2a1e9a88",
+   "formatString": "0.0"
+  },
+  "measure|_Measures|YoY - Emissions": {
+   "displayFolder": "YoY",
+   "expression": "sha256:305:b065f23d06109bdaf012fafbffa6fa61885d215701024277b0ba666ebbcf4586",
+   "formatString": "+#,##0.0;-#,##0.0;0"
+  },
+  "measure|_Measures|YoY - Green Space": {
+   "displayFolder": "YoY",
+   "expression": "sha256:309:002b035e088e525c1bb40d53ed35549a9ad5a94fd174eae9a93609520f98439c",
+   "formatString": "+#,##0.0;-#,##0.0;0"
+  },
+  "measure|_Measures|YoY - Housing": {
+   "displayFolder": "YoY",
+   "expression": "sha256:329:4005a8908c71ccbf0f3ac2042a2f2c45b55ada821fec7ae2b455dd4fc590f90d",
+   "formatString": "+#,##0.0;-#,##0.0;0"
+  },
+  "measure|_Measures|YoY - Livability": {
+   "displayFolder": "YoY",
+   "expression": "sha256:319:982dff48e6bb44dec3e905dd5f66e3795f96e6e1ef92cc449e9beb4284182b61",
+   "formatString": "+#,##0.0;-#,##0.0;0"
+  },
+  "measure|_Measures|YoY - Transit": {
+   "displayFolder": "YoY",
+   "expression": "sha256:313:e06017a85851a33656be98130d78373198380a01ce01d0f1354259603a21b5d0",
+   "formatString": "+#,##0.0;-#,##0.0;0"
+  },
+  "measure|_Measures|_Norm Emissions Score": {
+   "expression": "sha256:388:2b6afbb165238e6b10adf499d4fb4f1953fb91797564ff52fe4c5130f20e3bb1",
+   "isHidden": "true"
+  },
+  "measure|_Measures|_Norm Green Space Score": {
+   "expression": "sha256:313:d44ad287e57acd43e990d65c5d3104d6819501d930e9c7e87beb9ddfd0257c14",
+   "isHidden": "true"
+  },
+  "measure|_Measures|_Norm Housing Score": {
+   "expression": "sha256:413:20ae813fcd08645826506cb35f432d58019e4b8ac199a1d4fe6b7c7814cfbea3",
+   "isHidden": "true"
+  },
+  "measure|_Measures|_Norm Livability Score": {
+   "expression": "sha256:326:bea6d45773efe97e75b855b2cb4f4b00896894ff6b0a88faaa9a9a02df871fa7",
+   "isHidden": "true"
+  },
+  "measure|_Measures|_Norm Transit Score": {
+   "expression": "sha256:312:fcc79f0e02ddb78ccdb33eaa3d8398bfca48da8ffa06cc51c8e9a625d224929d",
+   "isHidden": "true"
+  },
+  "order|tables": {
+   "value": "City Lookup|City Metrics|_Measures|Parameter|Page Parameter|City Slicer"
+  },
+  "partition|City Lookup|City Lookup": {
+   "expression": "sha256:770:58cb8caa6be111a03251251efe293a0c54fd3d5c67a45ef826c61e5afc822bbb"
+  },
+  "partition|City Metrics|City Metrics": {
+   "expression": "sha256:3547:a407298d3f76e77780fbdf79571d1d32ded061cad7965ad81ced4d2a1a027f1c"
+  },
+  "partition|City Slicer|City Slicer": {
+   "expression": "\nDISTINCT('City Lookup'[City])"
+  },
+  "partition|Page Parameter|Page Parameter": {
+   "expression": "sha256:134:d4a62a26560b5f8e03ea8fc239255f744de115a0575a5675137eaed42082ab8e"
+  },
+  "partition|Parameter|Parameter": {
+   "expression": "sha256:344:6864c3d8b7d5b60cb4f2be082f2a4ba8087780e4c7c73dc07678f47eb65c610e"
+  },
+  "partition|_Measures|_Measures": {
+   "expression": "Row(\"Column\", BLANK())"
+  },
+  "relationship|AutoDetected_0443f1e1-102b-4000-94e3-dc5cafef9318": {
+   "from": "City Metrics|City",
+   "to": "City Lookup|City"
+  },
+  "relationship|ee008f80-1c0b-1408-4bb9-1da03efcc831": {
+   "from": "City Metrics|City",
+   "inactive": "true",
+   "to": "City Slicer|City"
+  },
+  "table|City Lookup": {},
+  "table|City Metrics": {},
+  "table|City Slicer": {
+   "isHidden": "true"
+  },
+  "table|Page Parameter": {
+   "isHidden": "true"
+  },
+  "table|Parameter": {
+   "isHidden": "true"
+  },
+  "table|_Measures": {}
+ },
+ "ok": true
+}

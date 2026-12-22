@@ -1,0 +1,26 @@
+table Sales
+
+	measure Good1 = 1
+
+    measure Bad = 1
+	    formatString: 0
+
+	measure Good2 = 2
+
+	column Id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Id
+
+	column Amount
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: Amount
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = #table({"Id"}, {})
+				in
+				    Source

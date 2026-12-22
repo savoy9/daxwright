@@ -1,0 +1,1512 @@
+{
+ "facts": {
+  "annotation|column|CPU Cores Helper|CPU Cores Helper|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DataError|FileName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DataError|LineNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|DataError|LineNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DataError|jsonDocColumn.HasError|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dim Date|Date|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|Dim Date|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dim Date|Year-Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|AverageCommit(byte)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|AverageIODataBytesPerSecond|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|AveragePercentProcessorTime|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|MashupEvaluationReport|AveragePercentProcessorTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|AverageWorkingSet(byte)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|ConnectionId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|DataSource|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|EndDate|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|MashupEvaluationReport|EndDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|EndDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|MashupEvaluationReport|EndTimeUTC 5 Min|GroupingDesignState": {
+   "value": "sha256:323:b2095d257a39b98e482d184ea052ed6aefb91f39ca72a29a9cb27b03ddd34b65"
+  },
+  "annotation|column|MashupEvaluationReport|EndTimeUTC 5 Min|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|EndTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|EndTimeUTC|__PBI_SemanticLinks": {
+   "value": "sha256:130:233acb892e620bbfa0cf38f11b8ced76452dcac306784ffcd17056e3fa824071"
+  },
+  "annotation|column|MashupEvaluationReport|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|MaxCommit(byte)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|MaxIODataBytesPerSecond|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|MaxPercentProcessorTime|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|MashupEvaluationReport|MaxPercentProcessorTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|MaxWorkingSet(byte)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|TotalBytes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|TotalProcessorTime(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|TotalRowsNum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|MashupEvaluationReport|TotalRows|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Metrics|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|AggregationEndDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|AggregationEndDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|QueryExecutionAggregationReport|AggregationEndTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|AggregationStartTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|AverageDataProcessingDuration(ms)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|QueryExecutionAggregationReport|AverageDataProcessingDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|AverageQueryExecutionDuration(ms)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|QueryExecutionAggregationReport|AverageQueryExecutionDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|Count|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|DataSource.kind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|DataSource.path|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|Index|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|QueryExecutionAggregationReport|Index|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|MaxDataProcessingDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|MaxQueryExecutionDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|MinDataProcessingDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|MinQueryExecutionDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|QueryType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|Source.Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionAggregationReport|Success|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|DataProcessingDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|DataProcessingEndTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|DataReadingAndSerializationDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|DataSource.kind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|DataSource.path|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|DiskReadIO(bytes/sec)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|QueryExecutionReport|DiskReadIO(bytes/sec)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|DiskWriteIO(byte/sec)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|QueryExecutionReport|DiskWriteIO(byte/sec)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|ErrorMessage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|Index|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|QueryExecutionReport|Index|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|QueryExecutionDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|QueryExecutionEndDate|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|QueryExecutionReport|QueryExecutionEndDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|QueryExecutionEndDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|QueryExecutionReport|QueryExecutionEndTimeUTC 5 Min|GroupingDesignState": {
+   "value": "sha256:349:37d8690c79e6e32c9868cc7686dd4b837778987f4b420606a72ec49a056da5c6"
+  },
+  "annotation|column|QueryExecutionReport|QueryExecutionEndTimeUTC 5 Min|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|QueryExecutionEndTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|QueryExecutionEndTimeUTC|__PBI_SemanticLinks": {
+   "value": "sha256:142:60204a108a37f842bcf23bd7c2c456558f66e112a8737104cd0d892c2d331872"
+  },
+  "annotation|column|QueryExecutionReport|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|QueryType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|Source.Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|SpoolingDiskReadingDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|SpoolingDiskWritingDuration(ms)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|SpoolingTotalDataSize(byte)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryExecutionReport|Success|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|ConsumptionMethod|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|ReportId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|SemanticModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|UserSession|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|VisualId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_ApplicationContext|serviceName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_DataSources|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_DataSources|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_DataSources|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_DataSources|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_DataSources|kind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_DataSources|path|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext_HostConnectionTypes|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext_Service_Mapping|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext_Service_Mapping|SemanticModelId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext_Service_Mapping|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext|key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext|serviceName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_EvaluationContext|value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_QueryTexts|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_QueryTexts|QueryText|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_QueryTexts|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_QueryTexts|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport_QueryTexts|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport|QueryExecutionDate|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|QueryStartReport|QueryExecutionDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport|QueryExecutionDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|QueryStartReport|QueryExecutionStartTimeUTC 5 Min|GroupingDesignState": {
+   "value": "sha256:349:0bd522fd46ece82c31102d2b79a335073d80df4e3be2ec4f79fd0cca58e8ec3e"
+  },
+  "annotation|column|QueryStartReport|QueryExecutionStartTimeUTC 5 Min|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport|QueryExecutionStartTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport|QueryExecutionStartTimeUTC|__PBI_SemanticLinks": {
+   "value": "sha256:140:bf7c411507adfd66620317a091c83a6889f539ab7112697600eb4afa60101524"
+  },
+  "annotation|column|QueryStartReport|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport|QueryType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|QueryStartReport|RequestTrackingKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|UnitKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|UnitShort|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|UnitValueFromKB|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Size Units|UnitValueFromKB|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|UnitValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|AggregationEndDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|AggregationEndDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|SystemCounterAggregationReport|AggregationEndTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|AggregationStartTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|Average|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|SystemCounterAggregationReport|Average|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|CounterName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|Max|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|SystemCounterAggregationReport|Max|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|Min|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|SystemCounterAggregationReport|Min|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SystemCounterAggregationReport|Source.Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Units|TimeUnitKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Units|UnitShort|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Units|UnitValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Units|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Metrics|Average Commit Size ME|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Average Working Set Size ME|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Avg. Gateway Active Async IO Thread Count|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Avg. Gateway Active Worker Thread Count|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Max Commit Size ME|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Max Working Set Size ME|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Selected Size Unit Value (from KB)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Spooling Disk Reading Duration|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Spooling Disk Writing Duration|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Spooling Total Data Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Metrics|Total Processor Time ME|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.146.1026.0 (25.08)+fb98ab832373de81dccd5c01cd96306a48477556"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DaxQueryView_Desktop\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:433:18a4b5880a5bccf05c8072baaafd925e7458123e48185adcb0aa3eb5cdf9faf4"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|CPU Cores Helper|PBI_Id": {
+   "value": "1126ac14d1a245639a36006e8044fda0"
+  },
+  "annotation|table|DataError|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|DataError|PBI_QueryRelationships": {
+   "value": "sha256:487:58a05ae73035df76902f7938e0b3df43b044af3320b0e61c59eb6c98f675bee0"
+  },
+  "annotation|table|DataError|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Dim Date|PBI_Id": {
+   "value": "be0ca0acdc5d455aafc9e5dde85ad964"
+  },
+  "annotation|table|MashupEvaluationReport|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|MashupEvaluationReport|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Metrics|PBI_Id": {
+   "value": "6df4121b41d741fe84d975f406ece9f1"
+  },
+  "annotation|table|QueryExecutionAggregationReport|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryExecutionAggregationReport|PBI_QueryRelationships": {
+   "value": "sha256:2731:cec613848e3e2dbf71810e242627954bd53856f10b92dfcc52a9076f4d4aac94"
+  },
+  "annotation|table|QueryExecutionAggregationReport|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|QueryExecutionReport|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryExecutionReport|PBI_QueryRelationships": {
+   "value": "sha256:2761:7ebba83aa01ea88b93d8bb89dc8e57f37d01a2b1ea6a6c39f4c2b994bc63272e"
+  },
+  "annotation|table|QueryExecutionReport|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|QueryStartReport_ApplicationContext|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryStartReport_ApplicationContext|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|QueryStartReport_DataSources|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryStartReport_DataSources|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|QueryStartReport_EvaluationContext_HostConnectionTypes|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryStartReport_EvaluationContext_HostConnectionTypes|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|QueryStartReport_EvaluationContext_Service_Mapping|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryStartReport_EvaluationContext_Service_Mapping|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|QueryStartReport_EvaluationContext|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryStartReport_EvaluationContext|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|QueryStartReport_QueryTexts|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryStartReport_QueryTexts|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|QueryStartReport|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|QueryStartReport|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Size Units|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Size Units|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|SystemCounterAggregationReport|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|SystemCounterAggregationReport|PBI_QueryRelationships": {
+   "value": "sha256:1325:aefc100593d78ff2ecb653b21c91ee2fbb3852e5eb0e0305203920977099407a"
+  },
+  "annotation|table|SystemCounterAggregationReport|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Time Units|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Time Units|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|CPU Cores Helper|CPU Cores Helper": {
+   "formatString": "0",
+   "sourceColumn": "[Value]"
+  },
+  "column|DataError|FileName": {
+   "dataType": "string",
+   "sourceColumn": "FileName"
+  },
+  "column|DataError|LineNumber": {
+   "dataType": "int64",
+   "sourceColumn": "LineNumber"
+  },
+  "column|DataError|jsonDocColumn.HasError": {
+   "dataType": "string",
+   "sourceColumn": "jsonDocColumn.HasError"
+  },
+  "column|Dim Date|Date": {
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "[Date]"
+  },
+  "column|Dim Date|Year-Month": {
+   "expression": "FORMAT('Dim Date'[Date], \"yyyy-MM\")"
+  },
+  "column|MashupEvaluationReport|AverageCommit(byte)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "AverageCommit(byte)"
+  },
+  "column|MashupEvaluationReport|AverageIODataBytesPerSecond": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "AverageIODataBytesPerSecond"
+  },
+  "column|MashupEvaluationReport|AveragePercentProcessorTime": {
+   "dataType": "double",
+   "sourceColumn": "AveragePercentProcessorTime"
+  },
+  "column|MashupEvaluationReport|AverageWorkingSet(byte)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "AverageWorkingSet(byte)"
+  },
+  "column|MashupEvaluationReport|ConnectionId": {
+   "dataType": "string",
+   "sourceColumn": "ConnectionId"
+  },
+  "column|MashupEvaluationReport|DataSource": {
+   "dataType": "string",
+   "sourceColumn": "DataSource"
+  },
+  "column|MashupEvaluationReport|EndDate": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "EndDate"
+  },
+  "column|MashupEvaluationReport|EndTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "EndTimeUTC"
+  },
+  "column|MashupEvaluationReport|EndTimeUTC 5 Min": {
+   "dataType": "dateTime",
+   "expression": "sha256:132:57607ec3a17fab63afe5d9564f36b524362ac5f38821f62d7e59978b9897c89f",
+   "formatString": "General Date"
+  },
+  "column|MashupEvaluationReport|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|MashupEvaluationReport|MaxCommit(byte)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MaxCommit(byte)"
+  },
+  "column|MashupEvaluationReport|MaxIODataBytesPerSecond": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MaxIODataBytesPerSecond"
+  },
+  "column|MashupEvaluationReport|MaxPercentProcessorTime": {
+   "dataType": "double",
+   "sourceColumn": "MaxPercentProcessorTime"
+  },
+  "column|MashupEvaluationReport|MaxWorkingSet(byte)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MaxWorkingSet(byte)"
+  },
+  "column|MashupEvaluationReport|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|MashupEvaluationReport|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|MashupEvaluationReport|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|MashupEvaluationReport|TotalBytes": {
+   "dataType": "string",
+   "sourceColumn": "TotalBytes"
+  },
+  "column|MashupEvaluationReport|TotalProcessorTime(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TotalProcessorTime(ms)"
+  },
+  "column|MashupEvaluationReport|TotalRows": {
+   "dataType": "string",
+   "sourceColumn": "TotalRows"
+  },
+  "column|MashupEvaluationReport|TotalRowsNum": {
+   "dataType": "int64",
+   "formatString": "#,0",
+   "sourceColumn": "TotalRowsNum"
+  },
+  "column|Metrics|Value": {
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "column|QueryExecutionAggregationReport|AggregationEndDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "AggregationEndDate"
+  },
+  "column|QueryExecutionAggregationReport|AggregationEndTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "AggregationEndTimeUTC"
+  },
+  "column|QueryExecutionAggregationReport|AggregationStartTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "AggregationStartTimeUTC"
+  },
+  "column|QueryExecutionAggregationReport|AverageDataProcessingDuration(ms)": {
+   "dataType": "double",
+   "sourceColumn": "AverageDataProcessingDuration(ms)"
+  },
+  "column|QueryExecutionAggregationReport|AverageQueryExecutionDuration(ms)": {
+   "dataType": "double",
+   "sourceColumn": "AverageQueryExecutionDuration(ms)"
+  },
+  "column|QueryExecutionAggregationReport|Count": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Count"
+  },
+  "column|QueryExecutionAggregationReport|DataSource.kind": {
+   "dataType": "string",
+   "sourceColumn": "DataSource.kind"
+  },
+  "column|QueryExecutionAggregationReport|DataSource.path": {
+   "dataType": "string",
+   "sourceColumn": "DataSource.path"
+  },
+  "column|QueryExecutionAggregationReport|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|QueryExecutionAggregationReport|Index": {
+   "dataType": "int64",
+   "sourceColumn": "Index"
+  },
+  "column|QueryExecutionAggregationReport|MaxDataProcessingDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MaxDataProcessingDuration(ms)"
+  },
+  "column|QueryExecutionAggregationReport|MaxQueryExecutionDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MaxQueryExecutionDuration(ms)"
+  },
+  "column|QueryExecutionAggregationReport|MinDataProcessingDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MinDataProcessingDuration(ms)"
+  },
+  "column|QueryExecutionAggregationReport|MinQueryExecutionDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MinQueryExecutionDuration(ms)"
+  },
+  "column|QueryExecutionAggregationReport|QueryType": {
+   "dataType": "string",
+   "sourceColumn": "QueryType"
+  },
+  "column|QueryExecutionAggregationReport|Source.Name": {
+   "dataType": "string",
+   "sourceColumn": "Source.Name"
+  },
+  "column|QueryExecutionAggregationReport|Success": {
+   "dataType": "string",
+   "sourceColumn": "Success"
+  },
+  "column|QueryExecutionReport|DataProcessingDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataProcessingDuration(ms)"
+  },
+  "column|QueryExecutionReport|DataProcessingEndTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "DataProcessingEndTimeUTC"
+  },
+  "column|QueryExecutionReport|DataReadingAndSerializationDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataReadingAndSerializationDuration(ms)"
+  },
+  "column|QueryExecutionReport|DataSource.kind": {
+   "dataType": "string",
+   "sourceColumn": "DataSource.kind"
+  },
+  "column|QueryExecutionReport|DataSource.path": {
+   "dataType": "string",
+   "sourceColumn": "DataSource.path"
+  },
+  "column|QueryExecutionReport|DiskReadIO(bytes/sec)": {
+   "expression": "sha256:118:d3b2cf22590d9168ac98928e14e15aacfad7c88080afe0b590b39b9be7285430"
+  },
+  "column|QueryExecutionReport|DiskWriteIO(byte/sec)": {
+   "expression": "sha256:118:8996b903b393cf638cf634f88d4ec947da9012099d6bb91ca6e9b2deceb693ac"
+  },
+  "column|QueryExecutionReport|ErrorMessage": {
+   "dataType": "string",
+   "sourceColumn": "ErrorMessage"
+  },
+  "column|QueryExecutionReport|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|QueryExecutionReport|Index": {
+   "dataType": "int64",
+   "sourceColumn": "Index"
+  },
+  "column|QueryExecutionReport|QueryExecutionDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "QueryExecutionDuration(ms)"
+  },
+  "column|QueryExecutionReport|QueryExecutionEndDate": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "QueryExecutionEndDate"
+  },
+  "column|QueryExecutionReport|QueryExecutionEndTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "QueryExecutionEndTimeUTC"
+  },
+  "column|QueryExecutionReport|QueryExecutionEndTimeUTC 5 Min": {
+   "dataType": "dateTime",
+   "expression": "sha256:156:b71f530616671fc2c81555bf836ca6d02bd4d9b8d53699fd74c2b71e114f4863",
+   "formatString": "General Date"
+  },
+  "column|QueryExecutionReport|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|QueryExecutionReport|QueryType": {
+   "dataType": "string",
+   "sourceColumn": "QueryType"
+  },
+  "column|QueryExecutionReport|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|QueryExecutionReport|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|QueryExecutionReport|Source.Name": {
+   "dataType": "string",
+   "sourceColumn": "Source.Name"
+  },
+  "column|QueryExecutionReport|SpoolingDiskReadingDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SpoolingDiskReadingDuration(ms)"
+  },
+  "column|QueryExecutionReport|SpoolingDiskWritingDuration(ms)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SpoolingDiskWritingDuration(ms)"
+  },
+  "column|QueryExecutionReport|SpoolingTotalDataSize(byte)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SpoolingTotalDataSize(byte)"
+  },
+  "column|QueryExecutionReport|Status": {
+   "expression": "\nSWITCH(QueryExecutionReport[Success],\n\"Y\", \"Success\",\n\"N\", \"Error\",\n\"N/A\")"
+  },
+  "column|QueryExecutionReport|Success": {
+   "dataType": "string",
+   "sourceColumn": "Success"
+  },
+  "column|QueryStartReport_ApplicationContext|ConsumptionMethod": {
+   "dataType": "string",
+   "sourceColumn": "ConsumptionMethod"
+  },
+  "column|QueryStartReport_ApplicationContext|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|QueryStartReport_ApplicationContext|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|QueryStartReport_ApplicationContext|ReportId": {
+   "dataType": "string",
+   "sourceColumn": "ReportId"
+  },
+  "column|QueryStartReport_ApplicationContext|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|QueryStartReport_ApplicationContext|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|QueryStartReport_ApplicationContext|SemanticModelId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelId"
+  },
+  "column|QueryStartReport_ApplicationContext|UserSession": {
+   "dataType": "string",
+   "sourceColumn": "UserSession"
+  },
+  "column|QueryStartReport_ApplicationContext|VisualId": {
+   "dataType": "string",
+   "sourceColumn": "VisualId"
+  },
+  "column|QueryStartReport_ApplicationContext|key": {
+   "dataType": "string",
+   "sourceColumn": "key"
+  },
+  "column|QueryStartReport_ApplicationContext|serviceName": {
+   "dataType": "string",
+   "sourceColumn": "serviceName"
+  },
+  "column|QueryStartReport_DataSources|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|QueryStartReport_DataSources|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|QueryStartReport_DataSources|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|QueryStartReport_DataSources|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|QueryStartReport_DataSources|kind": {
+   "dataType": "string",
+   "sourceColumn": "kind"
+  },
+  "column|QueryStartReport_DataSources|path": {
+   "dataType": "string",
+   "sourceColumn": "path"
+  },
+  "column|QueryStartReport_EvaluationContext_HostConnectionTypes|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|QueryStartReport_EvaluationContext_Service_Mapping|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|QueryStartReport_EvaluationContext_Service_Mapping|SemanticModelId": {
+   "dataType": "string",
+   "sourceColumn": "SemanticModelId"
+  },
+  "column|QueryStartReport_EvaluationContext_Service_Mapping|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|QueryStartReport_EvaluationContext|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|QueryStartReport_EvaluationContext|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|QueryStartReport_EvaluationContext|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|QueryStartReport_EvaluationContext|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|QueryStartReport_EvaluationContext|key": {
+   "dataType": "string",
+   "sourceColumn": "key"
+  },
+  "column|QueryStartReport_EvaluationContext|serviceName": {
+   "dataType": "string",
+   "sourceColumn": "serviceName"
+  },
+  "column|QueryStartReport_EvaluationContext|value": {
+   "dataType": "string",
+   "sourceColumn": "value"
+  },
+  "column|QueryStartReport_QueryTexts|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|QueryStartReport_QueryTexts|QueryText": {
+   "dataType": "string",
+   "sourceColumn": "QueryText"
+  },
+  "column|QueryStartReport_QueryTexts|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|QueryStartReport_QueryTexts|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|QueryStartReport_QueryTexts|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|QueryStartReport|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|QueryStartReport|QueryExecutionDate": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "QueryExecutionDate"
+  },
+  "column|QueryStartReport|QueryExecutionStartTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "QueryExecutionStartTimeUTC"
+  },
+  "column|QueryStartReport|QueryExecutionStartTimeUTC 5 Min": {
+   "dataType": "dateTime",
+   "expression": "sha256:152:74fd8c4f2b991a27f2ab6e096d96a5ab58b5b876d9a6f772f70c7da9ef31943d",
+   "formatString": "General Date"
+  },
+  "column|QueryStartReport|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|QueryStartReport|QueryType": {
+   "dataType": "string",
+   "sourceColumn": "QueryType"
+  },
+  "column|QueryStartReport|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|QueryStartReport|RequestTrackingKey": {
+   "dataType": "string",
+   "sourceColumn": "RequestTrackingKey"
+  },
+  "column|Size Units|Unit": {
+   "dataType": "string",
+   "sortByColumn": "UnitKey",
+   "sourceColumn": "Unit"
+  },
+  "column|Size Units|UnitKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UnitKey"
+  },
+  "column|Size Units|UnitShort": {
+   "dataType": "string",
+   "sortByColumn": "UnitKey",
+   "sourceColumn": "UnitShort"
+  },
+  "column|Size Units|UnitValue": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UnitValue"
+  },
+  "column|Size Units|UnitValueFromKB": {
+   "dataType": "double",
+   "sourceColumn": "UnitValueFromKB"
+  },
+  "column|SystemCounterAggregationReport|AggregationEndDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "AggregationEndDate"
+  },
+  "column|SystemCounterAggregationReport|AggregationEndTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "AggregationEndTimeUTC"
+  },
+  "column|SystemCounterAggregationReport|AggregationStartTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "AggregationStartTimeUTC"
+  },
+  "column|SystemCounterAggregationReport|Average": {
+   "dataType": "double",
+   "sourceColumn": "Average"
+  },
+  "column|SystemCounterAggregationReport|CounterName": {
+   "dataType": "string",
+   "sourceColumn": "CounterName"
+  },
+  "column|SystemCounterAggregationReport|Day": {
+   "expression": "sha256:97:2910dba72ad6fa7ebd1e8f747892c9b036abe37792de6a4a5a03066efdf45fe6",
+   "formatString": "General Date"
+  },
+  "column|SystemCounterAggregationReport|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|SystemCounterAggregationReport|Max": {
+   "dataType": "double",
+   "sourceColumn": "Max"
+  },
+  "column|SystemCounterAggregationReport|Min": {
+   "dataType": "double",
+   "sourceColumn": "Min"
+  },
+  "column|SystemCounterAggregationReport|Source.Name": {
+   "dataType": "string",
+   "sourceColumn": "Source.Name"
+  },
+  "column|Time Units|TimeUnitKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TimeUnitKey"
+  },
+  "column|Time Units|Unit": {
+   "dataType": "string",
+   "sortByColumn": "TimeUnitKey",
+   "sourceColumn": "Unit"
+  },
+  "column|Time Units|UnitShort": {
+   "dataType": "string",
+   "sortByColumn": "TimeUnitKey",
+   "sourceColumn": "UnitShort"
+  },
+  "column|Time Units|UnitValue": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UnitValue"
+  },
+  "culture|en-US": {},
+  "expression|Folder Path": {
+   "expression": "sha256:171:4d533a3b2500acca41f667f2a49a74710ad851649e008dc3dce04d3267307d52"
+  },
+  "measure|CPU Cores Helper|CPU Cores Helper Value": {
+   "expression": "SELECTEDVALUE('CPU Cores Helper'[CPU Cores Helper], 8)",
+   "formatString": "0"
+  },
+  "measure|Metrics|Average Commit Size ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:178:e975afce0e5551b00999ae655e0d1feff19f141ab98d631f8bfeb3dc3eb21a6c"
+  },
+  "measure|Metrics|Average Percent Processor Time ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:162:47c054d53f9757afa4ae177ae9f32c3e87386185ad422da358de464e03320796",
+   "formatString": "0.00"
+  },
+  "measure|Metrics|Average Working Set Size ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:182:263f72576f7bfd72ebb9ea3f2aeeb7987ff8f6b8737567fde57669c6c1e88a99"
+  },
+  "measure|Metrics|Avg. Gateway Active Async IO Thread Count": {
+   "displayFolder": "System Counters",
+   "expression": "sha256:151:2337ca43f30cf212546899cb7d7bae1705dda2a7b228022ba3a4cb4e502104c0"
+  },
+  "measure|Metrics|Avg. Gateway Active Worker Thread Count": {
+   "displayFolder": "System Counters",
+   "expression": "sha256:150:bf886685d072f5c2fff848b7db2a958c2730b79acded230312af6ca31cd5cd0b"
+  },
+  "measure|Metrics|Avg. Gateway CPU Percent": {
+   "displayFolder": "System Counters",
+   "expression": "sha256:257:b26331accc9a3ff55c690a9b797d744c87a126c7ab3cd5705872bed132870ced",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Metrics|Avg. Gateway Memory": {
+   "displayFolder": "System Counters",
+   "expression": "sha256:179:8fbedd719258771ad253c76b878e3e332011ad957e94e70dc740b6e719dd6495",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Avg. Mashup CPU Percent": {
+   "displayFolder": "System Counters",
+   "expression": "sha256:256:b52aea0ba186204d6acd51bd17a426323a99bfd371f472a522dbf0de2615ee3c",
+   "formatString": "#,0.00%;-#,0.00%;#,0.00%"
+  },
+  "measure|Metrics|Avg. Mashup Memory": {
+   "displayFolder": "System Counters",
+   "expression": "sha256:178:9a3d8cab18c5fb6916424d0a54011e8ac1cf3235e33cda889dc16c213ceb001b",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Avg. System CPU Percent": {
+   "displayFolder": "System Counters",
+   "expression": "sha256:150:9b04b85461ec9ed89742e42756956302472978824ded7d7389f17ddcf711235a",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Metrics|Avg. Used System Memory": {
+   "displayFolder": "System Counters",
+   "expression": "sha256:154:9ec1421db92f01eecb4567c0be8ca6e470cfc82a6f84650b635f6f500e572a3a",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Metrics|Data Processing Duration": {
+   "displayFolder": "Query Execution",
+   "expression": "sha256:89:00174989c750c95109db3c6ed69b091e7c7ce0bec8b823dff98bfd69b1039a01",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Data Reading and Serialization Duration": {
+   "displayFolder": "Query Execution",
+   "expression": "sha256:102:73b1d85c5dedf96b887b5a89f99590a09be86ee99599d8f58669916e137515fe",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Evaluation Contexts QSR": {
+   "displayFolder": "Query Starts",
+   "expression": "COUNT(QueryStartReport_EvaluationContext[RequestId])",
+   "formatString": "0"
+  },
+  "measure|Metrics|Failed Requests": {
+   "displayFolder": "Query Execution",
+   "expression": "\nCALCULATE(\n    [Requests],\n    QueryExecutionReport[Success] = \"N\"\n)",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Last Timestamp": {
+   "displayFolder": "Helpers",
+   "expression": "MAX(QueryExecutionAggregationReport[AggregationEndTimeUTC])",
+   "formatString": "General Date"
+  },
+  "measure|Metrics|Max Commit Size ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:170:ad08e64afefd0ab987c1925800d17bd4f2bc0e7eda14f2224029dadf0170f035"
+  },
+  "measure|Metrics|Max Data Processing Duration": {
+   "displayFolder": "Query Execution Aggregation",
+   "expression": "sha256:103:8cbcf93b2c665b1ec9e571fe8632670dd4c5498aacedc874c71d44f68fc0cc66",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Max Percent Processor Time ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:154:0ab82e51ce138d66fff18f4c790b77b8a074401725ae7069733bd62fa793da7b",
+   "formatString": "0.00"
+  },
+  "measure|Metrics|Max Query Execution Duration": {
+   "displayFolder": "Query Execution Aggregation",
+   "expression": "sha256:103:f02300464f24e73b9c4a1b491083868a32f7b734333f84e62837f8c6ff45e11b",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Max Working Set Size ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:178:7e98184ca0a36702784bf72e6cf26c658178e4aae6ea389503fc03f625e8d738"
+  },
+  "measure|Metrics|Queries": {
+   "displayFolder": "Query Execution Aggregation",
+   "expression": "SUM(QueryExecutionAggregationReport[Count])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Query Execution Duration": {
+   "displayFolder": "Query Execution",
+   "expression": "sha256:89:6954ccfe72030548aa56015fd214718bbfbc40d7238fd84f95a394487e2e01d4",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Query Trackings": {
+   "displayFolder": "Query Execution",
+   "expression": "DISTINCTCOUNT(QueryExecutionReport[QueryTrackingId])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Query Trackings ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:144:1015c6ee9be8c517bdf7d4e8e3964f9665028fb0479fc0b4824ea6e5f554a8d1",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Query Trackings QSR": {
+   "displayFolder": "Query Starts",
+   "expression": "DISTINCTCOUNT(QueryStartReport[QueryTrackingId])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Refresh SemanticModelId QSR": {
+   "displayFolder": "Query Starts",
+   "expression": "sha256:126:f9168bb9893184d2b583d4b06c9d46610396d6c15f870fed7cb05d29b715fbb7"
+  },
+  "measure|Metrics|Refresh WorkspaceId QSR": {
+   "displayFolder": "Query Starts",
+   "expression": "sha256:128:5791cacab71bc123e0274e470e7fbfb05fa9b074438940d9817c0625f76b8f9c"
+  },
+  "measure|Metrics|Request Success Ratio": {
+   "displayFolder": "Query Execution",
+   "expression": "sha256:133:a503728757c45e298f98768bb7774ed23de14285a5db8ec52bf9559cc58f63d5",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Metrics|Requests": {
+   "displayFolder": "Query Execution",
+   "expression": "DISTINCTCOUNT(QueryExecutionReport[RequestId])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Requests ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:136:3ec4e865043556409827bb9a98ebac18a3939f2fb3284e8a3d80034035f9a65c",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Requests QSR": {
+   "displayFolder": "Query Starts",
+   "expression": "DISTINCTCOUNT(QueryStartReport[RequestId])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Selected Size Unit Name": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Size Units'[UnitShort])"
+  },
+  "measure|Metrics|Selected Size Unit Value": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Size Units'[UnitValue])",
+   "formatString": "0"
+  },
+  "measure|Metrics|Selected Size Unit Value (from KB)": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Size Units'[UnitValueFromKB])"
+  },
+  "measure|Metrics|Selected Time Unit Name": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Time Units'[UnitShort])"
+  },
+  "measure|Metrics|Selected Time Unit Value": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Time Units'[UnitValue])",
+   "formatString": "0"
+  },
+  "measure|Metrics|Spooling Disk Reading Duration": {
+   "displayFolder": "Query Execution",
+   "expression": "sha256:94:65d26cb362506e5f1400310c9acd6503b0a10e653dd2d3d93e38dc816433257b"
+  },
+  "measure|Metrics|Spooling Disk Writing Duration": {
+   "displayFolder": "Query Execution",
+   "expression": "sha256:94:48b0a2d77713535128bf492f9461188f09b6ce82796bd0e097e7242800355786"
+  },
+  "measure|Metrics|Spooling Total Data Size": {
+   "displayFolder": "Query Execution",
+   "expression": "sha256:90:ffb54e93d0bb3e256acffdd44f4b3a9851bb5aa112bc6dc3c613909a7d04aeda"
+  },
+  "measure|Metrics|Total Processor Time ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:177:7b47a6aa32147b3bb6283ebde5b8a36a6261bf01db8b63b0881b93d1a2a10cea"
+  },
+  "measure|Metrics|Total Rows ME": {
+   "displayFolder": "Mashup Evaluation",
+   "expression": "sha256:132:72693eb1629874e91871145e09e947cbd176ce1e0e92f712ac0f2ccc3b8fb01b",
+   "formatString": "#,0"
+  },
+  "order|tables": {
+   "value": "sha256:423:73149254d4ffd5a3a1cace7eb93af5f72544230ad4bc4548df39bbf9a5ea4279"
+  },
+  "partition|CPU Cores Helper|CPU Cores Helper": {
+   "expression": "GENERATESERIES(0, 128, 1)"
+  },
+  "partition|DataError|DataError-39d8636d-4ced-418a-9ca7-0f781457b6df": {
+   "expression": "sha256:2453:cb07795b446f5419e77bc9e39b58e028c1598ed849d1764a0aad3dc99291a53e"
+  },
+  "partition|Dim Date|Dim Date": {
+   "expression": "sha256:162:ad7af82a1d7908b3a28b97daddf0ff748b700a640b946538130c3ddbc054ad31"
+  },
+  "partition|MashupEvaluationReport|MashupEvaluationReport": {
+   "expression": "sha256:3168:0ca7b2db37d1f4762a0ca7e71c70d7f041e8f7933a70555de3de56ac5e910064"
+  },
+  "partition|Metrics|Metrics": {
+   "expression": "{\"Metrics\"}"
+  },
+  "partition|QueryExecutionAggregationReport|QueryExecutionAggregationReport-0dee5c70-04c2-487c-8742-4c78d8ff8af6": {
+   "expression": "sha256:3888:452dce19a95bc4ae24bc8983551290a728b3846bcca8692591dfd01ac663b35e"
+  },
+  "partition|QueryExecutionReport|QueryExecutionReport-94b6026b-5fe2-4e77-b34c-8f798440dfb2": {
+   "expression": "sha256:4128:9246361f506aeb9fc17ca9f1c71ba1d332a5e26b68fb5c05fc502f551e180c1c"
+  },
+  "partition|QueryStartReport_ApplicationContext|QueryStartReport_ApplicationContext": {
+   "expression": "sha256:3187:c6f72a28b43b4ffa83b9a60773bee4c9a9554ee4393489e93f0a14039b46317b"
+  },
+  "partition|QueryStartReport_DataSources|QueryStartReport_DataSources": {
+   "expression": "sha256:1969:ce38ed680f9ce28c38afbc1d19a58ca22cc59164c777949a05a367163e7f8a21"
+  },
+  "partition|QueryStartReport_EvaluationContext_HostConnectionTypes|QueryStartReport_EvaluationContext_HostConnectionTypes": {
+   "expression": "sha256:2644:48c3ae667cb2700f8c94611120310e26d4fd28bccb69a1cadf77695e0d2a4283"
+  },
+  "partition|QueryStartReport_EvaluationContext_Service_Mapping|QueryStartReport_EvaluationContext_Service_Mapping": {
+   "expression": "sha256:2762:51ac7af67c6b65b1852ba8cd62a565d01b8f2ee0d17479b7fafe1328df1f774f"
+  },
+  "partition|QueryStartReport_EvaluationContext|QueryStartReport_EvaluationContext": {
+   "expression": "sha256:2314:9ce5359c7463ebc754e376e7909cd3a37cc52e3956a0c3ce5e990bb2a364f8d9"
+  },
+  "partition|QueryStartReport_QueryTexts|QueryStartReport_QueryTexts": {
+   "expression": "sha256:1868:9279de5ef341c864f309ddae4469efd978f082a695af5c209b2a84d252132430"
+  },
+  "partition|QueryStartReport|QueryStartReport": {
+   "expression": "sha256:1622:f963887dfd614a252a3c6b7186e2fc7a20fc078f8f5efd5c2bbd48a8d6e99806"
+  },
+  "partition|Size Units|Size Units": {
+   "expression": "sha256:630:1b239b8836972bfaef64a7cf1915385e9c1ad859c1bad063169652218de36709"
+  },
+  "partition|SystemCounterAggregationReport|SystemCounterAggregationReport-5eafce48-3dab-40a3-9800-8abbe0c2cbf6": {
+   "expression": "sha256:1614:45bff9aa9a994e35fbb065ac679b5a5d6fe3704e8f1d17de306434af83939ff8"
+  },
+  "partition|Time Units|Time Units": {
+   "expression": "sha256:558:9a91a8227ed69513712f1baa8ec3e59b2fb2619ad1cfe5b0b039447cefd11449"
+  },
+  "relationship|3a86cea6-65d4-2c11-0eda-5521d1e0379f": {
+   "bothDirections": "true",
+   "from": "QueryStartReport_ApplicationContext|RequestTrackingKey",
+   "to": "QueryStartReport|RequestTrackingKey"
+  },
+  "relationship|5ce9e153-db98-f79e-6b2e-7a62d82f0c0d": {
+   "bothDirections": "true",
+   "from": "QueryExecutionAggregationReport|AggregationEndDate",
+   "to": "Dim Date|Date"
+  },
+  "relationship|5fb60fd2-4b46-2350-5939-99cf18819e05": {
+   "bothDirections": "true",
+   "from": "QueryStartReport_EvaluationContext_Service_Mapping|RequestTrackingKey",
+   "to": "QueryStartReport|RequestTrackingKey"
+  },
+  "relationship|63644ea2-ff08-d6a6-fde5-e731bf5256fc": {
+   "bothDirections": "true",
+   "from": "QueryExecutionReport|RequestTrackingKey",
+   "to": "QueryStartReport|RequestTrackingKey"
+  },
+  "relationship|70717623-8517-4ee2-1a87-ad19dc70c55a": {
+   "bothDirections": "true",
+   "from": "QueryStartReport|RequestTrackingKey",
+   "to": "MashupEvaluationReport|RequestTrackingKey"
+  },
+  "relationship|7bbdaf55-6702-e145-a92d-6c2e7994dcd9": {
+   "bothDirections": "true",
+   "from": "QueryExecutionReport|QueryExecutionEndDate",
+   "to": "Dim Date|Date"
+  },
+  "relationship|848a7790-151a-4783-f745-d6198c0a08ea": {
+   "from": "SystemCounterAggregationReport|AggregationEndDate",
+   "to": "Dim Date|Date"
+  },
+  "relationship|91eb96d6-cc45-3f0e-f49b-3474e015c601": {
+   "bothDirections": "true",
+   "from": "QueryStartReport|RequestTrackingKey",
+   "to": "QueryStartReport_EvaluationContext_HostConnectionTypes|RequestTrackingKey"
+  },
+  "relationship|922c4691-a018-0c24-10ff-a52a4afe60fa": {
+   "from": "QueryStartReport_DataSources|RequestTrackingKey",
+   "to": "QueryStartReport|RequestTrackingKey"
+  },
+  "relationship|a1ab3df0-86c6-7d31-fd86-19e3f26fbb75": {
+   "bothDirections": "true",
+   "from": "QueryStartReport_QueryTexts|RequestTrackingKey",
+   "to": "QueryStartReport|RequestTrackingKey"
+  },
+  "relationship|c1ccf5b0-b140-8086-d0f0-6ffdfd9b004b": {
+   "from": "MashupEvaluationReport|EndDate",
+   "inactive": "true",
+   "to": "Dim Date|Date"
+  },
+  "relationship|f6e19d1f-841c-58c8-3502-6427e0c713bc": {
+   "from": "QueryStartReport_EvaluationContext|RequestTrackingKey",
+   "to": "QueryStartReport|RequestTrackingKey"
+  },
+  "table|CPU Cores Helper": {},
+  "table|DataError": {},
+  "table|Dim Date": {},
+  "table|MashupEvaluationReport": {},
+  "table|Metrics": {},
+  "table|QueryExecutionAggregationReport": {},
+  "table|QueryExecutionReport": {},
+  "table|QueryStartReport": {},
+  "table|QueryStartReport_ApplicationContext": {},
+  "table|QueryStartReport_DataSources": {},
+  "table|QueryStartReport_EvaluationContext": {},
+  "table|QueryStartReport_EvaluationContext_HostConnectionTypes": {},
+  "table|QueryStartReport_EvaluationContext_Service_Mapping": {},
+  "table|QueryStartReport_QueryTexts": {},
+  "table|Size Units": {},
+  "table|SystemCounterAggregationReport": {},
+  "table|Time Units": {}
+ },
+ "ok": true
+}

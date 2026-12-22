@@ -1,0 +1,372 @@
+{
+ "facts": {
+  "annotation|column|Budget|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Sales|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|model|DemoKit_Version": {
+   "value": "2.0"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"MCP-PBIModeling\",\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:98:b2eabf4c3d33aad6eb093450a9da977ff3bec396e3d9eada32c89299f9358390"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|Product|PBI_ResultType": {
+   "value": "Table"
+  },
+  "calcItem|Time Intelligence|Current": {
+   "description": "The measure as is.",
+   "expression": "SELECTEDMEASURE ()"
+  },
+  "calcItem|Time Intelligence|PY": {
+   "description": "Same period last year.",
+   "expression": "CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( 'Date'[Date] ) )"
+  },
+  "calcItem|Time Intelligence|YTD": {
+   "description": "Year to date.",
+   "expression": "CALCULATE ( SELECTEDMEASURE (), DATESYTD ( 'Date'[Date] ) )"
+  },
+  "calcItem|Time Intelligence|YoY %": {
+   "description": "Change against the same period last year.",
+   "expression": "sha256:184:aeff7a690001c65db492f7c3ecabef353f464b280dd9a81f0a0ba82fd8c1260a",
+   "formatStringDefinition": "\"0.0%;-0.0%;0.0%\""
+  },
+  "column|Budget|Budget Amount": {
+   "dataType": "decimal",
+   "isHidden": "true",
+   "sourceColumn": "Budget Amount"
+  },
+  "column|Budget|Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "isHidden": "true",
+   "sourceColumn": "Date"
+  },
+  "column|Budget|Store Key": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Store Key"
+  },
+  "column|Date|Date": {
+   "dataType": "dateTime",
+   "description": "Calendar day.",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Date"
+  },
+  "column|Date|Day of Week": {
+   "dataType": "string",
+   "description": "Short weekday name, Monday first.",
+   "sortByColumn": "Day of Week Number",
+   "sourceColumn": "Day of Week"
+  },
+  "column|Date|Day of Week Number": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Day of Week Number"
+  },
+  "column|Date|Is Holiday": {
+   "dataType": "string",
+   "description": "Yes on Apothecary guild holidays (see the Holiday Calendar query).",
+   "sourceColumn": "Is Holiday"
+  },
+  "column|Date|Month": {
+   "dataType": "string",
+   "description": "Short month name, sorted Jan to Dec.",
+   "sortByColumn": "Month Number",
+   "sourceColumn": "Month"
+  },
+  "column|Date|Month Number": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Month Number"
+  },
+  "column|Date|Quarter": {
+   "dataType": "string",
+   "description": "Calendar quarter, Q1 to Q4.",
+   "sourceColumn": "Quarter"
+  },
+  "column|Date|Year": {
+   "dataType": "int64",
+   "description": "Calendar year.",
+   "sourceColumn": "Year"
+  },
+  "column|Date|Year Month": {
+   "dataType": "string",
+   "description": "Month and year, e.g. Mar 2025; sorted chronologically.",
+   "sortByColumn": "Year Month Number",
+   "sourceColumn": "Year Month"
+  },
+  "column|Date|Year Month Number": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Year Month Number"
+  },
+  "column|Product|Category": {
+   "dataType": "string",
+   "description": "Product family: Healing Draughts, Elixirs, Tonics, Salves or Rare Ingredients.",
+   "sourceColumn": "Category"
+  },
+  "column|Product|Product": {
+   "dataType": "string",
+   "description": "Product name as printed on the label.",
+   "sourceColumn": "Product"
+  },
+  "column|Product|Product Key": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Product Key"
+  },
+  "column|Product|Rarity": {
+   "dataType": "string",
+   "description": "sha256:93:03900ad084b2dd81d4abe9d0a113f2c2457e8d5f6471d3d8afa45cb453757358",
+   "sourceColumn": "Rarity"
+  },
+  "column|Product|Unit Cost": {
+   "dataType": "decimal",
+   "description": "Cost to brew or source one unit.",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "isHidden": "true",
+   "sourceColumn": "Unit Cost"
+  },
+  "column|Product|Unit Price": {
+   "dataType": "decimal",
+   "description": "Current list price including the Price Index parameter.",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "sourceColumn": "Unit Price"
+  },
+  "column|Sales|Cost Amount": {
+   "dataType": "decimal",
+   "isHidden": "true",
+   "sourceColumn": "Cost Amount"
+  },
+  "column|Sales|Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "isHidden": "true",
+   "sourceColumn": "Date"
+  },
+  "column|Sales|Net Amount": {
+   "dataType": "decimal",
+   "isHidden": "true",
+   "sourceColumn": "Net Amount"
+  },
+  "column|Sales|Product Key": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Product Key"
+  },
+  "column|Sales|Quantity": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Quantity"
+  },
+  "column|Sales|Store Key": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Store Key"
+  },
+  "column|Store|Region": {
+   "dataType": "string",
+   "description": "Sales region; also the unit of row-level security for regional managers.",
+   "sourceColumn": "Region"
+  },
+  "column|Store|Store": {
+   "dataType": "string",
+   "description": "Shop name.",
+   "sourceColumn": "Store"
+  },
+  "column|Store|Store Key": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Store Key"
+  },
+  "column|Store|Town": {
+   "dataType": "string",
+   "description": "Fictional town the shop is in.",
+   "sourceColumn": "Town"
+  },
+  "column|Time Intelligence|Ordinal": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Ordinal"
+  },
+  "column|Time Intelligence|Time Intelligence": {
+   "dataType": "string",
+   "description": "Time comparison to apply: Current, YTD, PY or YoY %.",
+   "sortByColumn": "Ordinal",
+   "sourceColumn": "Name"
+  },
+  "culture|de-DE": {
+   "translations": "9"
+  },
+  "culture|pl-PL": {
+   "translations": "12"
+  },
+  "expression|Holiday Calendar": {
+   "description": "Apothecary guild holidays: stores close, so these days get few sales.",
+   "expression": "sha256:232:713f231446437580b6bc196fb83bcc6f7ae8813fb5c633a705d31a473cd6c920"
+  },
+  "expression|Price Index": {
+   "description": "Multiplier applied to every list price (1.00 = catalogue price).",
+   "expression": "1.05 meta [IsParameterQuery=true, Type=\"Number\", IsParameterQueryRequired=true]"
+  },
+  "expression|RowCount": {
+   "description": "Number of Sales rows to generate. Lower it for a faster refresh.",
+   "expression": "sha256:81:e7f5006de73843c9b3d5dd664bed7fea246621ee843ec3e970fb1ba92b3b7a4d"
+  },
+  "expression|fnRandom": {
+   "description": "sha256:149:f380f1dc6bb28749a68d4d5ea02accd030fb94a3cde8138dfa2295ab305a43e1",
+   "expression": "sha256:148:06d3362ec733aad61eb8cf56b7512637d3e0a558a2999bc5d110a611004e45a3"
+  },
+  "function|MarginRatio": {
+   "description": "sha256:106:82f5b41d5d04a4009db1f046190638eabe101846d53874204111da39f6ba254e",
+   "expression": "sha256:88:466f63739da729016721d2a103cafd1225a6ab0d7805061428c1386db0992cf5"
+  },
+  "hierarchy|Date|Calendar": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Date=Date"
+  },
+  "hierarchy|Product|Product Hierarchy": {
+   "levels": "Category=Category|Rarity=Rarity|Product=Product"
+  },
+  "hierarchy|Store|Geography": {
+   "levels": "Region=Region|Store=Store"
+  },
+  "measure|Budget|Budget": {
+   "description": "sha256:81:4596dde0cef0272f873e62e8fd78b37da49f3f718054c330b0da8c37313478f3",
+   "displayFolder": "Budget",
+   "expression": "SUM ( Budget[Budget Amount] )",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Budget|Budget Attainment %": {
+   "description": "Revenue as a share of budget; 100% means on plan.",
+   "displayFolder": "Budget",
+   "expression": "DIVIDE ( [Sales Amount], [Budget] )",
+   "formatString": "0.0%;-0.0%;0.0%"
+  },
+  "measure|Budget|Budget Variance": {
+   "description": "Revenue above (positive) or below (negative) budget.",
+   "displayFolder": "Budget",
+   "expression": "[Sales Amount] - [Budget]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Average Selling Price": {
+   "description": "sha256:87:55ca3cad37b317b02c61eadfe07409d0f6f5d590d97a797f33ac3228f3758a0d",
+   "displayFolder": "Sales",
+   "expression": "DIVIDE ( [Sales Amount], [Quantity Sold] )",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Sales|Margin": {
+   "description": "Revenue left after cost.",
+   "displayFolder": "Profitability",
+   "expression": "[Sales Amount] - [Total Cost]",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Margin %": {
+   "description": "Margin as a share of revenue. Uses the MarginRatio function.",
+   "displayFolder": "Profitability",
+   "expression": "MarginRatio ( [Sales Amount], [Total Cost] )",
+   "formatString": "0.0%;-0.0%;0.0%"
+  },
+  "measure|Sales|Quantity Sold": {
+   "description": "Units sold, counting each bottle or ingredient portion once.",
+   "displayFolder": "Sales",
+   "expression": "SUM ( Sales[Quantity] )",
+   "formatString": "#,0"
+  },
+  "measure|Sales|Sales Amount": {
+   "description": "Revenue after discounts, at the Price Index in force at refresh.",
+   "displayFolder": "Sales",
+   "expression": "SUM ( Sales[Net Amount] )",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Sales|Sales Lines": {
+   "description": "Number of sale lines; a proxy for footfall.",
+   "displayFolder": "Sales",
+   "expression": "COUNTROWS ( Sales )",
+   "formatString": "#,0"
+  },
+  "measure|Sales|Total Cost": {
+   "description": "Cost to brew or source the units sold.",
+   "displayFolder": "Sales",
+   "expression": "SUM ( Sales[Cost Amount] )",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "order|tables": {
+   "value": "Product|Store|Date|Sales|Budget|Time Intelligence"
+  },
+  "partition|Budget|Budget": {
+   "expression": "sha256:1475:82c130f3f0037641df0ce7d79147bf343d769bc7d33ce033542b144f0296b0ba"
+  },
+  "partition|Date|Date": {
+   "expression": "sha256:1341:13ae659bf38c49c5be4b4eb86b39ba3ef46b761d744f964b4078eb0590c04166"
+  },
+  "partition|Product|Product": {
+   "expression": "sha256:2124:365901d1e95dd5e5e6b8bed555a2b4a4cb1d27a0628485f62b171935034eda72"
+  },
+  "partition|Sales|Sales": {
+   "expression": "sha256:1812:77ad652722686258456aee972937b1892bd212b81af7575e476c5cd1b7b45150"
+  },
+  "partition|Store|Store": {
+   "expression": "sha256:786:65f73344d63122b1bada2a645662552e2f873b824d35422504b6bccf345ea6f4"
+  },
+  "perspective|Budget Planning": {
+   "tables": "Budget|Date|Sales|Store"
+  },
+  "perspective|Sales Overview": {
+   "tables": "Date|Product|Sales|Store|Time Intelligence"
+  },
+  "relationship|Budget_Date_Date_Date": {
+   "from": "Budget|Date",
+   "to": "Date|Date"
+  },
+  "relationship|Budget_Store Key_Store_Store Key": {
+   "from": "Budget|Store Key",
+   "to": "Store|Store Key"
+  },
+  "relationship|Sales_Date_Date_Date": {
+   "from": "Sales|Date",
+   "to": "Date|Date"
+  },
+  "relationship|Sales_Product Key_Product_Product Key": {
+   "from": "Sales|Product Key",
+   "to": "Product|Product Key"
+  },
+  "relationship|Sales_Store Key_Store_Store Key": {
+   "from": "Sales|Store Key",
+   "to": "Store|Store Key"
+  },
+  "role|Regional Manager": {},
+  "tablePermission|Regional Manager|Store": {
+   "expression": "Store[Region] IN { \"Northern Reach\", \"Eastern Isles\" }"
+  },
+  "table|Budget": {
+   "description": "Monthly sales budget per store. Date is the first day of the budget month."
+  },
+  "table|Date": {
+   "description": "sha256:88:7bf78b7ddb94422dbb05052e676065a6f7abc53e7d0c1010bfa750c315636e05"
+  },
+  "table|Product": {
+   "description": "Potions and ingredients sold by Apothecary. One row per product."
+  },
+  "table|Sales": {
+   "description": "sha256:102:25156a5af9eb6f2310172ec9782efff3b0894b3020ea3b80039acabac60a5462"
+  },
+  "table|Store": {
+   "description": "Apothecary shops. One row per store; stores are grouped into four regions."
+  },
+  "table|Time Intelligence": {
+   "description": "Calculation group: applies a time comparison to any measure."
+  }
+ },
+ "ok": true
+}

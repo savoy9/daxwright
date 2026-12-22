@@ -1,0 +1,6 @@
+table Sales
+
+	measure Good1 = 1
+
+	measure Bad =
+			CALCULATE(

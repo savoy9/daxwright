@@ -1,0 +1,5599 @@
+{
+ "facts": {
+  "annotation|column|Analysis Date|Analysis Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Analysis Date|Is Current Version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Analysis Date|Is Initial Version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|COMPANY|COMPANY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc. Group - Tec. Transformations|Ordinal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc. Group - Tec. Transformations|calculation Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc. Group - Time Intelligence for Calendar (Fiscal)|Ordinal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc. Group - Time Intelligence for Calendar (Fiscal)|Perspective|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Company Encoding|Encoded Company Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Company Encoding|ParameterValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Billing Forecast|Billing Amount LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Billing Forecast|Billing Amount LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Billing Forecast|Billing Amount UBB LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Billing Forecast|Billing Amount UBB LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Billing Forecast|Billing Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Billing Forecast|Billing Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Billing Forecast|Customer Contract Line Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Changes|Change Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Changes|Customer Contract Line Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Changes|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Changes|MRR Delta|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Contract Changes|MRR Delta|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Amount|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Contract Deferrals|Amount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Contract Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Contract No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Customer Contract Line Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Dimension Set ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Discount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Document Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Document No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Document Posting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Document Posting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Deferrals|Document Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|G LEntry No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Is Released Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Posting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Posting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Deferrals|Release Posting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Deferrals|Release Posting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Analysis Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Analysis Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Annual Recurring Revenue LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Contract Line|Annual Recurring Revenue LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Annual Recurring Revenue UBB LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Contract Line|Annual Recurring Revenue UBB LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Billing Base Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Billing Rhythm Months|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Billing Rhythm|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Cancellation Possible Until|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Cancellation Possible Until|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Customer Contract Line Desc.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Customer Contract Line Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Customer Contract Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Customer Contract No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Customer No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Dimension Set ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Duration Start Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Duration Start Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Extension Term|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Forecast Until|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Forecast Until|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Initial Term|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Invoicing Item No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Is Latest Version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Is Usage Based Billing|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Item No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Line Active|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Monthly Recurring Revenue LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Contract Line|Monthly Recurring Revenue LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Next Billing Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Next Billing Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Notice Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Quantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Contract Line|Quantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Remaining Term Months|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Remaining Term|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Renewal Term|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Source No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Source Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Subscription End Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Subscription End Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Subscription Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Subscription Package Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Subscription Start Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Subscription Start Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Template|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Term Until|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Term Until|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer Contract Line|Total Contract Value LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Contract Line|Total Contract Value LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract Line|Total Contract Value UBB LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Customer Contract Line|Total Contract Value UBB LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract|Customer Contract Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract|Customer Contract No. Desc.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract|Customer Contract No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract|Customer Contract Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer Contract|Salesperson Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Address 2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Address|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Country/Region Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Customer Discount Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Customer Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Customer No. & Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Customer No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Customer Posting Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Customer Price Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Post Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Data Range Analysis|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Data Range Deferrals|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Ref|Day Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Day of Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW MonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW PeriodNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW PeriodNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearMonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthInQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Holiday Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|IsWorkingDay|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Relative Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Sequential365DayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Week Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|WeekDayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|First Day of Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Last Refresh Time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Last Refresh Time|UnderlyingDateTimeDataType": {
+   "value": "Time"
+  },
+  "annotation|column|Date Table Setup|Max Date with Actuals|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Max Date with Actuals|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|Today|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Today|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|calendarPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|calendarRange|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblEnd|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblEnd|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|dateTblStart|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblStart|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|entryNo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|firstDayOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalCalendarFirstMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalGregorianPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalWeeklyPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|ignoreWeeklyPeriods|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|isoCountryHolidays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|quarterWeekType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|tenantID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|timeZoneDisplayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|timeZone|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|useCustomFisclPeriods|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|weeklyType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Data Range Analysis|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Data Range Deferrals|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Day Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Day of Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW MonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW PeriodNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW PeriodNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW StartOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfWeek|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearMonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthInQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Holiday Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Is Forecast Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|IsWorkingDay|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Relative Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Date|Sequential365DayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Week Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|WeekDayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Global Dimension 1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Global Dimension 2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 3|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 4|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 5|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 6|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 7|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 8|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension1ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension2ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension3ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension4ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension5ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension6ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension7ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension8ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimensionSetID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|valueCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ENVIRONMENT|ENVIRONMENT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Is Released|Is Released Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Is Released|Is Released Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Is Released|Is Released|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|Depth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|Entity Path|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|EntityRowDepth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|Item Category Code Level 1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|Item Category Code Level 2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|Item Category Code Level 3|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|Item Category Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|Item Category Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item Category|Item Category Parent Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Base Unit of Measure|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Inventory Posting Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Item Category Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Item Category Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Item Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Item No. & Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Item|Item No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Localized Labels|unused|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Meta Information|COMPANY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Meta Information|Currency Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Meta Information|Environment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Salesperson|Salesperson Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Salesperson|Salesperson Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Subscription Billing KPIs|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Subscription|Analysis Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Subscription|Analysis Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Subscription|Package Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Subscription|Subscription Desc.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Subscription|Subscription No. Desc.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Subscription|Subscription No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Subscription|Subscription Package Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tec Dummy Values|Filter dummy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tec Dummy Values|Total|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|UBB handling|Treat Usage Based Billing as constant|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Billing Forecast|Billing Amount LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Vendor Billing Forecast|Billing Amount LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Billing Forecast|Billing Amount UBB LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Vendor Billing Forecast|Billing Amount UBB LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Billing Forecast|Billing Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Billing Forecast|Billing Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Billing Forecast|Vendor Contract Line Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Amount|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Vendor Contract Deferrals|Amount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Contract Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Contract No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Dimension Set ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Discount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Document Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Document No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Document Posting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Document Posting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Deferrals|Document Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|G LEntry No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Is Released Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Posting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Posting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Deferrals|Release Posting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Deferrals|Release Posting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Deferrals|Vendor Contract Line Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Analysis Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Analysis Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Line|Billing Rhythm Months|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Billing Rhythm|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Cancellation Possible Until|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Cancellation Possible Until|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Line|Dimension Set ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Duration Start Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Duration Start Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Line|Extension Term|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Forecast Until|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Forecast Until|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Line|Initial Term|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Is Latest Version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Is Usage Based Billing|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Item No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Line Active|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Monthly Recurring Cost LCY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Vendor Contract Line|Monthly Recurring Cost LCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Next Billing Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Next Billing Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Line|Notice Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Quantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Vendor Contract Line|Quantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Remaining Term Months|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Remaining Term|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Renewal Term|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Source No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Source Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Subscription End Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Subscription End Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Line|Subscription Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Subscription Package Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Subscription Start Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Subscription Start Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Line|Template|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Term Until|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Term Until|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Vendor Contract Line|Vendor Contract Line Desc.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Vendor Contract Line Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Vendor Contract Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Vendor Contract No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract Line|Vendor No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract|Vendor Contract Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract|Vendor Contract No. Desc.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract|Vendor Contract No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendor Contract|Vendor Contract Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|Address 2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|Address|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|Country/Region Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|Post Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|Vendor Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|Vendor No. & Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|Vendor No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Vendors|Vendor Posting Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Working Days|FSG_PBI_Day_Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Working Days|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Subscription Billing KPIs|Active Customers Δ vs. PY|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI ARR UBB handling|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI ARR UBB|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI ARR|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI Customer Billing Forecast UBB handling|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI Customer Billing Forecast UBB|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI Customer Billing Forecast|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI MRC|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI MRR Change|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI MRR|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI TCV UBB handling|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI TCV UBB|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI TCV|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI Vendor Billing Forecast UBB handling|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI Vendor Billing Forecast UBB|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Base KPI Vendor Billing Forecast|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Customer Billing Forecast|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Customer Deferrals|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Forecast Costs|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Forecast Sales|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Net Profit Amount|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Net Profit PY|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Net Profit Δ vs. PY|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Cost PY|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Cost Δ vs. PY|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Cost|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Revenue Change UBB|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Revenue Churn (-)|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Revenue Downgrade (-)|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Revenue Downgrade|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Revenue New|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Revenue PY|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Revenue Upgrade|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Mon. Recurring Revenue Δ vs. PY|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Ranged Dimensions|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Total Contract Value PY|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Total Contract Value Δ vs. PY|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Total Contract Value|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Vendor Billing Forecast|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Subscription Billing KPIs|Vendor Deferrals|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\",\"DaxQueryView_Desktop\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:723:20ce6cffd1fdd3501b7ff9b9fc5474ee46809c372e6becab39448a708e90a8ec"
+  },
+  "annotation|model|TranslationsBuilder": {
+   "value": "Version:2.2-Updated:2025-05-06"
+  },
+  "annotation|model|__BNorm": {
+   "value": "1"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|model|__TEdtr": {
+   "value": "1"
+  },
+  "annotation|table|Analysis Date|PBI_Id": {
+   "value": "25ffb15ee8fc45bf828951fe0d758d8b"
+  },
+  "annotation|table|COMPANY|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|COMPANY|PBI_ResultType": {
+   "value": "Text"
+  },
+  "annotation|table|Company Encoding|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Company Encoding|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Customer Billing Forecast|PBI_Id": {
+   "value": "73b699ecac224e13a63308498b914068"
+  },
+  "annotation|table|Customer Contract Changes|PBI_Id": {
+   "value": "e106299b806b448e8bb02e3de664065f"
+  },
+  "annotation|table|Customer Contract Deferrals|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Customer Contract Deferrals|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Customer Contract Line|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Customer Contract Line|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Customer Contract|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Customer Contract|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Customers|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Customers|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Date Ref|PBI_Id": {
+   "value": "8529640259ef4503a795eb4acb9896dc"
+  },
+  "annotation|table|Date Table Setup|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Date Table Setup|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Date|PBI_Id": {
+   "value": "f76c5b5ef8b847dd831e9ca060731a1c"
+  },
+  "annotation|table|Dimension Sets|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Dimension Sets|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|ENVIRONMENT|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|ENVIRONMENT|PBI_ResultType": {
+   "value": "Text"
+  },
+  "annotation|table|Is Released|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Is Released|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Item Category|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Item Category|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Item|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Item|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Meta Information|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Meta Information|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Salesperson|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Salesperson|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Subscription Billing KPIs|PBI_Id": {
+   "value": "1ae73ee762ce4f51baa47a5d16969c61"
+  },
+  "annotation|table|Subscription|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Subscription|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Tec Dummy Values|PBI_Id": {
+   "value": "29c877ddfdae48a2b484a4f878b268d0"
+  },
+  "annotation|table|UBB handling|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|UBB handling|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Vendor Billing Forecast|PBI_Id": {
+   "value": "73b699ecac224e13a63308498b914068"
+  },
+  "annotation|table|Vendor Contract Deferrals|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Vendor Contract Deferrals|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Vendor Contract Line|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Vendor Contract Line|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Vendor Contract|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Vendor Contract|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Vendors|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Vendors|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Working Days|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Working Days|PBI_ResultType": {
+   "value": "Table"
+  },
+  "calcItem|Calc. Group - Tec. Transformations|Customer Contract by Analysis Date": {
+   "expression": "sha256:392:6c2eaebbe4b3362f635d91c88e45bf93d8d869be35379d5fe11174eb9d4ceab7"
+  },
+  "calcItem|Calc. Group - Tec. Transformations|Vendor Contract by Analysis Date": {
+   "expression": "sha256:394:70f294911cd66704e1cae4087e92a24aec295b4ce8418251363aa48a3f6d3d0b"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PY": {
+   "expression": "sha256:180:1ae999b11a7d980d15b31889deb4b472e4530793a5fdb878e7279c0204c82f59"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|Periode": {
+   "expression": "SELECTEDMEASURE()"
+  },
+  "column|Analysis Date|Analysis Date": {
+   "formatString": "Short Date",
+   "sourceColumn": "Vendor Contract Line[Analysis Date]"
+  },
+  "column|Analysis Date|Is Current Version": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "[is current Version]"
+  },
+  "column|Analysis Date|Is Initial Version": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "[is initial Version]"
+  },
+  "column|COMPANY|COMPANY": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "COMPANY"
+  },
+  "column|Calc. Group - Tec. Transformations|Ordinal": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Ordinal"
+  },
+  "column|Calc. Group - Tec. Transformations|calculation Type": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sortByColumn": "Ordinal",
+   "sourceColumn": "Name"
+  },
+  "column|Calc. Group - Time Intelligence for Calendar (Fiscal)|Ordinal": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Ordinal"
+  },
+  "column|Calc. Group - Time Intelligence for Calendar (Fiscal)|Perspective": {
+   "dataType": "string",
+   "sortByColumn": "Ordinal",
+   "sourceColumn": "Name"
+  },
+  "column|Company Encoding|Encoded Company Name": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Encoded Company Name"
+  },
+  "column|Company Encoding|ParameterValue": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ParameterValue"
+  },
+  "column|Customer Billing Forecast|Billing Amount LCY": {
+   "isHidden": "true",
+   "sourceColumn": "[Billing Amount LCY]"
+  },
+  "column|Customer Billing Forecast|Billing Amount UBB LCY": {
+   "isHidden": "true",
+   "sourceColumn": "[Billing Amount UBB LCY]"
+  },
+  "column|Customer Billing Forecast|Billing Date": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Billing Date]"
+  },
+  "column|Customer Billing Forecast|Customer Contract Line Key": {
+   "isHidden": "true",
+   "sourceColumn": "[Customer Contract Line Key]"
+  },
+  "column|Customer Contract Changes|Change Type": {
+   "sourceColumn": "[Change Type]"
+  },
+  "column|Customer Contract Changes|Customer Contract Line Key": {
+   "sourceColumn": "[Customer Contract Line Key]"
+  },
+  "column|Customer Contract Changes|Date": {
+   "formatString": "General Date",
+   "sourceColumn": "[Date]"
+  },
+  "column|Customer Contract Changes|MRR Delta": {
+   "sourceColumn": "[MRR Delta]"
+  },
+  "column|Customer Contract Deferrals|Amount": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Amount"
+  },
+  "column|Customer Contract Deferrals|Contract Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Contract Line No."
+  },
+  "column|Customer Contract Deferrals|Contract No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Contract No."
+  },
+  "column|Customer Contract Deferrals|Customer Contract Line Key": {
+   "expression": "sha256:413:77cd65f3596d6468d9cb3cab41b1191e5b623ae0312c088884656ff3e4e6bc9f",
+   "isHidden": "true"
+  },
+  "column|Customer Contract Deferrals|Dimension Set ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Dimension Set ID"
+  },
+  "column|Customer Contract Deferrals|Discount": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Discount"
+  },
+  "column|Customer Contract Deferrals|Document Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Document Line No."
+  },
+  "column|Customer Contract Deferrals|Document No.": {
+   "dataType": "string",
+   "sourceColumn": "Document No."
+  },
+  "column|Customer Contract Deferrals|Document Posting Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Document Posting Date"
+  },
+  "column|Customer Contract Deferrals|Document Type": {
+   "dataType": "string",
+   "sourceColumn": "Document Type"
+  },
+  "column|Customer Contract Deferrals|G LEntry No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "G LEntry No."
+  },
+  "column|Customer Contract Deferrals|Is Released Key": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Is Released Key"
+  },
+  "column|Customer Contract Deferrals|Posting Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Posting Date"
+  },
+  "column|Customer Contract Deferrals|Release Posting Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Release Posting Date"
+  },
+  "column|Customer Contract Line|Analysis Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "Analysis Date"
+  },
+  "column|Customer Contract Line|Annual Recurring Revenue LCY": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Annual Recurring Revenue LCY"
+  },
+  "column|Customer Contract Line|Annual Recurring Revenue UBB LCY": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Annual Recurring Revenue UBB LCY"
+  },
+  "column|Customer Contract Line|Billing Base Period": {
+   "dataType": "string",
+   "sourceColumn": "Billing Base Period"
+  },
+  "column|Customer Contract Line|Billing Rhythm": {
+   "dataType": "string",
+   "sourceColumn": "Billing Rhythm"
+  },
+  "column|Customer Contract Line|Billing Rhythm Months": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Billing Rhythm Months"
+  },
+  "column|Customer Contract Line|Cancellation Possible Until": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Cancellation Possible Until"
+  },
+  "column|Customer Contract Line|Customer Contract Line Desc.": {
+   "dataType": "string",
+   "sourceColumn": "Customer Contract Line Desc."
+  },
+  "column|Customer Contract Line|Customer Contract Line Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Customer Contract Line Key"
+  },
+  "column|Customer Contract Line|Customer Contract Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Customer Contract Line No."
+  },
+  "column|Customer Contract Line|Customer Contract No.": {
+   "dataType": "string",
+   "sourceColumn": "Customer Contract No."
+  },
+  "column|Customer Contract Line|Customer No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Customer No."
+  },
+  "column|Customer Contract Line|Dimension Set ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Dimension Set ID"
+  },
+  "column|Customer Contract Line|Duration Start Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "Duration Start Date"
+  },
+  "column|Customer Contract Line|Extension Term": {
+   "dataType": "string",
+   "sourceColumn": "Extension Term"
+  },
+  "column|Customer Contract Line|Forecast Until": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "Forecast Until"
+  },
+  "column|Customer Contract Line|Initial Term": {
+   "dataType": "string",
+   "sourceColumn": "Initial Term"
+  },
+  "column|Customer Contract Line|Invoicing Item No.": {
+   "dataType": "string",
+   "sourceColumn": "Invoicing Item No."
+  },
+  "column|Customer Contract Line|Is Latest Version": {
+   "expression": "sha256:238:28ea12ad1667d00831a4b7fa54f78139d8f0d935bf3bce9878e80f3db3c43efe",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true"
+  },
+  "column|Customer Contract Line|Is Usage Based Billing": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Is Usage Based Billing"
+  },
+  "column|Customer Contract Line|Item No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Item No."
+  },
+  "column|Customer Contract Line|Line Active": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Line Active"
+  },
+  "column|Customer Contract Line|Monthly Recurring Revenue LCY": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Monthly Recurring Revenue LCY"
+  },
+  "column|Customer Contract Line|Next Billing Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Next Billing Date"
+  },
+  "column|Customer Contract Line|Notice Period": {
+   "dataType": "string",
+   "sourceColumn": "Notice Period"
+  },
+  "column|Customer Contract Line|Quantity": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Quantity"
+  },
+  "column|Customer Contract Line|Remaining Term": {
+   "dataType": "string",
+   "sourceColumn": "Remaining Term"
+  },
+  "column|Customer Contract Line|Remaining Term Months": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Remaining Term Months"
+  },
+  "column|Customer Contract Line|Renewal Term": {
+   "dataType": "string",
+   "sourceColumn": "Renewal Term"
+  },
+  "column|Customer Contract Line|Source No.": {
+   "dataType": "string",
+   "sourceColumn": "Source No."
+  },
+  "column|Customer Contract Line|Source Type": {
+   "dataType": "string",
+   "sourceColumn": "Source Type"
+  },
+  "column|Customer Contract Line|Subscription End Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Subscription End Date"
+  },
+  "column|Customer Contract Line|Subscription Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Subscription Line No."
+  },
+  "column|Customer Contract Line|Subscription Package Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Subscription Package Key"
+  },
+  "column|Customer Contract Line|Subscription Start Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Subscription Start Date"
+  },
+  "column|Customer Contract Line|Template": {
+   "dataType": "string",
+   "sourceColumn": "Template"
+  },
+  "column|Customer Contract Line|Term Until": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Term Until"
+  },
+  "column|Customer Contract Line|Total Contract Value LCY": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Total Contract Value LCY"
+  },
+  "column|Customer Contract Line|Total Contract Value UBB LCY": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Total Contract Value UBB LCY"
+  },
+  "column|Customer Contract|Customer Contract Description": {
+   "dataType": "string",
+   "sourceColumn": "Customer Contract Description"
+  },
+  "column|Customer Contract|Customer Contract No.": {
+   "dataType": "string",
+   "sourceColumn": "Customer Contract No."
+  },
+  "column|Customer Contract|Customer Contract No. Desc.": {
+   "dataType": "string",
+   "sourceColumn": "Customer Contract No. Desc."
+  },
+  "column|Customer Contract|Customer Contract Type": {
+   "dataType": "string",
+   "sourceColumn": "Customer Contract Type"
+  },
+  "column|Customer Contract|Salesperson Code": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Salesperson Code"
+  },
+  "column|Customers|Address": {
+   "dataType": "string",
+   "sourceColumn": "Address"
+  },
+  "column|Customers|Address 2": {
+   "dataType": "string",
+   "sourceColumn": "Address 2"
+  },
+  "column|Customers|City": {
+   "dataType": "string",
+   "sourceColumn": "City"
+  },
+  "column|Customers|Country/Region Code": {
+   "dataType": "string",
+   "sourceColumn": "Country/Region Code"
+  },
+  "column|Customers|Customer Discount Group": {
+   "dataType": "string",
+   "sourceColumn": "Customer Discount Group"
+  },
+  "column|Customers|Customer Name": {
+   "dataType": "string",
+   "sourceColumn": "Customer Name"
+  },
+  "column|Customers|Customer No.": {
+   "dataType": "string",
+   "sourceColumn": "Customer No."
+  },
+  "column|Customers|Customer No. & Name": {
+   "dataType": "string",
+   "sourceColumn": "Customer No. & Name"
+  },
+  "column|Customers|Customer Posting Group": {
+   "dataType": "string",
+   "sourceColumn": "Customer Posting Group"
+  },
+  "column|Customers|Customer Price Group": {
+   "dataType": "string",
+   "sourceColumn": "Customer Price Group"
+  },
+  "column|Customers|Post Code": {
+   "dataType": "string",
+   "sourceColumn": "Post Code"
+  },
+  "column|Customers|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|Date Ref|Calendar DatePreviousMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DatePreviousMonth]"
+  },
+  "column|Date Ref|Calendar DatePreviousQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DatePreviousQuarter]"
+  },
+  "column|Date Ref|Calendar DatePreviousWeek": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DatePreviousWeek]"
+  },
+  "column|Date Ref|Calendar DatePreviousYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DatePreviousYear]"
+  },
+  "column|Date Ref|Calendar DayOfMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DayOfMonthNumber]"
+  },
+  "column|Date Ref|Calendar DayOfQuarterNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DayOfQuarterNumber]"
+  },
+  "column|Date Ref|Calendar DayOfYearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DayOfYearNumber]"
+  },
+  "column|Date Ref|Calendar EndOfMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar EndOfMonth]"
+  },
+  "column|Date Ref|Calendar EndOfQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar EndOfQuarter]"
+  },
+  "column|Date Ref|Calendar EndOfYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar EndOfYear]"
+  },
+  "column|Date Ref|Calendar Month": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Month]"
+  },
+  "column|Date Ref|Calendar Month Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Month Year]"
+  },
+  "column|Date Ref|Calendar MonthDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar MonthDays]"
+  },
+  "column|Date Ref|Calendar MonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar MonthNumber]"
+  },
+  "column|Date Ref|Calendar Quarter": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Quarter]"
+  },
+  "column|Date Ref|Calendar Quarter Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Quarter Year]"
+  },
+  "column|Date Ref|Calendar QuarterDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar QuarterDays]"
+  },
+  "column|Date Ref|Calendar QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar QuarterNumber]"
+  },
+  "column|Date Ref|Calendar RelativeMonthPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar RelativeMonthPos]"
+  },
+  "column|Date Ref|Calendar RelativeQuarterPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar RelativeQuarterPos]"
+  },
+  "column|Date Ref|Calendar RelativeWeekPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar RelativeWeekPos]"
+  },
+  "column|Date Ref|Calendar RelativeYearPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar RelativeYearPos]"
+  },
+  "column|Date Ref|Calendar StartOfMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar StartOfMonth]"
+  },
+  "column|Date Ref|Calendar StartOfQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar StartOfQuarter]"
+  },
+  "column|Date Ref|Calendar StartOfYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar StartOfYear]"
+  },
+  "column|Date Ref|Calendar Week": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Week]"
+  },
+  "column|Date Ref|Calendar Week Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Week Year]"
+  },
+  "column|Date Ref|Calendar WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar WeekNumber]"
+  },
+  "column|Date Ref|Calendar WeekYearOrder": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar WeekYearOrder]"
+  },
+  "column|Date Ref|Calendar Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Year]"
+  },
+  "column|Date Ref|Calendar YearDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearDays]"
+  },
+  "column|Date Ref|Calendar YearMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearMonthNumber]"
+  },
+  "column|Date Ref|Calendar YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearNumber]"
+  },
+  "column|Date Ref|Calendar YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearQuarterNumber]"
+  },
+  "column|Date Ref|Calendar YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearWeekNumber]"
+  },
+  "column|Date Ref|Data Range Analysis": {
+   "expression": "sha256:229:d4fec18ddff468969763ab366aeffd39f1ad59d6ac4902714ac8f15645a2b75e",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true"
+  },
+  "column|Date Ref|Data Range Deferrals": {
+   "expression": "sha256:358:a3226f43d3f3343a9973ead2f0628bd6bca775407fd71c74a2e5ea43b7cdaf20",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\""
+  },
+  "column|Date Ref|Date": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|Date Ref|DateKey": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[DateKey]"
+  },
+  "column|Date Ref|Day Type": {
+   "isHidden": "true",
+   "sourceColumn": "[Day Type]"
+  },
+  "column|Date Ref|Day of Month": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Day of Month]"
+  },
+  "column|Date Ref|FW DatePreviousMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW DatePreviousMonth]"
+  },
+  "column|Date Ref|FW DatePreviousQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW DatePreviousQuarter]"
+  },
+  "column|Date Ref|FW DatePreviousWeek": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW DatePreviousWeek]"
+  },
+  "column|Date Ref|FW DatePreviousYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW DatePreviousYear]"
+  },
+  "column|Date Ref|FW DayOfMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW DayOfMonthNumber]"
+  },
+  "column|Date Ref|FW DayOfQuarterNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW DayOfQuarterNumber]"
+  },
+  "column|Date Ref|FW DayOfYearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW DayOfYearNumber]"
+  },
+  "column|Date Ref|FW EndOfMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW EndOfMonth]"
+  },
+  "column|Date Ref|FW EndOfQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW EndOfQuarter]"
+  },
+  "column|Date Ref|FW EndOfWeek": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW EndOfWeek]"
+  },
+  "column|Date Ref|FW EndOfYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW EndOfYear]"
+  },
+  "column|Date Ref|FW Month": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Month]"
+  },
+  "column|Date Ref|FW Month Year": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Month Year]"
+  },
+  "column|Date Ref|FW MonthDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW MonthDays]"
+  },
+  "column|Date Ref|FW MonthNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW MonthNumber]"
+  },
+  "column|Date Ref|FW Period": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Period]"
+  },
+  "column|Date Ref|FW PeriodNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW PeriodNumber]"
+  },
+  "column|Date Ref|FW Quarter": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Quarter]"
+  },
+  "column|Date Ref|FW Quarter Year": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Quarter Year]"
+  },
+  "column|Date Ref|FW QuarterDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW QuarterDays]"
+  },
+  "column|Date Ref|FW QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW QuarterNumber]"
+  },
+  "column|Date Ref|FW RelativeMonthPos": {
+   "isHidden": "true",
+   "sourceColumn": "[FW RelativeMonthPos]"
+  },
+  "column|Date Ref|FW RelativeQuarterPos": {
+   "isHidden": "true",
+   "sourceColumn": "[FW RelativeQuarterPos]"
+  },
+  "column|Date Ref|FW RelativeWeekPos": {
+   "isHidden": "true",
+   "sourceColumn": "[FW RelativeWeekPos]"
+  },
+  "column|Date Ref|FW RelativeYearPos": {
+   "isHidden": "true",
+   "sourceColumn": "[FW RelativeYearPos]"
+  },
+  "column|Date Ref|FW StartOfMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW StartOfMonth]"
+  },
+  "column|Date Ref|FW StartOfQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW StartOfQuarter]"
+  },
+  "column|Date Ref|FW StartOfWeek": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW StartOfWeek]"
+  },
+  "column|Date Ref|FW StartOfYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW StartOfYear]"
+  },
+  "column|Date Ref|FW Week": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Week]"
+  },
+  "column|Date Ref|FW Week Year": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Week Year]"
+  },
+  "column|Date Ref|FW WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW WeekNumber]"
+  },
+  "column|Date Ref|FW Year": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Year]"
+  },
+  "column|Date Ref|FW YearDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW YearDays]"
+  },
+  "column|Date Ref|FW YearMonthNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW YearMonthNumber]"
+  },
+  "column|Date Ref|FW YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW YearNumber]"
+  },
+  "column|Date Ref|FW YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW YearQuarterNumber]"
+  },
+  "column|Date Ref|FW YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW YearWeekNumber]"
+  },
+  "column|Date Ref|Fiscal DatePreviousMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DatePreviousMonth]"
+  },
+  "column|Date Ref|Fiscal DatePreviousQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DatePreviousQuarter]"
+  },
+  "column|Date Ref|Fiscal DatePreviousWeek": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DatePreviousWeek]"
+  },
+  "column|Date Ref|Fiscal DatePreviousYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DatePreviousYear]"
+  },
+  "column|Date Ref|Fiscal DayOfMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DayOfMonthNumber]"
+  },
+  "column|Date Ref|Fiscal DayOfQuarterNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DayOfQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal DayOfYearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DayOfYearNumber]"
+  },
+  "column|Date Ref|Fiscal EndOfMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal EndOfMonth]"
+  },
+  "column|Date Ref|Fiscal EndOfQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal EndOfQuarter]"
+  },
+  "column|Date Ref|Fiscal EndOfYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal EndOfYear]"
+  },
+  "column|Date Ref|Fiscal Month": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Month]"
+  },
+  "column|Date Ref|Fiscal Month Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Month Year]"
+  },
+  "column|Date Ref|Fiscal MonthDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal MonthDays]"
+  },
+  "column|Date Ref|Fiscal MonthInQuarterNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal MonthInQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal MonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal MonthNumber]"
+  },
+  "column|Date Ref|Fiscal Quarter": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Quarter]"
+  },
+  "column|Date Ref|Fiscal Quarter Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Quarter Year]"
+  },
+  "column|Date Ref|Fiscal QuarterDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal QuarterDays]"
+  },
+  "column|Date Ref|Fiscal QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal QuarterNumber]"
+  },
+  "column|Date Ref|Fiscal RelativeMonthPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal RelativeMonthPos]"
+  },
+  "column|Date Ref|Fiscal RelativeQuarterPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal RelativeQuarterPos]"
+  },
+  "column|Date Ref|Fiscal RelativeWeekPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal RelativeWeekPos]"
+  },
+  "column|Date Ref|Fiscal RelativeYearPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal RelativeYearPos]"
+  },
+  "column|Date Ref|Fiscal StartOfMonth": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal StartOfMonth]"
+  },
+  "column|Date Ref|Fiscal StartOfQuarter": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal StartOfQuarter]"
+  },
+  "column|Date Ref|Fiscal StartOfYear": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal StartOfYear]"
+  },
+  "column|Date Ref|Fiscal Week": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Week]"
+  },
+  "column|Date Ref|Fiscal Week Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Week Year]"
+  },
+  "column|Date Ref|Fiscal WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal WeekNumber]"
+  },
+  "column|Date Ref|Fiscal WeekYearOrder": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal WeekYearOrder]"
+  },
+  "column|Date Ref|Fiscal Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Year]"
+  },
+  "column|Date Ref|Fiscal YearDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearDays]"
+  },
+  "column|Date Ref|Fiscal YearMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearMonthNumber]"
+  },
+  "column|Date Ref|Fiscal YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearNumber]"
+  },
+  "column|Date Ref|Fiscal YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearWeekNumber]"
+  },
+  "column|Date Ref|Holiday Name": {
+   "isHidden": "true",
+   "sourceColumn": "[Holiday Name]"
+  },
+  "column|Date Ref|IsWorkingDay": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "[IsWorkingDay]"
+  },
+  "column|Date Ref|Relative Day": {
+   "formatString": "0",
+   "sourceColumn": "[Relative Day]"
+  },
+  "column|Date Ref|Sequential365DayNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Sequential365DayNumber]"
+  },
+  "column|Date Ref|Week Day": {
+   "isHidden": "true",
+   "sortByColumn": "WeekDayNumber",
+   "sourceColumn": "[Week Day]"
+  },
+  "column|Date Ref|WeekDayNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[WeekDayNumber]"
+  },
+  "column|Date Table Setup|First Day of Week": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "First Day of Week"
+  },
+  "column|Date Table Setup|Last Refresh Time": {
+   "dataType": "dateTime",
+   "formatString": "Long Time",
+   "isHidden": "true",
+   "sourceColumn": "Last Refresh Time"
+  },
+  "column|Date Table Setup|Max Date with Actuals": {
+   "expression": "sha256:141:2f99c2aa01b07370332691010057c14ffa4c4012ee79129acd8b60a849c209a6",
+   "formatString": "Short Date",
+   "isHidden": "true"
+  },
+  "column|Date Table Setup|Today": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "Today"
+  },
+  "column|Date Table Setup|calendarPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "calendarPrefix"
+  },
+  "column|Date Table Setup|calendarRange": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "calendarRange"
+  },
+  "column|Date Table Setup|dateTblEnd": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "dateTblEnd"
+  },
+  "column|Date Table Setup|dateTblStart": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "dateTblStart"
+  },
+  "column|Date Table Setup|entryNo": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "entryNo"
+  },
+  "column|Date Table Setup|firstDayOfWeek": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "firstDayOfWeek"
+  },
+  "column|Date Table Setup|fiscalCalendarFirstMonth": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "fiscalCalendarFirstMonth"
+  },
+  "column|Date Table Setup|fiscalGregorianPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "fiscalGregorianPrefix"
+  },
+  "column|Date Table Setup|fiscalWeeklyPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "fiscalWeeklyPrefix"
+  },
+  "column|Date Table Setup|id": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "id"
+  },
+  "column|Date Table Setup|ignoreWeeklyPeriods": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "ignoreWeeklyPeriods"
+  },
+  "column|Date Table Setup|isoCountryHolidays": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "isoCountryHolidays"
+  },
+  "column|Date Table Setup|quarterWeekType": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "quarterWeekType"
+  },
+  "column|Date Table Setup|tenantID": {
+   "dataType": "string",
+   "sourceColumn": "tenantID"
+  },
+  "column|Date Table Setup|timeZone": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "timeZone"
+  },
+  "column|Date Table Setup|timeZoneDisplayName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "timeZoneDisplayName"
+  },
+  "column|Date Table Setup|useCustomFisclPeriods": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "useCustomFisclPeriods"
+  },
+  "column|Date Table Setup|weeklyType": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "weeklyType"
+  },
+  "column|Date|Calendar DatePreviousMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousMonth]"
+  },
+  "column|Date|Calendar DatePreviousQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousQuarter]"
+  },
+  "column|Date|Calendar DatePreviousWeek": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousWeek]"
+  },
+  "column|Date|Calendar DatePreviousYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousYear]"
+  },
+  "column|Date|Calendar DayOfMonthNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfMonthNumber]"
+  },
+  "column|Date|Calendar DayOfQuarterNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfQuarterNumber]"
+  },
+  "column|Date|Calendar DayOfYearNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfYearNumber]"
+  },
+  "column|Date|Calendar EndOfMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar EndOfMonth]"
+  },
+  "column|Date|Calendar EndOfQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar EndOfQuarter]"
+  },
+  "column|Date|Calendar EndOfYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar EndOfYear]"
+  },
+  "column|Date|Calendar Month": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar MonthNumber",
+   "sourceColumn": "Date Ref[Calendar Month]"
+  },
+  "column|Date|Calendar Month Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearMonthNumber",
+   "sourceColumn": "Date Ref[Calendar Month Year]"
+  },
+  "column|Date|Calendar MonthDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar MonthDays]"
+  },
+  "column|Date|Calendar MonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar MonthNumber]"
+  },
+  "column|Date|Calendar Quarter": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar QuarterNumber",
+   "sourceColumn": "Date Ref[Calendar Quarter]"
+  },
+  "column|Date|Calendar Quarter Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearQuarterNumber",
+   "sourceColumn": "Date Ref[Calendar Quarter Year]"
+  },
+  "column|Date|Calendar QuarterDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar QuarterDays]"
+  },
+  "column|Date|Calendar QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar QuarterNumber]"
+  },
+  "column|Date|Calendar RelativeMonthPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeMonthPos]"
+  },
+  "column|Date|Calendar RelativeQuarterPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeQuarterPos]"
+  },
+  "column|Date|Calendar RelativeWeekPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeWeekPos]"
+  },
+  "column|Date|Calendar RelativeYearPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeYearPos]"
+  },
+  "column|Date|Calendar StartOfMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar StartOfMonth]"
+  },
+  "column|Date|Calendar StartOfQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar StartOfQuarter]"
+  },
+  "column|Date|Calendar StartOfYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar StartOfYear]"
+  },
+  "column|Date|Calendar Week": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar WeekNumber",
+   "sourceColumn": "Date Ref[Calendar Week]"
+  },
+  "column|Date|Calendar Week Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearWeekNumber",
+   "sourceColumn": "Date Ref[Calendar Week Year]"
+  },
+  "column|Date|Calendar WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar WeekNumber]"
+  },
+  "column|Date|Calendar WeekYearOrder": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar WeekYearOrder]"
+  },
+  "column|Date|Calendar Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearNumber",
+   "sourceColumn": "Date Ref[Calendar Year]"
+  },
+  "column|Date|Calendar YearDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar YearDays]"
+  },
+  "column|Date|Calendar YearMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar YearMonthNumber]"
+  },
+  "column|Date|Calendar YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar YearNumber]"
+  },
+  "column|Date|Calendar YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar YearQuarterNumber]"
+  },
+  "column|Date|Calendar YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar YearWeekNumber]"
+  },
+  "column|Date|Data Range Analysis": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Data Range Analysis]"
+  },
+  "column|Date|Data Range Deferrals": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Date Ref[Data Range Deferrals]"
+  },
+  "column|Date|Date": {
+   "formatString": "Short Date",
+   "sortByColumn": "DateKey",
+   "sourceColumn": "Date Ref[Date]"
+  },
+  "column|Date|DateKey": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[DateKey]"
+  },
+  "column|Date|Day Type": {
+   "sourceColumn": "Date Ref[Day Type]"
+  },
+  "column|Date|Day of Month": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Day of Month]"
+  },
+  "column|Date|FW DatePreviousMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW DatePreviousMonth]"
+  },
+  "column|Date|FW DatePreviousQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW DatePreviousQuarter]"
+  },
+  "column|Date|FW DatePreviousWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW DatePreviousWeek]"
+  },
+  "column|Date|FW DatePreviousYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW DatePreviousYear]"
+  },
+  "column|Date|FW DayOfMonthNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfMonthNumber]"
+  },
+  "column|Date|FW DayOfQuarterNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfQuarterNumber]"
+  },
+  "column|Date|FW DayOfYearNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfYearNumber]"
+  },
+  "column|Date|FW EndOfMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW EndOfMonth]"
+  },
+  "column|Date|FW EndOfQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW EndOfQuarter]"
+  },
+  "column|Date|FW EndOfWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW EndOfWeek]"
+  },
+  "column|Date|FW EndOfYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW EndOfYear]"
+  },
+  "column|Date|FW Month": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW MonthNumber",
+   "sourceColumn": "Date Ref[FW Month]"
+  },
+  "column|Date|FW Month Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearMonthNumber",
+   "sourceColumn": "Date Ref[FW Month Year]"
+  },
+  "column|Date|FW MonthDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW MonthDays]"
+  },
+  "column|Date|FW MonthNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW MonthNumber]"
+  },
+  "column|Date|FW Period": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW PeriodNumber",
+   "sourceColumn": "Date Ref[FW Period]"
+  },
+  "column|Date|FW PeriodNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW PeriodNumber]"
+  },
+  "column|Date|FW Quarter": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW QuarterNumber",
+   "sourceColumn": "Date Ref[FW Quarter]"
+  },
+  "column|Date|FW Quarter Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearQuarterNumber",
+   "sourceColumn": "Date Ref[FW Quarter Year]"
+  },
+  "column|Date|FW QuarterDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW QuarterDays]"
+  },
+  "column|Date|FW QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW QuarterNumber]"
+  },
+  "column|Date|FW RelativeMonthPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeMonthPos]"
+  },
+  "column|Date|FW RelativeQuarterPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeQuarterPos]"
+  },
+  "column|Date|FW RelativeWeekPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeWeekPos]"
+  },
+  "column|Date|FW RelativeYearPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeYearPos]"
+  },
+  "column|Date|FW StartOfMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW StartOfMonth]"
+  },
+  "column|Date|FW StartOfQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW StartOfQuarter]"
+  },
+  "column|Date|FW StartOfWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW StartOfWeek]"
+  },
+  "column|Date|FW StartOfYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW StartOfYear]"
+  },
+  "column|Date|FW Week": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW WeekNumber",
+   "sourceColumn": "Date Ref[FW Week]"
+  },
+  "column|Date|FW Week Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearWeekNumber",
+   "sourceColumn": "Date Ref[FW Week Year]"
+  },
+  "column|Date|FW WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW WeekNumber]"
+  },
+  "column|Date|FW Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearNumber",
+   "sourceColumn": "Date Ref[FW Year]"
+  },
+  "column|Date|FW YearDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW YearDays]"
+  },
+  "column|Date|FW YearMonthNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW YearMonthNumber]"
+  },
+  "column|Date|FW YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW YearNumber]"
+  },
+  "column|Date|FW YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW YearQuarterNumber]"
+  },
+  "column|Date|FW YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW YearWeekNumber]"
+  },
+  "column|Date|Fiscal DatePreviousMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousMonth]"
+  },
+  "column|Date|Fiscal DatePreviousQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousQuarter]"
+  },
+  "column|Date|Fiscal DatePreviousWeek": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousWeek]"
+  },
+  "column|Date|Fiscal DatePreviousYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousYear]"
+  },
+  "column|Date|Fiscal DayOfMonthNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfMonthNumber]"
+  },
+  "column|Date|Fiscal DayOfQuarterNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfQuarterNumber]"
+  },
+  "column|Date|Fiscal DayOfYearNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfYearNumber]"
+  },
+  "column|Date|Fiscal EndOfMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfMonth]"
+  },
+  "column|Date|Fiscal EndOfQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfQuarter]"
+  },
+  "column|Date|Fiscal EndOfYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfYear]"
+  },
+  "column|Date|Fiscal Month": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal MonthNumber",
+   "sourceColumn": "Date Ref[Fiscal Month]"
+  },
+  "column|Date|Fiscal Month Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearMonthNumber",
+   "sourceColumn": "Date Ref[Fiscal Month Year]"
+  },
+  "column|Date|Fiscal MonthDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal MonthDays]"
+  },
+  "column|Date|Fiscal MonthInQuarterNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal MonthInQuarterNumber]"
+  },
+  "column|Date|Fiscal MonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal MonthNumber]"
+  },
+  "column|Date|Fiscal Quarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal QuarterNumber",
+   "sourceColumn": "Date Ref[Fiscal Quarter]"
+  },
+  "column|Date|Fiscal Quarter Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearQuarterNumber",
+   "sourceColumn": "Date Ref[Fiscal Quarter Year]"
+  },
+  "column|Date|Fiscal QuarterDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal QuarterDays]"
+  },
+  "column|Date|Fiscal QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal QuarterNumber]"
+  },
+  "column|Date|Fiscal RelativeMonthPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeMonthPos]"
+  },
+  "column|Date|Fiscal RelativeQuarterPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeQuarterPos]"
+  },
+  "column|Date|Fiscal RelativeWeekPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeWeekPos]"
+  },
+  "column|Date|Fiscal RelativeYearPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeYearPos]"
+  },
+  "column|Date|Fiscal StartOfMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfMonth]"
+  },
+  "column|Date|Fiscal StartOfQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfQuarter]"
+  },
+  "column|Date|Fiscal StartOfYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfYear]"
+  },
+  "column|Date|Fiscal Week": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal WeekNumber",
+   "sourceColumn": "Date Ref[Fiscal Week]"
+  },
+  "column|Date|Fiscal Week Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "FW YearWeekNumber",
+   "sourceColumn": "Date Ref[Fiscal Week Year]"
+  },
+  "column|Date|Fiscal WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal WeekNumber]"
+  },
+  "column|Date|Fiscal WeekYearOrder": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal WeekYearOrder]"
+  },
+  "column|Date|Fiscal Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearNumber",
+   "sourceColumn": "Date Ref[Fiscal Year]"
+  },
+  "column|Date|Fiscal YearDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal YearDays]"
+  },
+  "column|Date|Fiscal YearMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal YearMonthNumber]"
+  },
+  "column|Date|Fiscal YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal YearNumber]"
+  },
+  "column|Date|Fiscal YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal YearQuarterNumber]"
+  },
+  "column|Date|Fiscal YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal YearWeekNumber]"
+  },
+  "column|Date|Holiday Name": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Holiday Name]"
+  },
+  "column|Date|Is Forecast Period": {
+   "expression": "sha256:129:e058faf8a30178c908dc362d4121fc9a4edcf28f98860fb556c14bf16874ed19",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true"
+  },
+  "column|Date|IsWorkingDay": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[IsWorkingDay]"
+  },
+  "column|Date|Relative Day": {
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Relative Day]"
+  },
+  "column|Date|Sequential365DayNumber": {
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Sequential365DayNumber]"
+  },
+  "column|Date|Week Day": {
+   "sortByColumn": "WeekDayNumber",
+   "sourceColumn": "Date Ref[Week Day]"
+  },
+  "column|Date|WeekDayNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[WeekDayNumber]"
+  },
+  "column|Dimension Sets|Global Dimension 1": {
+   "dataType": "string",
+   "sourceColumn": "Global Dimension 1"
+  },
+  "column|Dimension Sets|Global Dimension 2": {
+   "dataType": "string",
+   "sourceColumn": "Global Dimension 2"
+  },
+  "column|Dimension Sets|Shortcut Dimension 3": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 3"
+  },
+  "column|Dimension Sets|Shortcut Dimension 4": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 4"
+  },
+  "column|Dimension Sets|Shortcut Dimension 5": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 5"
+  },
+  "column|Dimension Sets|Shortcut Dimension 6": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 6"
+  },
+  "column|Dimension Sets|Shortcut Dimension 7": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 7"
+  },
+  "column|Dimension Sets|Shortcut Dimension 8": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 8"
+  },
+  "column|Dimension Sets|dimension1ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension1ValueName"
+  },
+  "column|Dimension Sets|dimension2ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension2ValueName"
+  },
+  "column|Dimension Sets|dimension3ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension3ValueName"
+  },
+  "column|Dimension Sets|dimension4ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension4ValueName"
+  },
+  "column|Dimension Sets|dimension5ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension5ValueName"
+  },
+  "column|Dimension Sets|dimension6ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension6ValueName"
+  },
+  "column|Dimension Sets|dimension7ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension7ValueName"
+  },
+  "column|Dimension Sets|dimension8ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension8ValueName"
+  },
+  "column|Dimension Sets|dimensionSetID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "dimensionSetID"
+  },
+  "column|Dimension Sets|id": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "id"
+  },
+  "column|Dimension Sets|valueCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "valueCount"
+  },
+  "column|ENVIRONMENT|ENVIRONMENT": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ENVIRONMENT"
+  },
+  "column|Is Released|Is Released": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Is Released"
+  },
+  "column|Is Released|Is Released Key": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Is Released Key"
+  },
+  "column|Is Released|Is Released Value": {
+   "dataType": "string",
+   "sourceColumn": "Is Released Value"
+  },
+  "column|Item Category|Depth": {
+   "expression": "PATHLENGTH('Item Category'[Entity Path])",
+   "isHidden": "true"
+  },
+  "column|Item Category|Entity Path": {
+   "expression": "sha256:88:0b00f73d9998b1e9462c549a99f023608e387c3e8ef2a0704a65ec4f293bc776",
+   "isHidden": "true"
+  },
+  "column|Item Category|EntityRowDepth": {
+   "expression": "\nMAX ( 'Item Category'[Depth] )",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|Item Category|Item Category Code": {
+   "dataType": "string",
+   "sourceColumn": "Item Category Code"
+  },
+  "column|Item Category|Item Category Code Level 1": {
+   "expression": "sha256:250:febf638464da9ed4463a0abb5d7cf9406a1cdab3d803d487fd86aa028f005890",
+   "isHidden": "true"
+  },
+  "column|Item Category|Item Category Code Level 2": {
+   "expression": "sha256:249:082bc5588780c77692a75f3a1eca13f6eca9150f62601003b395b13faec98e6c",
+   "isHidden": "true"
+  },
+  "column|Item Category|Item Category Code Level 3": {
+   "expression": "sha256:249:2beb714cdcce2e49b2618cdacccc9bb70f1fe07cb92343ee7397aa5751ccef1c",
+   "isHidden": "true"
+  },
+  "column|Item Category|Item Category Description": {
+   "dataType": "string",
+   "sourceColumn": "Item Category Description"
+  },
+  "column|Item Category|Item Category Parent Category": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Item Category Parent Category"
+  },
+  "column|Item|Base Unit of Measure": {
+   "dataType": "string",
+   "sourceColumn": "Base Unit of Measure"
+  },
+  "column|Item|Inventory Posting Group": {
+   "dataType": "string",
+   "sourceColumn": "Inventory Posting Group"
+  },
+  "column|Item|Item Category Code": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Item Category Code"
+  },
+  "column|Item|Item Category Description": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Item Category Description"
+  },
+  "column|Item|Item Name": {
+   "dataType": "string",
+   "sourceColumn": "Item Name"
+  },
+  "column|Item|Item No.": {
+   "dataType": "string",
+   "sourceColumn": "Item No."
+  },
+  "column|Item|Item No. & Description": {
+   "dataType": "string",
+   "sourceColumn": "Item No. & Description"
+  },
+  "column|Localized Labels|unused": {
+   "displayFolder": "unused",
+   "isHidden": "true",
+   "sourceColumn": "[unused]"
+  },
+  "column|Meta Information|COMPANY": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "COMPANY"
+  },
+  "column|Meta Information|Currency Code": {
+   "dataType": "string",
+   "sourceColumn": "Currency Code"
+  },
+  "column|Meta Information|Environment": {
+   "dataType": "string",
+   "sourceColumn": "Environment"
+  },
+  "column|Salesperson|Salesperson Code": {
+   "dataType": "string",
+   "sourceColumn": "Salesperson Code"
+  },
+  "column|Salesperson|Salesperson Name": {
+   "dataType": "string",
+   "sourceColumn": "Salesperson Name"
+  },
+  "column|Subscription Billing KPIs|Value": {
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "column|Subscription|Analysis Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Analysis Date"
+  },
+  "column|Subscription|Package Code": {
+   "dataType": "string",
+   "sourceColumn": "Package Code"
+  },
+  "column|Subscription|Subscription Desc.": {
+   "dataType": "string",
+   "sourceColumn": "Subscription Desc."
+  },
+  "column|Subscription|Subscription No.": {
+   "dataType": "string",
+   "sourceColumn": "Subscription No."
+  },
+  "column|Subscription|Subscription No. Desc.": {
+   "dataType": "string",
+   "sourceColumn": "Subscription No. Desc."
+  },
+  "column|Subscription|Subscription Package Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Subscription Package Key"
+  },
+  "column|Tec Dummy Values|Filter dummy": {
+   "isHidden": "true",
+   "sourceColumn": "[Value2]"
+  },
+  "column|Tec Dummy Values|Total": {
+   "isHidden": "true",
+   "sourceColumn": "[Value1]"
+  },
+  "column|Translated Localized Labels|unused": {
+   "displayFolder": "unused",
+   "isHidden": "true",
+   "sourceColumn": "[unused]"
+  },
+  "column|UBB handling|Treat Usage Based Billing as constant": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Treat Usage Based Billing as constant"
+  },
+  "column|Vendor Billing Forecast|Billing Amount LCY": {
+   "isHidden": "true",
+   "sourceColumn": "[Billing Amount LCY]"
+  },
+  "column|Vendor Billing Forecast|Billing Amount UBB LCY": {
+   "isHidden": "true",
+   "sourceColumn": "[Billing Amount UBB LCY]"
+  },
+  "column|Vendor Billing Forecast|Billing Date": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Billing Date]"
+  },
+  "column|Vendor Billing Forecast|Vendor Contract Line Key": {
+   "isHidden": "true",
+   "sourceColumn": "[Vendor Contract Line Key]"
+  },
+  "column|Vendor Contract Deferrals|Amount": {
+   "dataType": "decimal",
+   "isHidden": "true",
+   "sourceColumn": "Amount"
+  },
+  "column|Vendor Contract Deferrals|Contract Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Contract Line No."
+  },
+  "column|Vendor Contract Deferrals|Contract No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Contract No."
+  },
+  "column|Vendor Contract Deferrals|Dimension Set ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Dimension Set ID"
+  },
+  "column|Vendor Contract Deferrals|Discount": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Discount"
+  },
+  "column|Vendor Contract Deferrals|Document Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Document Line No."
+  },
+  "column|Vendor Contract Deferrals|Document No.": {
+   "dataType": "string",
+   "sourceColumn": "Document No."
+  },
+  "column|Vendor Contract Deferrals|Document Posting Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Document Posting Date"
+  },
+  "column|Vendor Contract Deferrals|Document Type": {
+   "dataType": "string",
+   "sourceColumn": "Document Type"
+  },
+  "column|Vendor Contract Deferrals|G LEntry No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "G LEntry No."
+  },
+  "column|Vendor Contract Deferrals|Is Released Key": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Is Released Key"
+  },
+  "column|Vendor Contract Deferrals|Posting Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Posting Date"
+  },
+  "column|Vendor Contract Deferrals|Release Posting Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Release Posting Date"
+  },
+  "column|Vendor Contract Deferrals|Vendor Contract Line Key": {
+   "expression": "sha256:395:935a25ad2790a3c75e0c9f22b7b6ccdd6b953e0b2250772b0376d5600c3b7cda",
+   "isHidden": "true"
+  },
+  "column|Vendor Contract Line|Analysis Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "Analysis Date"
+  },
+  "column|Vendor Contract Line|Billing Rhythm": {
+   "dataType": "string",
+   "sourceColumn": "Billing Rhythm"
+  },
+  "column|Vendor Contract Line|Billing Rhythm Months": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Billing Rhythm Months"
+  },
+  "column|Vendor Contract Line|Cancellation Possible Until": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Cancellation Possible Until"
+  },
+  "column|Vendor Contract Line|Dimension Set ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Dimension Set ID"
+  },
+  "column|Vendor Contract Line|Duration Start Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "Duration Start Date"
+  },
+  "column|Vendor Contract Line|Extension Term": {
+   "dataType": "string",
+   "sourceColumn": "Extension Term"
+  },
+  "column|Vendor Contract Line|Forecast Until": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "Forecast Until"
+  },
+  "column|Vendor Contract Line|Initial Term": {
+   "dataType": "string",
+   "sourceColumn": "Initial Term"
+  },
+  "column|Vendor Contract Line|Is Latest Version": {
+   "expression": "sha256:225:9fd442fb0053e59815312d9f78cd559ffaf852577d86580cb643fa3246afbdaf",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\""
+  },
+  "column|Vendor Contract Line|Is Usage Based Billing": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Is Usage Based Billing"
+  },
+  "column|Vendor Contract Line|Item No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Item No."
+  },
+  "column|Vendor Contract Line|Line Active": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Line Active"
+  },
+  "column|Vendor Contract Line|Monthly Recurring Cost LCY": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Monthly Recurring Cost LCY"
+  },
+  "column|Vendor Contract Line|Next Billing Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Next Billing Date"
+  },
+  "column|Vendor Contract Line|Notice Period": {
+   "dataType": "string",
+   "sourceColumn": "Notice Period"
+  },
+  "column|Vendor Contract Line|Quantity": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Quantity"
+  },
+  "column|Vendor Contract Line|Remaining Term": {
+   "dataType": "string",
+   "sourceColumn": "Remaining Term"
+  },
+  "column|Vendor Contract Line|Remaining Term Months": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Remaining Term Months"
+  },
+  "column|Vendor Contract Line|Renewal Term": {
+   "dataType": "string",
+   "sourceColumn": "Renewal Term"
+  },
+  "column|Vendor Contract Line|Source No.": {
+   "dataType": "string",
+   "sourceColumn": "Source No."
+  },
+  "column|Vendor Contract Line|Source Type": {
+   "dataType": "string",
+   "sourceColumn": "Source Type"
+  },
+  "column|Vendor Contract Line|Subscription End Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Subscription End Date"
+  },
+  "column|Vendor Contract Line|Subscription Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Subscription Line No."
+  },
+  "column|Vendor Contract Line|Subscription Package Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Subscription Package Key"
+  },
+  "column|Vendor Contract Line|Subscription Start Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Subscription Start Date"
+  },
+  "column|Vendor Contract Line|Template": {
+   "dataType": "string",
+   "sourceColumn": "Template"
+  },
+  "column|Vendor Contract Line|Term Until": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Term Until"
+  },
+  "column|Vendor Contract Line|Vendor Contract Line Desc.": {
+   "dataType": "string",
+   "sourceColumn": "Vendor Contract Line Desc."
+  },
+  "column|Vendor Contract Line|Vendor Contract Line Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Vendor Contract Line Key"
+  },
+  "column|Vendor Contract Line|Vendor Contract Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Vendor Contract Line No."
+  },
+  "column|Vendor Contract Line|Vendor Contract No.": {
+   "dataType": "string",
+   "sourceColumn": "Vendor Contract No."
+  },
+  "column|Vendor Contract Line|Vendor No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Vendor No."
+  },
+  "column|Vendor Contract|Vendor Contract Description": {
+   "dataType": "string",
+   "sourceColumn": "Vendor Contract Description"
+  },
+  "column|Vendor Contract|Vendor Contract No.": {
+   "dataType": "string",
+   "sourceColumn": "Vendor Contract No."
+  },
+  "column|Vendor Contract|Vendor Contract No. Desc.": {
+   "dataType": "string",
+   "sourceColumn": "Vendor Contract No. Desc."
+  },
+  "column|Vendor Contract|Vendor Contract Type": {
+   "dataType": "string",
+   "sourceColumn": "Vendor Contract Type"
+  },
+  "column|Vendors|Address": {
+   "dataType": "string",
+   "sourceColumn": "Address"
+  },
+  "column|Vendors|Address 2": {
+   "dataType": "string",
+   "sourceColumn": "Address 2"
+  },
+  "column|Vendors|City": {
+   "dataType": "string",
+   "sourceColumn": "City"
+  },
+  "column|Vendors|Country/Region Code": {
+   "dataType": "string",
+   "sourceColumn": "Country/Region Code"
+  },
+  "column|Vendors|Post Code": {
+   "dataType": "string",
+   "sourceColumn": "Post Code"
+  },
+  "column|Vendors|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|Vendors|Vendor Name": {
+   "dataType": "string",
+   "sourceColumn": "Vendor Name"
+  },
+  "column|Vendors|Vendor No.": {
+   "dataType": "string",
+   "sourceColumn": "Vendor No."
+  },
+  "column|Vendors|Vendor No. & Name": {
+   "dataType": "string",
+   "sourceColumn": "Vendor No. & Name"
+  },
+  "column|Vendors|Vendor Posting Group": {
+   "dataType": "string",
+   "sourceColumn": "Vendor Posting Group"
+  },
+  "column|Working Days|FSG_PBI_Day_Number": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "FSG_PBI_Day_Number"
+  },
+  "column|Working Days|id": {
+   "dataType": "string",
+   "sourceColumn": "id"
+  },
+  "culture|cs-CZ": {
+   "translations": "363"
+  },
+  "culture|da-DK": {
+   "translations": "363"
+  },
+  "culture|de-AT": {
+   "translations": "363"
+  },
+  "culture|de-CH": {
+   "translations": "363"
+  },
+  "culture|de-DE": {
+   "translations": "386"
+  },
+  "culture|en-AU": {
+   "translations": "363"
+  },
+  "culture|en-CA": {
+   "translations": "363"
+  },
+  "culture|en-GB": {
+   "translations": "363"
+  },
+  "culture|en-NZ": {
+   "translations": "363"
+  },
+  "culture|en-US": {
+   "translations": "394"
+  },
+  "culture|es-ES": {
+   "translations": "365"
+  },
+  "culture|es-MX": {
+   "translations": "363"
+  },
+  "culture|fi-FI": {
+   "translations": "363"
+  },
+  "culture|fr-BE": {
+   "translations": "363"
+  },
+  "culture|fr-CA": {
+   "translations": "363"
+  },
+  "culture|fr-CH": {
+   "translations": "363"
+  },
+  "culture|fr-FR": {
+   "translations": "365"
+  },
+  "culture|is-IS": {
+   "translations": "363"
+  },
+  "culture|it-CH": {
+   "translations": "363"
+  },
+  "culture|it-IT": {
+   "translations": "363"
+  },
+  "culture|nb-NO": {
+   "translations": "363"
+  },
+  "culture|nl-BE": {
+   "translations": "363"
+  },
+  "culture|nl-NL": {
+   "translations": "363"
+  },
+  "culture|ru-RU": {
+   "translations": "363"
+  },
+  "culture|sv-SE": {
+   "translations": "363"
+  },
+  "expression|API_ENDPOINT": {
+   "expression": "sha256:99:a243d08dc08dd38eb5d4b8e30898ca9ebb8b50b3d8e61a3ad05a960d50b6ca58"
+  },
+  "expression|API_ENDPOINT_SUBSCR_BILLING": {
+   "expression": "sha256:101:5d55df344eaefbfcaa2518a84b618cd2d7e9b5d7aa3d23179f2ecb47240781ce"
+  },
+  "expression|BCConnectionSubscriptionBilling": {
+   "expression": "sha256:135:93ef749e10c281fedd67b3e526f3918a940717546018f00c1edc9129f1b32a68"
+  },
+  "expression|ContractLineBase": {
+   "expression": "sha256:3748:a59af9fc0ec2dac201849802687301626689ccf1979f779ee5c04a74b377bb0f"
+  },
+  "expression|ConvertUTC": {
+   "expression": "sha256:1614:840645a8b1e1c5d45a75329267c5ad2ac766e1e5a4123fdb1d263c5efbe11814"
+  },
+  "expression|Default Contract Term": {
+   "description": "sha256:119:50a3ab94936e9496b46d99385bf2cfff7cb7d9c940918dd63da1d9b0478958cf",
+   "expression": "12 meta [IsParameterQuery=true, Type=\"Number\", IsParameterQueryRequired=true]"
+  },
+  "expression|DimensionSet_Blank": {
+   "expression": "sha256:1400:91ae5c0d0ba121dbdb779584c8db3ac13d6b1055e00e8f15ca637af7e55340f7"
+  },
+  "expression|DimensionSets_DataSource": {
+   "expression": "sha256:1385:ccdd33055cca3cf188ed10d9518bd8627dc27a3d9826d162343839972b8e832f"
+  },
+  "expression|Dimensions": {
+   "expression": "sha256:1279:3675a2d8ed7356fa8dd4f914e7ad0c14ebedadc8a395d1703c4b2b65e2d3ad9e"
+  },
+  "expression|GetDimCode": {
+   "expression": "sha256:598:9dd4a340de459c484891b81b261ca5b0d2104e0ec1899aa3e3e190d6f4dd3bc4"
+  },
+  "expression|GetDimCodeCaption": {
+   "expression": "sha256:767:d0c3b913f51b9cf20dde72656f2e229384e3a5306ec0d8da86f99cc10dc1539e"
+  },
+  "expression|GetDimNameCaption": {
+   "expression": "sha256:751:50a7d0d8847fa97577f59f68d557ca161a94e71a889a1d0e458a919c491599f9"
+  },
+  "expression|MaxForecastDate": {
+   "expression": "sha256:86:a6be0225f1a9c09f0835e33e6206ce2155a4b06213d95464192de19905cd1781"
+  },
+  "expression|MinReportingDate": {
+   "expression": "sha256:90:a6eb4dd90652119ce30840056f571f7493b6d81759283535bf320b1c2c0d59e0"
+  },
+  "expression|SourceContractAnalysisEntries": {
+   "expression": "sha256:582:fc8ed0cb2c7f64fedb78ec91c3b2dbeafed3c2b7e18746afa78cfbeea32ca32f"
+  },
+  "expression|fctImproveColumnNames": {
+   "expression": "sha256:1158:a7dd23df665dfa2b92cbebd828dce15646aed13f777e6a72b9caf382f5b80552"
+  },
+  "expression|fncPeriodsBetween": {
+   "expression": "sha256:767:e2ed3eb3894ee3f97ef4f04a777b683aa72408fa059624c35ea7835abf198a24"
+  },
+  "hierarchy|Date|Calendar Year-Month": {
+   "levels": "Calendar Year=Calendar Year|Calendar Month Year=Calendar Month Year"
+  },
+  "hierarchy|Date|Calendar Year-Month-Week": {
+   "levels": "sha256:105:56416db2e352c220aa013dab0ac3ecb9e9648ecf2cff92c08fefd88a7232e94b"
+  },
+  "hierarchy|Date|Calendar Year-Quarter-Month-Week": {
+   "levels": "sha256:149:6f563889aec30ad10ee58328425f57fcf5ec952f13ca7657b479a2795fda57dd"
+  },
+  "hierarchy|Date|FW Year-Month-Week": {
+   "levels": "FW Year=FW Year|FW Month Year=FW Month Year|FW Week Year=FW Week Year"
+  },
+  "hierarchy|Date|FW Year-Quarter-Month-Week": {
+   "levels": "sha256:101:48000bff7b333a5c3e8187f48e700efa4fe7b6f02257d7ebf8889bf2ed173a44"
+  },
+  "hierarchy|Date|FW Year-Quarter-Week": {
+   "levels": "FW Year=FW Year|FW Quarter Year=FW Quarter Year|FW Week Year=FW Week Year"
+  },
+  "hierarchy|Date|FW Year-Week": {
+   "levels": "FW Year=FW Year|FW Week Year=FW Week Year"
+  },
+  "hierarchy|Date|Fiscal Year-Month": {
+   "levels": "Fiscal Year=Fiscal Year|Fiscal Month Year=Fiscal Month Year"
+  },
+  "hierarchy|Date|Fiscal Year-Month-Week": {
+   "levels": "sha256:93:99157e110dd8537ea9bb51e0df2fc5a80d7eb2250ec8cf35fb1056b0fa21818d"
+  },
+  "hierarchy|Date|Fiscal Year-Quarter-Month-Week": {
+   "levels": "sha256:133:5471b5bcff385399109d0bd7e82e959938971001e14fd24dd45932e7d21b04df"
+  },
+  "hierarchy|Item Category|Item Category Code Hierarchy": {
+   "levels": "sha256:161:74c2c550f1d93e29015620f144685cbf35be4617f980b9d27cce67a84295647f"
+  },
+  "measure|Date Ref|Current Date Range": {
+   "expression": "sha256:90:611d40b046a929761507566f355e033b2d2e54788326d13f5fb1eb9e5f0e326a",
+   "isHidden": "true"
+  },
+  "measure|Date Ref|ShowValueForDates": {
+   "expression": "\nCALCULATE(COUNTROWS('Date'),'Date'[Data Range Analysis])>0",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true"
+  },
+  "measure|Date Table Setup|Last Refresh Label": {
+   "expression": "sha256:752:e391a729a59cac63e6fe97df72077e25a35c4a81ccdef183d97293f54728260a",
+   "isHidden": "true"
+  },
+  "measure|Date|No. of Days": {
+   "expression": "sha256:116:fe903f4da79b25a1202f6bcfb99707012ee8068bc101c1e22f352531a2291e69",
+   "formatString": "0"
+  },
+  "measure|Localized Labels|1. Download the Finance Connector for Power BI": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|2. Configure Dynamics 365 Business Central": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Analysis Entries as of": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Avg. Mon. Churn Rate % by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Back button": {
+   "expression": "0",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Billing Forecast by Billing Period, Customer and Contract No.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Billing Forecast by Billing Period, Vendor and Contract No.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Billing Forecast by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Billing Schedule": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CONNECT YOUR DATA": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Change of Mon. Recurring Revenue by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Churn Analysis": {
+   "expression": "0",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Churn by Customer": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Company Name": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Current Date Range:": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Customer Contract Deferrals": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Customer Contract Lines": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Customer Deferrals (Caption)": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Customer Deferrals by Released Status": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Finance includes a variety of pre-built reports to help you see your data immediately. You are able to edit these reports or build your own report from scratch.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|For help and support with your new report please visit the Analytics overview documentation.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|HELP AND SUPPORT": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Last Refreshed": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue Analysis": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue Churn and Downgrade by Customer Contract": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue New and Upgrade by Customer Contract": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue and Mon. Recurring Revenue PY by Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue and Year-Over-Year Growth by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue by Customer": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue by Customer Location": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue by Item": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue by Item Category": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue by Package": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue by Salesperson": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Mon. Recurring Revenue by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Monthly Recurring Revenue, Monthly Recurring Cost, Monthly Net Profit, Active Customers, Total Contract Value, Change in Monthly Recurring Revenue": {
+   "expression": "0",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Monthly Sales and Cost Forecast by Salesperson, Customer and Contract No.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Monthly Sales and Cost Forecast by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Profitability by Item": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Profitability by Salesperson": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Released and Deferred Amount by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Revenue Analysis": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Revenue Development": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Revenue Year-Over-Year Growth": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Revenue by Customer": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Revenue by Item": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Revenue by Salesperson": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Sales and Cost Forecast": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Subscription Billing Analysis": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Subscription Billing Overview": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Top 5 Customers by Mon. Recurring Revenue": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Top 5 Vendors by Mon. Recurring Cost": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Contract Value Analysis": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Contract Value Year-Over-Year Growth": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Contract Value and Total Contract Value PY by Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Contract Value and Year-Over-Year Growth by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Contract Value by Package": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Contract Value by Salesperson": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Contract Value by Year and Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|USE, EDIT AND BUILD YOUR OWN REPORTS": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Vendor Contract Deferrals": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Vendor Deferrals (Caption)": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Vendor Deferrals by Released Status": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|for Business Central": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Meta Information|Company Label": {
+   "expression": "VALUES('Meta Information'[COMPANY])",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Active Customers": {
+   "displayFolder": "Active Costomers",
+   "expression": "COUNTROWS ( FILTER ( 'Customers', [Mon. Recurring Revenue] > 0 ) )",
+   "formatString": "#,0"
+  },
+  "measure|Subscription Billing KPIs|Active Customers PY": {
+   "displayFolder": "Active Costomers",
+   "expression": "sha256:136:211b1fd588e5ea471a068fd430c62f0c3e5f8071670e08fc70cee4a796058142",
+   "formatString": "#,0"
+  },
+  "measure|Subscription Billing KPIs|Active Customers Δ vs. PY": {
+   "displayFolder": "Active Costomers",
+   "expression": "[Active Customers]-[Active Customers PY]",
+   "formatString": " +#,0;-#,0;#,0"
+  },
+  "measure|Subscription Billing KPIs|Annual Recurring Revenue": {
+   "displayFolder": "Recurring Revenue",
+   "expression": "sha256:188:a4eb1a4144a7b48d971603f60aa4be62f6fd21d2294606b78f1d05412a664bad",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Avg. Mon. Churn Rate %": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:375:96f447291dd10142e940510c57b959ec1c5ddd42dceb9ce7151bbbf57fd9a239",
+   "formatString": "0.00\\ %;-0.00\\ %;0.00\\ %"
+  },
+  "measure|Subscription Billing KPIs|Base KPI ARR": {
+   "displayFolder": "Technical",
+   "expression": "sum('Customer Contract Line'[Annual Recurring Revenue LCY])\n\n",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI ARR UBB": {
+   "displayFolder": "Technical",
+   "expression": "\n    SUM ( 'Customer Contract Line'[Annual Recurring Revenue UBB LCY] )",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI ARR UBB handling": {
+   "displayFolder": "Technical",
+   "expression": "sha256:316:fb570f7a5706a88bde03119e2867bd17ae27b244008e401dad29b779dab48d5b",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI Customer Billing Forecast": {
+   "displayFolder": "Technical",
+   "expression": "sum('Customer Billing Forecast'[Billing Amount LCY])\n",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI Customer Billing Forecast UBB": {
+   "displayFolder": "Technical",
+   "expression": "\nSUM ( 'Customer Billing Forecast'[Billing Amount UBB LCY] )",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI Customer Billing Forecast UBB handling": {
+   "displayFolder": "Technical",
+   "expression": "sha256:426:647972e3204919cd437627e0b42028c65125ddc760a6864418a01b46b16f6353",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI MRC": {
+   "displayFolder": "Technical",
+   "expression": "sum('Vendor Contract Line'[Monthly Recurring Cost LCY])",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI MRR": {
+   "displayFolder": "Technical",
+   "expression": "sum('Customer Contract Line'[Monthly Recurring Revenue LCY])",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI MRR Change": {
+   "displayFolder": "Technical",
+   "expression": "sum('Customer Contract Changes'[MRR Delta])",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI TCV": {
+   "displayFolder": "Technical",
+   "expression": "sum('Customer Contract Line'[Total Contract Value LCY])",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI TCV UBB": {
+   "displayFolder": "Technical",
+   "expression": "\n    SUM ( 'Customer Contract Line'[Total Contract Value UBB LCY] )",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI TCV UBB handling": {
+   "displayFolder": "Technical",
+   "expression": "sha256:317:6b12a477d1805499a0d50ee58f856caf90d9c867b99add6891e15f7364a9ec04",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI Vendor Billing Forecast": {
+   "displayFolder": "Technical",
+   "expression": "sum('Vendor Billing Forecast'[Billing Amount LCY])\n",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI Vendor Billing Forecast UBB": {
+   "displayFolder": "Technical",
+   "expression": "\nsum('Vendor Billing Forecast'[Billing Amount UBB LCY])\n",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base KPI Vendor Billing Forecast UBB handling": {
+   "displayFolder": "Technical",
+   "expression": "sha256:420:73353da072fbf4b80bd7fe04fa35f5a0279e2c6140f6fe7568f30d0ffe3ce253",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Base Link": {
+   "displayFolder": "Back Links",
+   "expression": "sha256:312:6e85a923622625244d7915c9db23066e3ea2fbaa2bc05d289160ea717a74a4d4",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Change in Mon. Recurring Revenue": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:261:72742c837e8cba0e820d56f517a580b472210de8360f3d2d11dbf6af09e175b3",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Churn": {
+   "displayFolder": "Page Specific Naming\\Churn",
+   "expression": "[Mon. Recurring Revenue Churn]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Churn (-)": {
+   "displayFolder": "Page Specific Naming\\Revenue Development",
+   "expression": "[Mon. Recurring Revenue Churn (-)]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Count Cust. Deferrals": {
+   "displayFolder": "Technical",
+   "expression": "countrows('Customer Contract Deferrals')",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Count Vend. Deferrals": {
+   "displayFolder": "Technical",
+   "expression": "countrows('Vendor Contract Deferrals')",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Customer Billing Forecast": {
+   "displayFolder": "Forecast",
+   "expression": "sha256:186:9e6eeb348bdeb38868030b0ec32b667a00c893f5d15a07d81525d7b3ade56646",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Customer Contract Line Back Link": {
+   "displayFolder": "Back Links",
+   "expression": "sha256:3271:9c57f51d8e53dc956b450d9e26e1eb1c4b44bde93ae569705f7cfba3859a5e77"
+  },
+  "measure|Subscription Billing KPIs|Customer Deferrals": {
+   "displayFolder": "Deferrals",
+   "expression": "sha256:184:07210153ce20034b3aa0eb3c9f3a9d0065a8cac47b8ee6272192b2725c404243",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Customer Deferrals Back Link": {
+   "displayFolder": "Back Links",
+   "expression": "sha256:3530:7e7116c662766572bf4337fae12ef6bba125a1a119a53636438772a76face476"
+  },
+  "measure|Subscription Billing KPIs|Downgrade": {
+   "displayFolder": "Page Specific Naming\\Churn",
+   "expression": "[Mon. Recurring Revenue Downgrade]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Downgrade (-)": {
+   "displayFolder": "Page Specific Naming\\Revenue Development",
+   "expression": "[Mon. Recurring Revenue Downgrade (-)]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Forecast Costs": {
+   "displayFolder": "Forecast",
+   "expression": "sha256:1598:66b57e368d995663a82d51f1b65628515797dfbca62a1f3a40c8233929afe60c",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Forecast Sales": {
+   "displayFolder": "Forecast",
+   "expression": "sha256:1605:42497df2c4576476881082b0f5b9aba1415b9f18e999208d9ed49222e3b00dc4",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Last Update Analysis Entries": {
+   "displayFolder": "Meta Information",
+   "expression": "CALCULATE(max('Analysis Date'[Analysis Date]), all('Analysis Date'))",
+   "formatString": "Short Date"
+  },
+  "measure|Subscription Billing KPIs|Last Update Semantic Model": {
+   "displayFolder": "Meta Information",
+   "expression": "SELECTEDVALUE('Date Table Setup'[Last Refresh Time])",
+   "formatString": "Short Date"
+  },
+  "measure|Subscription Billing KPIs|MRR End of Period": {
+   "displayFolder": "Page Specific Naming\\Churn",
+   "expression": "[Mon. Recurring Revenue]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Avg. Downgrade Rate %": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:379:5fdc5e2d9f72335c7c15a114545d975a17895f42c5b36aba839de18e4965d23e",
+   "formatString": "0.00\\ %;-0.00\\ %;0.00\\ %"
+  },
+  "measure|Subscription Billing KPIs|Mon. Net Profit %": {
+   "displayFolder": "Recurring Profit",
+   "expression": "DIVIDE([Mon. Net Profit Amount],[Mon. Recurring Revenue])",
+   "formatString": "#,0.0\\ %;-#,0.0\\ %;#,0.0\\ %"
+  },
+  "measure|Subscription Billing KPIs|Mon. Net Profit Amount": {
+   "displayFolder": "Recurring Profit",
+   "expression": "[Mon. Recurring Revenue] - [Mon. Recurring Cost]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Net Profit PY": {
+   "displayFolder": "Recurring Profit",
+   "expression": "sha256:142:b659759cc226de2bee228bda185032ca5ae6c9771b75ad8058728e6a687e632f",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Net Profit Δ vs. PY": {
+   "displayFolder": "Recurring Profit",
+   "expression": "[Mon. Net Profit Amount] - [Mon. Net Profit PY]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Cost": {
+   "displayFolder": "Recurring Cost",
+   "expression": "sha256:171:750d28543e658926a68e75156c1a9f78a0b45a1cc933d1c1a2a1de8207a32629",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Cost PY": {
+   "displayFolder": "Recurring Cost",
+   "expression": "sha256:139:c6d6e7818d6ad69de8475df53a3cb6f3d67bf3a375483a27163ad9d3f97efa8f",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Cost Δ vs. PY": {
+   "displayFolder": "Recurring Cost",
+   "expression": "[Mon. Recurring Cost] - [Mon. Recurring Cost PY]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue": {
+   "displayFolder": "Recurring Revenue",
+   "expression": "sha256:175:1c6658e33c9ff9abc0a6bbf02ed77edf1254dd3650b05099a272f4b0adbc15d4",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue Change UBB": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:98:a090698d6fdeaac3bb838c4789657d8392382c5c75b298d591513d09e2b11756",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue Churn": {
+   "displayFolder": "Churn & New",
+   "expression": "[Mon. Recurring Revenue Churn (-)] * -1",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue Churn (-)": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:100:ed697f8d206b969f4d2f2a4ad3907423cc076e83c90ba5ec2cc3c0cbeac77b26",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue Downgrade": {
+   "displayFolder": "Churn & New",
+   "expression": "[Mon. Recurring Revenue Downgrade (-)] * -1",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue Downgrade & Churn": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:131:c1206ca830cff5e7d4f1d0e4ba6a3018aa73b916a25222a1878be349f793af59",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue Downgrade (-)": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:104:f6fadb2ce0701028dc7c386c19fe9b3b73cf43adf50719523eef35b885a9059c",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue New": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:98:cd5f0a10728d28f04870cbd5eb2df5dbc37c77904279119c8ca9ef00d99b3a73",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue PY": {
+   "displayFolder": "Recurring Revenue",
+   "expression": "sha256:142:aa254c54496fa96435d915a795147c19dde5bed94da08648e58fa03195054b68",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue Upgrade": {
+   "displayFolder": "Churn & New",
+   "expression": "sha256:102:3de936ff19b57a15e49b6f92e760455c8da82ef3921f97c8a9d8a98a57b5e5bc",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Mon. Recurring Revenue Δ vs. PY": {
+   "displayFolder": "Recurring Revenue",
+   "expression": "[Mon. Recurring Revenue] - [Mon. Recurring Revenue PY]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|New": {
+   "displayFolder": "Page Specific Naming\\Revenue Development",
+   "expression": "[Mon. Recurring Revenue New]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Param Company": {
+   "displayFolder": "Meta Information",
+   "expression": "SELECTEDVALUE('Meta Information'[COMPANY])"
+  },
+  "measure|Subscription Billing KPIs|Param Environment": {
+   "displayFolder": "Meta Information",
+   "expression": "SELECTEDVALUE('Meta Information'[Environment])"
+  },
+  "measure|Subscription Billing KPIs|Ranged": {
+   "displayFolder": "Back Links",
+   "expression": "sha256:1613:1f806762a0bb5ec75bfc6234e4082ec4e7a6fd2021e87d1f153d94205fd927f3",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Ranged Dimensions": {
+   "displayFolder": "Back Links",
+   "expression": "sha256:1085:2310bccf6b5014e28a1ac14408b2100c842db6f924401bcc686a642d822b7df4",
+   "isHidden": "true"
+  },
+  "measure|Subscription Billing KPIs|Reporting Currency": {
+   "displayFolder": "Meta Information",
+   "expression": "SELECTEDVALUE('Meta Information'[Currency Code])"
+  },
+  "measure|Subscription Billing KPIs|Selected Date Range": {
+   "displayFolder": "Meta Information",
+   "expression": "sha256:88:9996c5d732aa0f5ca87c0225c631faf7ba47b6f2df1007d1b36d0bd916017ade"
+  },
+  "measure|Subscription Billing KPIs|Total Change": {
+   "displayFolder": "Page Specific Naming\\Revenue Development",
+   "expression": "[Change in Mon. Recurring Revenue]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Total Contract Value": {
+   "displayFolder": "Total Contract Value",
+   "expression": "sha256:145:006194d9316664587dc76bfe62347f55cd1be85cd1cb18f00cd799ea52bcf4ad",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Total Contract Value PY": {
+   "displayFolder": "Total Contract Value",
+   "expression": "sha256:139:60de21afeb66f3c13dc51956e0633d640e290f515acacf23ea1d73a89021a079",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Total Contract Value Δ vs. PY": {
+   "displayFolder": "Total Contract Value",
+   "expression": "[Total Contract Value] - [Total Contract Value PY]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Upgrade": {
+   "displayFolder": "Page Specific Naming\\Revenue Development",
+   "expression": "[Mon. Recurring Revenue Upgrade]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Usage Based Billing Change": {
+   "displayFolder": "Page Specific Naming\\Revenue Development",
+   "expression": "[Mon. Recurring Revenue Change UBB]",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Vendor Billing Forecast": {
+   "displayFolder": "Forecast",
+   "expression": "sha256:186:365a6394515715b62eb4cbc65db7e3455d55e26baa5df0b94b1600d6a562521b",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Vendor Contract Line Back Link": {
+   "displayFolder": "Back Links",
+   "expression": "sha256:3235:e34b62ef65af2a45391bf35c0492d4cea0d66e7f2a8b089f7499ba09ecbc7d1f"
+  },
+  "measure|Subscription Billing KPIs|Vendor Deferrals": {
+   "displayFolder": "Deferrals",
+   "expression": "sha256:182:810bee7a821e7057cc03ee42671de89ba34b648cc38df49d1cb563668017cbc5",
+   "formatString": "#,0.00"
+  },
+  "measure|Subscription Billing KPIs|Vendor Deferrals Back Link": {
+   "displayFolder": "Back Links",
+   "expression": "sha256:3502:24f8278c0d17d7ec61ff2770565deaaafa4d5b20dcbf5c90f4c6196e471f0d08"
+  },
+  "measure|Translated Localized Labels|1. Download the Finance Connector for Power BI Label": {
+   "expression": "sha256:1543:8fb28cbf5f21892c9c6abed00b5ac191f6afc7b43a65694c9580668a14208bda",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|2. Configure Dynamics 365 Business Central Label": {
+   "expression": "sha256:1502:ba0b2c421e9dbf88242e88309197221406276fc069beb31cf9559e1e0e98a724",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Analysis Entries as of Label": {
+   "expression": "sha256:998:c493f5cfacb8092ca23d491cd8488887eba408e2ff3ac27f8c907075ba84321a",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Avg. Mon. Churn Rate % by Year and Month Label": {
+   "expression": "sha256:1665:220c6783ad00a840a697176da6c669d0e91d664a6372503a10fd4cfe1ece29af",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Back button Label": {
+   "expression": "sha256:782:5a760e486532e8c8d71f36d30e6d3055ab6b409dc95994d015174ef96e01c077",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Billing Forecast by Billing Period, Customer and Contract No. Label": {
+   "expression": "sha256:2155:9cbf3f5e3c813e422fdb6ec03042a40ebddbfd79ae42d9e1df02ef4bd76c6fc2",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Billing Forecast by Billing Period, Vendor and Contract No. Label": {
+   "expression": "\"Billing Forecast by Billing Period, Vendor and Contract No.\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Billing Forecast by Year and Month Label": {
+   "expression": "sha256:1629:1bd0eb66714c36fc7aab3eab2808a5545f75e328629910235ecdd41181b0aaa7",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Billing Schedule Label": {
+   "expression": "sha256:924:cfacd46249329fe0642f6d4c924ecd9bfded755d0825fff6362dd965b821151a",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CONNECT YOUR DATA Label": {
+   "expression": "sha256:886:46b6bf6689be10cb1505c16ea4714bab524f69c7c9985b78d1a7d4a0ea637534",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Change of Mon. Recurring Revenue by Year and Month Label": {
+   "expression": "sha256:1860:78ba77c8a514cd6cda2a348c92774d994e88ff246c7c6964912fb39fb5733abf",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Churn Analysis Label": {
+   "expression": "sha256:877:ff1aa34cca53e253195a27a0276620398b9a7608b36bc0596cf56305fec63d4f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Churn by Customer Label": {
+   "expression": "\"Churn by Customer\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Company Name Label": {
+   "expression": "sha256:768:63b0f4a1a4f8bb3724b80ef5d777bccce3c775571910dab3f59467386d7e11f5",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Current Date Range: Label": {
+   "expression": "sha256:997:d599b03b86b0283e36eeaddc73e0e797f2985d6f2a4a7a3e7a22aaf4944d6677",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Customer Contract Deferrals Label": {
+   "expression": "sha256:1167:cbc627501a21bba8b6370931c41752bc1e48c10eddffff2dfd497299c42599b9",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Customer Contract Lines Label": {
+   "expression": "sha256:991:5659b0176b59208ffa40dcbaba9e345c6bdaa02c341fb359c6efd908aa902d12",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Customer Deferrals (Caption) Label": {
+   "expression": "sha256:892:fb043dff2b24fb3f6d3902afc8f5b2e38d79f68a07358c964327ea3763a1347f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Customer Deferrals by Released Status Label": {
+   "expression": "\"Customer Deferrals by Released Status\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Finance includes a variety of pre-built reports to help you see your data immediately. You are able to edit these reports or build your own report from scratch. Label": {
+   "expression": "sha256:4885:532e5e6f3f46ce0019186c53278526ec618501241e3e48a655d0058f7fa4e7db",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|For help and support with your new report please visit the Analytics overview documentation. Label": {
+   "expression": "sha256:3047:f44a8167c87db002110ab82b17e623d0f7ad528c9ace27fbaf188a04e2dc4832",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|HELP AND SUPPORT Label": {
+   "expression": "sha256:829:3afc847c59626b8d5f94ca80eea9ccb41b544d2cefac6dafbac5082fd214886f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Last Refreshed Label": {
+   "expression": "sha256:874:7c23f2898d996f9b595a59b5614ada72f955deec24ef22528fc3c32dad618df4",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue Analysis Label": {
+   "expression": "sha256:1302:41cf6315aa3f2a88db19d4484a1b3757d03a7b69dc7fd434b04d5a794ee1b14b",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue Churn and Downgrade by Customer Contract Label": {
+   "expression": "sha256:2192:4be37fa014268db3545c9d07828805c1cab0ab334b3b574c3c71048bce394a9e",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue New and Upgrade by Customer Contract Label": {
+   "expression": "sha256:2108:65c2e297c4d3a10b11f0ac696b634053e043c6e731a9bf96432129ae48376ab6",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue and Mon. Recurring Revenue PY by Month Label": {
+   "expression": "sha256:2412:926d88333e964757c25f627aa80ab79d2604aebe45a6ea28a216f8c344071173",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue and Year-Over-Year Growth by Year and Month Label": {
+   "expression": "sha256:2505:c622483a3004a36c2bcfa3f8aa827acc3f23e6ccaf6d77d500ab6e9d15d8cc44",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue by Customer Label": {
+   "expression": "sha256:1378:586ef19ae3ce2f1dee0c1903f47446749bc4d18315fdccaf0a27a40f88ed9955",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue by Customer Location Label": {
+   "expression": "\"Mon. Recurring Revenue by Customer Location\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue by Item Category Label": {
+   "expression": "sha256:1562:4eb89852e3fda6762ca21d3a3b91f23f8c82afb9f8f01d4f83dc329548ccb7f0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue by Item Label": {
+   "expression": "sha256:1353:5124af3cb9d79f6f359faa3883849a7efbf7300675e8c90162aa688c37e496b2",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue by Package Label": {
+   "expression": "\"Mon. Recurring Revenue by Package\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue by Salesperson Label": {
+   "expression": "sha256:1422:51c56498baadfd57dd4c94a242eb41f6fdd75eb688de1a1b9bbff2836cbd3ebe",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Mon. Recurring Revenue by Year and Month Label": {
+   "expression": "sha256:1790:ea713e532e52db30a1478cdf625a4d3978f18df71aaa65ef29702cace34c1704",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Monthly Recurring Revenue, Monthly Recurring Cost, Monthly Net Profit, Active Customers, Total Contract Value, Change in Monthly Recurring Revenue Label": {
+   "expression": "sha256:4549:c1778e450b077ebc36cca9a85f9c5e914d69cb1fece384968b7e32106ad63294",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Monthly Sales and Cost Forecast by Salesperson, Customer and Contract No. Label": {
+   "expression": "sha256:2350:5e8099fcd182ac9abe746342039291a6fabf8faf373e76e67309c06de6a36a4a",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Monthly Sales and Cost Forecast by Year and Month Label": {
+   "expression": "sha256:2050:c8880369b5c69b014bd4d0f31c41e57c2ca285873c8b4619b76bf4aedf2254e5",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Profitability by Item Label": {
+   "expression": "\"Profitability by Item\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Profitability by Salesperson Label": {
+   "expression": "\"Profitability by Salesperson\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Released and Deferred Amount by Year and Month Label": {
+   "expression": "sha256:1902:638c61753896edabb81b56b90557f3d40d062a216d88587257d0f3719880749f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Revenue Analysis Label": {
+   "expression": "sha256:810:60b9bb53714fb2736add8f38b8831f927edb30cf1d4099b3428b300799b63a81",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Revenue Development Label": {
+   "expression": "sha256:885:0ed9f59c2d5ce6bf6afdb29804d0a121c764ceec5f3e082363b3305e24ea6774",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Revenue Year-Over-Year Growth Label": {
+   "expression": "sha256:1249:680ddc93650f9836fcb0e80e2b392c96bdf9518d016ee0b064832410fb9d2ba4",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Revenue by Customer Label": {
+   "expression": "sha256:899:a0099924ba2f94d0bced511ed82a51618a811a3da9b952fcafb313ad285b1613",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Revenue by Item Label": {
+   "expression": "sha256:871:b9d04bf659e9ce02e67ea4316cc365fd5e1de6804acac2112718de0f3c1bd746",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Revenue by Salesperson Label": {
+   "expression": "sha256:943:4ef96dff1160eca3451a439a6dda8abe8bbf51bbd6adfd8ce6d74769039ff775",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Sales and Cost Forecast Label": {
+   "expression": "sha256:828:c3e26f2db68178fa1e195074e17b41a0dd7b46999fd2d0f2dfeca96ea30c9e6d",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Subscription Billing Analysis Label": {
+   "expression": "sha256:1143:1ccea517f0aff0659549b6bc3eb1cb4f5d7b6a90a8f7347fa813716f12ca4d3d",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Subscription Billing Overview Label": {
+   "expression": "sha256:1274:d478cd341bc7e1d4e0aca724fc1d554c2f08b45d7fc9a4770498310996754c12",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Top 5 Customers by Mon. Recurring Revenue Label": {
+   "expression": "sha256:1657:3fae5ffca3248378ecc8d81cd8eea4de2790510c027a439dc30f328944b411d4",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Top 5 Vendors by Mon. Recurring Cost Label": {
+   "expression": "sha256:1653:3cbdce2bd56225c84689677499dfc940561920326ff1e00116e44eb88b3dc9cc",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Contract Value Analysis Label": {
+   "expression": "sha256:1217:379866242c3d3669af3e1eb93111851206b1f5cb5c8e729b3750b923c65e2efd",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Contract Value Year-Over-Year Growth Label": {
+   "expression": "sha256:1661:72a41b9d9ac93d719380def9ba6367e0d3b79563e8c02f1847dd98dee9ffb673",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Contract Value and Total Contract Value PY by Month Label": {
+   "expression": "sha256:2170:74ead1ed90d471e1fd6d9c96e6c522dc46532458ea131d7b06f4ca1d9d5b1bcc",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Contract Value and Year-Over-Year Growth by Year and Month Label": {
+   "expression": "sha256:2401:34ed884595c8c63bc43eef0ca28a63ace36ac1ef1187532e63fc3f0ef9be57e3",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Contract Value by Package Label": {
+   "expression": "\"Total Contract Value by Package\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Contract Value by Salesperson Label": {
+   "expression": "\"Total Contract Value by Salesperson\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Contract Value by Year and Month Label": {
+   "expression": "sha256:1682:5daa455f2b7157b692df609fcdf777463534a06557e7fd0710e298c00e133040",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|USE, EDIT AND BUILD YOUR OWN REPORTS Label": {
+   "expression": "sha256:1476:43d43ba2d1a7b3d8e2a12da5be4e16d01082103756e65fc847b6106cfbee118a",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Vendor Contract Deferrals Label": {
+   "expression": "sha256:1206:0731bfc44ead976278fe7810db09e42021cb648c1cabb7661fdb27c84be8e24c",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Vendor Deferrals (Caption) Label": {
+   "expression": "sha256:941:8e99e3da386de7cc6d2895ea294e5b9897a13784034327742876c885810ea00f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Vendor Deferrals by Released Status Label": {
+   "expression": "\"Vendor Deferrals by Released Status\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|for Business Central Label": {
+   "expression": "sha256:927:47f777fb497ce7c02c7c594e1f6ed446719995dbb77dc5ae0cbf9aa00866c91a",
+   "isHidden": "true"
+  },
+  "order|tables": {
+   "value": "sha256:598:c00591c7166948f08931b26010268a6730f2f275621b127a5bb0cdb2073ed1d8"
+  },
+  "partition|Analysis Date|Analysis Date": {
+   "expression": "sha256:486:90d807efe2bb596f14a2fac2beadfff88a50524b7cccf3d17fda58aaad143986"
+  },
+  "partition|COMPANY|COMPANY": {
+   "expression": "sha256:81:62731eb78abe6098e422162e168be798a0f68bc763bf2ac6a06bbd9de7814415"
+  },
+  "partition|Company Encoding|Company Encoding": {
+   "expression": "sha256:235:424c25ad9c566822635be45d4384d47c052e8a1529fb09dd47344fb35d89ef1c"
+  },
+  "partition|Customer Billing Forecast|Customer Billing Forecast": {
+   "expression": "sha256:1902:b582d75c599e288aa393d6984a36054c614856c0c9dce1181bcac58bd8f7af79"
+  },
+  "partition|Customer Contract Changes|Customer Contract Changes": {
+   "expression": "sha256:4927:cd8788d2a524affdf627934cb8f786b99da9509aecd40a8fde00d8506af3bc8d"
+  },
+  "partition|Customer Contract Deferrals|Customer Contract Deferrals": {
+   "expression": "sha256:927:086acc5e6788155e76066ae136b67e24fab4c75705a47f0ec1d1c768be8da4df"
+  },
+  "partition|Customer Contract Line|Customer Contract Line": {
+   "expression": "sha256:3663:5fd9f1c2b74f58a8f9934ce04064287a5e35186c2e5eae2f09c1bd097e3055ff"
+  },
+  "partition|Customer Contract|Customer Contract": {
+   "expression": "sha256:666:43592c7228b80d12858400dd29378ef9e1b2cc48e4c8e5413cbf58a0f01df43f"
+  },
+  "partition|Customers|Customers-98691bd9-6683-4714-828a-3730fe10fdcb": {
+   "expression": "sha256:1514:202e04f3ab5bcd4e4fb4c3adf27170cb10f6108eb953013e8676100fd0a86e1a"
+  },
+  "partition|Date Ref|Date Ref-d63d5669-3a74-4b2b-b49d-f504bd49d56d": {
+   "expression": "sha256:70489:b6eafabd922ed055ba592767b9701cac3489d26e6289393ad431c6d804148696"
+  },
+  "partition|Date Table Setup|Date Table Setup-212423f6-d641-4afd-8cf7-9cfd267b40dc": {
+   "expression": "sha256:2723:31c78d50267bfb20ebf94480dc5d4eae009b01da9bcd6737017d7ecfdd159338"
+  },
+  "partition|Date|Date-fb762a96-1dbb-42f0-9ece-2145aa3ae786": {
+   "expression": "'Date Ref'"
+  },
+  "partition|Dimension Sets|Dimension Sets-31115007-2e8e-4e19-9f45-164ccd4f8b1b": {
+   "expression": "sha256:1168:6d50ab9631454f4c2d6f1946fbbdeef7dbd9e247502ea2f908213c7ee99d1988"
+  },
+  "partition|ENVIRONMENT|ENVIRONMENT": {
+   "expression": "sha256:96:9b697ffa7cf41ea149cf6ed94535c3e0df3fa2ee71d6ffb0dfa8994f68eaef75"
+  },
+  "partition|Is Released|Is Released": {
+   "expression": "sha256:473:b66b2f12340e24c8d14f3f870464360fd65ff7c5218587609075af43b3a589d0"
+  },
+  "partition|Item Category|Item Category": {
+   "expression": "sha256:729:d49d43fbdc6356d47f1258949bae0e6650cbc917e0c23b3b3c430089bd0b03bd"
+  },
+  "partition|Item|Item": {
+   "expression": "sha256:812:051598112d1bc9c784a7de1255ac1888fc50bbf648d526a39393e12ed01ef89a"
+  },
+  "partition|Localized Labels|Partition": {
+   "expression": "sha256:98:807e42155cecc92950eee849aee95b52e99bd310e8d7ad218efd9c7b7b52371f"
+  },
+  "partition|Meta Information|Meta Information": {
+   "expression": "sha256:533:d67f9e11eb76e60fc482237604ff468aebd8c945e4814ced5f6501cbb58766bd"
+  },
+  "partition|Salesperson|Salesperson": {
+   "expression": "sha256:527:9fc79e3667ee7805e574010e4836ae840d138c8dd2f8210285c829628870029c"
+  },
+  "partition|Subscription Billing KPIs|Subscription Billing KPIs": {
+   "expression": "\n   {\n    (\"dummy\")}\n  "
+  },
+  "partition|Subscription|Subscription": {
+   "expression": "sha256:914:3848234fbfa634505f4100f8c045c7c304d69b13d1f3e33837f5ecfac61434fb"
+  },
+  "partition|Tec Dummy Values|Tec Dummy Values": {
+   "expression": "\n   {\n    (\"Total\",\"select Attribute\")}\n  "
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "expression": "sha256:98:807e42155cecc92950eee849aee95b52e99bd310e8d7ad218efd9c7b7b52371f"
+  },
+  "partition|UBB handling|UBB handling": {
+   "expression": "sha256:525:b18600d7d4118dad1fc5769064669bf0034db79614631fec41ebb3df236f9ebd"
+  },
+  "partition|Vendor Billing Forecast|Customer Cash Flow Forecast": {
+   "expression": "sha256:1868:021c83b6d2640477e77bb94d0364d6eeb59530eb617d3b0b3e12b524ca263b69"
+  },
+  "partition|Vendor Contract Deferrals|Vendor Contract Deferrals": {
+   "expression": "sha256:925:7c9e379e88b85f6fd4c4c5c449609787c9d7a2283242a7141f03ae1d5d3873f3"
+  },
+  "partition|Vendor Contract Line|Vendor Contract Line": {
+   "expression": "sha256:1599:e816ea231512d45969bd5a9474e83445c47790877648629132c5e677875e349f"
+  },
+  "partition|Vendor Contract|Vendor Contract": {
+   "expression": "sha256:692:8990eb2ffc10cb16c606aba8b7aca377c643f81e5a96397bf7c47bc877726ca7"
+  },
+  "partition|Vendors|Vendors-5370d590-93ff-4d5c-a059-09064ef9b4c5": {
+   "expression": "sha256:1393:806b83de65a0a6e67872898b5a8edb0e671ead7dd274a799fa0982ae04c4f88b"
+  },
+  "partition|Working Days|Working Days-5fa1ce26-448e-4ad6-a78b-37de9da368a1": {
+   "expression": "sha256:475:c5abac6f588a5003af3d069523ca0233f5d49c827b0f6e499e856132cfb80e44"
+  },
+  "relationship|0991a7fd-eb08-b168-2040-dbf20073b8e9": {
+   "from": "Customer Contract Line|Dimension Set ID",
+   "inactive": "true",
+   "to": "Dimension Sets|dimensionSetID"
+  },
+  "relationship|0f262536-8a91-34a9-ed42-a009cdb01c92": {
+   "from": "Customer Contract Deferrals|Posting Date",
+   "to": "Date|Date"
+  },
+  "relationship|104f27b6-1b89-bc22-306f-74144205b97a": {
+   "from": "Vendor Contract Line|Vendor Contract No.",
+   "to": "Vendor Contract|Vendor Contract No."
+  },
+  "relationship|22be9f2f-8eb8-b8f6-d897-3194896b9226": {
+   "from": "Customer Contract Changes|Customer Contract Line Key",
+   "to": "Customer Contract Line|Customer Contract Line Key"
+  },
+  "relationship|2470fc77-e1e0-ef44-5e0b-f10592ff8886": {
+   "from": "Vendor Contract Deferrals|Vendor Contract Line Key",
+   "to": "Vendor Contract Line|Vendor Contract Line Key"
+  },
+  "relationship|28fa964c-4937-38ca-408a-93ad2b5ddaa4": {
+   "from": "Vendor Contract Line|Dimension Set ID",
+   "inactive": "true",
+   "to": "Dimension Sets|dimensionSetID"
+  },
+  "relationship|316b9a4f-120d-c99f-c29a-720c2f3f47e5": {
+   "from": "Customer Contract Deferrals|Customer Contract Line Key",
+   "to": "Customer Contract Line|Customer Contract Line Key"
+  },
+  "relationship|4e0d5525-21e9-4811-4e56-b4c2176f9b62": {
+   "from": "Customer Contract Changes|Date",
+   "to": "Date|Date"
+  },
+  "relationship|66cbba4c-a6d7-f1e8-bfb6-2402eabd5350": {
+   "from": "Customer Contract Line|Customer No.",
+   "to": "Customers|Customer No."
+  },
+  "relationship|6a7c4c49-c7a9-f11f-e064-2366df85ce3a": {
+   "from": "Customer Contract|Salesperson Code",
+   "to": "Salesperson|Salesperson Code"
+  },
+  "relationship|74b5a5e5-22bb-7720-4da1-5eb4f39d1b92": {
+   "from": "Vendor Contract Deferrals|Is Released Key",
+   "to": "Is Released|Is Released Key"
+  },
+  "relationship|80414a26-dae8-1b37-0124-b2ca687e5edd": {
+   "from": "Vendor Contract Line|Item No.",
+   "to": "Item|Item No."
+  },
+  "relationship|88ff94a1-34db-3c4b-4e7c-21266454036a": {
+   "from": "Customer Contract Line|Subscription Package Key",
+   "to": "Subscription|Subscription Package Key"
+  },
+  "relationship|89e9cebf-d6c5-6d80-cfbb-5abb46bbbffc": {
+   "from": "Customer Contract Line|Analysis Date",
+   "to": "Analysis Date|Analysis Date"
+  },
+  "relationship|91982125-2aa3-0a83-87b7-16911234d746": {
+   "from": "Analysis Date|Analysis Date",
+   "inactive": "true",
+   "to": "Date|Date"
+  },
+  "relationship|a4e5873f-5f39-b6ce-dcf7-a10f516112b1": {
+   "from": "Vendor Contract Line|Analysis Date",
+   "to": "Analysis Date|Analysis Date"
+  },
+  "relationship|aad3924a-bcce-9274-b61d-e083e24f43f5": {
+   "from": "Vendor Billing Forecast|Billing Date",
+   "to": "Date|Date"
+  },
+  "relationship|b7c5d2ac-1ad7-f927-f924-f4dfe4f205ce": {
+   "from": "Customer Billing Forecast|Customer Contract Line Key",
+   "to": "Customer Contract Line|Customer Contract Line Key"
+  },
+  "relationship|bc5d0b23-a9f1-e2e0-a709-5efe9c6183d2": {
+   "from": "Customer Billing Forecast|Billing Date",
+   "to": "Date|Date"
+  },
+  "relationship|bd002b58-f000-945a-200e-6decb35c24a4": {
+   "from": "Vendor Contract Line|Subscription Package Key",
+   "to": "Subscription|Subscription Package Key"
+  },
+  "relationship|c4068136-d140-f61b-c697-37b5c904889d": {
+   "from": "Vendor Contract Line|Vendor No.",
+   "to": "Vendors|Vendor No."
+  },
+  "relationship|c9d8503a-7be1-4a47-4a93-1c01ea3b6fb4": {
+   "from": "Vendor Contract Deferrals|Dimension Set ID",
+   "to": "Dimension Sets|dimensionSetID"
+  },
+  "relationship|d13fc6c3-7e69-5cc9-aef9-8c120d2bc00a": {
+   "from": "Customer Contract Deferrals|Is Released Key",
+   "to": "Is Released|Is Released Key"
+  },
+  "relationship|dc3dc700-54d2-4b88-1476-3ead61000752": {
+   "from": "Customer Contract Line|Item No.",
+   "to": "Item|Item No."
+  },
+  "relationship|df09f516-e31b-c6f6-b93e-464786c27f86": {
+   "from": "Customer Contract Line|Customer Contract No.",
+   "to": "Customer Contract|Customer Contract No."
+  },
+  "relationship|e2cccd02-d137-840f-5bf1-3419ad98c2e8": {
+   "from": "Vendor Billing Forecast|Vendor Contract Line Key",
+   "to": "Vendor Contract Line|Vendor Contract Line Key"
+  },
+  "relationship|e4d09685-a0f0-02f9-5cc7-0d6feadcc3f4": {
+   "from": "Vendor Contract Deferrals|Posting Date",
+   "to": "Date|Date"
+  },
+  "relationship|ef84c36d-381a-72e3-a1c6-2781bebe6630": {
+   "from": "Item|Item Category Code",
+   "to": "Item Category|Item Category Code"
+  },
+  "relationship|f8f74bd9-53fb-6c01-302f-083dbf2f761d": {
+   "from": "Customer Contract Deferrals|Dimension Set ID",
+   "to": "Dimension Sets|dimensionSetID"
+  },
+  "table|Analysis Date": {},
+  "table|COMPANY": {
+   "isHidden": "true"
+  },
+  "table|Calc. Group - Tec. Transformations": {
+   "isHidden": "true"
+  },
+  "table|Calc. Group - Time Intelligence for Calendar (Fiscal)": {},
+  "table|Company Encoding": {
+   "isHidden": "true"
+  },
+  "table|Customer Billing Forecast": {
+   "isHidden": "true"
+  },
+  "table|Customer Contract": {},
+  "table|Customer Contract Changes": {},
+  "table|Customer Contract Deferrals": {},
+  "table|Customer Contract Line": {},
+  "table|Customers": {},
+  "table|Date": {},
+  "table|Date Ref": {
+   "isHidden": "true"
+  },
+  "table|Date Table Setup": {
+   "isHidden": "true"
+  },
+  "table|Dimension Sets": {},
+  "table|ENVIRONMENT": {
+   "isHidden": "true"
+  },
+  "table|Is Released": {},
+  "table|Item": {},
+  "table|Item Category": {},
+  "table|Localized Labels": {
+   "isHidden": "true"
+  },
+  "table|Meta Information": {
+   "isHidden": "true"
+  },
+  "table|Salesperson": {},
+  "table|Subscription": {},
+  "table|Subscription Billing KPIs": {},
+  "table|Tec Dummy Values": {
+   "isHidden": "true"
+  },
+  "table|Translated Localized Labels": {
+   "isHidden": "true"
+  },
+  "table|UBB handling": {},
+  "table|Vendor Billing Forecast": {
+   "isHidden": "true"
+  },
+  "table|Vendor Contract": {},
+  "table|Vendor Contract Deferrals": {},
+  "table|Vendor Contract Line": {},
+  "table|Vendors": {},
+  "table|Working Days": {
+   "isHidden": "true"
+  }
+ },
+ "ok": true
+}

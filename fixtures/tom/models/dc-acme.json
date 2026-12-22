@@ -1,0 +1,981 @@
+{
+ "facts": {
+  "annotation|column|Customers|Account Manager Count|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Account Managers|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Customer ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Customer Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Email Domain|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Email|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Has Orders|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Join Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Lifetime Sales|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Loyalty Tier|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Segment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customers|Value Tier|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Day Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Month Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Month Start|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Year Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Last Refreshed|Last Refreshed (UTC)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Customer ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Days To Ship|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Discount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Is Returned|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Line Amount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Line Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Order Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Order ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Order Size|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Product ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Quantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Ship Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Store ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Orders|Unit Price|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products Never Sold|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products Never Sold|List Price|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products Never Sold|Product ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products Never Sold|Product|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Launch Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|List Price|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Price Band|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Product ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Product Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Subcategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Unit Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Units Sold (All Time)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Returns|Order ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Returns|Quantity Returned|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Returns|Reason|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Returns|Refund Amount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Returns|Return Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Returns|Return ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Channel|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Manager Email|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Open Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Region Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Square Feet|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Store ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Store Label|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Store Manager|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Stores|Store Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Targets|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Targets|Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Targets|Target Amount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Calc|Ordinal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Calc|Time Calculation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Web Sessions|Converted|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Web Sessions|Device|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Web Sessions|Is Campaign|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Web Sessions|Pages Viewed|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Web Sessions|Session Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Web Sessions|Session ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Web Sessions|Traffic Source|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Orders|Gross Margin|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Orders|Total Cost|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Orders|Total Sales|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Returns|Refunds|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Targets|Target|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:144:fe70a12d2bc3c18136f28bb683e132eeeae2a38d41f8e4e74d4dd2643f8f80cb"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|Customers|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Last Refreshed|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Orders|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Products|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Returns|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Stores|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Targets|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Web Sessions|PBI_ResultType": {
+   "value": "Table"
+  },
+  "calcItem|Time Calc|Current": {
+   "description": "The measure as is.",
+   "expression": "SELECTEDMEASURE()"
+  },
+  "calcItem|Time Calc|PY": {
+   "description": "Same period last year.",
+   "expression": "CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Date'[Date]))"
+  },
+  "calcItem|Time Calc|YTD": {
+   "description": "Year to date.",
+   "expression": "CALCULATE(SELECTEDMEASURE(), DATESYTD('Date'[Date]))"
+  },
+  "calcItem|Time Calc|YoY %": {
+   "description": "Change against the same period last year, always shown as a percent.",
+   "expression": "sha256:173:c83fb46284a48a52f19ec0be7898151108463e6e7eb2f597ed07eef16625b168",
+   "formatStringDefinition": "\"+0.0%;-0.0%;0.0%\""
+  },
+  "column|Customers|Account Manager Count": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Account Manager Count"
+  },
+  "column|Customers|Account Managers": {
+   "dataType": "string",
+   "description": "Parsed names joined with \"; \"; blank when the list is empty.",
+   "sourceColumn": "Account Managers"
+  },
+  "column|Customers|City": {
+   "dataType": "string",
+   "sourceColumn": "City"
+  },
+  "column|Customers|Customer ID": {
+   "dataType": "string",
+   "sourceColumn": "Customer ID"
+  },
+  "column|Customers|Customer Name": {
+   "dataType": "string",
+   "sourceColumn": "Customer Name"
+  },
+  "column|Customers|Email": {
+   "dataType": "string",
+   "sourceColumn": "Email"
+  },
+  "column|Customers|Email Domain": {
+   "dataType": "string",
+   "sourceColumn": "Email Domain"
+  },
+  "column|Customers|Has Orders": {
+   "dataType": "string",
+   "expression": "IF(ISEMPTY(RELATEDTABLE(Orders)), \"No\", \"Yes\")"
+  },
+  "column|Customers|Join Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Join Date"
+  },
+  "column|Customers|Lifetime Sales": {
+   "dataType": "double",
+   "description": "Context transition: every order of the customer, all statuses.",
+   "expression": "CALCULATE(SUM(Orders[Line Amount]))",
+   "formatString": "\\$#,0"
+  },
+  "column|Customers|Loyalty Tier": {
+   "dataType": "string",
+   "description": "Bronze, Silver, Gold; blanks become Unassigned.",
+   "sourceColumn": "Loyalty Tier"
+  },
+  "column|Customers|Segment": {
+   "dataType": "string",
+   "sourceColumn": "Segment"
+  },
+  "column|Customers|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|Customers|Value Tier": {
+   "dataType": "string",
+   "expression": "sha256:170:e052f4245f0e7b988313a8a17901ae21d1eedf621fd21409b3a14905777afdd6"
+  },
+  "column|Date|Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "[Date]"
+  },
+  "column|Date|Day Type": {
+   "dataType": "string",
+   "expression": "IF(WEEKDAY('Date'[Date], 2) > 5, \"Weekend\", \"Weekday\")"
+  },
+  "column|Date|Month": {
+   "dataType": "string",
+   "sortByColumn": "Month Number",
+   "sourceColumn": "[Month]"
+  },
+  "column|Date|Month Number": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Month Number]"
+  },
+  "column|Date|Month Start": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "[Month Start]"
+  },
+  "column|Date|Quarter": {
+   "dataType": "string",
+   "sourceColumn": "[Quarter]"
+  },
+  "column|Date|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "[Year]"
+  },
+  "column|Date|Year Month": {
+   "dataType": "string",
+   "sourceColumn": "[Year Month]"
+  },
+  "column|Last Refreshed|Last Refreshed (UTC)": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd hh:nn",
+   "sourceColumn": "Last Refreshed (UTC)"
+  },
+  "column|Orders|Customer ID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Customer ID"
+  },
+  "column|Orders|Days To Ship": {
+   "dataType": "int64",
+   "expression": "sha256:93:f6ef6c46476532f52a300c3a577ec30c1cfe995e07fce68e6d3f12c32ea852d7",
+   "formatString": "0"
+  },
+  "column|Orders|Discount": {
+   "dataType": "double",
+   "formatString": "0%",
+   "sourceColumn": "Discount"
+  },
+  "column|Orders|Is Returned": {
+   "dataType": "string",
+   "description": "Context transition through the one-to-one relationship to Returns.",
+   "expression": "IF(ISEMPTY(RELATEDTABLE(Returns)), \"No\", \"Yes\")"
+  },
+  "column|Orders|Line Amount": {
+   "dataType": "double",
+   "description": "Quantity × unit price × (1 − discount), computed in M.",
+   "formatString": "\\$#,0.00",
+   "sourceColumn": "Line Amount"
+  },
+  "column|Orders|Line Cost": {
+   "dataType": "double",
+   "description": "Blank when the product is not in the catalog.",
+   "expression": "Orders[Quantity] * RELATED(Products[Unit Cost])",
+   "formatString": "\\$#,0.00"
+  },
+  "column|Orders|Order Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Order Date"
+  },
+  "column|Orders|Order ID": {
+   "dataType": "string",
+   "description": "Order number (SO-…). Unique after Table.Distinct.",
+   "sourceColumn": "Order ID"
+  },
+  "column|Orders|Order Size": {
+   "dataType": "string",
+   "expression": "sha256:99:2f7f59796deb75b4ee899026cfd158f9830f986cd22061bd5e95304e6de08efc"
+  },
+  "column|Orders|Product ID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Product ID"
+  },
+  "column|Orders|Quantity": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Quantity"
+  },
+  "column|Orders|Ship Date": {
+   "dataType": "dateTime",
+   "description": "sha256:90:e3300c4a03f0e6e6400867a8707e2541ee51f391ff544e0d9d13ba7d2a795c82",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Ship Date"
+  },
+  "column|Orders|Status": {
+   "dataType": "string",
+   "description": "Completed, Cancelled or Pending.",
+   "sourceColumn": "Status"
+  },
+  "column|Orders|Store ID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Store ID"
+  },
+  "column|Orders|Unit Price": {
+   "dataType": "double",
+   "formatString": "\\$#,0.00",
+   "sourceColumn": "Unit Price"
+  },
+  "column|Products Never Sold|Category": {
+   "dataType": "string",
+   "sourceColumn": "[Category]"
+  },
+  "column|Products Never Sold|List Price": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.00",
+   "sourceColumn": "[List Price]"
+  },
+  "column|Products Never Sold|Product": {
+   "dataType": "string",
+   "sourceColumn": "[Product]"
+  },
+  "column|Products Never Sold|Product ID": {
+   "dataType": "string",
+   "sourceColumn": "[Product ID]"
+  },
+  "column|Products|Category": {
+   "dataType": "string",
+   "sourceColumn": "Category"
+  },
+  "column|Products|Launch Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Launch Date"
+  },
+  "column|Products|List Price": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.00",
+   "sourceColumn": "List Price"
+  },
+  "column|Products|Price Band": {
+   "dataType": "string",
+   "expression": "sha256:130:5d17f97a564c10e9966fa400232bdf80a64745ec15e51c04311a581df72b3ff6"
+  },
+  "column|Products|Product ID": {
+   "dataType": "string",
+   "sourceColumn": "Product ID"
+  },
+  "column|Products|Product Name": {
+   "dataType": "string",
+   "sourceColumn": "Product Name"
+  },
+  "column|Products|Subcategory": {
+   "dataType": "string",
+   "sourceColumn": "Subcategory"
+  },
+  "column|Products|Unit Cost": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.00",
+   "sourceColumn": "Unit Cost"
+  },
+  "column|Products|Units Sold (All Time)": {
+   "dataType": "int64",
+   "expression": "SUMX(RELATEDTABLE(Orders), Orders[Quantity])",
+   "formatString": "#,0"
+  },
+  "column|Returns|Order ID": {
+   "dataType": "string",
+   "sourceColumn": "Order ID"
+  },
+  "column|Returns|Quantity Returned": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Quantity Returned"
+  },
+  "column|Returns|Reason": {
+   "dataType": "string",
+   "sourceColumn": "Reason"
+  },
+  "column|Returns|Refund Amount": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.00",
+   "sourceColumn": "Refund Amount"
+  },
+  "column|Returns|Return Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Return Date"
+  },
+  "column|Returns|Return ID": {
+   "dataType": "string",
+   "sourceColumn": "Return ID"
+  },
+  "column|Stores|Channel": {
+   "dataType": "string",
+   "description": "Retail, Outlet or Online.",
+   "sourceColumn": "Channel"
+  },
+  "column|Stores|City": {
+   "dataType": "string",
+   "sourceColumn": "City"
+  },
+  "column|Stores|Manager Email": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Manager Email"
+  },
+  "column|Stores|Open Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Open Date"
+  },
+  "column|Stores|Region": {
+   "dataType": "string",
+   "sourceColumn": "Region"
+  },
+  "column|Stores|Region Code": {
+   "dataType": "string",
+   "sourceColumn": "Region Code"
+  },
+  "column|Stores|Square Feet": {
+   "dataType": "int64",
+   "formatString": "#,0",
+   "sourceColumn": "Square Feet"
+  },
+  "column|Stores|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|Stores|Store ID": {
+   "dataType": "string",
+   "sourceColumn": "Store ID"
+  },
+  "column|Stores|Store Label": {
+   "dataType": "string",
+   "expression": "Stores[Store Name] & \" (\" & Stores[Region] & \")\""
+  },
+  "column|Stores|Store Manager": {
+   "dataType": "string",
+   "sourceColumn": "Store Manager"
+  },
+  "column|Stores|Store Name": {
+   "dataType": "string",
+   "sourceColumn": "Store Name"
+  },
+  "column|Targets|Month": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm",
+   "sourceColumn": "Month"
+  },
+  "column|Targets|Region": {
+   "dataType": "string",
+   "sourceColumn": "Region"
+  },
+  "column|Targets|Target Amount": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0",
+   "sourceColumn": "Target Amount"
+  },
+  "column|Time Calc|Ordinal": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Ordinal"
+  },
+  "column|Time Calc|Time Calculation": {
+   "dataType": "string",
+   "sortByColumn": "Ordinal",
+   "sourceColumn": "Name"
+  },
+  "column|Web Sessions|Converted": {
+   "dataType": "boolean",
+   "sourceColumn": "Converted"
+  },
+  "column|Web Sessions|Device": {
+   "dataType": "string",
+   "sourceColumn": "Device"
+  },
+  "column|Web Sessions|Is Campaign": {
+   "dataType": "boolean",
+   "sourceColumn": "Is Campaign"
+  },
+  "column|Web Sessions|Pages Viewed": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Pages Viewed"
+  },
+  "column|Web Sessions|Session Date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "Session Date"
+  },
+  "column|Web Sessions|Session ID": {
+   "dataType": "string",
+   "sourceColumn": "Session ID"
+  },
+  "column|Web Sessions|Traffic Source": {
+   "dataType": "string",
+   "sourceColumn": "Traffic Source"
+  },
+  "culture|de-DE": {
+   "translations": "20"
+  },
+  "expression|StorageContainerUrl": {
+   "description": "sha256:122:87d22bc1f7f717ffdb31bd27395545aee07769d934042209ddc131db34bd6717",
+   "expression": "sha256:135:b374b8ffd91ca5ae207be608493eed4fa1cc16a4b4127bbf620129ec9575a861"
+  },
+  "expression|fnCleanKey": {
+   "description": "Trims and upper-cases a business key (customer, store and product ids).",
+   "expression": "(x as text) as text => Text.Upper(Text.Trim(x))"
+  },
+  "expression|fnParseNames": {
+   "description": "sha256:102:6d3ef51e2e24dae61053efde207a8f993f5a1ce8fa011bfab81c043d1b2e9159",
+   "expression": "sha256:409:d387dd1f99c95c527b94834918982f583205cbfcbfd53c250393e1c48455affd"
+  },
+  "hierarchy|Date|Calendar": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Date=Date"
+  },
+  "hierarchy|Products|Product Hierarchy": {
+   "levels": "Category=Category|Subcategory=Subcategory|Product=Product Name"
+  },
+  "hierarchy|Stores|Geography": {
+   "levels": "Region=Region|Store=Store Name"
+  },
+  "measure|Customers|Customer Count": {
+   "description": "Customers in the filter context (cross-filtered by Orders, both directions).",
+   "expression": "COUNTROWS(Customers)",
+   "formatString": "#,0"
+  },
+  "measure|Orders|Active Customers": {
+   "description": "Distinct customer ids on orders, unknown ids included.",
+   "displayFolder": "Orders",
+   "expression": "DISTINCTCOUNTNOBLANK(Orders[Customer ID])",
+   "formatString": "#,0"
+  },
+  "measure|Orders|Avg Order Value": {
+   "displayFolder": "Orders",
+   "expression": "sha256:81:9f841c6c016a1e00762feb1d90e942ed74c2259649c4439994a5fae27d26a41a",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Completed Sales": {
+   "displayFolder": "Sales",
+   "expression": "CALCULATE([Total Sales], KEEPFILTERS(Orders[Status] = \"Completed\"))",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Gross Margin": {
+   "displayFolder": "Sales",
+   "expression": "[Total Sales] - [Total Cost]",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Last Order Date": {
+   "displayFolder": "Orders",
+   "expression": "MAX(Orders[Order Date])",
+   "formatString": "yyyy-mm-dd"
+  },
+  "measure|Orders|Margin %": {
+   "displayFolder": "Sales",
+   "expression": "DIVIDE([Gross Margin], [Total Sales])",
+   "formatString": "0.0%"
+  },
+  "measure|Orders|Order Count": {
+   "displayFolder": "Orders",
+   "expression": "COUNTROWS(Orders)",
+   "formatString": "#,0"
+  },
+  "measure|Orders|Revenue per Unit": {
+   "displayFolder": "Orders",
+   "expression": "sha256:108:a66289e165d45c76f06b9adf3b37ee644585c47838465655be3d655ddb0bd2eb",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Sales (Scaled)": {
+   "description": "Total Sales with a dynamic format string: $1.23M, $45.6K or $789.00.",
+   "displayFolder": "Sales",
+   "expression": "[Total Sales]",
+   "formatStringDefinition": "sha256:115:0f61d2ce72450105e759261735445885e585b101012de0c9839a36f9db39101f"
+  },
+  "measure|Orders|Sales All Stores": {
+   "displayFolder": "Sales",
+   "expression": "CALCULATE([Total Sales], ALL(Stores))",
+   "formatString": "\\$#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Orders|Sales PY": {
+   "displayFolder": "Time Intelligence",
+   "expression": "CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date]))",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Sales Prev Month": {
+   "displayFolder": "Time Intelligence",
+   "expression": "CALCULATE([Total Sales], DATEADD('Date'[Date], -1, MONTH))",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Sales YTD": {
+   "displayFolder": "Time Intelligence",
+   "expression": "TOTALYTD([Total Sales], 'Date'[Date])",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Sales YoY %": {
+   "displayFolder": "Time Intelligence",
+   "expression": "DIVIDE([Total Sales] - [Sales PY], [Sales PY])",
+   "formatString": "+0.0%;-0.0%;0.0%"
+  },
+  "measure|Orders|Shipped Sales": {
+   "description": "Sales by ship date (inactive relationship).",
+   "displayFolder": "Sales",
+   "expression": "CALCULATE([Total Sales], USERELATIONSHIP(Orders[Ship Date], 'Date'[Date]))",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Store Share": {
+   "displayFolder": "Sales",
+   "expression": "DIVIDE([Total Sales], [Sales All Stores])",
+   "formatString": "0.0%"
+  },
+  "measure|Orders|Total Cost": {
+   "displayFolder": "Sales",
+   "expression": "SUM(Orders[Line Cost])",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Total Sales": {
+   "description": "Sum of the order line amounts.",
+   "displayFolder": "Sales",
+   "expression": "SUM(Orders[Line Amount])",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Orders|Units Sold": {
+   "displayFolder": "Orders",
+   "expression": "SUM(Orders[Quantity])",
+   "formatString": "#,0"
+  },
+  "measure|Orders|Unknown Product Orders": {
+   "description": "Orders whose product id is not in the catalog.",
+   "displayFolder": "Data Quality",
+   "expression": "COUNTROWS(FILTER(Orders, ISBLANK(RELATED(Products[Product Name])))) + 0",
+   "formatString": "0"
+  },
+  "measure|Products Never Sold|Products Never Sold Count": {
+   "expression": "COUNTROWS('Products Never Sold') + 0",
+   "formatString": "0"
+  },
+  "measure|Returns|Refunds": {
+   "expression": "SUM(Returns[Refund Amount])",
+   "formatString": "\\$#,0.00"
+  },
+  "measure|Returns|Return Rate": {
+   "expression": "DIVIDE([Returns Count], [Order Count])",
+   "formatString": "0.0%"
+  },
+  "measure|Returns|Returns Count": {
+   "expression": "COUNTROWS(Returns)",
+   "formatString": "#,0"
+  },
+  "measure|Targets|Target": {
+   "expression": "SUM(Targets[Target Amount])",
+   "formatString": "\\$#,0"
+  },
+  "measure|Targets|Target Attainment %": {
+   "expression": "DIVIDE([Total Sales], [Target])",
+   "formatString": "0.0%"
+  },
+  "measure|Targets|Target Stretch": {
+   "description": "Gauge maximum.",
+   "expression": "[Target] * 1.2",
+   "formatString": "\\$#,0",
+   "isHidden": "true"
+  },
+  "measure|Web Sessions|Avg Pages per Session": {
+   "expression": "AVERAGE('Web Sessions'[Pages Viewed])",
+   "formatString": "0.0"
+  },
+  "measure|Web Sessions|Conversion Rate": {
+   "expression": "DIVIDE([Converted Sessions], [Sessions])",
+   "formatString": "0.0%"
+  },
+  "measure|Web Sessions|Converted Sessions": {
+   "expression": "CALCULATE([Sessions], 'Web Sessions'[Converted] = TRUE())",
+   "formatString": "#,0"
+  },
+  "measure|Web Sessions|Sessions": {
+   "expression": "COUNTROWS('Web Sessions')",
+   "formatString": "#,0"
+  },
+  "measure|Web Sessions|Sessions (All Devices)": {
+   "description": "Ignores filters on Device.",
+   "expression": "CALCULATE([Sessions], ALL('Web Sessions'[Device]))",
+   "formatString": "#,0"
+  },
+  "order|tables": {
+   "value": "sha256:111:679d758c45d7ca26d60f11812272b04780d5460c44bc39acf97786820c002a7d"
+  },
+  "partition|Customers|Customers": {
+   "expression": "sha256:2048:2a3366ec2619619459fa9b126e98897e0657128a83e71656904f01c2600c6ab2"
+  },
+  "partition|Date|Date": {
+   "expression": "sha256:301:8e0dd4d8f0e49c93eb3199b16c9b735a570a888819af544f73680ad6e400657f"
+  },
+  "partition|Last Refreshed|Last Refreshed": {
+   "expression": "sha256:138:c91caea5533ffb70881d575fe38f9ad6e6dd579e7b28462af46a99d8b473c697"
+  },
+  "partition|Orders|Orders": {
+   "expression": "sha256:1630:ad1296a81a259fd0e9dbfd2158fe95039f8358f396461ff9d68003d7e80240e2"
+  },
+  "partition|Products Never Sold|Products Never Sold": {
+   "expression": "sha256:597:9f496c848f28b6a035c47bd4a89795ff58de34fbebeb1ab8a8f2f968f14dcdc8"
+  },
+  "partition|Products|Products": {
+   "expression": "sha256:1061:583398bf37244da460603e3ccea81b508283e4899a6d6f5af5751b74761cce91"
+  },
+  "partition|Returns|Returns": {
+   "expression": "sha256:1016:695fa19a780d5571541fa4a330709bf0cff242f3e59148e6113623772f1030bc"
+  },
+  "partition|Stores|Stores": {
+   "expression": "sha256:1530:3a287d129c464db5e97956bbcb137dcc2517dee33408dd70092621b9b6e8e052"
+  },
+  "partition|Targets|Targets": {
+   "expression": "sha256:1031:1bf23641773c9d445a65a7618af5fed11eac059d36d1dc9a5ba0b7e9261fdb93"
+  },
+  "partition|Web Sessions|Web Sessions": {
+   "expression": "sha256:1049:97f1a932a898c15ec4b7354a981c665a60b5f284678b7cb625aad0971fd3dd84"
+  },
+  "relationship|561c8d0e-e2ca-5ea0-b1cc-2954869daedc": {
+   "bothDirections": "true",
+   "from": "Returns|Order ID",
+   "to": "Orders|Order ID"
+  },
+  "relationship|5fd8dd36-8b63-5abf-b8b9-50b8de54f509": {
+   "from": "Orders|Order Date",
+   "to": "Date|Date"
+  },
+  "relationship|8f93a1dc-7185-5ba7-a262-fc82bdaf7ddf": {
+   "from": "Targets|Region",
+   "to": "Stores|Region"
+  },
+  "relationship|976ded3b-d763-50ba-be93-faf5d31cd63c": {
+   "from": "Orders|Ship Date",
+   "inactive": "true",
+   "to": "Date|Date"
+  },
+  "relationship|add3c6ca-dc4b-5b99-8e8c-0f18a493c9f2": {
+   "from": "Targets|Month",
+   "to": "Date|Date"
+  },
+  "relationship|b064dd21-773c-5c43-9fc0-1fa3327ae319": {
+   "from": "Orders|Product ID",
+   "to": "Products|Product ID"
+  },
+  "relationship|c79d4066-724d-5669-b57b-f6bf11da6f40": {
+   "bothDirections": "true",
+   "from": "Orders|Customer ID",
+   "to": "Customers|Customer ID"
+  },
+  "relationship|d4926a14-f8ee-5523-be56-0dd865b87eee": {
+   "from": "Orders|Store ID",
+   "to": "Stores|Store ID"
+  },
+  "role|Customer Privacy": {},
+  "role|Region West": {},
+  "role|Store Manager": {},
+  "tablePermission|Customer Privacy|Customers": {},
+  "tablePermission|Region West|Stores": {
+   "expression": "Stores[Region] = \"West\""
+  },
+  "tablePermission|Store Manager|Stores": {
+   "expression": "Stores[Manager Email] = USERPRINCIPALNAME()"
+  },
+  "table|Customers": {
+   "description": "sha256:91:c167a23a7d510125d080164b619150aef33033f1b5e3759c325d980988ed098f"
+  },
+  "table|Date": {
+   "description": "Calendar 2024-2025, marked as the date table."
+  },
+  "table|Last Refreshed": {
+   "description": "Single row stamped with the refresh time (UTC). Not used by any expected value.",
+   "isHidden": "true"
+  },
+  "table|Orders": {
+   "description": "sha256:148:ef4e8dd735c2cb58e502d1b8c38e1cea04bd6f6f937ca2a899959a89c35f9adf"
+  },
+  "table|Products": {
+   "description": "Product catalog: Category > Subcategory > Product."
+  },
+  "table|Products Never Sold": {
+   "description": "Calculated table: catalog products without any order."
+  },
+  "table|Returns": {
+   "description": "Returned orders: at most one return per order (one-to-one with Orders)."
+  },
+  "table|Stores": {
+   "description": "Stores and online channels. Manager Email drives the dynamic security role."
+  },
+  "table|Targets": {
+   "description": "Monthly sales targets per region (many-to-many with Stores on Region)."
+  },
+  "table|Time Calc": {
+   "description": "Calculation group applied to any measure: Current, YTD, PY and YoY %."
+  },
+  "table|Web Sessions": {
+   "description": "sha256:105:c03bcde847616091130f20633de61da38905af11349adae93531a509717d4fa1"
+  }
+ },
+ "ok": true
+}

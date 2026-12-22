@@ -1,0 +1,32 @@
+table Time
+
+	calculationGroup
+		precedence: 10
+
+		/// Current
+		calculationItem Current = SELECTEDMEASURE()
+
+		calculationItem 'Y T D' =
+				CALCULATE(
+				    SELECTEDMEASURE(),
+				    DATESYTD('Date'[Date])
+				)
+
+			formatStringDefinition =
+					IF(TRUE(), "0", "0.0")
+
+		calculationItem PY = ```
+				CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Date'[Date]))
+				```
+
+		noSelectionExpression = SELECTEDMEASURE()
+
+	column Calc
+		dataType: string
+		sourceColumn: Name
+		sortByColumn: Ord
+
+	column Ord
+		dataType: int64
+		isHidden
+		sourceColumn: Ordinal

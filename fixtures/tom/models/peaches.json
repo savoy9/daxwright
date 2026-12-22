@@ -1,0 +1,670 @@
+{
+ "facts": {
+  "annotation|column|Countries|Continent|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Countries|Flag URL|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Countries|alpha-2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Countries|alpha-3|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Countries|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Countries|region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Countries|sub-region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Page 1 - Metrics Slicer|Metric|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Page 1 - Metrics Slicer|Sort|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Page 2 - Production Slicer|Metric|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Page 2 - Production Slicer|Sort|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Page 3 - Trade Flow Slicer|Trade Flow|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Area Code (M49)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Area|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Domain Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Domain|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Element Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Element|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Flag Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Flag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Item Code (CPC)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Item|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Note|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Peach Production|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Year Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Production|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Area Code (M49)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Area|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Domain Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Domain|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Element Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Element|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Flag Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Flag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Item Code (CPC)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Item|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Note|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Peach Trade|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Year Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Peach Trade|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Year|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|_Measures|Page 3 - 004 - Map Value|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|_Measures|Page 3 - 005 - KPI Trade Tower|_fix": {
+   "value": "lbl color"
+  },
+  "annotation|measure|_Measures|Page 3 - 005 - KPI Trade Tower|_fix2": {
+   "value": "bulb icon"
+  },
+  "annotation|measure|_Measures|Page 3 - 005 - KPI Trade Tower|_rename_label": {
+   "value": "MARKET OPPORTUNITY"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:82:440ed783c2fa18eb03674bd164b9b78def033e56fe6c6cced44a44beea52d7f2"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|Countries|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Countries|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Page 1 - Metrics Slicer|PBI_Id": {
+   "value": "12897cc6d16241849f7d82e134a1f876"
+  },
+  "annotation|table|Page 2 - Production Slicer|PBI_Id": {
+   "value": "b049a625155548589e2f895f28acb05d"
+  },
+  "annotation|table|Page 3 - Trade Flow Slicer|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Peach Production|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Peach Production|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Peach Trade|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Peach Trade|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Year|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Year|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|Countries|Continent": {
+   "description": "Continent/region with blank fixes for Taiwan, Hong Kong, Macao",
+   "expression": "sha256:388:cc31ccfca0d2923a4df3807e24ffa58e362f3ed76384be68cb8111700225a3d8"
+  },
+  "column|Countries|Country": {
+   "description": "Clean display name for country",
+   "expression": "sha256:1217:4a8f79b8aff7e6744a53374ec37774a8ae29475424f9a31776d202b820529503"
+  },
+  "column|Countries|Country Official": {
+   "description": "Official country name matching FAO/FAOSTAT naming used in fact tables",
+   "expression": "sha256:779:3918bc763ba832d43d1158279b211fff8f50eab750fe3c10736aa3e0cb673192",
+   "isHidden": "true"
+  },
+  "column|Countries|Flag URL": {
+   "dataType": "string",
+   "sourceColumn": "Flag URL"
+  },
+  "column|Countries|In Production": {
+   "description": "Whether this country has data in Peach Production table",
+   "expression": "sha256:1022:b7f0a574d7992c1d05172096ac79eb055ee1f10f4a173a74fe35f4d9af865be1",
+   "isHidden": "true"
+  },
+  "column|Countries|In Trade": {
+   "description": "Whether this country has data in Peach Trade table",
+   "expression": "sha256:1012:b5a122ed2a5eb713e26d43174ddda144e21ff89b72e76d7cdabc13b58c2efd36",
+   "isHidden": "true"
+  },
+  "column|Countries|Sub Region": {
+   "description": "Sub-region with blank fixes",
+   "expression": "sha256:281:92e5dddc391b21f0691072afed11b9f02f50ec1025fa5a3aa3b8365f292a2dba"
+  },
+  "column|Countries|alpha-2": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "alpha-2"
+  },
+  "column|Countries|alpha-3": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "alpha-3"
+  },
+  "column|Countries|name": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "name"
+  },
+  "column|Countries|region": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "region"
+  },
+  "column|Countries|sub-region": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "sub-region"
+  },
+  "column|Page 1 - Metrics Slicer|Metric": {
+   "sortByColumn": "Sort",
+   "sourceColumn": "[Metric]"
+  },
+  "column|Page 1 - Metrics Slicer|Sort": {
+   "formatString": "0",
+   "sourceColumn": "[Sort]"
+  },
+  "column|Page 2 - Production Slicer|Metric": {
+   "sortByColumn": "Sort",
+   "sourceColumn": "[Metric]"
+  },
+  "column|Page 2 - Production Slicer|Sort": {
+   "formatString": "0",
+   "sourceColumn": "[Sort]"
+  },
+  "column|Page 2 - View Mode Slicer|Icon": {
+   "sourceColumn": "[Icon]"
+  },
+  "column|Page 2 - View Mode Slicer|Sort": {
+   "sourceColumn": "[Sort]"
+  },
+  "column|Page 2 - View Mode Slicer|View": {
+   "sortByColumn": "Sort",
+   "sourceColumn": "[View]"
+  },
+  "column|Page 3 - Trade Flow Slicer|Trade Flow": {
+   "dataType": "string",
+   "sourceColumn": "Trade Flow"
+  },
+  "column|Peach Production|Area": {
+   "dataType": "string",
+   "sourceColumn": "Area"
+  },
+  "column|Peach Production|Area Code (M49)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Area Code (M49)"
+  },
+  "column|Peach Production|Area Norm": {
+   "expression": "'Peach Production'[Area]",
+   "isHidden": "true"
+  },
+  "column|Peach Production|Area Normalized": {
+   "expression": "sha256:97:c530be213502a45f49df19b3da69094c69140f3a4f159938e698b6e5acc8c6e8",
+   "isHidden": "true"
+  },
+  "column|Peach Production|Domain": {
+   "dataType": "string",
+   "sourceColumn": "Domain"
+  },
+  "column|Peach Production|Domain Code": {
+   "dataType": "string",
+   "sourceColumn": "Domain Code"
+  },
+  "column|Peach Production|Element": {
+   "dataType": "string",
+   "sourceColumn": "Element"
+  },
+  "column|Peach Production|Element Code": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Element Code"
+  },
+  "column|Peach Production|Flag": {
+   "dataType": "string",
+   "sourceColumn": "Flag"
+  },
+  "column|Peach Production|Flag Description": {
+   "dataType": "string",
+   "sourceColumn": "Flag Description"
+  },
+  "column|Peach Production|Item": {
+   "dataType": "string",
+   "sourceColumn": "Item"
+  },
+  "column|Peach Production|Item Code (CPC)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Item Code (CPC)"
+  },
+  "column|Peach Production|Note": {
+   "dataType": "string",
+   "sourceColumn": "Note"
+  },
+  "column|Peach Production|Unit": {
+   "dataType": "string",
+   "sourceColumn": "Unit"
+  },
+  "column|Peach Production|Value": {
+   "dataType": "double",
+   "sourceColumn": "Value"
+  },
+  "column|Peach Production|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|Peach Production|Year Code": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year Code"
+  },
+  "column|Peach Trade|Area": {
+   "dataType": "string",
+   "sourceColumn": "Area"
+  },
+  "column|Peach Trade|Area Code (M49)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Area Code (M49)"
+  },
+  "column|Peach Trade|Area Normalized": {
+   "expression": "'Peach Trade'[Area]",
+   "isHidden": "true"
+  },
+  "column|Peach Trade|Domain": {
+   "dataType": "string",
+   "sourceColumn": "Domain"
+  },
+  "column|Peach Trade|Domain Code": {
+   "dataType": "string",
+   "sourceColumn": "Domain Code"
+  },
+  "column|Peach Trade|Element": {
+   "dataType": "string",
+   "sourceColumn": "Element"
+  },
+  "column|Peach Trade|Element Code": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Element Code"
+  },
+  "column|Peach Trade|Flag": {
+   "dataType": "string",
+   "sourceColumn": "Flag"
+  },
+  "column|Peach Trade|Flag Description": {
+   "dataType": "string",
+   "sourceColumn": "Flag Description"
+  },
+  "column|Peach Trade|Item": {
+   "dataType": "string",
+   "sourceColumn": "Item"
+  },
+  "column|Peach Trade|Item Code (CPC)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Item Code (CPC)"
+  },
+  "column|Peach Trade|Note": {
+   "dataType": "string",
+   "sourceColumn": "Note"
+  },
+  "column|Peach Trade|Unit": {
+   "dataType": "string",
+   "sourceColumn": "Unit"
+  },
+  "column|Peach Trade|Value": {
+   "dataType": "double",
+   "sourceColumn": "Value"
+  },
+  "column|Peach Trade|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|Peach Trade|Year Code": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year Code"
+  },
+  "column|Year|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|_Measures|x": {
+   "isHidden": "true",
+   "sourceColumn": "[x]"
+  },
+  "culture|en-US": {},
+  "measure|_Measures|Page 0 - 001 - Cover": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:12482:d6a4927aefb875d0bcef9db272d29175c2c911391a480bd13c71b53c41f75226"
+  },
+  "measure|_Measures|Page 0 - 001.1 - Cover Alt Text": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:592:20bea433998fca30f2c7374bbf4c938b30d184658ecf59713a5621c56cd4b4e1"
+  },
+  "measure|_Measures|Page 0 - 002 - Explore Button": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:960:3268621a6e348773667bdb2ac0849a5c681d5a42b34e8d44e42c1af049db6b35"
+  },
+  "measure|_Measures|Page 0 - 002.1 - Explore Button Hover": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:962:f897e0319bd372b0a06f042ebc02bf7665c86ba7bab803720cabeae9f5c5b590"
+  },
+  "measure|_Measures|Page 0 - 003 - How to Read": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:1347:558a89c87d94ccfe3d8e27b475fb29f63a04d2cbcad8e88d95136d6a36e2709a"
+  },
+  "measure|_Measures|Page 0 - 003.1 - How to Read Hover": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:1347:e49a75504c0ec0e5552b9a1526f48314b25f4a6306e7fd45c8d1ced451b8bc69"
+  },
+  "measure|_Measures|Page 0 - 004 - Close Icon SVG": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:642:01eb323fbd31db27bc4470ad37537dd64f4b51e71e7730fda3648869e805001d"
+  },
+  "measure|_Measures|Page 0 - 004.1 - Close Icon Hover SVG": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:647:6538d11d4d0cbe652598c5f98a9ae3ae0d1348daea65c503d3f3903d306f7ab9"
+  },
+  "measure|_Measures|Page 0 - 005": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:960:c531c06dd9c60e8eb31066e748f7759a8af810a487602279a222981174bc3910"
+  },
+  "measure|_Measures|Page 0 - 005.1": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:920:38a4bd6912a920b3da451e8c52b1b758f7b7093b30737bcf27c671d48ba9d823"
+  },
+  "measure|_Measures|Page 0 - 006": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:966:d1dc39432b3d96e1a03b64e9b07bc2fd3fec77fb133c6b2ab0af05b444aca95c"
+  },
+  "measure|_Measures|Page 0 - 006.1": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:947:dc8176ed92d5c4d9b65e2697e4c50ec504e2fad6268afc6f097918e96d7e4ad8"
+  },
+  "measure|_Measures|Page 1 - 001 - KPI Row": {
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:16475:4c63795e70a5878e182753aba3f3b844d2281b17c19d4ceb6783d01b509685bc"
+  },
+  "measure|_Measures|Page 1 - 001.1 - KPI Row Alt Text": {
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:794:eff5fd023a856bb3b4a6c7a8aec2939a2ec92e7c3b558d00093fc56bfb283511"
+  },
+  "measure|_Measures|Page 1 - 002 - Overview Trend Chart": {
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:20112:b04bd8e017dd243096e1b97e690e09138181bbcdf485a9f8f78c4b576cd3ecd9"
+  },
+  "measure|_Measures|Page 1 - 002.1 - Overview Trend Chart Alt Text": {
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:371:5eeb5f0546c3aec7f37042c903f00d385b82adeb8cdbd7410a3e65ac887ee3da"
+  },
+  "measure|_Measures|Page 1 - 003 - Continental Share": {
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:11671:9096b12742d56eaf5d3efd3132bfe6eac0d87cf64405e249a3ffa78aad68bfb4"
+  },
+  "measure|_Measures|Page 1 - 003.1 - Continental Share Alt Text": {
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:371:d21cb2ad7a84aa37875ddffd3ec1ecda0bccf3688a8c567d5665fbf10fa29409"
+  },
+  "measure|_Measures|Page 1 - 004 - Map Value": {
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:1112:0e7430e2a3bf5798b881a8a42c37169707848a918aab9525312dd2796d218418",
+   "formatStringDefinition": "sha256:141:200a036381b2e495a8408d57e8144b57ea41154cf3410ff2ecb52b8ee0a5f260"
+  },
+  "measure|_Measures|Page 1 - 004.1 - Map Alt Text": {
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:388:775c1010bf9651a98f57f2703396d004059b1f7e3775e30b711db87e42f1b03d"
+  },
+  "measure|_Measures|Page 1 - 004.2 - Map Colour Setup": {
+   "description": "sha256:280:dc039a5225885584f525d6811c3089f2fd99a7bd82789849fc24503470f9ca99",
+   "displayFolder": "Page 1 - Overview",
+   "expression": "sha256:82:20bafd37ccc521b79833d3c7db7dd757ff629920140c33341519a2c9c7b04c1c"
+  },
+  "measure|_Measures|Page 1 - 005 - How to Read Button SVG (temp)": {
+   "displayFolder": "Page 0 - Welcome",
+   "expression": "sha256:1853:fe320dac94d2bd48890884284ed1317f779ddce9b29f38ccd40af260ac32bded"
+  },
+  "measure|_Measures|Page 1 - Tutorial Guide": {
+   "displayFolder": "Tutorials",
+   "expression": "sha256:6434:638201256bdd610290e35a32ef8f3116571205d0bd92fc7a62e8c3d66c65f716"
+  },
+  "measure|_Measures|Page 2 - 000 - KPI Row": {
+   "displayFolder": "Page 2 - Production",
+   "expression": "sha256:8749:0322f019185c174ab3486652587c9d7cf32a37f81c5545ad035d9e723395d2d0"
+  },
+  "measure|_Measures|Page 2 - 000 - KPI Row Alt Text": {
+   "displayFolder": "Page 2 - Production",
+   "expression": "sha256:987:3b10aee04b8bbced0a5bec1043b63848aeb80601591ea1cfe22dc6f77d0b9586"
+  },
+  "measure|_Measures|Page 2 - 001 - Production Waffle": {
+   "displayFolder": "Page 2 - Production",
+   "expression": "sha256:26446:e5e6942286f4fc1b16b9e20190a8b22653c888b5000fed344100a7b5e5a424ef"
+  },
+  "measure|_Measures|Page 2 - 001.1 - Production Waffle Alt Text": {
+   "displayFolder": "Page 2 - Production",
+   "expression": "sha256:504:2028bab5bc7de1bb971fecb7e43c94066b1c9cdffb4985b43faaa2f581db03e8"
+  },
+  "measure|_Measures|Page 2 - 002 - Volume Efficiency": {
+   "displayFolder": "Page 2 - Production",
+   "expression": "sha256:11963:37b3d2b3c59960f3f7064cc73364912432f22698e89f85dec4f2ee18559461f1"
+  },
+  "measure|_Measures|Page 2 - 002.1 - Volume Efficiency Alt Text": {
+   "displayFolder": "Page 2 - Production",
+   "expression": "sha256:271:898bbbb7b0a42d287d740278b87294258b79c43ae803d2a1577ebfa57ae78ed6"
+  },
+  "measure|_Measures|Page 2 - Tutorial Guide": {
+   "displayFolder": "Tutorials",
+   "expression": "sha256:6180:b818c32233a858940c58a4e6911bfc0e5202ea6387064b714312d84f4e8c20ac"
+  },
+  "measure|_Measures|Page 3 - 001 - Trade Insight": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:16142:395ad0e8516b871e286297cdd864b4bd6c89d0f8bdaf954e60789282e3e2befd"
+  },
+  "measure|_Measures|Page 3 - 001.1 - Trade Insight Alt Text": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:474:7619d4eee20b71da06939e8806806d6c967e0b979f3c1b55549e1416ee76fbd6"
+  },
+  "measure|_Measures|Page 3 - 002 - Trade Bar Chart": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:11756:094f5d94538336342db8eb859f5db608ff09f01d614c69c4b701d0fa13dda68b"
+  },
+  "measure|_Measures|Page 3 - 002.1 - Trade Bar Alt Text": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:396:04e3c79c71c61fcbad46a526c94e482d43cf0414d3e70c9cf5d078f65887f137"
+  },
+  "measure|_Measures|Page 3 - 003 - Map Header Combo": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:8267:243e4b3b97257bfb76ef8a04da76619ef44c5b2bce93e70a9e65ec030cc5af6f"
+  },
+  "measure|_Measures|Page 3 - 003.1 - Map Alt Text": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:844:77c54235e7dd67ee338e520bb0ab2ce4c382aceae2ab2f6e66062715584b4416"
+  },
+  "measure|_Measures|Page 3 - 004 - Map Value": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:1025:d067634358340361295b1ce116c83e34723049d069d51751abe01f76ce5ae98f",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|_Measures|Page 3 - 004.2 - Map Colour Setup": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:115:172c23ca709cd56da719947baba86094615bb54d21db1e10d2923cd3dec11b19"
+  },
+  "measure|_Measures|Page 3 - 005 - KPI Trade Tower": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:21587:63da462618f62c7d5ca3076c36047a4d845bce9d6ff7f92df2e5000168155e09"
+  },
+  "measure|_Measures|Page 3 - 005.1 - KPI Trade Tower Alt Text": {
+   "displayFolder": "Page 3 - Trade",
+   "expression": "sha256:393:eae7e01a6f8b900dea3cd4b8e4fb1c307b9648cacecd63d4ac1cd9b872c80b57"
+  },
+  "measure|_Measures|Page 3 - Tutorial Guide": {
+   "displayFolder": "Tutorials",
+   "expression": "sha256:5480:681ee470ed61c5f5ba64453c64eba6c5d2553a8ebc3696303a38206d3eea30a7"
+  },
+  "measure|_Measures|Page 4 - 001 - Tabular View": {
+   "displayFolder": "Page 4 - Tabular View",
+   "expression": "sha256:22295:13553c505d347968213af12bea4ee6e3190bfe11d673b5cc48f98afc1c4f6a92"
+  },
+  "measure|_Measures|Page 4 - 001 - Tabular View Alt Text": {
+   "displayFolder": "Page 4 - Tabular View",
+   "expression": "sha256:246:217a7b41eba45e31dc2f4815618198307f47044258d35c27d503c6f7cf64e04e"
+  },
+  "measure|_Measures|Page 4 - Tutorial Guide": {
+   "displayFolder": "Tutorials",
+   "expression": "sha256:10464:8ef78e562d2c16af494df09cdfcc93ce17c71fb038e879c79d058457c475814b"
+  },
+  "measure|_Measures|_Test Donut SVG": {
+   "displayFolder": "Tutorials",
+   "expression": "sha256:1170:a562bf899c81b1ab9f5c8c83138aa550836619d71f49dad788f724b914911183",
+   "isHidden": "true"
+  },
+  "order|tables": {
+   "value": "sha256:157:d86c82b416dd9291c116828d1b46a9f9ab5d0dcba681aa49f77f99d4c4181258"
+  },
+  "partition|Countries|Countries": {
+   "expression": "sha256:1140:327494d35f654b62cb9c09b24f5ece7b9410d75064ed01d606add6660f5ca4c6"
+  },
+  "partition|Page 1 - Metrics Slicer|Page 1 - Metrics Slicer": {
+   "expression": "sha256:181:da94af29ff856dbaaa40d98e67c7589ce83c2e4d8ff002d4a7a48ca56182c2bc"
+  },
+  "partition|Page 2 - Production Slicer|Page 2 - Production Slicer": {
+   "expression": "sha256:170:a0d2ab3733057c1c4f4d3b94e9fcee8d05d5a208608ba834f328bf18c62faf64"
+  },
+  "partition|Page 2 - View Mode Slicer|Page 2 - View Mode Slicer": {
+   "expression": "sha256:149:b4940766654a777522a272a6d72dc7990d68ac265915c8b7e71ea0433b2f5c7e"
+  },
+  "partition|Page 3 - Trade Flow Slicer|Page 3 - Trade Flow Slicer": {
+   "expression": "sha256:365:e9ef28773d7a486674e5595bb24c6443b8becfef559d15be8105a98c9123b610"
+  },
+  "partition|Peach Production|Peach Production": {
+   "expression": "sha256:850:f1d4ad59013afb9948a5b08e384b562d6bd551b0727eb57fcc31d72df991d022"
+  },
+  "partition|Peach Trade|Peach Trade": {
+   "expression": "sha256:955:5cf83e89af13d6523f6ce79917d5977ea2206d9f55446942fca5548d01fb49ab"
+  },
+  "partition|Year|Year": {
+   "expression": "sha256:248:ca541e4bfaf1538ec59228c56c9793c8813c50c89a5af795bf0befc99f7501d6"
+  },
+  "partition|_Measures|_Measures": {
+   "expression": "ROW(\"x\", 0)"
+  },
+  "relationship|AutoDetected_09e5383e-595d-4bdb-95e8-1821064b348a": {
+   "from": "Peach Production|Year",
+   "to": "Year|Year"
+  },
+  "relationship|AutoDetected_a46586ff-ef1c-42c6-a146-883db2e65e33": {
+   "from": "Peach Trade|Year",
+   "to": "Year|Year"
+  },
+  "relationship|Peach Production_Area Norm to Countries_FAO Name": {
+   "from": "Peach Production|Area Norm",
+   "to": "Countries|Country Official"
+  },
+  "relationship|Peach Trade_Area Normalized to Countries_FAO Name": {
+   "from": "Peach Trade|Area Normalized",
+   "to": "Countries|Country Official"
+  },
+  "table|Countries": {},
+  "table|Page 1 - Metrics Slicer": {},
+  "table|Page 2 - Production Slicer": {},
+  "table|Page 2 - View Mode Slicer": {},
+  "table|Page 3 - Trade Flow Slicer": {},
+  "table|Peach Production": {},
+  "table|Peach Trade": {},
+  "table|Year": {},
+  "table|_Measures": {
+   "description": "Central measures table organized by page/visual"
+  }
+ },
+ "ok": true
+}

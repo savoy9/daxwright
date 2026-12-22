@@ -1,0 +1,6 @@
+{
+ "document": "./database",
+ "error": "TmdlFormatException",
+ "line": 1,
+ "ok": false
+}

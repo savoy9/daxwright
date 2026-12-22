@@ -1,0 +1,10 @@
+role 'Multi Line'
+	modelPermission: read
+
+	tablePermission Sales =
+			VAR u = USERPRINCIPALNAME()
+			RETURN
+			    Sales[Id] = 1
+
+		columnPermission Amount = none
+

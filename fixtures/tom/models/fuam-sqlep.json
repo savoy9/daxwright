@@ -1,0 +1,469 @@
+{
+ "facts": {
+  "annotation|column|Dim Dates|Date|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|Dim Dates|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dim Dates|WeekDay|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dim Dates|Year-Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dim Hours|Hour|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Metrics|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|UnitKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|UnitShort|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|UnitValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Size Units|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Units|TimeUnitKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Units|UnitShort|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Units|UnitValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Units|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|allocated_cpu_time_ms|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|batch_id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|command|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|connection_id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|data_scanned_disk_mb|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|queryinsights exec_requests_history|data_scanned_disk_mb|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|data_scanned_memory_mb|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|queryinsights exec_requests_history|data_scanned_memory_mb|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|data_scanned_remote_storage_mb|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|queryinsights exec_requests_history|data_scanned_remote_storage_mb|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|database_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|distributed_statement_id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|end_time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|label|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|login_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|program_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|query_hash|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|result_cache_hit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|root_batch_id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|row_count|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|session_id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|start_date|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|queryinsights exec_requests_history|start_date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|start_date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|queryinsights exec_requests_history|start_hour|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|start_time (15 min bins)|GroupingDesignState": {
+   "value": "sha256:337:d8981941994d4af60d8d86129e2c0a4b8b718e2a8749b0f9574ef41561e467d4"
+  },
+  "annotation|column|queryinsights exec_requests_history|start_time (15 min bins)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|start_time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|start_time|__PBI_SemanticLinks": {
+   "value": "sha256:151:d699ee236aa2c96c597816dab7165c476ab933c40b1a0dac3d968d3b7ba0a07e"
+  },
+  "annotation|column|queryinsights exec_requests_history|status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|submit_time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|queryinsights exec_requests_history|total_elapsed_time_ms|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Metrics|Data Scanned Disk (RH)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DaxQueryView_Desktop\",\"WebModelingEdit\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:104:877b0350fab0ea33bdc8b54ad62b6b4e4d0e157898597980cb39156189e733d9"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|Dim Dates|PBI_Id": {
+   "value": "94946a8f77454024a25cc7d589fb0dfa"
+  },
+  "annotation|table|Dim Hours|PBI_Id": {
+   "value": "69ac4e640e25479ebabc70de160903a1"
+  },
+  "annotation|table|Metrics|PBI_Id": {
+   "value": "6df4121b41d741fe84d975f406ece9f1"
+  },
+  "annotation|table|Size Units|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Size Units|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Time Units|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Time Units|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|queryinsights exec_requests_history|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|queryinsights exec_requests_history|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "column|Dim Dates|Date": {
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "[Date]"
+  },
+  "column|Dim Dates|WeekDay": {
+   "expression": "WEEKDAY('Dim Dates'[Date]) & \" \" & FORMAT('Dim Dates'[Date], \"(ddd)\")"
+  },
+  "column|Dim Dates|Year-Month": {
+   "expression": "FORMAT('Dim Dates'[Date], \"yyyy-mm\")"
+  },
+  "column|Dim Hours|Hour": {
+   "formatString": "0",
+   "sourceColumn": "[Value]"
+  },
+  "column|Metrics|Value": {
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "column|Size Units|Unit": {
+   "dataType": "string",
+   "sortByColumn": "UnitKey",
+   "sourceColumn": "Unit"
+  },
+  "column|Size Units|UnitKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UnitKey"
+  },
+  "column|Size Units|UnitShort": {
+   "dataType": "string",
+   "sortByColumn": "UnitKey",
+   "sourceColumn": "UnitShort"
+  },
+  "column|Size Units|UnitValue": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UnitValue"
+  },
+  "column|Time Units|TimeUnitKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TimeUnitKey"
+  },
+  "column|Time Units|Unit": {
+   "dataType": "string",
+   "sortByColumn": "TimeUnitKey",
+   "sourceColumn": "Unit"
+  },
+  "column|Time Units|UnitShort": {
+   "dataType": "string",
+   "sortByColumn": "TimeUnitKey",
+   "sourceColumn": "UnitShort"
+  },
+  "column|Time Units|UnitValue": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UnitValue"
+  },
+  "column|queryinsights exec_requests_history|allocated_cpu_time_ms": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "allocated_cpu_time_ms"
+  },
+  "column|queryinsights exec_requests_history|batch_id": {
+   "dataType": "string",
+   "sourceColumn": "batch_id"
+  },
+  "column|queryinsights exec_requests_history|command": {
+   "dataType": "string",
+   "sourceColumn": "command"
+  },
+  "column|queryinsights exec_requests_history|connection_id": {
+   "dataType": "string",
+   "sourceColumn": "connection_id"
+  },
+  "column|queryinsights exec_requests_history|data_scanned_disk_mb": {
+   "dataType": "double",
+   "sourceColumn": "data_scanned_disk_mb"
+  },
+  "column|queryinsights exec_requests_history|data_scanned_memory_mb": {
+   "dataType": "double",
+   "sourceColumn": "data_scanned_memory_mb"
+  },
+  "column|queryinsights exec_requests_history|data_scanned_remote_storage_mb": {
+   "dataType": "double",
+   "sourceColumn": "data_scanned_remote_storage_mb"
+  },
+  "column|queryinsights exec_requests_history|database_name": {
+   "dataType": "string",
+   "sourceColumn": "database_name"
+  },
+  "column|queryinsights exec_requests_history|distributed_statement_id": {
+   "dataType": "string",
+   "sourceColumn": "distributed_statement_id"
+  },
+  "column|queryinsights exec_requests_history|end_time": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "end_time"
+  },
+  "column|queryinsights exec_requests_history|label": {
+   "dataType": "string",
+   "sourceColumn": "label"
+  },
+  "column|queryinsights exec_requests_history|login_name": {
+   "dataType": "string",
+   "sourceColumn": "login_name"
+  },
+  "column|queryinsights exec_requests_history|program_name": {
+   "dataType": "string",
+   "sourceColumn": "program_name"
+  },
+  "column|queryinsights exec_requests_history|query_hash": {
+   "dataType": "string",
+   "sourceColumn": "query_hash"
+  },
+  "column|queryinsights exec_requests_history|result_cache_hit": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "result_cache_hit"
+  },
+  "column|queryinsights exec_requests_history|root_batch_id": {
+   "dataType": "string",
+   "sourceColumn": "root_batch_id"
+  },
+  "column|queryinsights exec_requests_history|row_count": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "row_count"
+  },
+  "column|queryinsights exec_requests_history|session_id": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "session_id"
+  },
+  "column|queryinsights exec_requests_history|start_date": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "start_date"
+  },
+  "column|queryinsights exec_requests_history|start_hour": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "start_hour"
+  },
+  "column|queryinsights exec_requests_history|start_time": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "start_time"
+  },
+  "column|queryinsights exec_requests_history|start_time (15 min bins)": {
+   "dataType": "dateTime",
+   "expression": "sha256:160:4ad9abf626035cec5cfa47c6f8d634a7bc2f5c8994837a306ce9088306f71d1f",
+   "formatString": "General Date"
+  },
+  "column|queryinsights exec_requests_history|status": {
+   "dataType": "string",
+   "sourceColumn": "status"
+  },
+  "column|queryinsights exec_requests_history|submit_time": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "submit_time"
+  },
+  "column|queryinsights exec_requests_history|total_elapsed_time_ms": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "total_elapsed_time_ms"
+  },
+  "culture|en-US": {},
+  "expression|sqlEndpointItemName": {
+   "description": "It can be the name of a Warehouse database or the name of your Lakehouse",
+   "expression": "sha256:89:35aec73b6230d24be4c2a5f029fa50ed909396f6602c210d9a049c25c9f6f613"
+  },
+  "expression|sqlEndpointUrl": {
+   "expression": "sha256:163:5b7e23463751a332f8cb340cb79167f55ae988185a22f55a3a64eea73fea4dfc"
+  },
+  "measure|Metrics|Allocated CPU Time (RH)": {
+   "displayFolder": "Request History",
+   "expression": "sha256:112:9b433eaacba544d92e8c748635ff46879260eb74628e0f8aa96aa6265900d084",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Data Scanned Disk (RH)": {
+   "displayFolder": "Request History",
+   "expression": "sha256:111:2d38c20331c77e9399e654047a0bdf24f0f465b8fed688359200b0cae7d9aa80"
+  },
+  "measure|Metrics|Data Scanned Remote Storage (RH)": {
+   "displayFolder": "Request History",
+   "expression": "sha256:121:b82a3fb43ef996a54be386108883bbfa105616627e7c895fb847662bed8df512",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|FUAM Release": {
+   "expression": "\"2026.2.1\""
+  },
+  "measure|Metrics|Last Timestamp": {
+   "displayFolder": "Helpers",
+   "expression": "MAX('queryinsights exec_requests_history'[end_time])",
+   "formatString": "General Date"
+  },
+  "measure|Metrics|Max Allocated CPU Time (RH)": {
+   "displayFolder": "Request History",
+   "expression": "MAX('queryinsights exec_requests_history'[allocated_cpu_time_ms])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Max Elapsed Duration (RH)": {
+   "displayFolder": "Request History",
+   "expression": "sha256:112:6e290307eb2fe4d236be746d6bfa293fb38e32bdff6dbd46a12483f1fcb45fdb",
+   "formatString": "#,0.00"
+  },
+  "measure|Metrics|Result Cache Hit (RH)": {
+   "displayFolder": "Request History",
+   "expression": "SUM('queryinsights exec_requests_history'[result_cache_hit])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Row count (RH)": {
+   "displayFolder": "Request History",
+   "expression": "SUM('queryinsights exec_requests_history'[row_count])",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Runs (RH)": {
+   "displayFolder": "Request History",
+   "expression": "COUNTROWS('queryinsights exec_requests_history')",
+   "formatString": "#,0"
+  },
+  "measure|Metrics|Selected Size Unit Name": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Size Units'[Unit])"
+  },
+  "measure|Metrics|Selected Size Unit Value": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Size Units'[UnitValue])",
+   "formatString": "0"
+  },
+  "measure|Metrics|Selected Time Unit Name": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Time Units'[Unit])"
+  },
+  "measure|Metrics|Selected Time Unit Value": {
+   "displayFolder": "Helpers",
+   "expression": "SELECTEDVALUE('Time Units'[UnitValue])",
+   "formatString": "0"
+  },
+  "measure|Metrics|Success Rate (RH)": {
+   "displayFolder": "Request History",
+   "expression": "sha256:161:d38b0345e5be23ba3d0bb8178cf124f9903968ffeba78dda2f2d728f4fab041b",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Metrics|Total Elapsed Duration (RH)": {
+   "displayFolder": "Request History",
+   "expression": "sha256:112:64998e470c107c4f370710ecd91fc6bee20c4044f4218e41292a7c3867555119",
+   "formatString": "#,0"
+  },
+  "order|tables": {
+   "value": "sha256:85:42ab4f9add6ec4ee1ac0962dd98275aa71adb55321e3b962e547cfce0db49c5e"
+  },
+  "partition|Dim Dates|Dim Dates": {
+   "expression": "CALENDARAUTO()"
+  },
+  "partition|Dim Hours|Dim Hours": {
+   "expression": "GENERATESERIES(0, 23)"
+  },
+  "partition|Metrics|Metrics": {
+   "expression": "{\"Metrics\"}"
+  },
+  "partition|Size Units|Size Units": {
+   "expression": "sha256:506:7252fc70e5246de03db696d5ed6156ec1a29933da33be75b5904151c5b717573"
+  },
+  "partition|Time Units|Time Units": {
+   "expression": "sha256:558:9a91a8227ed69513712f1baa8ec3e59b2fb2619ad1cfe5b0b039447cefd11449"
+  },
+  "partition|queryinsights exec_requests_history|queryinsights exec_requests_history": {
+   "expression": "sha256:487:e954853952db2e1bf2ca1931e535beb772f36319ece753c35acecae6c43ad774"
+  },
+  "relationship|222426dc-18dd-3674-f1d4-fc82f70db6e7": {
+   "from": "queryinsights exec_requests_history|start_date",
+   "to": "Dim Dates|Date"
+  },
+  "relationship|a2ad7ba2-5484-499a-0957-78d9a44cbb58": {
+   "from": "queryinsights exec_requests_history|start_hour",
+   "to": "Dim Hours|Hour"
+  },
+  "table|Dim Dates": {},
+  "table|Dim Hours": {},
+  "table|Metrics": {},
+  "table|Size Units": {},
+  "table|Time Units": {},
+  "table|queryinsights exec_requests_history": {}
+ },
+ "ok": true
+}

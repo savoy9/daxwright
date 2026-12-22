@@ -1,0 +1,855 @@
+{
+ "facts": {
+  "annotation|column|Accounts|Account Name|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Accounts|Account Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Accounts|Account Number|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Accounts|Account Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Accounts|AccountID|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Accounts|AccountID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Accounts|AccountOwnerSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Accounts|AccountSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Accounts|Country|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Accounts|Country|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Accounts|IndustrySeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Accounts|State or Province|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Accounts|State or Province|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Accounts|TerritorySeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Campaigns|Campaign Type|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Campaigns|Campaign Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Campaigns|CampaignSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Campaigns|Campaign|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Campaigns|Campaign|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Contacts|AccountSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Contacts|ContactSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Contacts|Contact|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Contacts|Contact|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Contacts|Job Title|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Contacts|Job Title|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Industries|IndustrySeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Industries|Industry|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Industries|Industry|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|AccountSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Blank|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|CampaignSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|CloseDate|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Opportunities|CloseDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|CloseDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Opportunities|DateDiff-Days|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Days Remaining In Pipeline (bins)|GroupingDesignState": {
+   "value": "sha256:333:067e7db8faced48d5dfb171cc8a180b03a357fcdc244f76e012238ef604d2f27"
+  },
+  "annotation|column|Opportunities|Days Remaining In Pipeline (bins)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Days Remaining In Pipeline|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Opportunities|Days Remaining In Pipeline|__PBI_SemanticLinks": {
+   "value": "sha256:138:2cb47cfa063c14fc0cc3a6da87091af62e0fb5b557c174c6b06ece2a1a2e85c7"
+  },
+  "annotation|column|Opportunities|DaysToClose|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Decision Maker Identified|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Discount|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Opportunities|Opportunity Created On|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Opportunity Created On|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Opportunities|OpportunitySeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Probability (raw)|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Opportunities|Probability|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Opportunities|ProductSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Purchase Process|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Opportunities|Purchase Process|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Rating|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Opportunities|Rating|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Sales Stage|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Opportunities|Sales Stage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Status|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Opportunities|Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|SystemUserSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Value|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Opportunities|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunities|Weeks Open|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Opportunity Calendar|DAY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|DAY|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Opportunity Calendar|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Opportunity Calendar|DaySeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|MONTH NUMBER|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|MONTH|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Opportunity Calendar|MONTH|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|RELATIVE 07 DAY PERIOD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Opportunity Calendar|RELATIVE 07 DAY PERIOD|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|RELATIVE 30 DAY PERIOD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Opportunity Calendar|RELATIVE 30 DAY PERIOD|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|RELATIVE DAY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|RELATIVE MONTH|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|RELATIVE WEEK|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Opportunity Calendar|RELATIVE WEEK|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|WEEK|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|YEAR MONTH NUMBER|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|YEAR MONTH|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Opportunity Calendar|YEAR MONTH|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|YEAR WEEK|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Opportunity Calendar|YEAR WEEK|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Calendar|YEAR|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Forecast Adjustment|Blank|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity Forecast Adjustment|Forecast Adjustment|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Owners|Manager|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Owners|Manager|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Owners|Owner|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Owners|Owner|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Owners|SystemUserSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Owners|systemuserid|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Owners|systemuserid|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Product Category|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Products|Product Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|ProductSeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Products|Product|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Products|Product|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Territories|Country|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Territories|Country|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Territories|Region|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Territories|Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Territories|State Or Province|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Territories|State Or Province|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Territories|TerritorySeq|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Territories|TerritorySeq|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Territories|Territory|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|column|Territories|Territory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Opportunities|Forecast|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Opportunity Forecast Adjustment|Fcst adj slicer alt text|PBI_FormatHint": {
+   "value": "{\"isText\":true}"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.146.1254.0 (25.08)+791a7518fadc83da883d79322a2658aff57c8db3"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:98:3e5af3f49db87c0a9249f438826c1aaad4735c4be9c6fe63f0ea640bd8edca0f"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|Accounts|PBI_QueryRelationships": {
+   "value": "sha256:2011:ce0edcbf193eddbbc6e20354fbf5357605fb9cf9b8b4921c562e82765d34f19a"
+  },
+  "annotation|table|Accounts|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Campaigns|PBI_QueryRelationships": {
+   "value": "sha256:523:d599617a8e1d3a749f6d771ae145dc48cb225fc1beafc54dfddaa28855f2be70"
+  },
+  "annotation|table|Campaigns|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Contacts|PBI_QueryRelationships": {
+   "value": "sha256:1587:4af6dcb9612c6f89db06195e81fd148bff108563ead94ab3f284383ca8bacd86"
+  },
+  "annotation|table|Contacts|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Industries|PBI_QueryRelationships": {
+   "value": "sha256:359:3ce0ebc23608e31345e801a03372a6b8a6c3eb0a3edc895a09f9b29b0e6c6c43"
+  },
+  "annotation|table|Industries|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Opportunities|PBI_QueryRelationships": {
+   "value": "sha256:2621:b7c3773ac996f847f0e19d958b4206a87b88017594a3fe0788b884a87b85bf84"
+  },
+  "annotation|table|Opportunities|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Owners|PBI_QueryRelationships": {
+   "value": "sha256:433:fc39ce226a5b55fb860348f83f4e02561a89f7b900ffbc4ee07eb3b7c564191a"
+  },
+  "annotation|table|Owners|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Products|PBI_QueryRelationships": {
+   "value": "sha256:641:9356b9de6c376e43bfb76757fb0b5f8a747c89231e447d5fff818463962636be"
+  },
+  "annotation|table|Products|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Territories|PBI_QueryRelationships": {
+   "value": "sha256:593:392f9f74ecbcbb2afe95d65c9c3b7a060c6aaa32f61863c40c7bf18565dc2abc"
+  },
+  "annotation|table|Territories|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|Accounts|Account Name": {
+   "dataType": "string",
+   "sourceColumn": "Account Name"
+  },
+  "column|Accounts|Account Number": {
+   "dataType": "string",
+   "sourceColumn": "Account Number"
+  },
+  "column|Accounts|AccountID": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "AccountID"
+  },
+  "column|Accounts|AccountOwnerSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "AccountOwnerSeq"
+  },
+  "column|Accounts|AccountSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "AccountSeq"
+  },
+  "column|Accounts|Country": {
+   "dataType": "string",
+   "sourceColumn": "Country"
+  },
+  "column|Accounts|IndustrySeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "IndustrySeq"
+  },
+  "column|Accounts|State or Province": {
+   "dataType": "string",
+   "sourceColumn": "State or Province"
+  },
+  "column|Accounts|TerritorySeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "TerritorySeq"
+  },
+  "column|Campaigns|Campaign": {
+   "dataType": "string",
+   "sourceColumn": "Campaign"
+  },
+  "column|Campaigns|Campaign Type": {
+   "dataType": "string",
+   "sourceColumn": "Campaign Type"
+  },
+  "column|Campaigns|CampaignSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "CampaignSeq"
+  },
+  "column|Contacts|AccountSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "AccountSeq"
+  },
+  "column|Contacts|Contact": {
+   "dataType": "string",
+   "sourceColumn": "Contact"
+  },
+  "column|Contacts|ContactSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ContactSeq"
+  },
+  "column|Contacts|Job Title": {
+   "dataType": "string",
+   "sourceColumn": "Job Title"
+  },
+  "column|Industries|Industry": {
+   "dataType": "string",
+   "sourceColumn": "Industry"
+  },
+  "column|Industries|IndustrySeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "IndustrySeq"
+  },
+  "column|Opportunities|AccountSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "AccountSeq"
+  },
+  "column|Opportunities|Blank": {
+   "expression": "BLANK()",
+   "formatString": "0"
+  },
+  "column|Opportunities|CampaignSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "CampaignSeq"
+  },
+  "column|Opportunities|CloseDate": {
+   "dataType": "dateTime",
+   "sourceColumn": "CloseDate"
+  },
+  "column|Opportunities|DateDiff-Days": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "DateDiff-Days"
+  },
+  "column|Opportunities|Days Remaining In Pipeline": {
+   "expression": "sha256:82:b3c2719dcda6baf4e9afc288fb7bb970c1ffb3f4980cb3900b56910b1462b954",
+   "formatString": "0"
+  },
+  "column|Opportunities|Days Remaining In Pipeline (bins)": {
+   "expression": "sha256:131:13ed11afdd4135f2a6f5885e5a1cef3c90a7e2a3a3880fe807007854bc64841f",
+   "formatString": "0"
+  },
+  "column|Opportunities|DaysToClose": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DaysToClose"
+  },
+  "column|Opportunities|Decision Maker Identified": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Decision Maker Identified"
+  },
+  "column|Opportunities|Discount": {
+   "dataType": "double",
+   "formatString": "0.0%;-0.0%;0.0%",
+   "sourceColumn": "Discount"
+  },
+  "column|Opportunities|Opportunity Created On": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Opportunity Created On"
+  },
+  "column|Opportunities|OpportunitySeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "OpportunitySeq"
+  },
+  "column|Opportunities|Probability": {
+   "dataType": "double",
+   "formatString": "0.0%;-0.0%;0.0%",
+   "sourceColumn": "Probability"
+  },
+  "column|Opportunities|Probability (raw)": {
+   "dataType": "double",
+   "formatString": "#,0.0%;-#,0.0%;#,0.0%",
+   "isHidden": "true",
+   "sourceColumn": "Probability (raw)"
+  },
+  "column|Opportunities|ProductSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ProductSeq"
+  },
+  "column|Opportunities|Purchase Process": {
+   "dataType": "string",
+   "sourceColumn": "Purchase Process"
+  },
+  "column|Opportunities|Rating": {
+   "dataType": "string",
+   "sourceColumn": "Rating"
+  },
+  "column|Opportunities|Sales Stage": {
+   "dataType": "string",
+   "sourceColumn": "Sales Stage"
+  },
+  "column|Opportunities|Status": {
+   "dataType": "string",
+   "sourceColumn": "Status"
+  },
+  "column|Opportunities|SystemUserSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SystemUserSeq"
+  },
+  "column|Opportunities|Value": {
+   "dataType": "int64",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0",
+   "isHidden": "true",
+   "sourceColumn": "Value"
+  },
+  "column|Opportunities|Weeks Open": {
+   "expression": "sha256:232:2a5c941b6bd27eec25dcbccfa8df20d1753553dc04d598fda1f0a1364958387a",
+   "formatString": "#,0"
+  },
+  "column|Opportunity Calendar|DAY": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[DAY]"
+  },
+  "column|Opportunity Calendar|Date": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Date]"
+  },
+  "column|Opportunity Calendar|DaySeq": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[DaySeq]"
+  },
+  "column|Opportunity Calendar|MONTH": {
+   "sortByColumn": "MONTH NUMBER",
+   "sourceColumn": "[MONTH]"
+  },
+  "column|Opportunity Calendar|MONTH NUMBER": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[MONTH NUMBER]"
+  },
+  "column|Opportunity Calendar|RELATIVE 07 DAY PERIOD": {
+   "sourceColumn": "[RELATIVE 07 DAY PERIOD]"
+  },
+  "column|Opportunity Calendar|RELATIVE 30 DAY PERIOD": {
+   "sourceColumn": "[RELATIVE 30 DAY PERIOD]"
+  },
+  "column|Opportunity Calendar|RELATIVE DAY": {
+   "formatString": "General Date",
+   "sourceColumn": "[RELATIVE DAY]"
+  },
+  "column|Opportunity Calendar|RELATIVE MONTH": {
+   "formatString": "0",
+   "sourceColumn": "[RELATIVE MONTH]"
+  },
+  "column|Opportunity Calendar|RELATIVE WEEK": {
+   "sourceColumn": "[RELATIVE WEEK]"
+  },
+  "column|Opportunity Calendar|WEEK": {
+   "formatString": "General Date",
+   "sourceColumn": "[WEEK]"
+  },
+  "column|Opportunity Calendar|YEAR": {
+   "formatString": "0",
+   "sourceColumn": "[YEAR]"
+  },
+  "column|Opportunity Calendar|YEAR MONTH": {
+   "sortByColumn": "YEAR MONTH NUMBER",
+   "sourceColumn": "[YEAR MONTH]"
+  },
+  "column|Opportunity Calendar|YEAR MONTH NUMBER": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[YEAR MONTH NUMBER]"
+  },
+  "column|Opportunity Calendar|YEAR WEEK": {
+   "sourceColumn": "[YEAR WEEK]"
+  },
+  "column|Opportunity Forecast Adjustment|Blank": {
+   "expression": "1",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|Opportunity Forecast Adjustment|Forecast Adjustment": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "column|Owners|Manager": {
+   "dataType": "string",
+   "sourceColumn": "Manager"
+  },
+  "column|Owners|Owner": {
+   "dataType": "string",
+   "sourceColumn": "Owner"
+  },
+  "column|Owners|SystemUserSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SystemUserSeq"
+  },
+  "column|Owners|systemuserid": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "systemuserid"
+  },
+  "column|Products|Product": {
+   "dataType": "string",
+   "sourceColumn": "Product"
+  },
+  "column|Products|Product Category": {
+   "dataType": "string",
+   "sourceColumn": "Product Category"
+  },
+  "column|Products|ProductSeq": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ProductSeq"
+  },
+  "column|Territories|Country": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Country"
+  },
+  "column|Territories|Region": {
+   "dataType": "string",
+   "sourceColumn": "Region"
+  },
+  "column|Territories|State Or Province": {
+   "dataType": "string",
+   "sourceColumn": "State Or Province"
+  },
+  "column|Territories|Territory": {
+   "dataType": "string",
+   "sourceColumn": "Territory"
+  },
+  "column|Territories|TerritorySeq": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "TerritorySeq"
+  },
+  "culture|en-US": {},
+  "hierarchy|Accounts|Street Hierarchy": {
+   "levels": "Account Name=Account Name|State or Province=State or Province|Country=Country"
+  },
+  "measure|Opportunities|Close %": {
+   "expression": "[Count of Won]/([Count of Won]+[Count of Lost])",
+   "formatString": "0.0%;-0.0%;0.0%"
+  },
+  "measure|Opportunities|Count of Lost": {
+   "expression": "sha256:139:8957fcc7d7ce94b354e5e53d50092b7c1023d3ba99c1efa2609edd4556908887",
+   "formatString": "#,0"
+  },
+  "measure|Opportunities|Count of Won": {
+   "expression": "sha256:138:d55ae0a58887d96ee7f97f1cb33ab15f83f02f0a1c4d60e927187be446af068d",
+   "formatString": "#,0"
+  },
+  "measure|Opportunities|Forecast": {
+   "expression": "([Revenue Won]+[Revenue In Pipeline])",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############"
+  },
+  "measure|Opportunities|Forecast %": {
+   "expression": "(([Revenue Won]+[Revenue In Pipeline]))/ [Rev Goal]",
+   "formatString": "#,0%;-#,0%;#,0%"
+  },
+  "measure|Opportunities|Forecast by Win/Loss Ratio": {
+   "expression": "[Revenue Open] * [Close %]",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Opportunities|Opportunity Count": {
+   "expression": "\nCOUNTAX(Opportunities,TRUE())",
+   "formatString": "#,0"
+  },
+  "measure|Opportunities|Opportunity Count In Pipeline": {
+   "expression": "sha256:252:f2ef09be7e7299aa09edd204d216915b6137a520e80e67fc616217bfac559531",
+   "formatString": "#,0"
+  },
+  "measure|Opportunities|Revenue In Pipeline": {
+   "expression": "sha256:355:a1b049919ea8098c17b3761067495c11805a0f140eaf864a06bd9a7222829afe",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Opportunities|Revenue Open": {
+   "expression": "sha256:293:5726a647136f26c3b65baa0e6cf78e0f21faa08e6a3100cb3810be9303bb883b",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Opportunities|Revenue Won": {
+   "expression": "sha256:121:fb625a739e43c208e5f16c73a36dddb9ec0cea481a89f02bd0e202009c5d871b",
+   "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00"
+  },
+  "measure|Opportunities|Revenue Won Average Deal Size": {
+   "expression": "AVERAGEX(Opportunities,[Revenue Won])",
+   "formatString": "\\$#,0;(\\$#,0);\\$#,0"
+  },
+  "measure|Opportunity Forecast Adjustment|Fcst adj slicer alt text": {
+   "expression": "sha256:133:7dcf10a4dd5827fb2d290e34f55968019d8ca08ba354c386ae9874ccebc93f67"
+  },
+  "measure|Opportunity Forecast Adjustment|Forecast Adjustment Value": {
+   "expression": "SELECTEDVALUE('Opportunity Forecast Adjustment'[Forecast Adjustment], 0)",
+   "isHidden": "true"
+  },
+  "measure|Owners|Rev Goal": {
+   "expression": "sha256:427:f7f6337292fbe404d19ef004112cdaf5568ad709c3f096544ee6a1806ea34c70",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############"
+  },
+  "order|tables": {
+   "value": "sha256:133:c55d599a2c8adc18274d84666fc107b2fb0c706cb22ce8823dcaf31e85004045"
+  },
+  "partition|Accounts|Accounts-569e2118-8ef4-4f17-9647-c9b4190bc0c8": {
+   "expression": "sha256:1020:ab050ac17853f2a7732d1b035c9511c1a029d15806c8d962ba18109aa8885fb3"
+  },
+  "partition|Campaigns|Campaigns-3cb88e48-13a8-4187-b349-6b06275a3f32": {
+   "expression": "sha256:769:8724185f2e28b47118e128d1ef25173f14dffd316c249b1a588b1063360c3b89"
+  },
+  "partition|Contacts|Contacts-fc28db56-6378-4de8-be05-cd265898d7ea": {
+   "expression": "sha256:536:e8297daa8a65c906233743f49c0aaa7c4ec0d92c3f7fed2150a9f6b2735476fc"
+  },
+  "partition|Industries|Industries-ad0b018f-e5af-41ce-a3f4-c734e885246e": {
+   "expression": "sha256:588:77261b99a4fa01d1d7510e503b4190c8e73e2f7afb88f22bbad63e9d135ef38c"
+  },
+  "partition|Opportunities|Opportunities-2905f1f8-aef9-42b6-b178-4b43efaa2633": {
+   "expression": "sha256:2124:03055024d70b3bfad194b92828412c2b1ded28e64fa881dc6c071cdc7d2ff073"
+  },
+  "partition|Opportunity Calendar|Opportunity Calendar-e59f2a98-a17b-43c5-9430-3661e3b638f8": {
+   "expression": "sha256:2124:d7defb9c57b27b521edbe6f868d742ed4c3bf5372e8c0f078ed512c35a3847ab"
+  },
+  "partition|Opportunity Forecast Adjustment|Opportunity Forecast Adjustment-9797fe06-d1a1-4be5-b759-4144a437eb58": {
+   "expression": "GENERATESERIES(-80, 20, 10)"
+  },
+  "partition|Owners|Owners-6403f03d-aca3-423f-9155-a1097b964223": {
+   "expression": "sha256:680:282531f68d2ea64c3f591011e7d8b0f610a43678d8f96252248cd66db8620790"
+  },
+  "partition|Products|Products-61d71a22-5f23-4d9d-85f8-f6f4f6c01813": {
+   "expression": "sha256:809:7a5c18bfbc38463dcf811f11a68c8e99641db5199629db6a65069fb39679978f"
+  },
+  "partition|Territories|Territories-cce59963-af31-4ea3-b1a5-c2b42f20283f": {
+   "expression": "sha256:718:f194ddd4bf5fb42b282666a7cb1e8b12be648a3575c3ca3030eec647c264cfdd"
+  },
+  "relationship|0c422e57-d97e-4de8-8cc2-28589ef3ea9d": {
+   "from": "Accounts|TerritorySeq",
+   "to": "Territories|TerritorySeq"
+  },
+  "relationship|55523217-ba80-4483-a167-760f05c7b1bf": {
+   "from": "Opportunities|ProductSeq",
+   "to": "Products|ProductSeq"
+  },
+  "relationship|76006d0f-909a-4fb2-b452-80f483d3e919": {
+   "from": "Contacts|AccountSeq",
+   "to": "Accounts|AccountSeq"
+  },
+  "relationship|9b5e36b8-8168-42a4-9ad3-49d06a64feb2": {
+   "from": "Opportunities|CloseDate",
+   "to": "Opportunity Calendar|Date"
+  },
+  "relationship|ab2e21ab-c232-41ff-83dc-8e3b0d908f5e": {
+   "from": "Opportunities|AccountSeq",
+   "to": "Accounts|AccountSeq"
+  },
+  "relationship|c5b245c6-f533-4dbe-be32-ca0932182f37": {
+   "from": "Opportunities|SystemUserSeq",
+   "to": "Owners|SystemUserSeq"
+  },
+  "relationship|eb4def86-5ce3-4711-8802-9f00f3d8b5b6": {
+   "from": "Opportunities|CampaignSeq",
+   "to": "Campaigns|CampaignSeq"
+  },
+  "relationship|f9c0c9e0-69b6-4e0b-9ad1-505c46d592a0": {
+   "from": "Accounts|IndustrySeq",
+   "to": "Industries|IndustrySeq"
+  },
+  "table|Accounts": {},
+  "table|Campaigns": {},
+  "table|Contacts": {},
+  "table|Industries": {},
+  "table|Opportunities": {},
+  "table|Opportunity Calendar": {},
+  "table|Opportunity Forecast Adjustment": {
+   "isHidden": "true"
+  },
+  "table|Owners": {},
+  "table|Products": {},
+  "table|Territories": {}
+ },
+ "ok": true
+}

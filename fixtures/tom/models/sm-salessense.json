@@ -1,0 +1,1107 @@
+{
+ "facts": {
+  "annotation|column|About|Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|About|Order|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|About|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Calendar|Day Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Day of Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Calendar|Fiscal Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Fiscal Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Is Weekend|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Month Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Year-Month|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|Calendar|Year-Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Year-Month|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Calendar|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Costs|CostNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|CurrencyCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|Discount|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Costs|Discount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|ExchangeRate|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Costs|ExchangeRate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|LineNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|ProductKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|PurchaseDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|PurchaseDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Costs|Quantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|ShippingCost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Costs|ShippingCost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|ShippingDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|ShippingDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Costs|StoreKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|Tax|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Costs|Tax|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Costs|Time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|Time|UnderlyingDateTimeDataType": {
+   "value": "Time"
+  },
+  "annotation|column|Costs|UnitCost|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Costs|UnitCost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Costs|WarehouseKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Address|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Age|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Birthday|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Birthday|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Customer|City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Continent|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|CountryCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Country|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|CustomerKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Gender|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|StateCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|ZipCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Field Parameter|Field Parameter Fields|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Field Parameter|Field Parameter Order|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Field Parameter|Field Parameter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Brand|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|CategoryCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Color|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Manufacturer|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|ProductCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|ProductKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Product|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|SubcategoryCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Subcategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|UnitCost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Product|UnitCost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|UnitPrice|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Product|UnitPrice|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|WeightUnitMeasure|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Weight|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Product|Weight|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|CurrencyCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|CustomerKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|DeliveryDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|DeliveryDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Sales|ExchangeRate|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|ExchangeRate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|LineNumber|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Sales|NetPrice|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Sales|NetPrice|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|OrderDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|OrderDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Sales|OrderNumber|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Sales|ProductKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|Quantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|StoreKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|Time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sales|Time|UnderlyingDateTimeDataType": {
+   "value": "Time"
+  },
+  "annotation|column|Sales|UnitCost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sales|UnitCost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Smart Calcs|Ordinal|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Smart Calcs|Smart Calc|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|CloseDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|CloseDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Store|Column|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Country|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|OpenDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|OpenDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Store|SquareMeters|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|StoreCode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|StoreKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Store|Store|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Time Intelligence|Ordinal|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Time Intelligence|Show as|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Sales|# Sales|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Sales|Margin|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Sales|Sales Amount (12M average)|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|measure|Sales|Sales Amount (LY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Sales|Sales Amount|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|model|BestPracticeAnalyzer_IgnoreRules": {
+   "value": "sha256:82:7b41a2ba8ea4d1298ae5c6a094c662df104617553a3533ed5780ca176101d2a4"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.141.1177.0 (25.03)+c500dc5720dc9271c2dcfef1230911a0da742ee3"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\",\"CalcGroup\",\"TMDLView_Desktop\",\"TMDL-Extension\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:136:983b14e3d83d47a9f2987e983bf19a917b24240327f242f679da362143d54e08"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|model|__TEdtr": {
+   "value": "1"
+  },
+  "annotation|table|About|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Calendar|LinkedQueryName": {
+   "value": "Calendar"
+  },
+  "annotation|table|Calendar|PBI_Id": {
+   "value": "9eaa3654-c4d6-42e5-a057-348df1b3f460"
+  },
+  "annotation|table|Calendar|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Calendar|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Costs|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Costs|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Customer|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Customer|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Field Parameter|PBI_Id": {
+   "value": "fb0b744d500c4fe187fc782efa6004bb"
+  },
+  "annotation|table|Product|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Product|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Sales|LinkedQueryName": {
+   "value": "Sales"
+  },
+  "annotation|table|Sales|PBI_Id": {
+   "value": "975ddcc4-65e2-4eb0-9c9c-2c5ef0586f0e"
+  },
+  "annotation|table|Sales|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Sales|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Store|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Store|PBI_ResultType": {
+   "value": "Table"
+  },
+  "calcItem|Smart Calcs|Label - ▲ LM": {
+   "expression": "sha256:376:6220eea0b9b279aa1de9cf36c2504dc02664339040d904511e0a92f9495e2b8a",
+   "formatStringDefinition": "SELECTEDMEASUREFORMATSTRING()"
+  },
+  "calcItem|Smart Calcs|Label - ▲ LY": {
+   "expression": "sha256:381:9b8021bea1e0f287cf206fb28f401be3036a3545d5e1bc37ccd681b41cf0ad46",
+   "formatStringDefinition": "SELECTEDMEASUREFORMATSTRING()"
+  },
+  "calcItem|Smart Calcs|Normalize": {
+   "expression": "sha256:274:65f41761d1a6998152a461a4a9aa5800824190a9e2be5a0d7187caa0155ecf1e",
+   "formatStringDefinition": "\"0.0\""
+  },
+  "calcItem|Smart Calcs|Randomize": {
+   "expression": "IFERROR(SELECTEDMEASURE() * RAND(), SELECTEDMEASURE())"
+  },
+  "calcItem|Time Intelligence|Current": {
+   "expression": "SELECTEDMEASURE()"
+  },
+  "calcItem|Time Intelligence|MTD": {
+   "expression": "CALCULATE (\n    SELECTEDMEASURE (),\n    DATESMTD ( 'Calendar'[Date] )\n)"
+  },
+  "calcItem|Time Intelligence|PY": {
+   "expression": "sha256:82:4e13dfea90f11bd83832c779115b8864914691e67dae74325bf710e6c945963a"
+  },
+  "calcItem|Time Intelligence|QTD": {
+   "expression": "\nCALCULATE (\n    SELECTEDMEASURE (),\n    DATESQTD ( 'Calendar'[Date] )\n)"
+  },
+  "calcItem|Time Intelligence|YOY": {
+   "expression": "sha256:115:e7d19ddd729d600688150f9eb4a417d64dce33a08c69767c9d6ef0d833de344a"
+  },
+  "calcItem|Time Intelligence|YOY%": {
+   "expression": "sha256:201:e4ba88b6ae2187880676c0fed751222733f0a1f5430273527118e3965a072236",
+   "formatStringDefinition": "\"#,##0.00%\""
+  },
+  "calcItem|Time Intelligence|YTD": {
+   "expression": "CALCULATE (\n    SELECTEDMEASURE (),\n    DATESYTD ( 'Calendar'[Date] )\n)"
+  },
+  "column|About|Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Key"
+  },
+  "column|About|Order": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Order"
+  },
+  "column|About|Value": {
+   "dataType": "string",
+   "sourceColumn": "Value"
+  },
+  "column|Calendar|Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "Date"
+  },
+  "column|Calendar|Day": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Day"
+  },
+  "column|Calendar|Day Name": {
+   "dataType": "string",
+   "sortByColumn": "Day of Week",
+   "sourceColumn": "Day Name"
+  },
+  "column|Calendar|Day of Week": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Day of Week"
+  },
+  "column|Calendar|Fiscal Quarter": {
+   "dataType": "string",
+   "sourceColumn": "Fiscal Quarter"
+  },
+  "column|Calendar|Fiscal Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Fiscal Year"
+  },
+  "column|Calendar|Is Weekend": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Is Weekend"
+  },
+  "column|Calendar|Month": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Month"
+  },
+  "column|Calendar|Month Name": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sortByColumn": "Month",
+   "sourceColumn": "Month Name"
+  },
+  "column|Calendar|Quarter": {
+   "dataType": "string",
+   "sourceColumn": "Quarter"
+  },
+  "column|Calendar|Week Number": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Week Number"
+  },
+  "column|Calendar|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|Calendar|Year-Month": {
+   "dataType": "dateTime",
+   "formatString": "mmm yyyy",
+   "sourceColumn": "Year-Month"
+  },
+  "column|Costs|CostNumber": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CostNumber"
+  },
+  "column|Costs|CurrencyCode": {
+   "dataType": "string",
+   "sourceColumn": "CurrencyCode"
+  },
+  "column|Costs|Discount": {
+   "dataType": "decimal",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############",
+   "sourceColumn": "Discount"
+  },
+  "column|Costs|ExchangeRate": {
+   "dataType": "double",
+   "sourceColumn": "ExchangeRate"
+  },
+  "column|Costs|LineNumber": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "LineNumber"
+  },
+  "column|Costs|ProductKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ProductKey"
+  },
+  "column|Costs|PurchaseDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "PurchaseDate"
+  },
+  "column|Costs|Quantity": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Quantity"
+  },
+  "column|Costs|ShippingCost": {
+   "dataType": "double",
+   "sourceColumn": "ShippingCost"
+  },
+  "column|Costs|ShippingDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "ShippingDate"
+  },
+  "column|Costs|StoreKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "StoreKey"
+  },
+  "column|Costs|Tax": {
+   "dataType": "decimal",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############",
+   "sourceColumn": "Tax"
+  },
+  "column|Costs|Time": {
+   "dataType": "dateTime",
+   "formatString": "Long Time",
+   "sourceColumn": "Time"
+  },
+  "column|Costs|UnitCost": {
+   "dataType": "decimal",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############",
+   "sourceColumn": "UnitCost"
+  },
+  "column|Costs|WarehouseKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "WarehouseKey"
+  },
+  "column|Customer|Address": {
+   "dataType": "string",
+   "sourceColumn": "Address"
+  },
+  "column|Customer|Age": {
+   "expression": "\nDATEDIFF(\n    [Birthday], \n    TODAY(), \n    YEAR\n)\n",
+   "formatString": "0"
+  },
+  "column|Customer|Birthday": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Birthday"
+  },
+  "column|Customer|City": {
+   "dataType": "string",
+   "sourceColumn": "City"
+  },
+  "column|Customer|Continent": {
+   "dataType": "string",
+   "sourceColumn": "Continent"
+  },
+  "column|Customer|Country": {
+   "dataType": "string",
+   "sourceColumn": "Country"
+  },
+  "column|Customer|CountryCode": {
+   "dataType": "string",
+   "sourceColumn": "CountryCode"
+  },
+  "column|Customer|Customer": {
+   "dataType": "string",
+   "sourceColumn": "Customer"
+  },
+  "column|Customer|CustomerKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "CustomerKey"
+  },
+  "column|Customer|Gender": {
+   "dataType": "string",
+   "sourceColumn": "Gender"
+  },
+  "column|Customer|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|Customer|StateCode": {
+   "dataType": "string",
+   "sourceColumn": "StateCode"
+  },
+  "column|Customer|ZipCode": {
+   "dataType": "string",
+   "sourceColumn": "ZipCode"
+  },
+  "column|Field Parameter|Field Parameter": {
+   "sortByColumn": "Field Parameter Order",
+   "sourceColumn": "[Value1]"
+  },
+  "column|Field Parameter|Field Parameter Fields": {
+   "isHidden": "true",
+   "sortByColumn": "Field Parameter Order",
+   "sourceColumn": "[Value2]"
+  },
+  "column|Field Parameter|Field Parameter Order": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Value3]"
+  },
+  "column|Product|Brand": {
+   "dataType": "string",
+   "sourceColumn": "Brand"
+  },
+  "column|Product|Category": {
+   "dataType": "string",
+   "sortByColumn": "CategoryCode",
+   "sourceColumn": "Category"
+  },
+  "column|Product|CategoryCode": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "CategoryCode"
+  },
+  "column|Product|Color": {
+   "dataType": "string",
+   "sourceColumn": "Color"
+  },
+  "column|Product|Manufacturer": {
+   "dataType": "string",
+   "sourceColumn": "Manufacturer"
+  },
+  "column|Product|Product": {
+   "dataType": "string",
+   "sourceColumn": "Product"
+  },
+  "column|Product|ProductCode": {
+   "dataType": "string",
+   "sourceColumn": "ProductCode"
+  },
+  "column|Product|ProductKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ProductKey"
+  },
+  "column|Product|Subcategory": {
+   "dataType": "string",
+   "sortByColumn": "SubcategoryCode",
+   "sourceColumn": "Subcategory"
+  },
+  "column|Product|SubcategoryCode": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "SubcategoryCode"
+  },
+  "column|Product|UnitCost": {
+   "dataType": "double",
+   "sourceColumn": "UnitCost"
+  },
+  "column|Product|UnitPrice": {
+   "dataType": "double",
+   "sourceColumn": "UnitPrice"
+  },
+  "column|Product|Weight": {
+   "dataType": "double",
+   "sourceColumn": "Weight"
+  },
+  "column|Product|WeightUnitMeasure": {
+   "dataType": "string",
+   "sourceColumn": "WeightUnitMeasure"
+  },
+  "column|Sales|CurrencyCode": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "CurrencyCode"
+  },
+  "column|Sales|CustomerKey": {
+   "dataType": "int64",
+   "description": "sdsdsssgs",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "CustomerKey"
+  },
+  "column|Sales|DeliveryDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "DeliveryDate"
+  },
+  "column|Sales|ExchangeRate": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "ExchangeRate"
+  },
+  "column|Sales|LineNumber": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "LineNumber"
+  },
+  "column|Sales|NetPrice": {
+   "dataType": "decimal",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############",
+   "isHidden": "true",
+   "sourceColumn": "NetPrice"
+  },
+  "column|Sales|OrderDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "OrderDate"
+  },
+  "column|Sales|OrderNumber": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "OrderNumber"
+  },
+  "column|Sales|ProductKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ProductKey"
+  },
+  "column|Sales|Quantity": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Quantity"
+  },
+  "column|Sales|StoreKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "StoreKey"
+  },
+  "column|Sales|Time": {
+   "dataType": "dateTime",
+   "formatString": "Long Time",
+   "sourceColumn": "Time"
+  },
+  "column|Sales|UnitCost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "UnitCost"
+  },
+  "column|Smart Calcs|Ordinal": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Ordinal"
+  },
+  "column|Smart Calcs|Smart Calc": {
+   "dataType": "string",
+   "sortByColumn": "Ordinal",
+   "sourceColumn": "Name"
+  },
+  "column|Store|CloseDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "CloseDate"
+  },
+  "column|Store|Column": {
+   "expression": "[Store] & \"SSS\""
+  },
+  "column|Store|Country": {
+   "dataType": "string",
+   "sourceColumn": "Country"
+  },
+  "column|Store|OpenDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "OpenDate"
+  },
+  "column|Store|SquareMeters": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SquareMeters"
+  },
+  "column|Store|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|Store|Status": {
+   "dataType": "string",
+   "sourceColumn": "Status"
+  },
+  "column|Store|Store": {
+   "dataType": "string",
+   "sourceColumn": "Store"
+  },
+  "column|Store|StoreCode": {
+   "dataType": "string",
+   "sourceColumn": "StoreCode"
+  },
+  "column|Store|StoreKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "StoreKey"
+  },
+  "column|Time Intelligence|Ordinal": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Ordinal"
+  },
+  "column|Time Intelligence|Show as": {
+   "dataType": "string",
+   "sortByColumn": "Ordinal",
+   "sourceColumn": "Name"
+  },
+  "culture|en-US": {},
+  "culture|pt-PT": {
+   "translations": "15"
+  },
+  "expression|Database": {
+   "expression": "sha256:87:6dd90b8a71da77a19e087e406bb6175d287625f387c67c9257f2a3127e28c919"
+  },
+  "expression|Randomizer": {
+   "expression": "0.6 meta [IsParameterQuery=true, Type=\"Number\", IsParameterQueryRequired=true]"
+  },
+  "expression|SalesDateAdjustedAndSalesRandomized": {
+   "expression": "sha256:1824:195e56aad27a6fa84eea76c0ec3665ed14889f76e1052aad0d4089c179d685ce"
+  },
+  "expression|Server": {
+   "expression": "sha256:168:5af4d315c8f5e92f6be5d99bd701a69b3fda7828605a999f6844dd3ebd89cd5b"
+  },
+  "hierarchy|Calendar|Year-Month-Day": {
+   "levels": "Year=Year|Month=Month|Day=Day"
+  },
+  "hierarchy|Product|Product Hierarchy": {
+   "levels": "Category=Category|Subcategory=Subcategory"
+  },
+  "measure|Costs|Total Discount": {
+   "description": "Total discount provided on purchase",
+   "expression": "sum(Costs[Discount])",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############"
+  },
+  "measure|Costs|Total Quantity": {
+   "description": "Total quantity of items sold",
+   "expression": "sum(Costs[Quantity])",
+   "formatString": "0"
+  },
+  "measure|Costs|Total Shipping Cost": {
+   "description": "Total cost incurred for shipping products",
+   "expression": "sum(Costs[ShippingCost])",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############"
+  },
+  "measure|Costs|Total Tax": {
+   "description": "Total tax applied to purchase",
+   "expression": "sum(Costs[Tax])",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############"
+  },
+  "measure|Costs|Total Unit Cost": {
+   "description": "Total cost of products sold",
+   "expression": "sum(Costs[UnitCost])",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############"
+  },
+  "measure|Customer|# Customers": {
+   "expression": "COUNTROWS('Customer')",
+   "formatString": "#,##0"
+  },
+  "measure|Product|# Products": {
+   "expression": "COUNTROWS('Product') * 1",
+   "formatString": "#,##0"
+  },
+  "measure|Sales|# Customers (w/ Sales)": {
+   "expression": "DISTINCTCOUNT('Sales'[CustomerKey])",
+   "formatString": "#,##0"
+  },
+  "measure|Sales|# Products (w/ Sales)": {
+   "expression": "DISTINCTCOUNT('Sales'[ProductKey])",
+   "formatString": "#,##0"
+  },
+  "measure|Sales|# Sales": {
+   "expression": "COUNTROWS('Sales')",
+   "formatString": "#,##02"
+  },
+  "measure|Sales|Cost": {
+   "expression": "SUMX ( Sales, Sales[Quantity] * Sales[UnitCost] )",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Margin": {
+   "expression": "sha256:90:65251130a0cec1808e3d32693d05908df7a25402ca60765f11716df22782e878",
+   "formatString": "$ #,##0",
+   "kpiStatus": "sha256:366:fec97261272437937302972ad975bbc1d47fa6f7cee48d22efe6fbab38efe285",
+   "kpiTarget": "[Margin % Overall]\n"
+  },
+  "measure|Sales|Margin %": {
+   "expression": "DIVIDE ( [Margin], [Sales Amount] )",
+   "formatString": "#,##0.00 %"
+  },
+  "measure|Sales|Margin % Overall": {
+   "expression": "ROUND ( CALCULATE( [Margin %], REMOVEFILTERS () ), 2 )\n",
+   "formatString": "#,##0.00 %"
+  },
+  "measure|Sales|Margin (ly)": {
+   "expression": "CALCULATE([Margin], SAMEPERIODLASTYEAR('Calendar'[Date]))\n",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Sales Amount": {
+   "expression": "SUMX('Sales', 'Sales'[Quantity] * 'Sales'[NetPrice])",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Sales Amount  (% Δ LY)": {
+   "expression": "sha256:87:ac3c538cd0e94c159086befed077f40cb8085adacd82eaeb6a7d12014171f9fa",
+   "formatString": "#,##0.00 %"
+  },
+  "measure|Sales|Sales Amount  (Δ LY)": {
+   "expression": "[Sales Amount] - [Sales Amount (LY)]",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Sales Amount (12M average)": {
+   "description": "12 Month moving average sales calculation\n",
+   "expression": "sha256:390:4c6777195808d77915fdc996007bd26f163beb484833e4578c8f852f083b8739",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Sales Amount (6M average)": {
+   "expression": "sha256:389:42d928f1dcc381193e06bb74a5acf72af1f9724aeecfe443f68dcec49700de24",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Sales Amount (LY)": {
+   "description": "Sales Amount Last Year considering a full month\n",
+   "expression": "sha256:88:903daaa258d9fdcee32af09472c8dfa9df866c8cfc3bf7b886be6a67aad83c8f",
+   "formatString": "\"€\"#,0.###############;(\"€\"#,0.###############);\"€\"#,0.###############"
+  },
+  "measure|Sales|Sales Amount (YTD)": {
+   "expression": "TOTALYTD([Sales Amount],'Calendar'[Date])",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Sales Amount (YTD, LY)": {
+   "expression": "CALCULATE([Sales Amount (YTD)], SAMEPERIODLASTYEAR('Calendar'[Date]))",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Sales Amount Avg per Day": {
+   "expression": "AVERAGEX(VALUES('Calendar'[Date]), [Sales Amount])",
+   "formatString": "$ #,##0"
+  },
+  "measure|Sales|Sales Qty": {
+   "expression": "sum('Sales'[Quantity])",
+   "formatString": "#,##0"
+  },
+  "measure|Sales|Sales Qty by Delivery Date": {
+   "expression": "sha256:81:34b44b07243cd1585c3e269c25844c001241d9231371972818aea3fa3a1c57d7",
+   "formatString": "#,##0"
+  },
+  "measure|Store|# Stores": {
+   "expression": "COUNTROWS('Store')",
+   "formatString": "#,##0"
+  },
+  "order|tables": {
+   "value": "sha256:95:5f0185b6ecec1362640331c5048ce453d46f9794ecf711af42a51de57c23f29e"
+  },
+  "partition|About|About-77c21240-7751-4575-bf40-8c068bfd01cd": {
+   "expression": "sha256:570:c885569f8756c9425a4934f087e7331ee3705ca68e074430154da1bafa741cb2"
+  },
+  "partition|Calendar|Calendar-c9bc757b-0dad-4b99-8287-18a451a3c5c3": {
+   "expression": "sha256:2378:388dab4dea43ba7bbeefa94226e3b4c05756eb9afd54dd5ab82694d55a72637f"
+  },
+  "partition|Costs|Costs": {
+   "expression": "sha256:1289:cb79765f7473d04dae55b45547524bee7020028a8d7bab755d280f285a9b236c"
+  },
+  "partition|Customer|Customer-3757b886-e26c-4cec-a550-cdeea37b94d4": {
+   "expression": "sha256:409:d83a1302cf5797d10821e3020dde10fa3f67e09c8043ea1b464f418edc44ae5b"
+  },
+  "partition|Field Parameter|Field Parameter": {
+   "expression": "sha256:457:58380e05609a517ff7f5e01e96673564aa30ca86619c32247c733abe9558482c"
+  },
+  "partition|Product|Product-171f48b3-e0ea-4ea3-b9a0-c8c673eb0648": {
+   "expression": "sha256:396:68ac96b4d02bbbe0c6db8a122cab809a9d53abc8e9824ffd4f45ea353c3c40e8"
+  },
+  "partition|Sales|Sales-ddb4c40b-46fd-49ea-9a19-16e7e640a21a": {
+   "expression": "sha256:697:1925d0a2960578f443cf3d9d92ca6abd53066ce1bf05be2545b3a7a3f897e66c"
+  },
+  "partition|Store|Store-c0e5ba98-f95a-4712-91ec-71c7dc35e177": {
+   "expression": "sha256:382:d7bb2b72fbfd4ed6bd1c9c0d3f0dae013c527a093c44f664bb7efc3bc024560e"
+  },
+  "perspective|Sales": {
+   "tables": "Product|Sales"
+  },
+  "relationship|52a3b0df-fed7-b25f-d1c8-500e66b93d21": {
+   "from": "Sales|DeliveryDate",
+   "inactive": "true",
+   "to": "Calendar|Date"
+  },
+  "relationship|55a6f513-c6f2-4d1c-b8aa-46edeaeb23f2": {
+   "from": "Sales|StoreKey",
+   "to": "Store|StoreKey"
+  },
+  "relationship|937f23ab-18de-e541-d6f4-90cb058ad15d": {
+   "from": "Sales|OrderDate",
+   "to": "Calendar|Date"
+  },
+  "relationship|bb5c5591-a0ff-4ce4-a62e-6c5f56006368": {
+   "from": "Sales|ProductKey",
+   "to": "Product|ProductKey"
+  },
+  "relationship|d4e6dc5a-6f46-443d-ab94-4cc0e10323c6": {
+   "from": "Sales|CustomerKey",
+   "to": "Customer|CustomerKey"
+  },
+  "role|Store - Canada": {},
+  "role|Store - United States": {},
+  "tablePermission|Store - Canada|Store": {
+   "expression": "'Store'[Country] == \"Canada\""
+  },
+  "tablePermission|Store - United States|Store": {
+   "expression": "'Store'[Country] == \"United States\""
+  },
+  "table|About": {
+   "description": "sha256:119:13f8ad0dca0ed3221ac1bd5191e8870a241b5a5939a6a138514d04a56a6334ea"
+  },
+  "table|Calendar": {
+   "description": "Calendar table"
+  },
+  "table|Costs": {},
+  "table|Customer": {
+   "description": "Customer data"
+  },
+  "table|Field Parameter": {},
+  "table|Product": {
+   "description": "Product Catalog"
+  },
+  "table|Sales": {
+   "description": "Sales table for year over year analysis"
+  },
+  "table|Smart Calcs": {},
+  "table|Store": {
+   "description": "Store metadata"
+  },
+  "table|Time Intelligence": {
+   "description": "fff"
+  }
+ },
+ "ok": true
+}

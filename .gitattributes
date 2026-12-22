@@ -1,3 +1,10 @@
 * text=auto
 *.rs text eol=lf
 *.sh text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+
+# Line endings and byte-order marks are what these files test.
+fixtures/hand/** -text
+
+fixtures/tom/** linguist-generated
