@@ -3,7 +3,7 @@ use crate::{
     lookup,
 };
 use dax_contract::{CommandResult, Diagnostic, Outcome, Severity, Source, SourceSpan};
-use dax_core::{DiagCode, NodeKind as N, TextSpan, TokenKind as T};
+use dax_core::{DiagCode, NodeKind as N, TextSpan};
 use dax_model::{Expression, Load};
 use std::collections::{HashMap, HashSet};
 
@@ -138,21 +138,17 @@ impl Report {
             )
         };
         if !tree.diagnostics.is_empty() {
-            let gaps = parser_gaps(b);
             for d in tree.diagnostics() {
-                let gap = match d.code {
+                let limit = matches!(
+                    d.code,
                     DiagCode::MaximumNestingDepthExceeded
-                    | DiagCode::ElementCountExceeded
-                    | DiagCode::CandidateLengthExceeded => true,
-                    DiagCode::UnexpectedContentAfterExpression
-                    | DiagCode::UnexpectedTokensSkipped
-                    | DiagCode::ExpressionExpected => gaps.contains(&d.span.start),
-                    _ => false,
-                };
-                self.incomplete |= gap;
+                        | DiagCode::ElementCountExceeded
+                        | DiagCode::CandidateLengthExceeded
+                );
+                self.incomplete |= limit;
                 self.diagnostics.push(Diagnostic {
                     code: d.code.as_str().into(),
-                    severity: if !gap && d.severity == dax_core::Severity::Error {
+                    severity: if !limit && d.severity == dax_core::Severity::Error {
                         Severity::Error
                     } else {
                         Severity::Warning
@@ -232,6 +228,7 @@ impl Report {
                             || matches!(
                                 tree.nodes[a.index()].kind,
                                 N::ColumnDefinition
+                                    | N::VariationExpression
                                     | N::OrderByClause
                                     | N::LambdaExpression
                                     | N::VisualShapeClause
@@ -362,20 +359,4 @@ fn wrong_type(b: &Bindings, f: &Function, index: usize, arg: NodeId) -> Option<&
         }
         _ => None,
     }
-}
-
-// dax-core v0.1.1 recovers at the VAR or dot. Don't downgrade unrelated
-// diagnostics in the same source, or match text inside comments and strings.
-fn parser_gaps(b: &Bindings) -> HashSet<u32> {
-    b.syntax
-        .tokens
-        .windows(3)
-        .filter_map(|w| match (w[0].kind, w[1].kind, w[2].kind) {
-            (T::BracketedIdentifierToken, T::DotToken, T::BracketedIdentifierToken) => {
-                Some(w[1].span.start)
-            }
-            (T::VarKeyword, T::IdentifierToken, T::EqualsToken) => Some(w[0].span.start),
-            _ => None,
-        })
-        .collect()
 }
