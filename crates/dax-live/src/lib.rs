@@ -1,14 +1,17 @@
-//! Read-only XMLA metadata for the same binding model as `dax_model::load_tmdl`.
+//! Read-only XMLA metadata and bounded DAX execution.
 
 use std::{process::Command, time::Duration};
 use xmla_rs::{AccessToken, ConnectOptions, Connection, Error};
 
 mod build;
+mod edits;
+mod query;
 mod rows;
+mod run;
 
-#[cfg(test)]
-#[path = "../../dax-model/tests/tom/facts.rs"]
-mod facts;
+pub use edits::Edits;
+pub use query::{Dax, Query};
+pub use run::{DEFAULT_BUDGET, Runner, run};
 #[cfg(test)]
 mod tests;
 
@@ -104,9 +107,13 @@ impl Target<'_> {
     }
 
     pub fn connect(self) -> Result<Connection, Error> {
+        self.connect_with_timeout(Duration::from_secs(30))
+    }
+
+    fn connect_with_timeout(self, timeout: Duration) -> Result<Connection, Error> {
         let options = ConnectOptions::default()
             .application_name("daxwright")
-            .timeout(Duration::from_secs(30))
+            .timeout(timeout)
             .retry_time(Duration::ZERO);
         match self {
             Self::Service { workspace, model } => {

@@ -1,6 +1,6 @@
-use super::{facts, rows::Rows};
+use super::{edits, rows::Rows};
 use dax_model::{Model, load_tmdl};
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{fs, path::Path};
 
 fn files(folder: &Path) -> Vec<(String, String)> {
     let mut paths: Vec<_> = fs::read_dir(folder)
@@ -49,55 +49,121 @@ fn fixture() -> Model {
     tmdl(inputs)
 }
 
-fn comparable(model: &Model) -> facts::Facts {
-    let mut facts = facts::extract(model, false);
-    facts.remove("order|tables"); // TMDL ref order has no XMLA counterpart.
-    for fields in facts.values_mut() {
-        for text in fields.values_mut() {
-            if text.contains("\r\n") {
-                *text = text.replace("\r\n", "\n");
-            }
-        }
-    }
-    facts
-}
-
-// Return object and field, never a model expression or a partition's query.
 fn differences(expected: &Model, actual: &Model) -> Vec<String> {
-    let expected = comparable(expected);
-    let mut actual = comparable(actual);
-    for (key, fields) in &expected {
-        if (key.starts_with("measure|") || key.starts_with("column|"))
-            && fields.contains_key("expression")
-            && !fields.contains_key("dataType")
-            && let Some(fields) = actual.get_mut(key)
-        {
-            fields.remove("dataType");
-        }
-    }
-    let mut changes = Vec::new();
-    for key in expected
-        .keys()
-        .chain(actual.keys())
-        .collect::<BTreeSet<_>>()
-    {
-        match (expected.get(key), actual.get(key)) {
-            (Some(a), Some(b)) => {
-                for field in a.keys().chain(b.keys()).collect::<BTreeSet<_>>() {
-                    if a.get(field) != b.get(field) {
-                        changes.push(format!("{key}.{field}"));
-                    }
-                }
-            }
-            (None, _) => changes.push(format!("{key}: live only")),
-            (_, None) => changes.push(format!("{key}: TMDL only")),
-        }
-    }
-    changes
+    edits::differences(expected, actual)
+        .unwrap()
+        .into_iter()
+        .map(|d| d.to_string())
+        .collect()
 }
 
 fn replay() -> Rows {
     serde_json::from_slice(&fs::read("tests/rows.json").unwrap()).unwrap()
+}
+
+fn folder(text: &str) -> dax_model::Load {
+    let load = load_tmdl([("T.tmdl", text)]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    load
+}
+
+fn live(text: &str) -> crate::LiveModel {
+    crate::LiveModel {
+        model: folder(text).model,
+        unavailable: vec![],
+    }
+}
+
+#[test]
+fn overrides_include_transitive_callers_and_map_both_sources() {
+    use crate::{Dax, Edits, Query};
+    let model = "table T\r\n\tmeasure Base = 1\r\n\tmeasure Mid = [Base]+1\r\n\tmeasure Final = T[Mid]\r\n\tmeasure Other = 4\r\n";
+    let changed = model.replace("= 1", "=\r\n\t\t\t2 +\r\n\t\t\t3");
+    let load = folder(&changed);
+    let edits = Edits::between(&live(model), &load).unwrap();
+    let input = "// DEFINE\r\ndEfInE VAR n = 2\r\nEVALUATE { [Final] + n }";
+    let query = Query::prepare(Dax::Query(input), &edits).unwrap();
+    assert_eq!(
+        query.dax(),
+        "// DEFINE\r\ndEfInE\nMEASURE 'T'[Base] =\n2 +\n3\nMEASURE 'T'[Mid] =\n[Base]+1\nMEASURE 'T'[Final] =\nT[Mid]\n VAR n = 2\r\nEVALUATE { [Final] + n }"
+    );
+    let at = query.span(5, 1, 5, 1).unwrap();
+    assert_eq!(
+        at.source,
+        dax_contract::Source::Tmdl {
+            path: "T.tmdl".into()
+        }
+    );
+    assert_eq!(&changed[at.start as usize..at.end as usize], "3");
+    let at = query.span(11, 12, 11, 18).unwrap();
+    assert_eq!(&input[at.start as usize..at.end as usize], "[Final]");
+    assert!(
+        Query::prepare(
+            Dax::Query("DEFINE MEASURE T[bAsE] = 5 EVALUATE {[Final]}"),
+            &edits
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn adds_measures_and_follows_functions_through_callers() {
+    use crate::{Dax, Edits, Query};
+    let model = "function 'Lab.Twice' = (n : NUMERIC VAL) => n * 2\nfunction Plus = (n : NUMERIC VAL) => Lab.Twice(n) + 1\ntable T\n\tmeasure M = Plus(2)\n";
+    let changed = model.replace("* 2", "* 3") + "\tmeasure New = [M]\n";
+    let load = folder(&changed);
+    let edits = Edits::between(&live(model), &load).unwrap();
+    let q = Query::prepare(Dax::Expression("[New] // end"), &edits).unwrap();
+    assert!(
+        q.dax()
+            .contains("FUNCTION Lab.Twice =\n(n : NUMERIC VAL) => n * 3")
+    );
+    assert!(q.dax().contains("FUNCTION Plus"));
+    assert!(q.dax().contains("MEASURE 'T'[M]"));
+    assert!(q.dax().contains("MEASURE 'T'[New]"));
+    assert!(
+        Query::prepare(
+            Dax::Query("DEFINE FUNCTION Lab.Twice = (n) => n EVALUATE {[M]}"),
+            &edits
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn refuses_unsafe_differences_and_incomplete_edges() {
+    use crate::Edits;
+    let model = "table T\n\tmeasure Base = 1\n\tmeasure Mid = [Base]\n";
+    for change in [
+        model.replace("Mid", "Renamed"),
+        model.replace("\tmeasure Mid = [Base]\n", ""),
+        model.replace("= 1", "= 1\n\t\tformatStringDefinition = \"0\""),
+        format!("{model}\tcolumn Other = 2\n"),
+    ] {
+        let Err(reason) = Edits::between(&live(model), &folder(&change)) else {
+            panic!("unsafe edit")
+        };
+        assert!(reason.contains("Deploy"), "{reason}");
+    }
+    for (extra, why) in [
+        ("\tcolumn Frozen = [Mid]\n", "column.expression"),
+        (
+            "table G\n\tcalculationGroup\n\t\tcalculationItem Frozen = [Mid]\n",
+            "calculationItem.expression",
+        ),
+        (
+            "\tmeasure Maybe = SUMX(INFO.VIEW.COLUMNS(), [Base])\n",
+            "Unresolved",
+        ),
+        ("\t\tformatStringDefinition = \"0\"\n", "dynamic format"),
+    ] {
+        let original = format!("{model}{extra}");
+        let load = folder(&original.replace("= 1", "= 2"));
+        let Err(reason) = Edits::between(&live(&original), &load) else {
+            panic!("missed {why}")
+        };
+        assert!(reason.contains(why), "{reason}");
+    }
 }
 
 #[test]
@@ -109,6 +175,38 @@ fn replay_matches_tmdl_even_with_unordered_rows() {
     rows.levels.reverse();
     let live = rows.build().unwrap();
     assert_eq!(differences(&fixture(), &live), Vec::<String>::new());
+}
+
+#[test]
+fn unrelated_structural_drift_blocks_an_otherwise_valid_edit() {
+    use crate::Edits;
+    let model = "table T\n\tmeasure Base = 1\n\tcolumn K\n\t\tdataType: int64\n\tpartition T = calculated\n\t\tsource = {1}\ntable B\n\tcolumn K\n\t\tdataType: int64\nrelationship R\n\tfromColumn: T.K\n\ttoColumn: B.K\n";
+    for drift in [
+        model.replace("{1}", "{2}"),
+        model.replace("relationship R", "relationship R\n\tisActive: false"),
+        format!("{model}expression Shared = 1\n"),
+    ] {
+        let changed = folder(&drift.replace("Base = 1", "Base = 2"));
+        assert!(Edits::between(&live(model), &changed).is_err());
+    }
+    let changed = folder(&model.replace("Base = 1", "Base = 2\n\t\tdisplayFolder: Edited"));
+    let edits = Edits::between(&live(model), &changed).unwrap();
+    assert!(edits.warning.is_some());
+    assert_eq!(edits.definitions.len(), 1);
+}
+
+#[test]
+fn expression_maps_utf16_after_non_bmp_text_and_preserves_line_comments() {
+    let expression = "\"\u{1f680}\" & [Absent] // comment";
+    let query = crate::Query::prepare(crate::Dax::Expression(expression), &crate::Edits::default())
+        .unwrap();
+    assert_eq!(
+        query.dax(),
+        format!("EVALUATE ROW(\"value\",\n{expression}\n)")
+    );
+    let at = query.span(2, 8, 2, 15).unwrap();
+    assert_eq!(&expression[at.start as usize..at.end as usize], "[Absent]");
+    assert!(query.span(1, 1, 1, 1).is_none());
 }
 
 #[test]
@@ -198,6 +296,64 @@ mod live {
     use crate::Target;
     use std::env;
     use xmla_rs::tmschema::{CalendarColumnGroup, CalendarColumnReference};
+
+    #[test]
+    #[ignore = "requires an explicitly approved service model; one literal row only"]
+    fn run_service_literal() {
+        let workspace = env::var("DAX_WORKSPACE").unwrap();
+        let model = env::var("DAX_MODEL").unwrap();
+        let result = crate::run(
+            Target::Service {
+                workspace: &workspace,
+                model: &model,
+            },
+            crate::Dax::Expression("42"),
+            None,
+            dax_contract::Budget {
+                rows: 1,
+                ..crate::DEFAULT_BUDGET
+            },
+        );
+        let dax_contract::Outcome::Ok {
+            engine: Some(report),
+        } = result.outcome
+        else {
+            panic!("Service run failed")
+        };
+        assert!(!result.truncated);
+        assert!(report.queries[0].result_sets[0].rows[0] == [dax_contract::Value::Integer(42)]);
+    }
+
+    #[test]
+    #[ignore = "requires both disposable DispatchLab Desktop instances"]
+    fn run_dependent() {
+        use crate::{DEFAULT_BUDGET, Dax, run};
+        use dax_contract::{Outcome, Value};
+        let original = Target::Desktop(env::var("DAX_PORT").unwrap().parse().unwrap());
+        let deployed = Target::Desktop(env::var("DAX_DEPLOYED_PORT").unwrap().parse().unwrap());
+        let files = files(Path::new(&env::var("DAX_TMDL").unwrap()));
+        let edited = load_tmdl(files.iter().map(|(p, t)| (p.as_str(), t.as_str())));
+        let input = Dax::Query(
+            "DEFINE VAR n = 2 EVALUATE ROW(\"dependent\", [Run Final], \"function\", [Run Via Function], \"var\", n)",
+        );
+        let read = |target, edits| {
+            let result = run(target, input, edits, DEFAULT_BUDGET);
+            let Outcome::Ok {
+                engine: Some(mut report),
+            } = result.outcome
+            else {
+                panic!("Desktop run failed")
+            };
+            assert!(!result.truncated);
+            report.queries.remove(0).result_sets
+        };
+        let before = read(original, None);
+        assert!(before[0].rows[0] == [Value::Integer(15), Value::Integer(31), Value::Integer(2)]);
+        let preview = read(original, Some(&edited));
+        assert!(preview[0].rows[0] == [Value::Integer(30), Value::Integer(121), Value::Integer(2)]);
+        assert!(preview == read(deployed, None));
+        assert!(before == read(original, None));
+    }
 
     #[test]
     #[ignore = "requires an explicitly selected engine and a local definition"]

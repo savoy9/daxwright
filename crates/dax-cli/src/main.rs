@@ -1,5 +1,5 @@
 use dax_contract::{CommandResult, Outcome};
-use dax_live::Target;
+use dax_live::{DEFAULT_BUDGET, Dax, Target};
 use dax_model::{Load, load_tmdl};
 use dax_semantics::{Input, check};
 use std::io::{self, Read};
@@ -9,7 +9,7 @@ use std::{env, fs};
 
 mod mcp;
 
-const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]\n       daxwright mcp <TMDL folder>";
+const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]\n       daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]\n       daxwright mcp <TMDL folder>";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -35,7 +35,10 @@ fn main() -> ExitCode {
 
 fn refused(reason: String) -> CommandResult {
     CommandResult {
-        outcome: Outcome::Refused { reason },
+        outcome: Outcome::Refused {
+            reason,
+            engine: None,
+        },
         diagnostics: Vec::new(),
         truncated: false,
         objects: None,
@@ -46,7 +49,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
-    if command != "check" {
+    if command != "check" && command != "run" {
         return Err(USAGE.into());
     }
     let (target, rest) = match (source.as_str(), args) {
@@ -64,26 +67,66 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         (flag, _) if flag.starts_with("--") => return Err(USAGE.into()),
         _ => (None, args),
     };
-    let mut stdin = String::new();
-    let input = match rest {
-        [] => Input::Model,
-        [flag, value] if flag == "--expression" || flag == "--query" => {
-            let text = if value == "-" {
-                io::stdin()
-                    .read_to_string(&mut stdin)
-                    .map_err(|e| format!("stdin: {e}"))?;
-                &stdin
-            } else {
-                value
-            };
-            if flag == "--query" {
-                Input::Query(text)
-            } else {
-                Input::Expression(text)
-            }
+    let mut dax = None;
+    let mut folder = None;
+    let mut rows = None;
+    let mut timeout = None;
+    let mut rest = rest;
+    while let [flag, value, tail @ ..] = rest {
+        let positive = || {
+            value
+                .parse::<std::num::NonZeroU32>()
+                .map(|n| n.get())
+                .map_err(|_| format!("Expected a positive integer for {flag}."))
+        };
+        match flag.as_str() {
+            "--expression" | "--query" if dax.is_none() => dax = Some((flag, value)),
+            "--edits" if command == "run" && folder.is_none() => folder = Some(Path::new(value)),
+            "--max-rows" if command == "run" && rows.is_none() => rows = Some(positive()?),
+            "--timeout-ms" if command == "run" && timeout.is_none() => timeout = Some(positive()?),
+            _ => return Err(USAGE.into()),
         }
-        _ => return Err(USAGE.into()),
+        rest = tail;
+    }
+    if !rest.is_empty() || (command == "run" && (target.is_none() || dax.is_none())) {
+        return Err(USAGE.into());
+    }
+    let mut stdin = String::new();
+    let input = if let Some((flag, value)) = dax {
+        let text = if value == "-" {
+            io::stdin()
+                .read_to_string(&mut stdin)
+                .map_err(|e| format!("stdin: {e}"))?;
+            &stdin
+        } else {
+            value
+        };
+        if flag == "--query" {
+            Input::Query(text)
+        } else {
+            Input::Expression(text)
+        }
+    } else {
+        Input::Model
     };
+    if command == "run" {
+        let input = match input {
+            Input::Query(text) => Dax::Query(text),
+            Input::Expression(text) => Dax::Expression(text),
+            Input::Model => return Err(USAGE.into()),
+        };
+        let budget = dax_contract::Budget {
+            rows: rows.unwrap_or(DEFAULT_BUDGET.rows),
+            time_ms: timeout.unwrap_or(DEFAULT_BUDGET.time_ms),
+            ..DEFAULT_BUDGET
+        };
+        return Ok(dax_live::run(
+            target.unwrap(),
+            input,
+            folder.map(load).transpose()?.as_ref(),
+            budget,
+        ));
+    }
     let (loaded, unavailable) = match target {
         None => (load(Path::new(source))?, Vec::new()),
         Some(target) => {
@@ -92,6 +135,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
                 Load {
                     model: live.model,
                     diagnostics: Vec::new(),
+                    unprojected: Vec::new(),
                 },
                 live.unavailable,
             )
@@ -106,7 +150,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
                     engine: None,
                 }
             }
-            Outcome::Degraded { reason, .. } | Outcome::Refused { reason } => {
+            Outcome::Degraded { reason, .. } | Outcome::Refused { reason, .. } => {
                 reason.push(' ');
                 reason.push_str(&note);
             }

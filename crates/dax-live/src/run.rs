@@ -1,0 +1,467 @@
+use crate::query::{dax_span, diagnostic};
+use crate::{Dax, Edits, Query, Target, failure};
+use dax_contract::{
+    Budget, Column, CommandResult, Diagnostic, EngineReport, Outcome, QueryResult, ResultSet,
+    Severity, Usage, Value,
+};
+use dax_model::Load;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+use xmla_rs::{Connection, Error, ResultEvent, ServerMessage, Value as Cell};
+
+pub const DEFAULT_BUDGET: Budget = Budget {
+    queries: 1,
+    rows: 100,
+    time_ms: 30_000,
+};
+const TIMEOUT: &str = "DAX time budget exhausted. The request was not retried.";
+
+fn scalar(cell: Cell) -> Result<Value, String> {
+    Ok(match cell {
+        Cell::Blank => Value::Blank,
+        Cell::Text(s) => Value::String(s),
+        Cell::Integer(n) => Value::Integer(n),
+        Cell::Double(n) => Value::Double(n),
+        Cell::Boolean(b) => Value::Boolean(b),
+        Cell::DateTime(dt) => Value::DateTime(dt.format("%Y-%m-%dT%H:%M:%S%.f").to_string()),
+        Cell::Decimal(d) => {
+            let d = d.normalize();
+            let units = 4u32
+                .checked_sub(d.scale())
+                .and_then(|n| d.mantissa().checked_mul(10_i128.pow(n)))
+                .and_then(|v| i64::try_from(v).ok())
+                .ok_or("Engine decimal cannot be represented exactly as DAX currency.")?;
+            Value::Currency(units)
+        }
+        _ => return Err("Unsupported engine cell type; no conversion to text attempted.".into()),
+    })
+}
+
+enum Event {
+    Start(Vec<String>),
+    Row(Vec<Cell>),
+    End,
+    Warning(ServerMessage),
+}
+
+fn event(item: xmla_rs::Result<ResultEvent>) -> xmla_rs::Result<Event> {
+    Ok(match item? {
+        ResultEvent::RowsetStart(columns) => {
+            Event::Start(columns.into_iter().map(|c| c.name).collect())
+        }
+        ResultEvent::Row(row) => Event::Row(row),
+        ResultEvent::RowsetEnd => Event::End,
+        ResultEvent::Warning(message) => Event::Warning(message),
+        _ => return Err(Error::Protocol("Unrecognized result event".into())),
+    })
+}
+
+fn message(query: &Query<'_>, m: &ServerMessage) -> Diagnostic {
+    // Some engine errors have only the English description's point location.
+    let prefix = m
+        .text
+        .strip_prefix("Query (")
+        .and_then(|s| s.split_once(") "))
+        .and_then(|(position, text)| {
+            let (line, col) = position.split_once(',')?;
+            Some((line.trim().parse().ok()?, col.trim().parse().ok()?, text))
+        });
+    let span = m
+        .location
+        .and_then(|loc| {
+            query.span(
+                loc.start_line,
+                loc.start_column,
+                loc.end_line,
+                loc.end_column,
+            )
+        })
+        .or_else(|| prefix.and_then(|(line, col, _)| query.span(line, col, line, col)));
+    let text = prefix.map_or(m.text.as_str(), |(_, _, text)| text);
+    let mut d = *diagnostic(
+        "engine-error",
+        text.into(),
+        span.unwrap_or_else(|| dax_span(0, 0)),
+    );
+    if let Some(code) = m.code {
+        d.message.push_str(&format!(" ({code:#010x})"));
+    }
+    if m.severity == xmla_rs::Severity::Warning {
+        d.severity = Severity::Warning;
+        d.code = "engine-warning".into();
+    }
+    d
+}
+
+/// One invocation, sharing a deadline and row allowance across replay queries.
+pub struct Runner {
+    start: Instant,
+    report: EngineReport,
+    diagnostics: Vec<Diagnostic>,
+    warnings: Vec<String>,
+    truncated: bool,
+}
+
+impl Runner {
+    pub fn new(budget: Budget) -> Self {
+        Self {
+            start: Instant::now(),
+            report: EngineReport {
+                budget,
+                used: Budget {
+                    queries: 0,
+                    rows: 0,
+                    time_ms: 0,
+                },
+                queries: Vec::new(),
+            },
+            diagnostics: Vec::new(),
+            warnings: Vec::new(),
+            truncated: false,
+        }
+    }
+
+    fn remaining(&self) -> Result<Duration, String> {
+        Duration::from_millis(self.report.budget.time_ms.into())
+            .checked_sub(self.start.elapsed())
+            .filter(|d| !d.is_zero())
+            .ok_or_else(|| TIMEOUT.into())
+    }
+
+    fn engine_error(&mut self, query: &Query<'_>, error: Error) -> String {
+        if let Error::Server(e) = &error {
+            self.diagnostics
+                .extend(e.messages.iter().map(|m| message(query, m)));
+            if !e.is_session_lost() && !e.is_throttled() {
+                return "The engine rejected the DAX. See diagnostics.".into();
+            }
+        }
+        failure("DAX query", error)
+    }
+
+    fn begin(&mut self) -> Result<(), String> {
+        self.remaining()?;
+        if self.report.used.queries >= self.report.budget.queries {
+            return Err("DAX query budget exhausted.".into());
+        }
+        if self.report.used.rows >= self.report.budget.rows {
+            return Err("DAX row budget exhausted.".into());
+        }
+        self.report.used.queries += 1;
+        Ok(())
+    }
+
+    fn collect(
+        &mut self,
+        query: Query<'_>,
+        stream: impl Iterator<Item = xmla_rs::Result<Event>>,
+    ) -> Result<(), String> {
+        let mut sets = Vec::new();
+        let mut current = None;
+        for item in stream {
+            self.remaining()?;
+            match item.map_err(|e| self.engine_error(&query, e))? {
+                Event::Start(names) if current.is_none() => {
+                    current = Some(ResultSet {
+                        columns: names
+                            .into_iter()
+                            .map(|name| Column {
+                                name,
+                                node_id: None,
+                            })
+                            .collect(),
+                        rows: Vec::new(),
+                    });
+                }
+                Event::Row(row) => {
+                    let set = current.as_mut().ok_or("Engine row without columns.")?;
+                    if row.len() != set.columns.len() {
+                        return Err("Engine row width does not match column count.".into());
+                    }
+                    // One lookahead distinguishes exactly full from truncated.
+                    if self.report.used.rows == self.report.budget.rows {
+                        self.truncated = true;
+                        sets.push(current.take().unwrap());
+                        break;
+                    }
+                    self.report.used.rows += 1;
+                    set.rows
+                        .push(row.into_iter().map(scalar).collect::<Result<_, _>>()?);
+                }
+                Event::End => sets.push(current.take().ok_or("Unexpected end of engine result.")?),
+                Event::Warning(m) => self.diagnostics.push(message(&query, &m)),
+                _ => return Err("Unexpected nested engine result.".into()),
+            }
+        }
+        if current.is_some() || (!self.truncated && sets.len() != query.evaluations) {
+            return Err("Engine returned an incomplete DAX result.".into());
+        }
+        if let Some(warning) = query.warning {
+            self.warnings.push(warning);
+        }
+        self.report.queries.push(QueryResult {
+            dax: query.dax,
+            result_sets: sets,
+        });
+        Ok(())
+    }
+
+    /// Never retry an Execute. On error discard the session and finish with the reason.
+    pub fn execute(&mut self, connection: &mut Connection, query: Query<'_>) -> Result<(), String> {
+        let remaining = self.remaining()?;
+        timed(connection, remaining, |connection| {
+            let cancel = connection.canceller();
+            self.begin()?;
+            let mut stream = connection
+                .query_stream(query.dax())
+                .map_err(|e| self.engine_error(&query, e))?;
+            self.collect(query, stream.by_ref().map(event))?;
+            if self.truncated
+                && let Err(error) = cancel.cancel()
+            {
+                self.warnings.push(failure("Cancel truncated query", error));
+            }
+            Ok(())
+        })
+    }
+
+    pub fn finish(mut self, result: Result<(), String>) -> CommandResult {
+        self.report.used.time_ms = self
+            .start
+            .elapsed()
+            .as_millis()
+            .try_into()
+            .unwrap_or(u32::MAX);
+        if self
+            .diagnostics
+            .iter()
+            .any(|d| d.severity == Severity::Warning)
+        {
+            self.warnings.push("See warnings in diagnostics.".into());
+        }
+        let outcome = match result {
+            Err(reason) => Outcome::Refused {
+                reason,
+                engine: Some(Usage {
+                    budget: self.report.budget,
+                    used: self.report.used,
+                }),
+            },
+            Ok(()) if !self.warnings.is_empty() => Outcome::Degraded {
+                reason: self.warnings.join(" "),
+                engine: Some(self.report),
+            },
+            Ok(()) => Outcome::Ok {
+                engine: Some(self.report),
+            },
+        };
+        CommandResult {
+            outcome,
+            diagnostics: self.diagnostics,
+            truncated: self.truncated,
+            objects: None,
+        }
+    }
+
+    fn prepare<'a>(&mut self, input: Dax<'_>, edits: &Edits<'a>) -> Result<Query<'a>, String> {
+        Query::prepare(input, edits).map_err(|d| {
+            self.diagnostics.push(*d);
+            "Cannot prepare a read-only DAX query. See diagnostics.".into()
+        })
+    }
+
+    fn run(
+        &mut self,
+        target: Target<'_>,
+        input: Dax<'_>,
+        folder: Option<&Load>,
+    ) -> Result<(), String> {
+        let plain = self.prepare(input, &Edits::default())?;
+        if let Some(folder) = folder
+            && folder.has_errors()
+        {
+            self.diagnostics =
+                dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
+            return Err("Cannot apply edits from an incomplete TMDL model.".into());
+        }
+        let mut connection = target
+            .connect_with_timeout(self.remaining()?)
+            .map_err(|e| failure("XMLA connection", e))?;
+        let result = (|| {
+            let query = if let Some(folder) = folder {
+                let live = timed(&mut connection, self.remaining()?, |c| {
+                    let (rows, unavailable) =
+                        crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
+                    crate::assemble(rows, unavailable)
+                })?;
+                let edits = Edits::between(&live, folder).inspect_err(|_| {
+                    self.diagnostics =
+                        dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
+                })?;
+                self.prepare(input, &edits)?
+            } else {
+                plain
+            };
+            self.execute(&mut connection, query)
+        })();
+        let closed = connection.close();
+        result?;
+        if let Err(error) = closed {
+            self.warnings.push(failure("End XMLA session", error));
+        }
+        Ok(())
+    }
+}
+
+// XMLA timeouts round up to seconds and apply to individual requests, not a
+// whole metadata load. Cancel in-flight work on the invocation deadline.
+fn timed<T>(
+    connection: &mut Connection,
+    remaining: Duration,
+    work: impl FnOnce(&mut Connection) -> Result<T, String>,
+) -> Result<T, String> {
+    std::thread::scope(|scope| {
+        let start = Instant::now();
+        let cancel = connection.canceller();
+        let (done, wait) = mpsc::channel::<()>();
+        let timer = scope.spawn(move || {
+            if wait.recv_timeout(remaining.saturating_sub(start.elapsed()))
+                == Err(mpsc::RecvTimeoutError::Timeout)
+            {
+                cancel
+                    .cancel()
+                    .map_err(|error| format!("{TIMEOUT} {}", failure("Cancel", error)))?;
+            }
+            Ok::<_, String>(())
+        });
+        let result = work(connection);
+        drop(done);
+        timer
+            .join()
+            .map_err(|_| "DAX cancellation thread failed.")??;
+        if start.elapsed() >= remaining {
+            return Err(TIMEOUT.into());
+        }
+        result
+    })
+}
+
+pub fn run(
+    target: Target<'_>,
+    input: Dax<'_>,
+    folder: Option<&Load>,
+    budget: Budget,
+) -> CommandResult {
+    let mut runner = Runner::new(budget);
+    let result = runner.run(target, input, folder);
+    runner.finish(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    // Projected Desktop events for this literal-only query, not data from a model.
+    const DAX: &str = r#"EVALUATE ROW("blank",BLANK(),"empty","","whole",9007199254740993,"money",CURRENCY(1.2345),"double",1.5,"date",DATE(2024,2,29),"bool",TRUE()) EVALUATE {1,2}"#;
+
+    fn recorded() -> impl Iterator<Item = xmla_rs::Result<Event>> {
+        [
+            Event::Start(
+                [
+                    "[blank]", "[empty]", "[whole]", "[money]", "[double]", "[date]", "[bool]",
+                ]
+                .map(String::from)
+                .into(),
+            ),
+            Event::Row(vec![
+                Cell::Blank,
+                Cell::Text(String::new()),
+                Cell::Integer(9_007_199_254_740_993),
+                Cell::Decimal("1.2345".parse().unwrap()),
+                Cell::Double(1.5),
+                Cell::DateTime("2024-02-29T00:00:00".parse().unwrap()),
+                Cell::Boolean(true),
+            ]),
+            Event::End,
+            Event::Start(vec!["[Value]".into()]),
+            Event::Row(vec![Cell::Integer(1)]),
+            Event::Row(vec![Cell::Integer(2)]),
+            Event::End,
+        ]
+        .into_iter()
+        .map(Ok)
+    }
+
+    fn query() -> Query<'static> {
+        Query::prepare(Dax::Query(DAX), &Edits::default()).unwrap()
+    }
+
+    #[test]
+    fn one_allowance_across_results_with_exact_replay_and_no_overread() {
+        for rows in 1..=3 {
+            let mut runner = Runner::new(Budget {
+                rows,
+                ..DEFAULT_BUDGET
+            });
+            runner.begin().unwrap();
+            let mut stream = recorded();
+            runner.collect(query(), &mut stream).unwrap();
+            assert_eq!(
+                stream.count(),
+                if rows == 3 { 0 } else { 3 - rows as usize }
+            );
+            assert!(runner.begin().is_err());
+            let result = runner.finish(Ok(()));
+            assert_eq!(result.truncated, rows < 3);
+            let Outcome::Ok {
+                engine: Some(report),
+            } = result.outcome
+            else {
+                panic!()
+            };
+            assert_eq!((report.used.queries, report.used.rows), (1, rows));
+            let q = &report.queries[0];
+            assert_eq!(q.dax, DAX);
+            assert_eq!(q.result_sets[1].rows.len(), rows as usize - 1);
+            assert_eq!(
+                json!(q.result_sets[0].rows[0]),
+                json!([
+                    {"kind":"blank"}, {"kind":"string","value":""}, {"kind":"integer","value":"9007199254740993"},
+                    {"kind":"currency","value":"12345"}, {"kind":"double","value":"1.5"},
+                    {"kind":"dateTime","value":"2024-02-29T00:00:00"}, {"kind":"boolean","value":true}
+                ])
+            );
+        }
+    }
+
+    #[test]
+    fn late_failure_discards_even_completed_rows_but_accounts_for_them() {
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        runner.begin().unwrap();
+        let events = recorded()
+            .take(5)
+            .chain([Err(Error::Protocol("interrupted".into()))]);
+        let result = runner.collect(query(), events);
+        let wire = json!(runner.finish(result));
+        assert_eq!(wire["status"], "refused");
+        assert_eq!(wire["engine"]["used"]["rows"], 2);
+        assert!(wire["engine"].get("queries").is_none());
+    }
+
+    #[test]
+    fn time_query_and_precision_limits_do_not_return_fallback_values() {
+        let mut runner = Runner::new(Budget {
+            time_ms: 0,
+            ..DEFAULT_BUDGET
+        });
+        assert!(runner.begin().unwrap_err().contains("time"));
+        assert_eq!(runner.report.used.queries, 0);
+        assert!(scalar(Cell::Decimal("1.00001".parse().unwrap())).is_err());
+        assert!(scalar(Cell::Decimal("922337203685477.5808".parse().unwrap())).is_err());
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        runner.begin().unwrap();
+        runner.collect(query(), recorded()).unwrap();
+        assert!(runner.begin().unwrap_err().contains("query"));
+    }
+}

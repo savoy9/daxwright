@@ -4,8 +4,12 @@ use std::process::Command;
 const LAB: &str = "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition";
 
 fn check(args: &[&str]) -> CommandResult {
+    command("check", args)
+}
+
+fn command(name: &str, args: &[&str]) -> CommandResult {
     let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
-        .arg("check")
+        .arg(name)
         .args(args)
         .output()
         .unwrap();
@@ -20,6 +24,55 @@ fn check(args: &[&str]) -> CommandResult {
 }
 
 #[test]
+fn run_requires_one_live_target_one_dax_and_positive_budgets() {
+    for args in [
+        &[LAB, "--query", "EVALUATE {1}"][..],
+        &["--desktop", "1"],
+        &[
+            "--desktop",
+            "1",
+            "--expression",
+            "1",
+            "--query",
+            "EVALUATE {1}",
+        ],
+        &["--desktop", "1", "--expression", "1", "--max-rows", "0"],
+        &[
+            "--service",
+            "workspace",
+            "model",
+            "--timeout-ms",
+            "-1",
+            "--expression",
+            "1",
+        ],
+    ] {
+        assert!(matches!(
+            command("run", args).outcome,
+            dax_contract::Outcome::Refused { engine: None, .. }
+        ));
+    }
+    for args in [
+        &["--desktop", "1", "--query", "CREATE TABLE T"][..],
+        &["--desktop", "1", "--expression", "1) EVALUATE {2}"],
+        &[
+            "--desktop",
+            "1",
+            "--edits",
+            "../../fixtures/hand/i01-unterminated-fence",
+            "--query",
+            "EVALUATE {1}",
+        ],
+    ] {
+        let result = command("run", args);
+        assert!(!result.diagnostics.is_empty());
+        assert!(
+            matches!(result.outcome, dax_contract::Outcome::Refused { engine: Some(e), .. } if e.used.queries == 0)
+        );
+    }
+}
+
+#[test]
 fn live_source_errors_are_json_and_precede_connection() {
     for args in [
         &["--desktop", "0"][..],
@@ -30,7 +83,7 @@ fn live_source_errors_are_json_and_precede_connection() {
     ] {
         let result = check(args);
         assert!(
-            matches!(result.outcome, dax_contract::Outcome::Refused { reason }
+            matches!(result.outcome, dax_contract::Outcome::Refused { reason, .. }
             if reason.starts_with("Usage:") || reason.starts_with("Expected a Desktop port"))
         );
         assert!(result.diagnostics.is_empty());

@@ -1,9 +1,8 @@
-//! Same key and omission conventions as oracle/Program.cs.
+//! Comparable binding-model fields, using the TOM oracle's keys and defaults.
 
-use dax_model::*;
-use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
-use std::fmt::Debug;
+use crate::*;
+use alloc::{collections::BTreeMap, format, string::ToString};
+use core::fmt::Debug;
 
 type Fields = BTreeMap<String, String>;
 pub type Facts = BTreeMap<String, Fields>;
@@ -32,12 +31,12 @@ fn expression(fields: &mut Fields, key: &str, body: &Option<Expression>) {
     }
 }
 
-fn named(facts: &mut Facts, key: String) -> &mut Fields {
-    assert!(
-        facts.insert(key.clone(), Fields::new()).is_none(),
-        "duplicate {key}"
-    );
-    facts.get_mut(&key).unwrap()
+fn named(facts: &mut Facts, key: String) -> Result<&mut Fields, String> {
+    use alloc::collections::btree_map::Entry;
+    match facts.entry(key) {
+        Entry::Vacant(entry) => Ok(entry.insert(Fields::new())),
+        Entry::Occupied(entry) => Err(format!("Ambiguous model key: {}", entry.key())),
+    }
 }
 
 fn endpoint(column: &Option<ColumnRef>) -> String {
@@ -46,23 +45,23 @@ fn endpoint(column: &Option<ColumnRef>) -> String {
         .map_or_else(|| "|".into(), |c| format!("{}|{}", c.table, c.column))
 }
 
-pub fn extract(m: &Model, digest: bool) -> Facts {
+pub fn extract(m: &Model) -> Result<Facts, String> {
     let mut facts = Facts::new();
-    let f = named(&mut facts, "model".into());
+    let f = named(&mut facts, "model".into())?;
     value(f, "name", &m.name);
     value(f, "culture", m.culture.as_deref().unwrap_or_default());
     enumeration(f, "defaultMode", m.default_mode);
     let names: Vec<_> = m.tables.iter().map(|t| t.name.as_str()).collect();
     value(
-        named(&mut facts, "order|tables".into()),
+        named(&mut facts, "order|tables".into())?,
         "value",
         &names.join("|"),
     );
     for t in &m.tables {
-        table(&mut facts, t);
+        table(&mut facts, t)?;
     }
     for r in &m.relationships {
-        let f = named(&mut facts, format!("relationship|{}", r.name));
+        let f = named(&mut facts, format!("relationship|{}", r.name))?;
         value(f, "from", &endpoint(&r.from));
         value(f, "to", &endpoint(&r.to));
         flag(f, "inactive", !r.is_active);
@@ -88,7 +87,7 @@ pub fn extract(m: &Model, digest: bool) -> Facts {
         }
     }
     for function in &m.functions {
-        let f = named(&mut facts, format!("function|{}", function.name));
+        let f = named(&mut facts, format!("function|{}", function.name))?;
         expression(f, "expression", &function.expression);
         value(
             f,
@@ -98,39 +97,30 @@ pub fn extract(m: &Model, digest: bool) -> Facts {
         flag(f, "isHidden", function.is_hidden);
     }
     for role in &m.roles {
-        let f = named(&mut facts, format!("role|{}", role.name));
+        let f = named(&mut facts, format!("role|{}", role.name))?;
         enumeration(f, "permission", role.permission);
         for t in &role.tables {
             let f = named(
                 &mut facts,
                 format!("tablePermission|{}|{}", role.name, t.table),
-            );
+            )?;
             expression(f, "expression", &t.filter);
             enumeration(f, "metadata", t.metadata);
             for c in &t.columns {
                 let f = named(
                     &mut facts,
                     format!("columnPermission|{}|{}|{}", role.name, t.table, c.column),
-                );
+                )?;
                 enumeration(f, "metadata", c.metadata);
             }
         }
     }
-    if digest {
-        for v in facts
-            .values_mut()
-            .flat_map(|f| f.values_mut())
-            .filter(|v| v.len() > 80)
-        {
-            *v = format!("sha256:{}:{:x}", v.len(), Sha256::digest(v.as_bytes()));
-        }
-    }
-    facts
+    Ok(facts)
 }
 
-fn table(facts: &mut Facts, t: &Table) {
+fn table(facts: &mut Facts, t: &Table) -> Result<(), String> {
     let name = &t.name;
-    let f = named(facts, format!("table|{name}"));
+    let f = named(facts, format!("table|{name}"))?;
     value(
         f,
         "description",
@@ -156,7 +146,7 @@ fn table(facts: &mut Facts, t: &Table) {
         &names(|c| c.is_calculated_table_column),
     );
     for c in &t.columns {
-        let f = named(facts, format!("column|{name}|{}", c.name));
+        let f = named(facts, format!("column|{name}|{}", c.name))?;
         value(
             f,
             "description",
@@ -189,7 +179,7 @@ fn table(facts: &mut Facts, t: &Table) {
         expression(f, "expression", &c.expression);
     }
     for m in &t.measures {
-        let f = named(facts, format!("measure|{name}|{}", m.name));
+        let f = named(facts, format!("measure|{name}|{}", m.name))?;
         value(
             f,
             "description",
@@ -217,7 +207,7 @@ fn table(facts: &mut Facts, t: &Table) {
         expression(f, "kpiTrend", &m.kpi_trend);
     }
     for h in &t.hierarchies {
-        let f = named(facts, format!("hierarchy|{name}|{}", h.name));
+        let f = named(facts, format!("hierarchy|{name}|{}", h.name))?;
         flag(f, "isHidden", h.is_hidden);
         let levels: Vec<_> = h
             .levels
@@ -227,10 +217,10 @@ fn table(facts: &mut Facts, t: &Table) {
         value(f, "levels", &levels.join("|"));
     }
     for c in &t.calendars {
-        named(facts, format!("calendar|{name}|{}", c.name));
+        named(facts, format!("calendar|{name}|{}", c.name))?;
     }
     for p in &t.partitions {
-        let f = named(facts, format!("partition|{name}|{}", p.name));
+        let f = named(facts, format!("partition|{name}|{}", p.name))?;
         if p.kind != PartitionKind::M {
             enumeration(f, "kind", p.kind);
         }
@@ -241,7 +231,7 @@ fn table(facts: &mut Facts, t: &Table) {
         expression(f, "coverage", &p.coverage);
     }
     if let Some(g) = &t.calculation_group {
-        let f = named(facts, format!("calculationGroup|{name}"));
+        let f = named(facts, format!("calculationGroup|{name}"))?;
         value(f, "precedence", &g.precedence.to_string());
         for (key, selection) in [
             ("noSelection", &g.no_selection),
@@ -253,7 +243,7 @@ fn table(facts: &mut Facts, t: &Table) {
             }
         }
         for (ordinal, i) in g.items.iter().enumerate() {
-            let f = named(facts, format!("calcItem|{name}|{}", i.name));
+            let f = named(facts, format!("calcItem|{name}|{}", i.name))?;
             value(f, "ordinal", &ordinal.to_string());
             value(
                 f,
@@ -264,4 +254,5 @@ fn table(facts: &mut Facts, t: &Table) {
             expression(f, "formatStringDefinition", &i.format_string_definition);
         }
     }
+    Ok(())
 }

@@ -1,7 +1,7 @@
 [package]
 name = "dax-live"
 version = "0.1.0"
-description = "Read a DAX binding model over XMLA"
+description = "Read models and run bounded DAX over XMLA"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -11,13 +11,15 @@ publish = false
 live-tests = []
 
 [dependencies]
+dax-contract = { path = "../dax-contract" }
+dax-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.2.0" }
 dax-model = { path = "../dax-model" }
+dax-semantics = { path = "../dax-semantics" }
 xmla-rs = { git = "https://github.com/savoy9/xmla-rs.git", tag = "v0.1.0" }
 
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = "0.10"
 
 [lints]
 workspace = true

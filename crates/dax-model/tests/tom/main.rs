@@ -1,10 +1,9 @@
 //! Compare the typed projection, not a second reading of the syntax tree.
 
-mod facts;
-
-use dax_model::{Severity, load_tmdl};
+use dax_model::{Severity, facts, load_tmdl};
 use facts::Facts;
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -93,7 +92,16 @@ fn check(id: &str, files: Vec<(String, String)>, oracle: Oracle, digest: bool) {
     for (key, fields) in oracle.model {
         expected.entry(key).or_default().extend(fields);
     }
-    let actual = facts::extract(&load.model, digest);
+    let mut actual = facts::extract(&load.model).unwrap();
+    if digest {
+        for v in actual
+            .values_mut()
+            .flat_map(|f| f.values_mut())
+            .filter(|v| v.len() > 80)
+        {
+            *v = format!("sha256:{}:{:x}", v.len(), Sha256::digest(v.as_bytes()));
+        }
+    }
     for (key, fields) in &expected {
         assert_eq!(actual.get(key), Some(fields), "{id}: {key}");
     }
