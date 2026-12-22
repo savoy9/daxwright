@@ -125,7 +125,12 @@ Annotations, translations, lineage and perspectives are not previewed.
   including indented TMDL bodies. A `dax` span of `0..0` means no original
   range was available.
 
-`Runner` shares a budget across prepared queries. A query is one DAX Execute
+`Runner` shares a budget across prepared queries. `with_connection` and
+`load` keep discovery and execution on one session and deadline.
+[`equiv`](../dax-test/README.md) uses `Edits::measures` to enumerate the
+affected measures and `execute_side` to keep query-local rejections as
+replays with no result sets. `run` still discards all results on error.
+A query is one DAX Execute
 with 1–16 `EVALUATE` statements. `run` allows one Execute; Discover calls
 consume time, not DAX queries or result rows. Time starts before preparation
 and connection, after reading local input. On deadline, stop issuing work

@@ -13,7 +13,7 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX on Desktop or the service, optionally previewing TMDL edits. MCP is offline only.
+Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX and `equiv` compares results on Desktop or the service. Both can preview TMDL edits. MCP is offline only.
 
 | Crate | Purpose | State |
 |---|---|---|
@@ -22,7 +22,8 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | `dax-model` | Typed model for DAX binding, with file positions and diagnostics | TMDL folders |
 | [`dax-live`](crates/dax-live/) | Load models and execute bounded DAX over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
-| `dax-cli` | Run `daxwright` | `check`, `run` and a local MCP server for checks and model lookup |
+| [`dax-test`](crates/dax-test/) | Compare measure versions without deployment | Generated filter contexts, query replay and dependent measures |
+| `dax-cli` | Run `daxwright` | `check`, `run`, `equiv` and a local MCP server for checks and model lookup |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -77,6 +78,26 @@ Defaults: one request, 100 rows total (`--max-rows`), 30 seconds
 (`--timeout-ms 30000`). `engine.budget` and `engine.used` report those
 units. Check `truncated` even on `ok` (0). `degraded` (1) has values
 and a reason. `refused` (2) has no values, even after a late engine error.
+
+## Compare a rewrite
+
+Supply two scalar expressions (including measure references), or a deployed
+measure and a matching edited TMDL folder. The second form also compares
+affected callers, using query-scoped definitions only.
+
+```powershell
+daxwright equiv --desktop 12345 '[Total Units]' 'SUMX(Dispatch, Dispatch[Units])'
+daxwright equiv --desktop 12345 '[Billed]' --edits $model --column 'Dispatch[Depot]' --column 'Dispatch[Sku]'
+daxwright equiv --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' '[Billed]' '[New Bill]' --tolerance 0
+```
+
+Only `ok` (0) means **no difference found in the reported contexts**.
+That is evidence, not proof. On `degraded` (1), inspect
+`engine.comparison.verdict`: `different` reports a counterexample,
+`inconclusive` means insufficient evidence, and a warning can qualify a
+`noDifferenceFound` result. A refusal (2) has no values. Never log stdout:
+it includes result rows, replay queries and possibly model definitions.
+See [sampling, budgets and replay](crates/dax-test/README.md).
 
 ## Register the MCP server
 

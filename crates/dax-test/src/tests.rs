@@ -1,0 +1,240 @@
+use super::*;
+use compare::compare;
+use dax_contract::{Column, DifferenceKind, QueryResult, ResultSet, Value::*};
+use dax_live::{LiveModel, Query};
+use dax_model::load_tmdl;
+
+fn rows(values: Vec<(i64, dax_contract::Value)>) -> QueryResult {
+    QueryResult {
+        dax: "EVALUATE ...".into(),
+        result_sets: vec![ResultSet {
+            columns: ["T[K]", "[value]"]
+                .map(|name| Column {
+                    name: name.into(),
+                    node_id: None,
+                })
+                .into(),
+            rows: values
+                .into_iter()
+                .map(|(k, v)| vec![Integer(k), v])
+                .collect(),
+        }],
+    }
+}
+
+#[test]
+fn key_join_preserves_missing_blank_and_type_differences() {
+    let a = rows(vec![
+        (1, Blank),
+        (2, Integer(0)),
+        (3, Blank),
+        (4, Integer(1)),
+        (5, Blank),
+    ]);
+    let b = rows(vec![
+        (4, Double(1.)),
+        (3, String("".into())),
+        (2, Integer(0)),
+        (1, Integer(0)),
+        (6, Blank),
+    ]);
+    let pair = compare("test", 0, &[a, b], &["k".into()], 0.).unwrap();
+    assert_eq!(pair.coverage[0].matched, 4);
+    assert_eq!(pair.differences, 5);
+    assert_eq!(pair.first_differences[0].right_row, Some(3));
+    assert_eq!(pair.first_differences[2].kind, DifferenceKind::Type);
+    assert_eq!(pair.first_differences[3].right_row, None);
+    assert_eq!(pair.first_differences[4].left_row, None);
+}
+
+#[test]
+fn double_tolerance_is_absolute_and_never_rounds_exact_numbers() {
+    let a = rows(vec![
+        (1, Double(0.)),
+        (2, Integer(i64::MAX)),
+        (3, Currency(i64::MAX)),
+        (4, Double(1e10)),
+    ]);
+    let b = rows(vec![
+        (1, Double(1e-9)),
+        (2, Integer(i64::MAX - 1)),
+        (3, Currency(i64::MAX - 1)),
+        (4, Double(1e10 + 1.)),
+    ]);
+    let queries = [a, b];
+    let result = compare("test", 0, &queries, &["k".into()], DEFAULT_TOLERANCE).unwrap();
+    assert_eq!(result.coverage[0].tolerated, 1);
+    assert_eq!(result.differences, 3);
+    assert_eq!(
+        compare("test", 0, &queries, &["k".into()], 0.)
+            .unwrap()
+            .differences,
+        4
+    );
+}
+
+#[test]
+fn duplicate_keys_and_incomplete_sets_are_not_comparable() {
+    let a = rows(vec![(1, Blank), (1, Blank)]);
+    let b = rows(vec![]);
+    assert!(compare("test", 0, &[a, b.clone()], &["k".into()], 0.).is_err());
+    assert!(compare("test", 0, &[b.clone(), b], &["a".into(), "b".into()], 0.).is_err());
+    let nan = rows(vec![(1, Double(f64::NAN))]);
+    assert!(compare("test", 0, &[nan.clone(), nan], &["k".into()], 0.).is_err());
+}
+
+#[test]
+fn no_pass_for_empty_blank_rejected_or_cut_pairs() {
+    let rejected = QueryResult {
+        dax: "EVALUATE ...".into(),
+        result_sets: vec![],
+    };
+    let good = rows(vec![(1, Integer(42))]);
+    let blank = rows(vec![(1, Blank)]);
+    let empty = rows(vec![]);
+    for (a, b, cut, verdict) in [
+        (&good, &good, false, Verdict::NoDifferenceFound),
+        (&good, &good, true, Verdict::Inconclusive),
+        (&blank, &blank, false, Verdict::Inconclusive),
+        (&empty, &empty, false, Verdict::Inconclusive),
+        (&rejected, &rejected, false, Verdict::Inconclusive),
+        (&rejected, &good, false, Verdict::Different),
+        (&good, &rejected, false, Verdict::Different),
+    ] {
+        let pair = compare("test", 0, &[a.clone(), b.clone()], &["k".into()], 0.).unwrap();
+        let mut report = Comparison {
+            verdict: Verdict::Inconclusive,
+            summary: std::string::String::new(),
+            columns: vec![],
+            skipped: vec![],
+            pairs: vec![pair],
+            tolerance: 0.,
+        };
+        summarize(
+            &mut report,
+            &if cut { vec!["Row cap.".into()] } else { vec![] },
+        );
+        assert_eq!(report.verdict, verdict);
+    }
+}
+
+const LAB: &str = "table Sales
+\tcolumn K
+\t\tdataType: int64
+\tmeasure M = SUM(Sales[K])
+\tmeasure N = [M]
+\tmeasure Clock = NOW()
+\tmeasure Indirect = [Clock]
+table Dim
+\tcolumn Area
+\t\tdataType: string
+table Other
+\tcolumn Unrelated
+\t\tdataType: string
+relationship r
+\tfromColumn: Sales.K
+\ttoColumn: Dim.Area
+";
+
+fn model() -> LiveModel {
+    let loaded = load_tmdl([("lab.tmdl", LAB)]);
+    assert!(!loaded.has_errors(), "{:?}", loaded.diagnostics);
+    LiveModel {
+        model: loaded.model,
+        unavailable: vec![],
+    }
+}
+
+fn request() -> Request<'static> {
+    Request {
+        left: "[N]",
+        candidate: Candidate::Expression("[M]"),
+        columns: vec![],
+        filters: vec![],
+        query: None,
+        tolerance: DEFAULT_TOLERANCE,
+    }
+}
+
+#[test]
+fn generation_follows_active_relationships_and_keeps_blank_groups() {
+    let mut live = model();
+    let inputs = request();
+    let p = plan(&live, &inputs).unwrap();
+    assert!(p.cautions.is_empty(), "{:?}", p.cautions);
+    assert_eq!(p.columns.len(), 2);
+    assert!(p.columns[0].contains("[Area]"));
+    live.model.relationships[0].is_active = false;
+    assert_eq!(plan(&live, &inputs).unwrap().columns.len(), 1);
+    let (dax, contexts) = generate(&p.columns, &["Sales[K] > 1"], "[N] -- comment");
+    assert_eq!(contexts.len(), 6);
+    assert_eq!(dax.matches("TREATAS({BLANK()}").count(), 2);
+    assert_eq!(dax.matches("\"__keep\"").count(), 3);
+    Query::prepare(Dax::Query(&dax), &Edits::default()).unwrap();
+    let explicit = Request {
+        columns: vec!["Sales[K]", "Dim[Area]"],
+        ..request()
+    };
+    assert!(plan(&live, &explicit).unwrap().columns[0].contains("[K]"));
+}
+
+#[test]
+fn edits_compare_all_affected_deployed_measures_not_just_the_leaf() {
+    let live = model();
+    let edited = LAB.replace("SUM(Sales[K])", "SUMX(Sales,Sales[K])");
+    let folder = load_tmdl([("lab.tmdl", edited.as_str())]);
+    let input = Request {
+        left: "[M]",
+        candidate: Candidate::Edits(&folder),
+        ..request()
+    };
+    let p = plan(&live, &input).unwrap();
+    assert_eq!(p.subjects.len(), 2);
+    assert!(p.subjects[0].0.ends_with("[M]"));
+    assert!(p.subjects[1].0.ends_with("[N]"));
+    assert!(
+        plan(
+            &live,
+            &Request {
+                left: "[Clock]",
+                ..input
+            }
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn volatile_dependencies_and_selection_sensitive_contexts_fail_closed() {
+    let mut live = model();
+    for left in ["[Indirect]", "RAND()", "SELECTEDMEASURE()"] {
+        assert!(
+            plan(&live, &Request { left, ..request() }).is_err(),
+            "{left}"
+        );
+    }
+    live.model.tables[0].calculation_group = Some(Default::default());
+    assert!(plan(&live, &request()).is_err());
+}
+
+#[test]
+fn custom_query_substitution_uses_a_real_reference_only() {
+    let visual = "DEFINE VAR __f = TREATAS({1}, Sales[K]) EVALUATE SUMMARIZECOLUMNS(Sales[K], __f, \"value\", [__equiv])";
+    assert!(
+        substitute(visual, "[N]")
+            .unwrap()
+            .contains("__f, \"value\", (\n[N]\n)")
+    );
+    let text = "EVALUATE ROW(\"value\", [__equiv]) -- [__equiv]";
+    assert_eq!(
+        substitute(text, "[N]").unwrap(),
+        "EVALUATE ROW(\"value\", (\n[N]\n)) -- [__equiv]"
+    );
+    for invalid in [
+        "EVALUATE ROW(\"value\", \"[__equiv]\")",
+        "EVALUATE { [__equiv], [__equiv] }",
+        "DEFINE MEASURE T[M] = 0 EVALUATE { [__equiv] }",
+    ] {
+        assert!(substitute(invalid, "1").is_err());
+    }
+}

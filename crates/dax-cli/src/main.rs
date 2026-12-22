@@ -9,7 +9,7 @@ use std::{env, fs};
 
 mod mcp;
 
-const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]\n       daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]\n       daxwright mcp <TMDL folder>";
+const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]\n       daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]\n       daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]\n       daxwright mcp <TMDL folder>";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -49,7 +49,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
-    if command != "check" && command != "run" {
+    if !matches!(command.as_str(), "check" | "run" | "equiv") {
         return Err(USAGE.into());
     }
     let (target, rest) = match (source.as_str(), args) {
@@ -67,6 +67,21 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         (flag, _) if flag.starts_with("--") => return Err(USAGE.into()),
         _ => (None, args),
     };
+    let (expressions, rest) = if command == "equiv" {
+        match rest {
+            [a, b, rest @ ..] if !a.starts_with("--") && !b.starts_with("--") => {
+                (Some((a, Some(b))), rest)
+            }
+            [a, rest @ ..] if !a.starts_with("--") => (Some((a, None)), rest),
+            _ => return Err(USAGE.into()),
+        }
+    } else {
+        (None, rest)
+    };
+    let mut columns = Vec::new();
+    let mut filters = Vec::new();
+    let mut tolerance = None;
+    let mut queries = None;
     let mut dax = None;
     let mut folder = None;
     let mut rows = None;
@@ -80,10 +95,21 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
                 .map_err(|_| format!("Expected a positive integer for {flag}."))
         };
         match flag.as_str() {
-            "--expression" | "--query" if dax.is_none() => dax = Some((flag, value)),
-            "--edits" if command == "run" && folder.is_none() => folder = Some(Path::new(value)),
-            "--max-rows" if command == "run" && rows.is_none() => rows = Some(positive()?),
-            "--timeout-ms" if command == "run" && timeout.is_none() => timeout = Some(positive()?),
+            "--expression" if command != "equiv" && dax.is_none() => dax = Some((flag, value)),
+            "--query" if dax.is_none() => dax = Some((flag, value)),
+            "--edits" if command != "check" && folder.is_none() => folder = Some(Path::new(value)),
+            "--max-rows" if command != "check" && rows.is_none() => rows = Some(positive()?),
+            "--timeout-ms" if command != "check" && timeout.is_none() => {
+                timeout = Some(positive()?)
+            }
+            "--max-queries" if command == "equiv" && queries.is_none() => {
+                queries = Some(positive()?)
+            }
+            "--column" if command == "equiv" => columns.push(value.as_str()),
+            "--filter" if command == "equiv" => filters.push(value.as_str()),
+            "--tolerance" if command == "equiv" && tolerance.is_none() => {
+                tolerance = Some(value.parse().map_err(|_| "Expected a numeric tolerance.")?);
+            }
             _ => return Err(USAGE.into()),
         }
         rest = tail;
@@ -109,6 +135,37 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     } else {
         Input::Model
     };
+    if let Some((left, right)) = expressions {
+        let target = target.ok_or(USAGE)?;
+        let loaded;
+        let candidate = match (right, folder) {
+            (Some(text), None) => dax_test::Candidate::Expression(text),
+            (None, Some(path)) => {
+                loaded = load(path)?;
+                dax_test::Candidate::Edits(&loaded)
+            }
+            _ => return Err(USAGE.into()),
+        };
+        let request = dax_test::Request {
+            left,
+            candidate,
+            columns,
+            filters,
+            query: if let Input::Query(text) = input {
+                Some(text)
+            } else {
+                None
+            },
+            tolerance: tolerance.unwrap_or(dax_test::DEFAULT_TOLERANCE),
+        };
+        let defaults = dax_test::DEFAULT_BUDGET;
+        let budget = dax_contract::Budget {
+            queries: queries.unwrap_or(defaults.queries),
+            rows: rows.unwrap_or(defaults.rows),
+            time_ms: timeout.unwrap_or(defaults.time_ms),
+        };
+        return Ok(dax_test::equiv(target, &request, budget));
+    }
     if command == "run" {
         let input = match input {
             Input::Query(text) => Dax::Query(text),

@@ -173,6 +173,69 @@ pub struct EngineReport {
     pub budget: Budget,
     pub used: Budget,
     pub queries: Vec<QueryResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comparison: Option<Comparison>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Comparison {
+    pub verdict: Verdict,
+    pub summary: String,
+    pub tolerance: f64,
+    pub columns: Vec<String>,
+    pub skipped: Vec<String>,
+    pub pairs: Vec<QueryPair>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Verdict {
+    NoDifferenceFound,
+    Different,
+    Inconclusive,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct QueryPair {
+    pub subject: String,
+    /// Indices into engine.queries. An engine rejection has no result sets.
+    pub left: usize,
+    pub right: usize,
+    /// One entry per paired EVALUATE, in replay order.
+    pub coverage: Vec<Coverage>,
+    pub differences: usize,
+    pub first_differences: Vec<Difference>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Coverage {
+    pub context: String,
+    pub matched: usize,
+    pub both_blank: usize,
+    pub tolerated: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Difference {
+    pub kind: DifferenceKind,
+    /// A rejected Execute has no reliable EVALUATE index.
+    pub result_set: Option<usize>,
+    /// Row indices in the two replays; absent for a missing row.
+    pub left_row: Option<usize>,
+    pub right_row: Option<usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum DifferenceKind {
+    MissingRow,
+    Type,
+    Value,
+    EngineError,
 }
 
 /// A rejected or interrupted request can consume budget without producing an answer.

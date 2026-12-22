@@ -1,5 +1,5 @@
 use crate::query::{dax_span, diagnostic};
-use crate::{Dax, Edits, Query, Target, failure};
+use crate::{Dax, Edits, LiveModel, Query, Target, failure};
 use dax_contract::{
     Budget, Column, CommandResult, Diagnostic, EngineReport, Outcome, QueryResult, ResultSet,
     Severity, Usage, Value,
@@ -100,6 +100,7 @@ pub struct Runner {
     diagnostics: Vec<Diagnostic>,
     warnings: Vec<String>,
     truncated: bool,
+    rejected: Option<String>,
 }
 
 impl Runner {
@@ -114,10 +115,12 @@ impl Runner {
                     time_ms: 0,
                 },
                 queries: Vec::new(),
+                comparison: None,
             },
             diagnostics: Vec::new(),
             warnings: Vec::new(),
             truncated: false,
+            rejected: None,
         }
     }
 
@@ -133,6 +136,16 @@ impl Runner {
             self.diagnostics
                 .extend(e.messages.iter().map(|m| message(query, m)));
             if !e.is_session_lost() && !e.is_throttled() {
+                // Only a query-local rejection can stand in for a comparison
+                // side. Never continue a pair on a system or session error.
+                if !e.is_unavailable()
+                    && e.messages.iter().any(|m| {
+                        m.severity != xmla_rs::Severity::Warning
+                            && (m.location.is_some() || m.text.starts_with("Query ("))
+                    })
+                {
+                    self.rejected = Some(query.dax().to_owned());
+                }
                 return "The engine rejected the DAX. See diagnostics.".into();
             }
         }
@@ -208,21 +221,60 @@ impl Runner {
 
     /// Never retry an Execute. On error discard the session and finish with the reason.
     pub fn execute(&mut self, connection: &mut Connection, query: Query<'_>) -> Result<(), String> {
+        self.execute_inner(connection, query, false)
+    }
+
+    /// Record a DAX rejection as an empty list of result sets. Other failures
+    /// still end the session. Never compare a truncated prefix as a full set.
+    pub fn execute_side(
+        &mut self,
+        connection: &mut Connection,
+        query: Query<'_>,
+    ) -> Result<(), String> {
+        self.execute_inner(connection, query, true)
+    }
+
+    fn execute_inner(
+        &mut self,
+        connection: &mut Connection,
+        query: Query<'_>,
+        comparison: bool,
+    ) -> Result<(), String> {
         let remaining = self.remaining()?;
         timed(connection, remaining, |connection| {
             let cancel = connection.canceller();
             self.begin()?;
-            let mut stream = connection
-                .query_stream(query.dax())
-                .map_err(|e| self.engine_error(&query, e))?;
-            self.collect(query, stream.by_ref().map(event))?;
-            if self.truncated
-                && let Err(error) = cancel.cancel()
-            {
-                self.warnings.push(failure("Cancel truncated query", error));
+            self.rejected = None;
+            let result = match connection.query_stream(query.dax()) {
+                Ok(mut stream) => {
+                    let result = self.collect(query, stream.by_ref().map(event));
+                    if self.truncated
+                        && let Err(error) = cancel.cancel()
+                    {
+                        self.warnings.push(failure("Cancel truncated query", error));
+                    }
+                    result
+                }
+                Err(e) => Err(self.engine_error(&query, e)),
+            };
+            if comparison && let Some(dax) = self.rejected.take() {
+                self.report.queries.push(QueryResult {
+                    dax,
+                    result_sets: Vec::new(),
+                });
+            } else {
+                result?;
             }
             Ok(())
         })
+    }
+
+    pub fn report(&self) -> &EngineReport {
+        &self.report
+    }
+
+    pub fn truncated(&self) -> bool {
+        self.truncated
     }
 
     pub fn finish(mut self, result: Result<(), String>) -> CommandResult {
@@ -263,7 +315,7 @@ impl Runner {
         }
     }
 
-    fn prepare<'a>(&mut self, input: Dax<'_>, edits: &Edits<'a>) -> Result<Query<'a>, String> {
+    pub fn prepare<'a>(&mut self, input: Dax<'_>, edits: &Edits<'a>) -> Result<Query<'a>, String> {
         Query::prepare(input, edits).map_err(|d| {
             self.diagnostics.push(*d);
             "Cannot prepare a read-only DAX query. See diagnostics.".into()
@@ -284,32 +336,44 @@ impl Runner {
                 dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
             return Err("Cannot apply edits from an incomplete TMDL model.".into());
         }
-        let mut connection = target
-            .connect_with_timeout(self.remaining()?)
-            .map_err(|e| failure("XMLA connection", e))?;
-        let result = (|| {
+        self.with_connection(target, |runner, connection| {
             let query = if let Some(folder) = folder {
-                let live = timed(&mut connection, self.remaining()?, |c| {
-                    let (rows, unavailable) =
-                        crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
-                    crate::assemble(rows, unavailable)
-                })?;
+                let live = runner.load(connection)?;
                 let edits = Edits::between(&live, folder).inspect_err(|_| {
-                    self.diagnostics =
+                    runner.diagnostics =
                         dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
                 })?;
-                self.prepare(input, &edits)?
+                runner.prepare(input, &edits)?
             } else {
                 plain
             };
-            self.execute(&mut connection, query)
-        })();
+            runner.execute(connection, query)
+        })
+    }
+
+    pub fn load(&self, connection: &mut Connection) -> Result<LiveModel, String> {
+        timed(connection, self.remaining()?, |c| {
+            let (rows, unavailable) =
+                crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
+            crate::assemble(rows, unavailable)
+        })
+    }
+
+    pub fn with_connection<T>(
+        &mut self,
+        target: Target<'_>,
+        work: impl FnOnce(&mut Self, &mut Connection) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let mut connection = target
+            .connect_with_timeout(self.remaining()?)
+            .map_err(|e| failure("XMLA connection", e))?;
+        let result = work(self, &mut connection);
         let closed = connection.close();
-        result?;
+        let value = result?;
         if let Err(error) = closed {
             self.warnings.push(failure("End XMLA session", error));
         }
-        Ok(())
+        Ok(value)
     }
 }
 

@@ -1,0 +1,271 @@
+//! Independent engine replays of the same bounded filter contexts.
+use dax_contract::{
+    Budget, CommandResult, Comparison, Diagnostic, Outcome, Severity, Source, SourceSpan, Verdict,
+};
+use dax_live::{Dax, Edits, Runner, Target};
+use dax_model::Load;
+use plan::{generate, plan, substitute};
+
+mod compare;
+mod plan;
+#[cfg(test)]
+mod tests;
+
+pub const DEFAULT_BUDGET: Budget = Budget {
+    queries: 16,
+    rows: 1000,
+    time_ms: 30_000,
+};
+pub const DEFAULT_TOLERANCE: f64 = 1e-9;
+
+pub enum Candidate<'a> {
+    Expression(&'a str),
+    Edits(&'a Load),
+}
+
+pub struct Request<'a> {
+    pub left: &'a str,
+    pub candidate: Candidate<'a>,
+    pub columns: Vec<&'a str>,
+    pub filters: Vec<&'a str>,
+    pub query: Option<&'a str>,
+    pub tolerance: f64,
+}
+
+fn prepare(runner: &mut Runner, request: &Request<'_>) -> Result<(), String> {
+    if !request.tolerance.is_finite() || request.tolerance < 0.0 {
+        return Err("Expected a finite nonnegative absolute tolerance.".into());
+    }
+    if request.columns.len() > 4 {
+        return Err("Supply at most four columns per comparison.".into());
+    }
+    let plain = Edits::default();
+    runner.prepare(Dax::Expression(request.left), &plain)?;
+    match request.candidate {
+        Candidate::Expression(text) => {
+            runner.prepare(Dax::Expression(text), &plain)?;
+        }
+        Candidate::Edits(folder) if folder.has_errors() => {
+            return Err("Cannot compare an incomplete TMDL model. Check the folder first.".into());
+        }
+        Candidate::Edits(_) => {}
+    }
+    for filter in &request.filters {
+        runner.prepare(Dax::Expression(filter), &plain)?;
+    }
+    if let Some(query) = request.query {
+        substitute(query, request.left)?;
+    }
+    Ok(())
+}
+
+fn run(
+    runner: &mut Runner,
+    target: Target<'_>,
+    request: &Request<'_>,
+) -> Result<(Comparison, bool), String> {
+    prepare(runner, request)?;
+    runner.with_connection(target, |runner, connection| {
+        let live = runner.load(connection)?;
+        let plan = plan(&live, request)?;
+        let mut cautions = plan.cautions;
+        let mut report = Comparison {
+            verdict: Verdict::Inconclusive,
+            summary: String::new(),
+            columns: plan.columns,
+            skipped: plan.skipped,
+            pairs: Vec::new(),
+            tolerance: request.tolerance,
+        };
+        let mut cut = false;
+        let plain = Edits::default();
+        for (a, b) in &plan.subjects {
+            let subject = match request.candidate {
+                Candidate::Expression(_) => "expressions",
+                Candidate::Edits(_) => a,
+            };
+            for template in std::iter::once(None).chain(request.query.map(Some)) {
+                let kind = if template.is_some() {
+                    "custom"
+                } else {
+                    "generated"
+                };
+                let engine = runner.report();
+                let left = engine.queries.len();
+                if cut
+                    || engine.budget.queries - engine.used.queries < 2
+                    || engine.used.rows == engine.budget.rows
+                {
+                    cut = true;
+                    report
+                        .skipped
+                        .push(format!("{subject} {kind}: query or row budget."));
+                    continue;
+                }
+                let (x, y, contexts) = if let Some(query) = template {
+                    (
+                        substitute(query, a)?,
+                        substitute(query, b)?,
+                        vec!["custom".into()],
+                    )
+                } else {
+                    let (x, contexts) = generate(&report.columns, &request.filters, a);
+                    (
+                        x,
+                        generate(&report.columns, &request.filters, b).0,
+                        contexts,
+                    )
+                };
+                let x = runner.prepare(Dax::Query(&x), &plain)?;
+                let y = runner.prepare(Dax::Query(&y), &plan.edits)?;
+                runner.execute_side(connection, x)?;
+                if !runner.truncated() && runner.report().used.rows < runner.report().budget.rows {
+                    runner.execute_side(connection, y)?;
+                }
+                let queries = &runner.report().queries;
+                if runner.truncated() || queries.len() != left + 2 {
+                    report.skipped.push(format!(
+                        "{subject} {kind}: incomplete pair discarded at row cap."
+                    ));
+                    cut = true;
+                    continue;
+                }
+                let pair = compare::compare(subject, left, queries, &contexts, request.tolerance)?;
+                if pair.coverage.is_empty() {
+                    let side = match (
+                        queries[left].result_sets.is_empty(),
+                        queries[left + 1].result_sets.is_empty(),
+                    ) {
+                        (true, true) => "both sides",
+                        (true, false) => "left",
+                        _ => "right",
+                    };
+                    report.skipped.push(format!(
+                        "{subject} {kind}: DAX error on {side}; no paired rows."
+                    ));
+                    cautions.insert("Engine rejection. See diagnostics.".into());
+                }
+                for c in pair.coverage.iter().filter(|c| c.matched == 0) {
+                    report
+                        .skipped
+                        .push(format!("{subject} {}: no matching keys.", c.context));
+                }
+                if template.is_none()
+                    && !pair.coverage.is_empty()
+                    && !report.columns.is_empty()
+                    && pair
+                        .coverage
+                        .iter()
+                        .skip(1 + report.columns.len())
+                        .take(report.columns.len())
+                        .all(|c| c.matched == 0)
+                {
+                    cautions.insert("No comparable nonblank single-value groups.".into());
+                }
+                report.pairs.push(pair);
+            }
+        }
+        if cut {
+            cautions.insert("Query or row budget cut coverage.".into());
+        }
+        if report.columns.is_empty() {
+            report
+                .skipped
+                .push("Blank and single-value filters unavailable.".into());
+        }
+        summarize(&mut report, &cautions.into_iter().collect::<Vec<_>>());
+        Ok((report, cut))
+    })
+}
+
+fn summarize(report: &mut Comparison, cautions: &[String]) {
+    let contexts: usize = report
+        .pairs
+        .iter()
+        .flat_map(|p| &p.coverage)
+        .map(|c| c.matched)
+        .sum();
+    let differences: usize = report.pairs.iter().map(|p| p.differences).sum();
+    let empty = report
+        .pairs
+        .iter()
+        .any(|p| p.coverage.iter().all(|c| c.both_blank == c.matched));
+    let mut message = if differences != 0 {
+        report.verdict = Verdict::Different;
+        let noun = if differences == 1 {
+            "difference"
+        } else {
+            "differences"
+        };
+        format!("{differences} {noun} found. Compared {contexts} matched rows.")
+    } else if contexts == 0 {
+        "Inconclusive: no paired rows.".into()
+    } else if empty {
+        "Inconclusive: a query pair has no matching rows or only blank values.".into()
+    } else if !cautions.is_empty() {
+        format!("Inconclusive after {contexts} paired contexts.")
+    } else {
+        report.verdict = Verdict::NoDifferenceFound;
+        format!("No difference found in {contexts} contexts. Evidence, not proof.")
+    };
+    for caution in cautions {
+        message.push(' ');
+        message.push_str(caution);
+    }
+    report.summary = message;
+}
+
+pub fn equiv(target: Target<'_>, request: &Request<'_>, budget: Budget) -> CommandResult {
+    let mut runner = Runner::new(budget);
+    let (comparison, cut) = match run(&mut runner, target, request) {
+        Err(reason) => return runner.finish(Err(reason)),
+        Ok(pair) => pair,
+    };
+    let mut result = runner.finish(Ok(()));
+    result.truncated |= cut;
+    if comparison.verdict != Verdict::NoDifferenceFound {
+        let difference = comparison.verdict == Verdict::Different;
+        result.diagnostics.push(Diagnostic {
+            code: if difference {
+                "equiv-difference"
+            } else {
+                "equiv-inconclusive"
+            }
+            .into(),
+            severity: if difference {
+                Severity::Error
+            } else {
+                Severity::Warning
+            },
+            span: SourceSpan {
+                source: Source::Dax,
+                start: 0,
+                end: 0,
+            },
+            message: comparison.summary.clone(),
+            fix: None,
+        });
+        result.outcome = match result.outcome {
+            Outcome::Ok { engine } => Outcome::Degraded {
+                reason: comparison.summary.clone(),
+                engine,
+            },
+            Outcome::Degraded { reason, engine } => Outcome::Degraded {
+                reason: format!("{} {reason}", comparison.summary),
+                engine,
+            },
+            refused => refused,
+        };
+    }
+    if let Outcome::Ok {
+        engine: Some(engine),
+    }
+    | Outcome::Degraded {
+        engine: Some(engine),
+        ..
+    } = &mut result.outcome
+    {
+        engine.comparison = Some(comparison);
+    }
+    result
+}

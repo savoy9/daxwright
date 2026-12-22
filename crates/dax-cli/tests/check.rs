@@ -24,6 +24,36 @@ fn command(name: &str, args: &[&str]) -> CommandResult {
 }
 
 #[test]
+fn equiv_rejects_ambiguous_modes_and_invalid_budgets_before_connecting() {
+    for args in [
+        &[LAB, "1", "2"][..],
+        &["--desktop", "1", "1"],
+        &["--desktop", "1", "1", "2", "--edits", LAB],
+        &["--desktop", "1", "1", "2", "--max-queries", "0"],
+        &[
+            "--service",
+            "example",
+            "lab",
+            "1",
+            "2",
+            "--tolerance",
+            "NaN",
+        ],
+        &["--desktop", "1", "1", "2", "--tolerance", "-1"],
+        &["--desktop", "1", "1", "2", "--query", "EVALUATE {1}"],
+        &["--desktop", "1", "1", "2) EVALUATE {1}"],
+    ] {
+        match command("equiv", args).outcome {
+            dax_contract::Outcome::Refused { reason, engine } => {
+                assert!(!reason.contains("connection"), "{reason}");
+                assert!(engine.is_none_or(|e| e.used.queries == 0));
+            }
+            _ => panic!("expected a refusal for {args:?}"),
+        }
+    }
+}
+
+#[test]
 fn run_requires_one_live_target_one_dax_and_positive_budgets() {
     for args in [
         &[LAB, "--query", "EVALUATE {1}"][..],
