@@ -1,0 +1,169 @@
+//! JSON shared by the CLI and MCP server. See ADR 0006 for the wire conventions.
+
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+mod value;
+pub use value::Value;
+
+/// One command invocation. Truncation is independent of a fallback.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("unevaluatedProperties" = false))]
+pub struct CommandResult {
+    #[serde(flatten)]
+    pub outcome: Outcome,
+    pub diagnostics: Vec<Diagnostic>,
+    pub truncated: bool,
+}
+
+/// Only engine commands include `engine`. Refusal precedes execution.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "status", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Outcome {
+    Ok {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        engine: Option<EngineReport>,
+    },
+    Degraded {
+        /// Which fallback was used and why.
+        reason: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        engine: Option<EngineReport>,
+    },
+    Refused {
+        reason: String,
+    },
+}
+
+impl Outcome {
+    pub const fn exit_code(&self) -> u8 {
+        match self {
+            Self::Ok { .. } => 0,
+            Self::Degraded { .. } => 1,
+            Self::Refused { .. } => 2,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Diagnostic {
+    /// Stable machine identifier, independent of the message.
+    pub code: String,
+    pub severity: Severity,
+    pub span: SourceSpan,
+    pub message: String,
+    /// Safe replacement for exactly `span`; an empty replacement deletes it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fix: Option<Fix>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Severity {
+    Error,
+    Warning,
+    Info,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Fix {
+    pub replacement: String,
+}
+
+/// Zero-based, half-open UTF-8 byte range in the original text, counting any BOM.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceSpan {
+    pub source: Source,
+    pub start: u32,
+    pub end: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Source {
+    Tmdl { path: String },
+    Dax,
+}
+
+/// Opaque handle for a subexpression in one exact DAX source.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(transparent)]
+pub struct NodeId(String);
+
+impl NodeId {
+    /// Count all syntax nodes in source-order preorder from zero, not just probes.
+    pub fn new(source: &str, preorder: u32) -> Self {
+        Self(format!(
+            "{:x}:{preorder}",
+            Sha256::digest(source.as_bytes())
+        ))
+    }
+}
+
+/// Original query and the cell to pick after running it, never a filter recipe.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct QueryCell {
+    pub dax: String,
+    pub cell: Cell,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Cell {
+    /// Zero-based EVALUATE index in the original query.
+    pub result_set: u32,
+    /// Output labels and values identifying exactly one row, including subtotal flags.
+    pub row: BTreeMap<String, Value>,
+    /// Output label of the measure, not part of the row key.
+    pub column: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EngineReport {
+    pub budget: Budget,
+    pub used: Budget,
+    pub queries: Vec<QueryResult>,
+}
+
+/// Limits or actual consumption across the invocation, including retries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Budget {
+    pub queries: u32,
+    pub rows: u32,
+    pub time_ms: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct QueryResult {
+    /// Exact DAX sent to the engine, including all overrides and probe definitions.
+    pub dax: String,
+    /// In EVALUATE order. All values share the enclosing replay query.
+    pub result_sets: Vec<ResultSet>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ResultSet {
+    pub columns: Vec<Column>,
+    /// Each row has one value per column in column order.
+    pub rows: Vec<Vec<Value>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Column {
+    pub name: String,
+    /// Present for columns reporting a subexpression.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<NodeId>,
+}
