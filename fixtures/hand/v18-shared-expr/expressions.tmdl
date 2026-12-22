@@ -1,0 +1,12 @@
+expression Server = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 0b4e0d56-0000-0000-0000-000000000003
+
+	annotation PBI_ResultType = Text
+
+expression 'Fn X' =
+		let
+		    f = (a) => a
+		in
+		    f
+
+	annotation PBI_ResultType = Function

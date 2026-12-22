@@ -1,0 +1,4592 @@
+{
+ "facts": {
+  "annotation|column|COMPANY|COMPANY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Company Encoding|Encoded Company Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Company Encoding|ParameterValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Country/Region|Country Region Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Country/Region|Country Region Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|DatesWithTransactions|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Ref|Day Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Day of Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW MonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW PeriodNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW PeriodNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearMonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthInQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Holiday Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|IsWorkingDay|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Relative Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Sequential365DayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Week Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|WeekDayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|First Day of Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Last Refresh Time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Last Refresh Time|UnderlyingDateTimeDataType": {
+   "value": "Time"
+  },
+  "annotation|column|Date Table Setup|Today|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Today|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|UTC Hours|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|UTC Minutes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|calendarPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|calendarRange|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblEnd|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblEnd|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|dateTblStart|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblStart|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|entryNo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|firstDayOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalCalendarFirstMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalGregorianPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalWeeklyPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|ignoreWeeklyPeriods|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|isoCountryHolidays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|quarterWeekType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|tenantID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|timeZoneDisplayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|timeZone|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|useCustomFisclPeriods|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|weeklyType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|DatesWithTransactions|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Day Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Day of Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW MonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW PeriodNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW PeriodNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearMonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthInQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Holiday Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|IsWorkingDay|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Relative Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Date|Sequential365DayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Week Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|WeekDayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Global Dimension 1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Global Dimension 2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 3|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 4|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 5|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 6|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 7|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 8|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension1ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension2ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension3ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension4ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension5ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension6ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension7ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension8ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimensionSetID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|valueCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ENVIRONMENT|ENVIRONMENT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Emission Fees|Carbon Equivalent Factor|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Emission Fees|Carbon Fee|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Emission Fees|Carbon Fee|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Emission Fees|Country Region Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Emission Fees|Emission Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Emission Fees|Ending Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Emission Fees|Ending Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Emission Fees|Responsibility Centre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Emission Fees|Scope Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Emission Fees|Starting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Emission Fees|Starting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Employee Absences|Cause of Absence|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Absences|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Absences|Employee No|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Absences|Entry No|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Absences|From Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Absences|From Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Employee Absences|Qty (Base)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee Absences|Qty (Base)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Absences|To Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Absences|To Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Employee Ledger Entries|Amt|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Employee Ledger Entries|Amt|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Ledger Entries|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Ledger Entries|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Employee Ledger Entries|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Ledger Entries|Dimension Set ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Ledger Entries|Document No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Ledger Entries|Document Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Ledger Entries|Employee No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Ledger Entries|Entry No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Qualifications|Employee No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employee Qualifications|Employee Qualification Codes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Age Distribution|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Age|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Cause of Inactivity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Date of Birth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Date of Birth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Employees|Employee First Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Full Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Gender|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Grounds for Termination|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Inactive Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Inactive Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Employees|Employee Last Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Employees|Employee Union Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Localized Labels|unused|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Responsibility Centre|Responsibility Centre Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Responsibility Centre|Responsibility Centre Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Responsibility Centre|waterCapactiybyMonth|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Responsibility Centre|waterCapactiybyMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Account Category|Sustainability Account Category  Emission Scope|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Account Category|Sustainability Account Category Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Account Category|Sustainability Account Category Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Accounts|Sustainability Account Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Accounts|Sustainability Account Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Accounts|Sustainability Account No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Accounts|Sustainability Account Sub-Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Accounts|Sustainability Account Subcategory Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Baseline End Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Baseline End Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Sustainability Goals|Baseline Start Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Baseline Start Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Sustainability Goals|Country/Region Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|End Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|End Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Sustainability Goals|Main Goal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Owner|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Responsibility Centre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Score Card No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Start Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Start Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Sustainability Goals|Target Value For CH4|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Goals|Target Value For CH4|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Target Value For CO2|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Goals|Target Value For CO2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Target Value For N2O|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Goals|Target Value For N2O|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Target Value For Waste Intensity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Goals|Target Value For Waste Intensity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|Target Value For Water Intensity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Goals|Target Value For Water Intensity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Goals|lineNo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Carbon Fee|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Ledger Entries|Carbon Fee|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Country/Region Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Sustainability Ledger Entries|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Dimension Set ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Dish. Into Water|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Ledger Entries|Dish. Into Water|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Document Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Emission CH4|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Ledger Entries|Emission CH4|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Emission CO2e|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Ledger Entries|Emission CO2e|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Emission CO2|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Ledger Entries|Emission CO2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Emission N2O|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Ledger Entries|Emission N2O|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Entry No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Responsibility Centre|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Sustainability Account No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Wast. Intensity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Ledger Entries|Wast. Intensity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Wat. Intensity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Sustainability Ledger Entries|Wat. Intensity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Wate/Waste Intensity Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Ledger Entries|Water Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Sub-Account Categories|Category Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Sub-Account Categories|Renewable Energy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Sub-Account Categories|Sub-Category Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Sub-Account Categories|Sub-Category Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Sustainability Sub-Account Categories|Sustainability Account Subcategory Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Translated Localized Labels|unused|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Working Days|FSG_PBI_Day_Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Working Days|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|COMPANY|Company Label|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Date Table Setup|Last Refresh Label|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Emission Fees|CH4 Carbon Equivalent|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Emission Fees|CO2 Carbon Equivalent|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Employee Absences|Employee Absences|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Employee Ledger Entries|Employee Amount|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Employees|Other Employees (%)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Responsibility Centre|Facility Capacity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|CH4 Current Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|CH4 Target|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|CO2 Current Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|CO2 Target|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|CO2e Current Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|N2O Current Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|N2O Target|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|Waste Current Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|Waste Target|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|Water Current Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Goals|Water Target|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CH4 Baseline|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CH4 Emissions Balance at Date|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CH4 Emissions Balance|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CH4 Emissions|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2 Baseline|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2 Emissions Balance at Date|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2 Emissions Balance|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2 Emissions|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2e Baseline|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2e Emissions (Excl Credits)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2e Emissions Balance at Date|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2e Emissions Balance|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|CO2e Emissions|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Discharged Into Water Balance at Date|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Discharged Into Water Balance|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Discharged Into Water Baseline|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Discharged Into Water PD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Discharged Into Water PY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Discharged Into Water|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|N2O Baseline|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|N2O Emissions Balance at Date|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|N2O Emissions Balance|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Purchased Carbon Credits|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Waste Baseline|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Waste Intensity Balance at Date|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Waste Intensity Balance|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Waste Intensity PD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Waste Intensity PY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Waste Intensity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Water Available|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Water Baseline|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Water Intensity Balance at Date|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Water Intensity Balance|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Water Intensity PD|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Water Intensity PY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Sustainability Ledger Entries|Water Intensity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:533:d77ec9692eb82d6e6308d14c09313aa0f33466b128672bfe803555f2b750a594"
+  },
+  "annotation|model|TranslationsBuilder": {
+   "value": "Version:2.2-Updated:2025-05-16"
+  },
+  "annotation|model|__BNorm": {
+   "value": "1"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|model|__TEdtr": {
+   "value": "1"
+  },
+  "annotation|table|COMPANY|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|COMPANY|PBI_ResultType": {
+   "value": "Text"
+  },
+  "annotation|table|Company Encoding|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Company Encoding|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Country/Region|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Country/Region|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Date Ref|PBI_Id": {
+   "value": "8529640259ef4503a795eb4acb9896dc"
+  },
+  "annotation|table|Date Table Setup|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Date Table Setup|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Date|PBI_Id": {
+   "value": "f76c5b5ef8b847dd831e9ca060731a1c"
+  },
+  "annotation|table|Dimension Sets|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Dimension Sets|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|ENVIRONMENT|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|ENVIRONMENT|PBI_ResultType": {
+   "value": "Text"
+  },
+  "annotation|table|Emission Fees|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Emission Fees|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Employee Absences|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Employee Absences|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Employee Ledger Entries|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Employee Ledger Entries|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Employee Qualifications|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Employee Qualifications|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Employees|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Employees|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Responsibility Centre|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Responsibility Centre|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Sustainability Account Category|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Sustainability Account Category|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Sustainability Accounts|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Sustainability Accounts|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Sustainability Goals|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Sustainability Goals|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Sustainability Ledger Entries|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Sustainability Ledger Entries|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Sustainability Sub-Account Categories|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Sustainability Sub-Account Categories|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Working Days|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Working Days|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|COMPANY|COMPANY": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "COMPANY"
+  },
+  "column|Company Encoding|Encoded Company Name": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Encoded Company Name"
+  },
+  "column|Company Encoding|ParameterValue": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ParameterValue"
+  },
+  "column|Country/Region|Country Region Code": {
+   "dataType": "string",
+   "sourceColumn": "Country Region Code"
+  },
+  "column|Country/Region|Country Region Name": {
+   "dataType": "string",
+   "sourceColumn": "Country Region Name"
+  },
+  "column|Date Ref|Calendar DatePreviousMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DatePreviousMonth]"
+  },
+  "column|Date Ref|Calendar DatePreviousQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DatePreviousQuarter]"
+  },
+  "column|Date Ref|Calendar DatePreviousWeek": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DatePreviousWeek]"
+  },
+  "column|Date Ref|Calendar DatePreviousYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DatePreviousYear]"
+  },
+  "column|Date Ref|Calendar DayOfMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DayOfMonthNumber]"
+  },
+  "column|Date Ref|Calendar DayOfQuarterNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DayOfQuarterNumber]"
+  },
+  "column|Date Ref|Calendar DayOfYearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar DayOfYearNumber]"
+  },
+  "column|Date Ref|Calendar EndOfMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar EndOfMonth]"
+  },
+  "column|Date Ref|Calendar EndOfQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar EndOfQuarter]"
+  },
+  "column|Date Ref|Calendar EndOfYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar EndOfYear]"
+  },
+  "column|Date Ref|Calendar Month": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Month]"
+  },
+  "column|Date Ref|Calendar Month Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Month Year]"
+  },
+  "column|Date Ref|Calendar MonthDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar MonthDays]"
+  },
+  "column|Date Ref|Calendar MonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar MonthNumber]"
+  },
+  "column|Date Ref|Calendar Quarter": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Quarter]"
+  },
+  "column|Date Ref|Calendar Quarter Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Quarter Year]"
+  },
+  "column|Date Ref|Calendar QuarterDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar QuarterDays]"
+  },
+  "column|Date Ref|Calendar QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar QuarterNumber]"
+  },
+  "column|Date Ref|Calendar RelativeMonthPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar RelativeMonthPos]"
+  },
+  "column|Date Ref|Calendar RelativeQuarterPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar RelativeQuarterPos]"
+  },
+  "column|Date Ref|Calendar RelativeWeekPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar RelativeWeekPos]"
+  },
+  "column|Date Ref|Calendar RelativeYearPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar RelativeYearPos]"
+  },
+  "column|Date Ref|Calendar StartOfMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar StartOfMonth]"
+  },
+  "column|Date Ref|Calendar StartOfQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar StartOfQuarter]"
+  },
+  "column|Date Ref|Calendar StartOfYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar StartOfYear]"
+  },
+  "column|Date Ref|Calendar Week": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Week]"
+  },
+  "column|Date Ref|Calendar Week Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Week Year]"
+  },
+  "column|Date Ref|Calendar WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar WeekNumber]"
+  },
+  "column|Date Ref|Calendar WeekYearOrder": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar WeekYearOrder]"
+  },
+  "column|Date Ref|Calendar Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar Year]"
+  },
+  "column|Date Ref|Calendar YearDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearDays]"
+  },
+  "column|Date Ref|Calendar YearMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearMonthNumber]"
+  },
+  "column|Date Ref|Calendar YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearNumber]"
+  },
+  "column|Date Ref|Calendar YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearQuarterNumber]"
+  },
+  "column|Date Ref|Calendar YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Calendar YearWeekNumber]"
+  },
+  "column|Date Ref|Date": {
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|Date Ref|DateKey": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[DateKey]"
+  },
+  "column|Date Ref|DatesWithTransactions": {
+   "expression": "\n    'Date Ref'[Date] <= MAX ( 'Sustainability Ledger Entries'[Date])",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true"
+  },
+  "column|Date Ref|Day Type": {
+   "isHidden": "true",
+   "sourceColumn": "[Day Type]"
+  },
+  "column|Date Ref|Day of Month": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Day of Month]"
+  },
+  "column|Date Ref|FW DatePreviousMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW DatePreviousMonth]"
+  },
+  "column|Date Ref|FW DatePreviousQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW DatePreviousQuarter]"
+  },
+  "column|Date Ref|FW DatePreviousWeek": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW DatePreviousWeek]"
+  },
+  "column|Date Ref|FW DatePreviousYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW DatePreviousYear]"
+  },
+  "column|Date Ref|FW DayOfMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW DayOfMonthNumber]"
+  },
+  "column|Date Ref|FW DayOfQuarterNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW DayOfQuarterNumber]"
+  },
+  "column|Date Ref|FW DayOfYearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW DayOfYearNumber]"
+  },
+  "column|Date Ref|FW EndOfMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW EndOfMonth]"
+  },
+  "column|Date Ref|FW EndOfQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW EndOfQuarter]"
+  },
+  "column|Date Ref|FW EndOfWeek": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW EndOfWeek]"
+  },
+  "column|Date Ref|FW EndOfYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW EndOfYear]"
+  },
+  "column|Date Ref|FW Month": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Month]"
+  },
+  "column|Date Ref|FW Month Year": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Month Year]"
+  },
+  "column|Date Ref|FW MonthDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW MonthDays]"
+  },
+  "column|Date Ref|FW MonthNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW MonthNumber]"
+  },
+  "column|Date Ref|FW Period": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Period]"
+  },
+  "column|Date Ref|FW PeriodNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW PeriodNumber]"
+  },
+  "column|Date Ref|FW Quarter": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Quarter]"
+  },
+  "column|Date Ref|FW Quarter Year": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Quarter Year]"
+  },
+  "column|Date Ref|FW QuarterDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW QuarterDays]"
+  },
+  "column|Date Ref|FW QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW QuarterNumber]"
+  },
+  "column|Date Ref|FW RelativeMonthPos": {
+   "isHidden": "true",
+   "sourceColumn": "[FW RelativeMonthPos]"
+  },
+  "column|Date Ref|FW RelativeQuarterPos": {
+   "isHidden": "true",
+   "sourceColumn": "[FW RelativeQuarterPos]"
+  },
+  "column|Date Ref|FW RelativeWeekPos": {
+   "isHidden": "true",
+   "sourceColumn": "[FW RelativeWeekPos]"
+  },
+  "column|Date Ref|FW RelativeYearPos": {
+   "isHidden": "true",
+   "sourceColumn": "[FW RelativeYearPos]"
+  },
+  "column|Date Ref|FW StartOfMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW StartOfMonth]"
+  },
+  "column|Date Ref|FW StartOfQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW StartOfQuarter]"
+  },
+  "column|Date Ref|FW StartOfWeek": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW StartOfWeek]"
+  },
+  "column|Date Ref|FW StartOfYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[FW StartOfYear]"
+  },
+  "column|Date Ref|FW Week": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Week]"
+  },
+  "column|Date Ref|FW Week Year": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Week Year]"
+  },
+  "column|Date Ref|FW WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW WeekNumber]"
+  },
+  "column|Date Ref|FW Year": {
+   "isHidden": "true",
+   "sourceColumn": "[FW Year]"
+  },
+  "column|Date Ref|FW YearDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW YearDays]"
+  },
+  "column|Date Ref|FW YearMonthNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW YearMonthNumber]"
+  },
+  "column|Date Ref|FW YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW YearNumber]"
+  },
+  "column|Date Ref|FW YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[FW YearQuarterNumber]"
+  },
+  "column|Date Ref|FW YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[FW YearWeekNumber]"
+  },
+  "column|Date Ref|Fiscal DatePreviousMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DatePreviousMonth]"
+  },
+  "column|Date Ref|Fiscal DatePreviousQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DatePreviousQuarter]"
+  },
+  "column|Date Ref|Fiscal DatePreviousWeek": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DatePreviousWeek]"
+  },
+  "column|Date Ref|Fiscal DatePreviousYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DatePreviousYear]"
+  },
+  "column|Date Ref|Fiscal DayOfMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DayOfMonthNumber]"
+  },
+  "column|Date Ref|Fiscal DayOfQuarterNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DayOfQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal DayOfYearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal DayOfYearNumber]"
+  },
+  "column|Date Ref|Fiscal EndOfMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal EndOfMonth]"
+  },
+  "column|Date Ref|Fiscal EndOfQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal EndOfQuarter]"
+  },
+  "column|Date Ref|Fiscal EndOfYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal EndOfYear]"
+  },
+  "column|Date Ref|Fiscal Month": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Month]"
+  },
+  "column|Date Ref|Fiscal Month Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Month Year]"
+  },
+  "column|Date Ref|Fiscal MonthDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal MonthDays]"
+  },
+  "column|Date Ref|Fiscal MonthInQuarterNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal MonthInQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal MonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal MonthNumber]"
+  },
+  "column|Date Ref|Fiscal Quarter": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Quarter]"
+  },
+  "column|Date Ref|Fiscal Quarter Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Quarter Year]"
+  },
+  "column|Date Ref|Fiscal QuarterDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal QuarterDays]"
+  },
+  "column|Date Ref|Fiscal QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal QuarterNumber]"
+  },
+  "column|Date Ref|Fiscal RelativeMonthPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal RelativeMonthPos]"
+  },
+  "column|Date Ref|Fiscal RelativeQuarterPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal RelativeQuarterPos]"
+  },
+  "column|Date Ref|Fiscal RelativeWeekPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal RelativeWeekPos]"
+  },
+  "column|Date Ref|Fiscal RelativeYearPos": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal RelativeYearPos]"
+  },
+  "column|Date Ref|Fiscal StartOfMonth": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal StartOfMonth]"
+  },
+  "column|Date Ref|Fiscal StartOfQuarter": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal StartOfQuarter]"
+  },
+  "column|Date Ref|Fiscal StartOfYear": {
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal StartOfYear]"
+  },
+  "column|Date Ref|Fiscal Week": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Week]"
+  },
+  "column|Date Ref|Fiscal Week Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Week Year]"
+  },
+  "column|Date Ref|Fiscal WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal WeekNumber]"
+  },
+  "column|Date Ref|Fiscal WeekYearOrder": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal WeekYearOrder]"
+  },
+  "column|Date Ref|Fiscal Year": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal Year]"
+  },
+  "column|Date Ref|Fiscal YearDays": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearDays]"
+  },
+  "column|Date Ref|Fiscal YearMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearMonthNumber]"
+  },
+  "column|Date Ref|Fiscal YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearNumber]"
+  },
+  "column|Date Ref|Fiscal YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Fiscal YearWeekNumber]"
+  },
+  "column|Date Ref|Holiday Name": {
+   "isHidden": "true",
+   "sourceColumn": "[Holiday Name]"
+  },
+  "column|Date Ref|IsWorkingDay": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "[IsWorkingDay]"
+  },
+  "column|Date Ref|Relative Day": {
+   "formatString": "0",
+   "sourceColumn": "[Relative Day]"
+  },
+  "column|Date Ref|Sequential365DayNumber": {
+   "sourceColumn": "[Sequential365DayNumber]"
+  },
+  "column|Date Ref|Week Day": {
+   "isHidden": "true",
+   "sortByColumn": "WeekDayNumber",
+   "sourceColumn": "[Week Day]"
+  },
+  "column|Date Ref|WeekDayNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[WeekDayNumber]"
+  },
+  "column|Date Table Setup|First Day of Week": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "First Day of Week"
+  },
+  "column|Date Table Setup|Last Refresh Time": {
+   "dataType": "dateTime",
+   "formatString": "Long Time",
+   "isHidden": "true",
+   "sourceColumn": "Last Refresh Time"
+  },
+  "column|Date Table Setup|Today": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "Today"
+  },
+  "column|Date Table Setup|UTC Hours": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UTC Hours"
+  },
+  "column|Date Table Setup|UTC Minutes": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UTC Minutes"
+  },
+  "column|Date Table Setup|calendarPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "calendarPrefix"
+  },
+  "column|Date Table Setup|calendarRange": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "calendarRange"
+  },
+  "column|Date Table Setup|dateTblEnd": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "dateTblEnd"
+  },
+  "column|Date Table Setup|dateTblStart": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "dateTblStart"
+  },
+  "column|Date Table Setup|entryNo": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "entryNo"
+  },
+  "column|Date Table Setup|firstDayOfWeek": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "firstDayOfWeek"
+  },
+  "column|Date Table Setup|fiscalCalendarFirstMonth": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "fiscalCalendarFirstMonth"
+  },
+  "column|Date Table Setup|fiscalGregorianPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "fiscalGregorianPrefix"
+  },
+  "column|Date Table Setup|fiscalWeeklyPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "fiscalWeeklyPrefix"
+  },
+  "column|Date Table Setup|id": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "id"
+  },
+  "column|Date Table Setup|ignoreWeeklyPeriods": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "ignoreWeeklyPeriods"
+  },
+  "column|Date Table Setup|isoCountryHolidays": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "isoCountryHolidays"
+  },
+  "column|Date Table Setup|quarterWeekType": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "quarterWeekType"
+  },
+  "column|Date Table Setup|tenantID": {
+   "dataType": "string",
+   "sourceColumn": "tenantID"
+  },
+  "column|Date Table Setup|timeZone": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "timeZone"
+  },
+  "column|Date Table Setup|timeZoneDisplayName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "timeZoneDisplayName"
+  },
+  "column|Date Table Setup|useCustomFisclPeriods": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "useCustomFisclPeriods"
+  },
+  "column|Date Table Setup|weeklyType": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "weeklyType"
+  },
+  "column|Date|Calendar DatePreviousMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousMonth]"
+  },
+  "column|Date|Calendar DatePreviousQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousQuarter]"
+  },
+  "column|Date|Calendar DatePreviousWeek": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousWeek]"
+  },
+  "column|Date|Calendar DatePreviousYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousYear]"
+  },
+  "column|Date|Calendar DayOfMonthNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfMonthNumber]"
+  },
+  "column|Date|Calendar DayOfQuarterNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfQuarterNumber]"
+  },
+  "column|Date|Calendar DayOfYearNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfYearNumber]"
+  },
+  "column|Date|Calendar EndOfMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar EndOfMonth]"
+  },
+  "column|Date|Calendar EndOfQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar EndOfQuarter]"
+  },
+  "column|Date|Calendar EndOfYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar EndOfYear]"
+  },
+  "column|Date|Calendar Month": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar MonthNumber",
+   "sourceColumn": "Date Ref[Calendar Month]"
+  },
+  "column|Date|Calendar Month Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearMonthNumber",
+   "sourceColumn": "Date Ref[Calendar Month Year]"
+  },
+  "column|Date|Calendar MonthDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar MonthDays]"
+  },
+  "column|Date|Calendar MonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar MonthNumber]"
+  },
+  "column|Date|Calendar Quarter": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar QuarterNumber",
+   "sourceColumn": "Date Ref[Calendar Quarter]"
+  },
+  "column|Date|Calendar Quarter Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearQuarterNumber",
+   "sourceColumn": "Date Ref[Calendar Quarter Year]"
+  },
+  "column|Date|Calendar QuarterDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar QuarterDays]"
+  },
+  "column|Date|Calendar QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar QuarterNumber]"
+  },
+  "column|Date|Calendar RelativeMonthPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeMonthPos]"
+  },
+  "column|Date|Calendar RelativeQuarterPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeQuarterPos]"
+  },
+  "column|Date|Calendar RelativeWeekPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeWeekPos]"
+  },
+  "column|Date|Calendar RelativeYearPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeYearPos]"
+  },
+  "column|Date|Calendar StartOfMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar StartOfMonth]"
+  },
+  "column|Date|Calendar StartOfQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar StartOfQuarter]"
+  },
+  "column|Date|Calendar StartOfYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Calendar StartOfYear]"
+  },
+  "column|Date|Calendar Week": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar WeekNumber",
+   "sourceColumn": "Date Ref[Calendar Week]"
+  },
+  "column|Date|Calendar Week Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearWeekNumber",
+   "sourceColumn": "Date Ref[Calendar Week Year]"
+  },
+  "column|Date|Calendar WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar WeekNumber]"
+  },
+  "column|Date|Calendar WeekYearOrder": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar WeekYearOrder]"
+  },
+  "column|Date|Calendar Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearNumber",
+   "sourceColumn": "Date Ref[Calendar Year]"
+  },
+  "column|Date|Calendar YearDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar YearDays]"
+  },
+  "column|Date|Calendar YearMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar YearMonthNumber]"
+  },
+  "column|Date|Calendar YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar YearNumber]"
+  },
+  "column|Date|Calendar YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar YearQuarterNumber]"
+  },
+  "column|Date|Calendar YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Calendar YearWeekNumber]"
+  },
+  "column|Date|Date": {
+   "formatString": "Short Date",
+   "sortByColumn": "DateKey",
+   "sourceColumn": "Date Ref[Date]"
+  },
+  "column|Date|DateKey": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[DateKey]"
+  },
+  "column|Date|DatesWithTransactions": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[DatesWithTransactions]"
+  },
+  "column|Date|Day Type": {
+   "sourceColumn": "Date Ref[Day Type]"
+  },
+  "column|Date|Day of Month": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Day of Month]"
+  },
+  "column|Date|FW DatePreviousMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW DatePreviousMonth]"
+  },
+  "column|Date|FW DatePreviousQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW DatePreviousQuarter]"
+  },
+  "column|Date|FW DatePreviousWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW DatePreviousWeek]"
+  },
+  "column|Date|FW DatePreviousYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW DatePreviousYear]"
+  },
+  "column|Date|FW DayOfMonthNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfMonthNumber]"
+  },
+  "column|Date|FW DayOfQuarterNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfQuarterNumber]"
+  },
+  "column|Date|FW DayOfYearNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfYearNumber]"
+  },
+  "column|Date|FW EndOfMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW EndOfMonth]"
+  },
+  "column|Date|FW EndOfQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW EndOfQuarter]"
+  },
+  "column|Date|FW EndOfWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW EndOfWeek]"
+  },
+  "column|Date|FW EndOfYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW EndOfYear]"
+  },
+  "column|Date|FW Month": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW MonthNumber",
+   "sourceColumn": "Date Ref[FW Month]"
+  },
+  "column|Date|FW Month Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearMonthNumber",
+   "sourceColumn": "Date Ref[FW Month Year]"
+  },
+  "column|Date|FW MonthDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW MonthDays]"
+  },
+  "column|Date|FW MonthNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW MonthNumber]"
+  },
+  "column|Date|FW Period": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW PeriodNumber",
+   "sourceColumn": "Date Ref[FW Period]"
+  },
+  "column|Date|FW PeriodNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW PeriodNumber]"
+  },
+  "column|Date|FW Quarter": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW QuarterNumber",
+   "sourceColumn": "Date Ref[FW Quarter]"
+  },
+  "column|Date|FW Quarter Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearQuarterNumber",
+   "sourceColumn": "Date Ref[FW Quarter Year]"
+  },
+  "column|Date|FW QuarterDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW QuarterDays]"
+  },
+  "column|Date|FW QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW QuarterNumber]"
+  },
+  "column|Date|FW RelativeMonthPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeMonthPos]"
+  },
+  "column|Date|FW RelativeQuarterPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeQuarterPos]"
+  },
+  "column|Date|FW RelativeWeekPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeWeekPos]"
+  },
+  "column|Date|FW RelativeYearPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeYearPos]"
+  },
+  "column|Date|FW StartOfMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW StartOfMonth]"
+  },
+  "column|Date|FW StartOfQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW StartOfQuarter]"
+  },
+  "column|Date|FW StartOfWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW StartOfWeek]"
+  },
+  "column|Date|FW StartOfYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[FW StartOfYear]"
+  },
+  "column|Date|FW Week": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW WeekNumber",
+   "sourceColumn": "Date Ref[FW Week]"
+  },
+  "column|Date|FW Week Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearWeekNumber",
+   "sourceColumn": "Date Ref[FW Week Year]"
+  },
+  "column|Date|FW WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW WeekNumber]"
+  },
+  "column|Date|FW Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearNumber",
+   "sourceColumn": "Date Ref[FW Year]"
+  },
+  "column|Date|FW YearDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW YearDays]"
+  },
+  "column|Date|FW YearMonthNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW YearMonthNumber]"
+  },
+  "column|Date|FW YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW YearNumber]"
+  },
+  "column|Date|FW YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW YearQuarterNumber]"
+  },
+  "column|Date|FW YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[FW YearWeekNumber]"
+  },
+  "column|Date|Fiscal DatePreviousMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousMonth]"
+  },
+  "column|Date|Fiscal DatePreviousQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousQuarter]"
+  },
+  "column|Date|Fiscal DatePreviousWeek": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousWeek]"
+  },
+  "column|Date|Fiscal DatePreviousYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousYear]"
+  },
+  "column|Date|Fiscal DayOfMonthNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfMonthNumber]"
+  },
+  "column|Date|Fiscal DayOfQuarterNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfQuarterNumber]"
+  },
+  "column|Date|Fiscal DayOfYearNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfYearNumber]"
+  },
+  "column|Date|Fiscal EndOfMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfMonth]"
+  },
+  "column|Date|Fiscal EndOfQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfQuarter]"
+  },
+  "column|Date|Fiscal EndOfYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfYear]"
+  },
+  "column|Date|Fiscal Month": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal MonthNumber",
+   "sourceColumn": "Date Ref[Fiscal Month]"
+  },
+  "column|Date|Fiscal Month Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearMonthNumber",
+   "sourceColumn": "Date Ref[Fiscal Month Year]"
+  },
+  "column|Date|Fiscal MonthDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal MonthDays]"
+  },
+  "column|Date|Fiscal MonthInQuarterNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal MonthInQuarterNumber]"
+  },
+  "column|Date|Fiscal MonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal MonthNumber]"
+  },
+  "column|Date|Fiscal Quarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal QuarterNumber",
+   "sourceColumn": "Date Ref[Fiscal Quarter]"
+  },
+  "column|Date|Fiscal Quarter Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearQuarterNumber",
+   "sourceColumn": "Date Ref[Fiscal Quarter Year]"
+  },
+  "column|Date|Fiscal QuarterDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal QuarterDays]"
+  },
+  "column|Date|Fiscal QuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal QuarterNumber]"
+  },
+  "column|Date|Fiscal RelativeMonthPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeMonthPos]"
+  },
+  "column|Date|Fiscal RelativeQuarterPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeQuarterPos]"
+  },
+  "column|Date|Fiscal RelativeWeekPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeWeekPos]"
+  },
+  "column|Date|Fiscal RelativeYearPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeYearPos]"
+  },
+  "column|Date|Fiscal StartOfMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfMonth]"
+  },
+  "column|Date|Fiscal StartOfQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfQuarter]"
+  },
+  "column|Date|Fiscal StartOfYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "General Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfYear]"
+  },
+  "column|Date|Fiscal Week": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal WeekNumber",
+   "sourceColumn": "Date Ref[Fiscal Week]"
+  },
+  "column|Date|Fiscal Week Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "FW YearWeekNumber",
+   "sourceColumn": "Date Ref[Fiscal Week Year]"
+  },
+  "column|Date|Fiscal WeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal WeekNumber]"
+  },
+  "column|Date|Fiscal WeekYearOrder": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal WeekYearOrder]"
+  },
+  "column|Date|Fiscal Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearNumber",
+   "sourceColumn": "Date Ref[Fiscal Year]"
+  },
+  "column|Date|Fiscal YearDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal YearDays]"
+  },
+  "column|Date|Fiscal YearMonthNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal YearMonthNumber]"
+  },
+  "column|Date|Fiscal YearNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal YearNumber]"
+  },
+  "column|Date|Fiscal YearQuarterNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal YearQuarterNumber]"
+  },
+  "column|Date|Fiscal YearWeekNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Fiscal YearWeekNumber]"
+  },
+  "column|Date|Holiday Name": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Holiday Name]"
+  },
+  "column|Date|IsWorkingDay": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[IsWorkingDay]"
+  },
+  "column|Date|Relative Day": {
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Relative Day]"
+  },
+  "column|Date|Sequential365DayNumber": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Sequential365DayNumber]"
+  },
+  "column|Date|Week Day": {
+   "sortByColumn": "WeekDayNumber",
+   "sourceColumn": "Date Ref[Week Day]"
+  },
+  "column|Date|WeekDayNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[WeekDayNumber]"
+  },
+  "column|Dimension Sets|Global Dimension 1": {
+   "dataType": "string",
+   "sourceColumn": "Global Dimension 1"
+  },
+  "column|Dimension Sets|Global Dimension 2": {
+   "dataType": "string",
+   "sourceColumn": "Global Dimension 2"
+  },
+  "column|Dimension Sets|Shortcut Dimension 3": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 3"
+  },
+  "column|Dimension Sets|Shortcut Dimension 4": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 4"
+  },
+  "column|Dimension Sets|Shortcut Dimension 5": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 5"
+  },
+  "column|Dimension Sets|Shortcut Dimension 6": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 6"
+  },
+  "column|Dimension Sets|Shortcut Dimension 7": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 7"
+  },
+  "column|Dimension Sets|Shortcut Dimension 8": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 8"
+  },
+  "column|Dimension Sets|dimension1ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension1ValueName"
+  },
+  "column|Dimension Sets|dimension2ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension2ValueName"
+  },
+  "column|Dimension Sets|dimension3ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension3ValueName"
+  },
+  "column|Dimension Sets|dimension4ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension4ValueName"
+  },
+  "column|Dimension Sets|dimension5ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension5ValueName"
+  },
+  "column|Dimension Sets|dimension6ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension6ValueName"
+  },
+  "column|Dimension Sets|dimension7ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension7ValueName"
+  },
+  "column|Dimension Sets|dimension8ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension8ValueName"
+  },
+  "column|Dimension Sets|dimensionSetID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "dimensionSetID"
+  },
+  "column|Dimension Sets|id": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "id"
+  },
+  "column|Dimension Sets|valueCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "valueCount"
+  },
+  "column|ENVIRONMENT|ENVIRONMENT": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ENVIRONMENT"
+  },
+  "column|Emission Fees|Carbon Equivalent Factor": {
+   "dataType": "double",
+   "formatString": "0.0000000000",
+   "sourceColumn": "Carbon Equivalent Factor"
+  },
+  "column|Emission Fees|Carbon Fee": {
+   "dataType": "double",
+   "sourceColumn": "Carbon Fee"
+  },
+  "column|Emission Fees|Country Region Code": {
+   "dataType": "string",
+   "sourceColumn": "Country Region Code"
+  },
+  "column|Emission Fees|Emission Type": {
+   "dataType": "string",
+   "sourceColumn": "Emission Type"
+  },
+  "column|Emission Fees|Ending Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Ending Date"
+  },
+  "column|Emission Fees|Responsibility Centre": {
+   "dataType": "string",
+   "sourceColumn": "Responsibility Centre"
+  },
+  "column|Emission Fees|Scope Type": {
+   "dataType": "string",
+   "sourceColumn": "Scope Type"
+  },
+  "column|Emission Fees|Starting Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Starting Date"
+  },
+  "column|Employee Absences|Cause of Absence": {
+   "dataType": "string",
+   "sourceColumn": "Cause of Absence"
+  },
+  "column|Employee Absences|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Employee Absences|Employee No": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Employee No"
+  },
+  "column|Employee Absences|Entry No": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Entry No"
+  },
+  "column|Employee Absences|From Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "From Date"
+  },
+  "column|Employee Absences|Qty (Base)": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Qty (Base)"
+  },
+  "column|Employee Absences|To Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "To Date"
+  },
+  "column|Employee Ledger Entries|Amt": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Amt"
+  },
+  "column|Employee Ledger Entries|Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "Date"
+  },
+  "column|Employee Ledger Entries|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Employee Ledger Entries|Dimension Set ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Dimension Set ID"
+  },
+  "column|Employee Ledger Entries|Document No.": {
+   "dataType": "string",
+   "sourceColumn": "Document No."
+  },
+  "column|Employee Ledger Entries|Document Type": {
+   "dataType": "string",
+   "sourceColumn": "Document Type"
+  },
+  "column|Employee Ledger Entries|Employee No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Employee No."
+  },
+  "column|Employee Ledger Entries|Entry No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Entry No."
+  },
+  "column|Employee Qualifications|Employee No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Employee No."
+  },
+  "column|Employee Qualifications|Employee Qualification Codes": {
+   "dataType": "string",
+   "sourceColumn": "Employee Qualification Codes"
+  },
+  "column|Employees|Age": {
+   "displayFolder": "_Employee Measures",
+   "expression": "sha256:354:10baf64e0fc9335ce2a17a973feed55103db60c9d1a1e12c61d51d02449533f6",
+   "formatString": "0"
+  },
+  "column|Employees|Age Distribution": {
+   "displayFolder": "_Employee Measures",
+   "expression": "sha256:132:02a07aed2cfbb428f243eef4a0fd8ce17bb901862aabc45fb5786e095a2f2943"
+  },
+  "column|Employees|Employee Cause of Inactivity": {
+   "dataType": "string",
+   "sourceColumn": "Employee Cause of Inactivity"
+  },
+  "column|Employees|Employee Date of Birth": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Employee Date of Birth"
+  },
+  "column|Employees|Employee First Name": {
+   "dataType": "string",
+   "sourceColumn": "Employee First Name"
+  },
+  "column|Employees|Employee Full Name": {
+   "dataType": "string",
+   "sourceColumn": "Employee Full Name"
+  },
+  "column|Employees|Employee Gender": {
+   "dataType": "string",
+   "sourceColumn": "Employee Gender"
+  },
+  "column|Employees|Employee Grounds for Termination": {
+   "dataType": "string",
+   "sourceColumn": "Employee Grounds for Termination"
+  },
+  "column|Employees|Employee Inactive Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Employee Inactive Date"
+  },
+  "column|Employees|Employee Last Name": {
+   "dataType": "string",
+   "sourceColumn": "Employee Last Name"
+  },
+  "column|Employees|Employee No.": {
+   "dataType": "string",
+   "sourceColumn": "Employee No."
+  },
+  "column|Employees|Employee Status": {
+   "dataType": "string",
+   "sourceColumn": "Employee Status"
+  },
+  "column|Employees|Employee Union Code": {
+   "dataType": "string",
+   "sourceColumn": "Employee Union Code"
+  },
+  "column|Localized Labels|unused": {
+   "displayFolder": "unused",
+   "isHidden": "true",
+   "sourceColumn": "[unused]"
+  },
+  "column|Responsibility Centre|Responsibility Centre Code": {
+   "dataType": "string",
+   "sourceColumn": "Responsibility Centre Code"
+  },
+  "column|Responsibility Centre|Responsibility Centre Name": {
+   "dataType": "string",
+   "sourceColumn": "Responsibility Centre Name"
+  },
+  "column|Responsibility Centre|waterCapactiybyMonth": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "waterCapactiybyMonth"
+  },
+  "column|Sustainability Account Category|Sustainability Account Category  Emission Scope": {
+   "dataType": "string",
+   "sourceColumn": "Sustainability Account Category  Emission Scope"
+  },
+  "column|Sustainability Account Category|Sustainability Account Category Code": {
+   "dataType": "string",
+   "sourceColumn": "Sustainability Account Category Code"
+  },
+  "column|Sustainability Account Category|Sustainability Account Category Description": {
+   "dataType": "string",
+   "sourceColumn": "Sustainability Account Category Description"
+  },
+  "column|Sustainability Accounts|Sustainability Account Category": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Sustainability Account Category"
+  },
+  "column|Sustainability Accounts|Sustainability Account Name": {
+   "dataType": "string",
+   "sourceColumn": "Sustainability Account Name"
+  },
+  "column|Sustainability Accounts|Sustainability Account No.": {
+   "dataType": "string",
+   "sourceColumn": "Sustainability Account No."
+  },
+  "column|Sustainability Accounts|Sustainability Account Sub-Category": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Sustainability Account Sub-Category"
+  },
+  "column|Sustainability Accounts|Sustainability Account Subcategory Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Sustainability Account Subcategory Key"
+  },
+  "column|Sustainability Goals|Baseline End Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Baseline End Date"
+  },
+  "column|Sustainability Goals|Baseline Start Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Baseline Start Date"
+  },
+  "column|Sustainability Goals|Country/Region Code": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Country/Region Code"
+  },
+  "column|Sustainability Goals|End Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "End Date"
+  },
+  "column|Sustainability Goals|Main Goal": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Main Goal"
+  },
+  "column|Sustainability Goals|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|Sustainability Goals|No.": {
+   "dataType": "string",
+   "sourceColumn": "No."
+  },
+  "column|Sustainability Goals|Owner": {
+   "dataType": "string",
+   "sourceColumn": "Owner"
+  },
+  "column|Sustainability Goals|Responsibility Centre": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Responsibility Centre"
+  },
+  "column|Sustainability Goals|Score Card No.": {
+   "dataType": "string",
+   "sourceColumn": "Score Card No."
+  },
+  "column|Sustainability Goals|Start Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Start Date"
+  },
+  "column|Sustainability Goals|Target Value For CH4": {
+   "dataType": "double",
+   "sourceColumn": "Target Value For CH4"
+  },
+  "column|Sustainability Goals|Target Value For CO2": {
+   "dataType": "double",
+   "sourceColumn": "Target Value For CO2"
+  },
+  "column|Sustainability Goals|Target Value For N2O": {
+   "dataType": "double",
+   "sourceColumn": "Target Value For N2O"
+  },
+  "column|Sustainability Goals|Target Value For Waste Intensity": {
+   "dataType": "double",
+   "sourceColumn": "Target Value For Waste Intensity"
+  },
+  "column|Sustainability Goals|Target Value For Water Intensity": {
+   "dataType": "double",
+   "sourceColumn": "Target Value For Water Intensity"
+  },
+  "column|Sustainability Goals|lineNo": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "lineNo"
+  },
+  "column|Sustainability Ledger Entries|Carbon Fee": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Carbon Fee"
+  },
+  "column|Sustainability Ledger Entries|Country/Region Code": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Country/Region Code"
+  },
+  "column|Sustainability Ledger Entries|Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "isHidden": "true",
+   "sourceColumn": "Date"
+  },
+  "column|Sustainability Ledger Entries|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Sustainability Ledger Entries|Dimension Set ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Dimension Set ID"
+  },
+  "column|Sustainability Ledger Entries|Dish. Into Water": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Dish. Into Water"
+  },
+  "column|Sustainability Ledger Entries|Document Type": {
+   "dataType": "string",
+   "sourceColumn": "Document Type"
+  },
+  "column|Sustainability Ledger Entries|Emission CH4": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Emission CH4"
+  },
+  "column|Sustainability Ledger Entries|Emission CO2": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Emission CO2"
+  },
+  "column|Sustainability Ledger Entries|Emission CO2e": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Emission CO2e"
+  },
+  "column|Sustainability Ledger Entries|Emission N2O": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Emission N2O"
+  },
+  "column|Sustainability Ledger Entries|Entry No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Entry No."
+  },
+  "column|Sustainability Ledger Entries|Responsibility Centre": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Responsibility Centre"
+  },
+  "column|Sustainability Ledger Entries|Sustainability Account No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Sustainability Account No."
+  },
+  "column|Sustainability Ledger Entries|Wast. Intensity": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Wast. Intensity"
+  },
+  "column|Sustainability Ledger Entries|Wat. Intensity": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Wat. Intensity"
+  },
+  "column|Sustainability Ledger Entries|Wate/Waste Intensity Type": {
+   "dataType": "string",
+   "sourceColumn": "Wate/Waste Intensity Type"
+  },
+  "column|Sustainability Ledger Entries|Water Type": {
+   "dataType": "string",
+   "sourceColumn": "Water Type"
+  },
+  "column|Sustainability Sub-Account Categories|Category Code": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Category Code"
+  },
+  "column|Sustainability Sub-Account Categories|Renewable Energy": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Renewable Energy"
+  },
+  "column|Sustainability Sub-Account Categories|Sub-Category Code": {
+   "dataType": "string",
+   "sourceColumn": "Sub-Category Code"
+  },
+  "column|Sustainability Sub-Account Categories|Sub-Category Description": {
+   "dataType": "string",
+   "sourceColumn": "Sub-Category Description"
+  },
+  "column|Sustainability Sub-Account Categories|Sustainability Account Subcategory Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Sustainability Account Subcategory Key"
+  },
+  "column|Translated Localized Labels|unused": {
+   "displayFolder": "unused",
+   "isHidden": "true",
+   "sourceColumn": "[unused]"
+  },
+  "column|Working Days|FSG_PBI_Day_Number": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "FSG_PBI_Day_Number"
+  },
+  "column|Working Days|id": {
+   "dataType": "string",
+   "sourceColumn": "id"
+  },
+  "culture|cs-CZ": {
+   "translations": "358"
+  },
+  "culture|da-DK": {
+   "translations": "358"
+  },
+  "culture|de-AT": {
+   "translations": "358"
+  },
+  "culture|de-CH": {
+   "translations": "358"
+  },
+  "culture|de-DE": {
+   "translations": "360"
+  },
+  "culture|en-AU": {
+   "translations": "358"
+  },
+  "culture|en-CA": {
+   "translations": "358"
+  },
+  "culture|en-GB": {
+   "translations": "358"
+  },
+  "culture|en-NZ": {
+   "translations": "358"
+  },
+  "culture|en-US": {
+   "translations": "195"
+  },
+  "culture|es-ES": {
+   "translations": "360"
+  },
+  "culture|es-MX": {
+   "translations": "358"
+  },
+  "culture|fi-FI": {
+   "translations": "358"
+  },
+  "culture|fr-BE": {
+   "translations": "358"
+  },
+  "culture|fr-CA": {
+   "translations": "358"
+  },
+  "culture|fr-CH": {
+   "translations": "358"
+  },
+  "culture|fr-FR": {
+   "translations": "360"
+  },
+  "culture|is-IS": {
+   "translations": "358"
+  },
+  "culture|it-CH": {
+   "translations": "358"
+  },
+  "culture|it-IT": {
+   "translations": "358"
+  },
+  "culture|nb-NO": {
+   "translations": "358"
+  },
+  "culture|nl-BE": {
+   "translations": "358"
+  },
+  "culture|nl-NL": {
+   "translations": "358"
+  },
+  "culture|sv-SE": {
+   "translations": "358"
+  },
+  "expression|API_ENDPOINT": {
+   "expression": "sha256:99:bbafa586f04cea6f4e175420dd1e0e0f808404481a38b0434f5ac5a7dde3e5d3"
+  },
+  "expression|ConvertUTC": {
+   "expression": "sha256:1662:f0731573bc9a0139620fd0dac3b7b4da117f9b2f834591c52550b6a52f7eade3"
+  },
+  "expression|DimensionSet_Blank": {
+   "expression": "sha256:1400:91ae5c0d0ba121dbdb779584c8db3ac13d6b1055e00e8f15ca637af7e55340f7"
+  },
+  "expression|DimensionSets_DataSource": {
+   "expression": "sha256:1397:315006230142fbe7aeac591b210b363ed369858f7f2a154ea4b312256d6f3f70"
+  },
+  "expression|Dimensions": {
+   "expression": "sha256:1279:3675a2d8ed7356fa8dd4f914e7ad0c14ebedadc8a395d1703c4b2b65e2d3ad9e"
+  },
+  "expression|GetDimCode": {
+   "expression": "sha256:598:9dd4a340de459c484891b81b261ca5b0d2104e0ec1899aa3e3e190d6f4dd3bc4"
+  },
+  "expression|GetDimCodeCaption": {
+   "expression": "sha256:767:d0c3b913f51b9cf20dde72656f2e229384e3a5306ec0d8da86f99cc10dc1539e"
+  },
+  "expression|GetDimNameCaption": {
+   "expression": "sha256:751:50a7d0d8847fa97577f59f68d557ca161a94e71a889a1d0e458a919c491599f9"
+  },
+  "hierarchy|Date|Calendar Year-Month": {
+   "levels": "Calendar Year=Calendar Year|Calendar Month Year=Calendar Month Year"
+  },
+  "hierarchy|Date|Calendar Year-Month-Week": {
+   "levels": "sha256:105:56416db2e352c220aa013dab0ac3ecb9e9648ecf2cff92c08fefd88a7232e94b"
+  },
+  "hierarchy|Date|Calendar Year-Quarter-Month-Week": {
+   "levels": "sha256:149:6f563889aec30ad10ee58328425f57fcf5ec952f13ca7657b479a2795fda57dd"
+  },
+  "hierarchy|Date|FW Year-Month-Week": {
+   "levels": "FW Year=FW Year|FW Month Year=FW Month Year|FW Week Year=FW Week Year"
+  },
+  "hierarchy|Date|FW Year-Quarter-Month-Week": {
+   "levels": "sha256:101:48000bff7b333a5c3e8187f48e700efa4fe7b6f02257d7ebf8889bf2ed173a44"
+  },
+  "hierarchy|Date|FW Year-Quarter-Week": {
+   "levels": "FW Year=FW Year|FW Quarter Year=FW Quarter Year|FW Week Year=FW Week Year"
+  },
+  "hierarchy|Date|FW Year-Week": {
+   "levels": "FW Year=FW Year|FW Week Year=FW Week Year"
+  },
+  "hierarchy|Date|Fiscal Year-Month": {
+   "levels": "Fiscal Year=Fiscal Year|Fiscal Month Year=Fiscal Month Year"
+  },
+  "hierarchy|Date|Fiscal Year-Month-Week": {
+   "levels": "sha256:93:99157e110dd8537ea9bb51e0df2fc5a80d7eb2250ec8cf35fb1056b0fa21818d"
+  },
+  "hierarchy|Date|Fiscal Year-Quarter-Month-Week": {
+   "levels": "sha256:133:5471b5bcff385399109d0bd7e82e959938971001e14fd24dd45932e7d21b04df"
+  },
+  "measure|COMPANY|Company Label": {
+   "expression": "\nVALUES ( COMPANY[COMPANY] )",
+   "isHidden": "true"
+  },
+  "measure|Date Ref|Current Date Range": {
+   "expression": "sha256:101:299aa7d368a570265f7b855a14347c8c40ebe84c9b7411240fe56e540611371f",
+   "isHidden": "true"
+  },
+  "measure|Date Ref|ShowValueForDates": {
+   "expression": "sha256:225:570015c57ef2f934eb074f1ea2d97096f73d1342cc5cb597a16e4a9c6331a5fa",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true"
+  },
+  "measure|Date Table Setup|Last Refresh Label": {
+   "expression": "sha256:460:d858cde35511a6c570cb29059ba2b53d88d938dd0ccb16ab18b99845c519a0b6",
+   "isHidden": "true"
+  },
+  "measure|Date|No. of Days": {
+   "expression": "sha256:92:58e9971e9898aaec2dc17f8f644176b3046c2b60b05346384b253af94f0bde4c",
+   "formatString": "0"
+  },
+  "measure|Date|Ranged": {
+   "expression": "sha256:1780:48403ae9f6b956d22ef8f6947cd91ef91b60410c4f3d27c26d1d6c52d4c00e99"
+  },
+  "measure|Date|Working Days": {
+   "expression": "\nCALCULATE ( COUNTROWS ( 'Date' ), 'Date'[Day Type] = \"Working day\" )",
+   "formatString": "0"
+  },
+  "measure|Emission Fees|CH4 Carbon Equivalent": {
+   "displayFolder": "_Emissions Fees Measures",
+   "expression": "sha256:112:e75b2ac61592032c06a2f99fc50d31cded858825a95e14a50c9f138ba82d7f71"
+  },
+  "measure|Emission Fees|CO2 Carbon Equivalent": {
+   "displayFolder": "_Emissions Fees Measures",
+   "expression": "sha256:112:77169d654207c0c33bb293d16d4eabfdcb7873604dc25dc4aa6bdd5364985ac3"
+  },
+  "measure|Emission Fees|CO2e Target": {
+   "displayFolder": "_Emissions Fees Measures",
+   "expression": "sha256:133:116e4b93ec9076b61ffa0a704e43e6d0d30cd1d79dc7f62dabdc1b5350ba90c3",
+   "formatString": "0.00"
+  },
+  "measure|Emission Fees|N2O Carbon Equivalent": {
+   "displayFolder": "_Emissions Fees Measures",
+   "expression": "sha256:112:a24466600e8f04124481262f4999072dc0b7bf1cfdecc44fd689c07600b94805",
+   "formatString": "0.0000000000"
+  },
+  "measure|Employee Absences|Absence Hours (%)": {
+   "displayFolder": "_Employee Absences Measures",
+   "expression": "sha256:259:cf51b0aeb9f7a8b4d6c382b77f1eefe69730343a8eedb4ee1f4705719d4d3845",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employee Absences|Employee Absences": {
+   "displayFolder": "_Employee Absences Measures",
+   "expression": "\nSUM ( 'Employee Absences'[Qty (Base)] )"
+  },
+  "measure|Employee Ledger Entries|Employee Amount": {
+   "displayFolder": "_Employee Ledger Entry Measures",
+   "expression": "\nSUM ( 'Employee Ledger Entries'[Amt] )"
+  },
+  "measure|Employee Ledger Entries|Employee Ledger Entries Link": {
+   "displayFolder": "_Back Link",
+   "expression": "sha256:2085:0404f45be5e89c67f480b4b7027d0d77343b1f1be183b88b86812c0a81384a38"
+  },
+  "measure|Employee Qualifications|Employee Qualifications": {
+   "displayFolder": "_Employee Qualifications Measures",
+   "expression": "\nCOUNT ( 'Employee Qualifications'[Employee No.] )",
+   "formatString": "0"
+  },
+  "measure|Employees|Active Employees": {
+   "displayFolder": "_Employee Measures",
+   "expression": "sha256:81:c238f3ffc578fdaf87b25ef1d6a669712f225226ded14343120a56e17fd02fe3",
+   "formatString": "0"
+  },
+  "measure|Employees|Female Employees (%)": {
+   "displayFolder": "_Employee Measures",
+   "expression": "\nDIVIDE ( [No. of Female Employees], [No. of Employees] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employees|Male Employees (%)": {
+   "displayFolder": "_Employee Measures",
+   "expression": "\nDIVIDE ( [No. of Male Employees], [No. of Employees] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Employees|No. of Employees": {
+   "displayFolder": "_Employee Measures",
+   "expression": "\nCOUNT ( Employees[Employee No.] )",
+   "formatString": "0"
+  },
+  "measure|Employees|No. of Female Employees": {
+   "displayFolder": "_Employee Measures",
+   "expression": "\nCALCULATE ( [No. of Employees], Employees[Employee Gender] = \"Female\" )",
+   "formatString": "0"
+  },
+  "measure|Employees|No. of Male Employees": {
+   "displayFolder": "_Employee Measures",
+   "expression": "\nCALCULATE ( [No. of Employees], Employees[Employee Gender] = \"Male\" )",
+   "formatString": "0"
+  },
+  "measure|Employees|No. of Other Employees": {
+   "displayFolder": "_Employee Measures",
+   "expression": "sha256:123:de7aa4dabcc3144e1fa61b2b130f8a773f164a9e9afee828c997905766c40e2e",
+   "formatString": "0"
+  },
+  "measure|Employees|Other Employees (%)": {
+   "displayFolder": "_Employee Measures",
+   "expression": "\nDIVIDE ( [No. of Other Employees], [No. of Employees] )"
+  },
+  "measure|Localized Labels|Age Distribution": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Analysis": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Decomposition Tree": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions Over Time": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions by Account": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions by Business Group": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions by Category": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions by Department": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions by Global Dimension One": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions by Global Dimension Two": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions by Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions by Scope": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Emissions vs Baseline": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Equivalent Emission by Month and Revenue": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Equivalent Emissions by Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Key Influences": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CO2e Smart Review": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Carbon Credit by Month": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Company Name": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Emissions by Category": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Emissions by Category and Scope": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Emissions by Scope": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Employee Entries Drillthrough": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Employee Ledger Entries": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Employee Ledger Entries Drillthrough": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Employees Qualifications": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Employees in Unions": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Gas Emissions by Category": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Gender Distribution": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Inactive Employees": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Journey to Net-Zero Carbon": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Last Refreshed": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|My Button Caption": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|My Report Title": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|My Visual Title": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Realized Emissions vs Baseline": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Realized Emissions vs Target": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Released Employees": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Renewable Energy Usage": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Scopes 1 and 2 Analysis by Categories Per Year": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Social Analysis": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Sustainability Analytics": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Sustainability Ledger Entries": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Sustainability Ledger Entries Drillthrough": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Sustainability Overview": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Terminated Employees": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Water and Waste Analysis": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Water and Waste Intensity by Facility": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Water and Waste Intensity by Type": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Water and Waste Yearly and Daily Change": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Water and Waste by Type": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Water by Facility Capacity": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Water by Facility Location": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Responsibility Centre|Facility Capacity": {
+   "displayFolder": "_Responsibility Centre Measures",
+   "expression": "\nSUM ( 'Responsibility Centre'[waterCapactiybyMonth] ) * [Months]"
+  },
+  "measure|Responsibility Centre|Months": {
+   "displayFolder": "_Responsibility Centre Measures",
+   "expression": "\nDATEDIFF ( MIN ( 'Date'[Date] ), MAX ( 'Date'[Date] ), MONTH ) + 1",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|Sustainability Goals|CH4 Current Value": {
+   "displayFolder": "_Sustainability Goals Measures\\_CH4",
+   "expression": "sha256:544:e9921fa3dc47c09ee06f6e595125f08c9018c6f13143d5e96162760a8fe6be9e"
+  },
+  "measure|Sustainability Goals|CH4 Realized (%)": {
+   "displayFolder": "_Sustainability Goals Measures\\_CH4",
+   "expression": "\nDIVIDE ( [CH4 Current Value], [CH4 Target] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Goals|CH4 Target": {
+   "displayFolder": "_Sustainability Goals Measures\\_CH4",
+   "expression": "\nSUM ( 'Sustainability Goals'[Target Value For CH4] )"
+  },
+  "measure|Sustainability Goals|CO2 Current Value": {
+   "displayFolder": "_Sustainability Goals Measures\\_CO2",
+   "expression": "sha256:544:0be6c25d08adbb5dcd83e720be4383f352922b01716223190d4fbea10af85689"
+  },
+  "measure|Sustainability Goals|CO2 Realized (%)": {
+   "displayFolder": "_Sustainability Goals Measures\\_CO2",
+   "expression": "\nDIVIDE ( [CO2 Current Value], [CO2 Target] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Goals|CO2 Target": {
+   "displayFolder": "_Sustainability Goals Measures\\_CO2",
+   "expression": "\nSUM ( 'Sustainability Goals'[Target Value For CO2] )"
+  },
+  "measure|Sustainability Goals|CO2e Current Value": {
+   "displayFolder": "_Sustainability Goals Measures\\_CO2e",
+   "expression": "sha256:547:66435a791165c02619c12dae27df46b98b290332ed5539396540fed8c163ce13"
+  },
+  "measure|Sustainability Goals|CO2e Realized (%)": {
+   "displayFolder": "_Sustainability Goals Measures\\_CO2e",
+   "expression": "\nDIVIDE ( [CO2e Current Value], [CO2e Target] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Goals|N2O Current Value": {
+   "displayFolder": "_Sustainability Goals Measures\\N2O",
+   "expression": "sha256:544:a6e59565175f382ffc22f6e1e7e562e6c3e5fb43aa3c7ac143c432bb16f5cc23"
+  },
+  "measure|Sustainability Goals|N2O Realized (%)": {
+   "displayFolder": "_Sustainability Goals Measures\\N2O",
+   "expression": "\nDIVIDE ( [N2O Current Value], [N2O Target] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Goals|N2O Target": {
+   "displayFolder": "_Sustainability Goals Measures\\N2O",
+   "expression": "\nSUM ( 'Sustainability Goals'[Target Value For N2O] )"
+  },
+  "measure|Sustainability Goals|Waste Current Value": {
+   "displayFolder": "_Sustainability Goals Measures\\_Waste",
+   "expression": "sha256:551:94884361676df5a3b8a60dbd6abb053b22ae3ff71e3e62b2802d6811c5011f7b"
+  },
+  "measure|Sustainability Goals|Waste Realized (%)": {
+   "displayFolder": "_Sustainability Goals Measures\\_Waste",
+   "expression": "\nDIVIDE ( [Waste Intensity], [Waste Target] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Goals|Waste Target": {
+   "displayFolder": "_Sustainability Goals Measures\\_Waste",
+   "expression": "\nSUM ( 'Sustainability Goals'[Target Value For Waste Intensity] )"
+  },
+  "measure|Sustainability Goals|Water Current Value": {
+   "displayFolder": "_Sustainability Goals Measures\\_Water",
+   "expression": "sha256:550:05e8a7807283440def9ead7c4976d79291ec467ecca3793aaf942497f15427c7"
+  },
+  "measure|Sustainability Goals|Water Realized (%)": {
+   "displayFolder": "_Sustainability Goals Measures\\_Water",
+   "expression": "\nDIVIDE ( [Water Intensity], [Water Target] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Goals|Water Target": {
+   "displayFolder": "_Sustainability Goals Measures\\_Water",
+   "expression": "\nSUM ( 'Sustainability Goals'[Target Value For Water Intensity] )"
+  },
+  "measure|Sustainability Ledger Entries|Base Link": {
+   "displayFolder": "_Back Links",
+   "expression": "sha256:337:a5e7b0c5ab204cf803b8a40bca79f4f18eba9c12fee24b5511e13f201c58fd57"
+  },
+  "measure|Sustainability Ledger Entries|CH4 Baseline": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "sha256:562:0d9049711327b237fa07b7a87b58925e2bc28c503fcd5932c55ece404d1feec7"
+  },
+  "measure|Sustainability Ledger Entries|CH4 Emissions": {
+   "displayFolder": "_Sustainability Measures\\CH4 Measures",
+   "expression": "\nCALCULATE ( SUM ( 'Sustainability Ledger Entries'[Emission CH4] ) )"
+  },
+  "measure|Sustainability Ledger Entries|CH4 Emissions Balance": {
+   "displayFolder": "_Sustainability Measures\\CH4 Measures",
+   "expression": "\nCALCULATE ( [CH4 Emissions], ALL ( 'Date' ) )"
+  },
+  "measure|Sustainability Ledger Entries|CH4 Emissions Balance at Date": {
+   "displayFolder": "_Sustainability Measures\\CH4 Measures",
+   "expression": "sha256:109:4246bf8a81c59233bb7f5cab1f037c15acaafa36e7b954bd7a88f4fad8ff4a9a"
+  },
+  "measure|Sustainability Ledger Entries|CH4 vs Baseline (%)": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "\nDIVIDE ( [CH4 Current Value], [CH4 Baseline] )",
+   "formatString": "#,0.00%;-#,0.00%;#,0.00%"
+  },
+  "measure|Sustainability Ledger Entries|CO2 Baseline": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "sha256:562:ecce9307e31fb4e72bf1b75f83e6eb5637a1996950c7dd9ae3f52db0191349db"
+  },
+  "measure|Sustainability Ledger Entries|CO2 Emissions": {
+   "displayFolder": "_Sustainability Measures\\CO2 Measures",
+   "expression": "\nSUM ( 'Sustainability Ledger Entries'[Emission CO2] )"
+  },
+  "measure|Sustainability Ledger Entries|CO2 Emissions Balance": {
+   "displayFolder": "_Sustainability Measures\\CO2 Measures",
+   "expression": "\nCALCULATE ( [CO2 Emissions], ALL ( 'Date' ) )"
+  },
+  "measure|Sustainability Ledger Entries|CO2 Emissions Balance at Date": {
+   "displayFolder": "_Sustainability Measures\\CO2 Measures",
+   "expression": "sha256:109:4bb76e886ba59c8cfdd316c978e104a5292d4d185450fe6accc6c45ccf9147f8"
+  },
+  "measure|Sustainability Ledger Entries|CO2 vs Baseline (%)": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "\nDIVIDE ( [CO2 Current Value], [CO2 Baseline] )",
+   "formatString": "#,0.00%;-#,0.00%;#,0.00%"
+  },
+  "measure|Sustainability Ledger Entries|CO2e Baseline": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "sha256:565:afe9025e34e2b8ef1f8d470435bd0242c803da6e18bcb95793b35fff1b92121e"
+  },
+  "measure|Sustainability Ledger Entries|CO2e Emissions": {
+   "displayFolder": "_Sustainability Measures\\CO2e Measures",
+   "expression": "\nSUM ( 'Sustainability Ledger Entries'[Emission CO2e] )"
+  },
+  "measure|Sustainability Ledger Entries|CO2e Emissions (Excl Credits)": {
+   "displayFolder": "_Sustainability Measures\\CO2e Measures",
+   "expression": "sha256:141:05217200d7026a1c968e7d85e04719c0706b1c3272ade05c5626a0d0f46f7b2e"
+  },
+  "measure|Sustainability Ledger Entries|CO2e Emissions Balance": {
+   "displayFolder": "_Sustainability Measures\\CO2e Measures",
+   "expression": "\nCALCULATE ( [CO2e Emissions], ALL ( 'Date' ) )"
+  },
+  "measure|Sustainability Ledger Entries|CO2e Emissions Balance at Date": {
+   "displayFolder": "_Sustainability Measures\\CO2e Measures",
+   "expression": "sha256:110:359f7e0ab85655fcfdc01c40cbac4614d52e4becf06ee11586dfa57331ad0279"
+  },
+  "measure|Sustainability Ledger Entries|CO2e vs Baseline (%)": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "\nDIVIDE ( [CO2e Current Value], [CO2e Baseline] )",
+   "formatString": "#,0.00%;-#,0.00%;#,0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water": {
+   "displayFolder": "_Sustainability Measures\\Discharged Into Water Measures",
+   "expression": "\nSUM ( 'Sustainability Ledger Entries'[Dish. Into Water] )"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water Balance": {
+   "displayFolder": "_Sustainability Measures\\Discharged Into Water Measures",
+   "expression": "\nCALCULATE ( [Discharged Into Water], ALL ( 'Date' ) )"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water Balance at Date": {
+   "displayFolder": "_Sustainability Measures\\Discharged Into Water Measures",
+   "expression": "sha256:117:27a20a0979fcae0e43d573bc6c22f2561104d47ee836eae8aa7ad62bdc494e8b"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water Baseline": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "sha256:263:5940062fcaffb7a37f6e825622bd07b63d043419ff73d95cf4a0167709a07481"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water DOD": {
+   "displayFolder": "_Sustainability Measures\\Discharged Into Water Measures",
+   "expression": "sha256:165:47fd3cb20a79746e5cf1d25073b8e8d412922ffa207a25e50998499b86c88260",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water PD": {
+   "displayFolder": "_Sustainability Measures\\Discharged Into Water Measures",
+   "expression": "sha256:218:d0dd2fc63c48ef4da4df6aa9bf96da4e74d91260722ee2864ba9bde88cc63015"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water PY": {
+   "displayFolder": "_Sustainability Measures\\Discharged Into Water Measures",
+   "expression": "sha256:219:1086ab24efd76582e0377a2d1cf8e4a98c6fb6230a25ed5a42975814d95cc57f"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water YOY": {
+   "displayFolder": "_Sustainability Measures\\Discharged Into Water Measures",
+   "expression": "sha256:165:69a675d4e1763e96f910a36ba8fad76a4480929a580243162ded80c9a1861777",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Discharged Into Water vs Baseline (%)": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "\nDIVIDE ( [Discharged Into Water], [Discharged Into Water Baseline] )",
+   "formatString": "#,0.00%;-#,0.00%;#,0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Months in Context": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "\nDATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -1, MONTH )",
+   "formatString": "General Date",
+   "isHidden": "true"
+  },
+  "measure|Sustainability Ledger Entries|N2O Baseline": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "sha256:562:cf5994b58337ec020fb3f187a347e29eee9a4320517911b50fe5031090a2fe57"
+  },
+  "measure|Sustainability Ledger Entries|N2O Emissions": {
+   "displayFolder": "_Sustainability Measures\\N2O Measures",
+   "expression": "\nSUM ( 'Sustainability Ledger Entries'[Emission N2O] )"
+  },
+  "measure|Sustainability Ledger Entries|N2O Emissions Balance": {
+   "displayFolder": "_Sustainability Measures\\N2O Measures",
+   "expression": "\nCALCULATE ( [N2O Emissions], ALL ( 'Date' ) )"
+  },
+  "measure|Sustainability Ledger Entries|N2O Emissions Balance at Date": {
+   "displayFolder": "_Sustainability Measures\\N2O Measures",
+   "expression": "sha256:109:fc32cef3629efdd791c81699682ba21f0e7f28485035c6ffa58798651a03cd9b"
+  },
+  "measure|Sustainability Ledger Entries|N2O vs Baseline (%)": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "\nDIVIDE ( [N2O Current Value], [N2O Baseline] )",
+   "formatString": "#,0.00%;-#,0.00%;#,0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Purchased Carbon Credits": {
+   "displayFolder": "_Sustainability Measures",
+   "expression": "sha256:102:54d8022d4f1a31827da86cb4b7a5ed1bdeb71f45df903f9e9ea57f437d984afb"
+  },
+  "measure|Sustainability Ledger Entries|Sustainability Ledger Entries Link": {
+   "displayFolder": "_Back Links",
+   "expression": "sha256:2219:af679c767af9b5360add23ff51009ee936416b5057e5e4848a4670f2338bc390"
+  },
+  "measure|Sustainability Ledger Entries|Waste Baseline": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "sha256:262:dea8f59f06e2895cdbb0805ae2d3181f859d7e5d5414b81432e67c71ba204d7e"
+  },
+  "measure|Sustainability Ledger Entries|Waste Intensity": {
+   "displayFolder": "_Sustainability Measures\\Waste Intensity Measures",
+   "expression": "\nCALCULATE ( SUM ( 'Sustainability Ledger Entries'[Wast. Intensity] ) )"
+  },
+  "measure|Sustainability Ledger Entries|Waste Intensity Balance": {
+   "displayFolder": "_Sustainability Measures\\Waste Intensity Measures",
+   "expression": "\nCALCULATE ( [Waste Intensity], ALL ( 'Date' ) )"
+  },
+  "measure|Sustainability Ledger Entries|Waste Intensity Balance at Date": {
+   "displayFolder": "_Sustainability Measures\\Waste Intensity Measures",
+   "expression": "sha256:111:c0024817df4ba39794cafd1a48cfc92cc0476c6715d27fea27403d29ff26d0d6"
+  },
+  "measure|Sustainability Ledger Entries|Waste Intensity DOD": {
+   "displayFolder": "_Sustainability Measures\\Waste Intensity Measures",
+   "expression": "sha256:121:655197b82c50c7d53557d110a66c299c05614df65fbc1c816fab2b3d57ec7a4e",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Waste Intensity PD": {
+   "displayFolder": "_Sustainability Measures\\Waste Intensity Measures",
+   "expression": "sha256:212:4193660c7bc8137c036e2b303c56b116e7bf9515e168e1ca7a8671340e15c140"
+  },
+  "measure|Sustainability Ledger Entries|Waste Intensity PY": {
+   "displayFolder": "_Sustainability Measures\\Waste Intensity Measures",
+   "expression": "sha256:213:f6568fea2b9b466bfb8b25ca99d4ff57399f3ce3e6c51687275903446172be1b"
+  },
+  "measure|Sustainability Ledger Entries|Waste Intensity YOY": {
+   "displayFolder": "_Sustainability Measures\\Waste Intensity Measures",
+   "expression": "sha256:121:29ad7d2fddc513cd0b0c167462d94a209da871c6201f72e572dcea8f1970d8d5",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Waste vs Baseline (%)": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "\nDIVIDE ( [Waste Intensity], [Waste Baseline] )",
+   "formatString": "#,0.00%;-#,0.00%;#,0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Water Available": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "[Facility Capacity] - [Water Intensity]"
+  },
+  "measure|Sustainability Ledger Entries|Water Baseline": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "sha256:261:521ae31b6891012d43f9e2ffc12ca8dd41c5805947aca94058087d4cc350ff63"
+  },
+  "measure|Sustainability Ledger Entries|Water Intensity": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "\nSUM ( 'Sustainability Ledger Entries'[Wat. Intensity] )"
+  },
+  "measure|Sustainability Ledger Entries|Water Intensity Balance": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "\nCALCULATE ( [Water Intensity], ALL ( 'Date' ) )"
+  },
+  "measure|Sustainability Ledger Entries|Water Intensity Balance at Date": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "sha256:111:d83738dd0c4448a8a49360bd626cbabd0eb1132bf4e7ac77c70969e055da976f"
+  },
+  "measure|Sustainability Ledger Entries|Water Intensity DOD": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "sha256:121:48ef64c5e2e9a7d056eefdf0a8e5d848fce9fd5d3b3ab5eeca234b04d25903de",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Water Intensity PD": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "sha256:212:fb812219421cbc7d657ef74d831f8ea65037a2048e1a339e467950d8f6b4b13c"
+  },
+  "measure|Sustainability Ledger Entries|Water Intensity PY": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "sha256:213:0ef1dc271209ee2b86f369c32d89e7fd424c1e5b1f6ddb9a24d9549e9f472e74"
+  },
+  "measure|Sustainability Ledger Entries|Water Intensity YOY": {
+   "displayFolder": "_Sustainability Measures\\Water Intensity Measures",
+   "expression": "sha256:121:90408002871199bc351cb79f07ddb489e458f6e6ba861f79cf33ec39aee888b9",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Sustainability Ledger Entries|Water vs Baseline (%)": {
+   "displayFolder": "_Sustainability Measures\\Baseline Measures",
+   "expression": "\nDIVIDE ( [Water Intensity], [Water Baseline] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Translated Localized Labels|Age Distribution Label": {
+   "expression": "sha256:828:3b9c0f536b7525ebe9dbcc14411af0fe260b90e4ef7343417a9bce33ab4e6780",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Analysis Label": {
+   "expression": "sha256:714:f560e4a245456d9a1a511c9f70a1189d996c8aefafbbc9522d111c158944dac9",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Decomposition Tree Label": {
+   "expression": "sha256:1018:3dba01c62e32cf81ab02eef7a387168beb93078566010c6c319e6fd956a0b1ea",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions Over Time Label": {
+   "expression": "sha256:1068:f4bae78cfc9ab63c92143c303f30cc66767387fbb10153c9672865f03c0717f8",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions by Account Label": {
+   "expression": "sha256:1023:b38f1a9203dccee483d6086198f6d8561ccfe24d1295a7530b84a92fbe5f6414",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions by Business Group Label": {
+   "expression": "sha256:1221:bf2b7fdbc0bbe1bac91ffce4b7eb87e0194bfdc5a11dfe87acbeac01c95a0f38",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions by Category Label": {
+   "expression": "sha256:1081:439f9bc010013dedfb8f8c505ae025090b3d9506cfe3f59fd35afa6d8f7f13fa",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions by Department Label": {
+   "expression": "sha256:1107:1848ac264f671e2b867cfb33089cb8ccca8e67765a026cb99cc6813b7e13ac1f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions by Global Dimension One Label": {
+   "expression": "sha256:1400:00f52d116b47567952deb9de07fecbd0e042afcabe10bd77582dc45b0975fc9f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions by Global Dimension Two Label": {
+   "expression": "sha256:1404:ebc27ba859354d6f41ba572f6dc96d17999b0ad059d8af1da56d25ac3c7c756d",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions by Month Label": {
+   "expression": "sha256:992:5ae26998099c23ad4e13fb19542fb6dfdc1523a58b5642e039139e761ee35835",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions by Scope Label": {
+   "expression": "sha256:1017:c9eaf146d82467e0ad4ae2c393dd976f497541dd61e830f310bbb3b253ca038b",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Emissions vs Baseline Label": {
+   "expression": "sha256:1276:5ae8ce150c3bbe168dc31a66207eec9e0d657f08ee5f63483c8df6f1daca14aa",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Equivalent Emission by Month and Revenue Label": {
+   "expression": "sha256:1561:84c395caf83e58cfa3da562e43106e608c4579ce94f281028223171aedece467",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Equivalent Emissions by Month Label": {
+   "expression": "sha256:1283:1c059e5e824e13d99b21a1bc3d8f334e1f17c66f941333823fcc46be9dc037e0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Key Influences Label": {
+   "expression": "sha256:920:afe5307ce1d3618f66f9df0af665f0a82a6216915a8b6916cf8f71348b3a3658",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CO2e Smart Review Label": {
+   "expression": "sha256:920:1e84c972984d6d21a69ea33564e80f627aa4b410f86c0e11a06b48a22ed4f43f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Carbon Credit by Month Label": {
+   "expression": "sha256:1021:994fe19ad06a6c427c7b8bd65dd5639a8d3fdab0484207931cbad48f29a82a81",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Company Name Label": {
+   "expression": "sha256:740:3ab5114575df264f9e6520f42b06e50d07e4f508180dcca342afba0c490dd205",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Emissions by Category Label": {
+   "expression": "sha256:944:b9397e943e8493dced2835d3227ec13c4fb5286cfdc4fcdd39f648158fb1fec0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Emissions by Category and Scope Label": {
+   "expression": "sha256:1193:0303836c2f252e09381c607eaad7a3a8a8d10ddcd027bc401808343f1641f7b1",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Emissions by Scope Label": {
+   "expression": "sha256:887:78dfbd862d104ebb366a1fc58347e2d9848782494bc650baeff94875f2ca94e0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Employee Entries Drillthrough Label": {
+   "expression": "sha256:1191:5e597b28c6baad8a952bdf58cfc40d24a9adb65eb86de7620c210e1e8b403966",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Employee Ledger Entries Drillthrough Label": {
+   "expression": "sha256:1367:3ac09fd9945eea7003a8657ae5b184776d5f112ded7abc91a83e826bd4d2ea01",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Employee Ledger Entries Label": {
+   "expression": "sha256:946:f0b122790fc4fa9b5da9c4406ab5fb672669947478f97d768e7d5ca09ad37c00",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Employees Qualifications Label": {
+   "expression": "sha256:985:ba2aa1a08659c762f7e9f41f92fc30b1723fb476e6bac362a85969aa7f5ac8fa",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Employees in Unions Label": {
+   "expression": "sha256:992:a6176ce3f2c0ab9cb94af5b76dc40511f02aefd85c117f3d3fb4922906dfd931",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Gas Emissions by Category Label": {
+   "expression": "sha256:1069:f557065d6c59528d6990c4158b77b18dfabb8cb677e80fa60175afa10b6ab28b",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Gender Distribution Label": {
+   "expression": "sha256:876:9fd6119dd4615756471aa85425520cb420a4e21b3153b053eb544cb39a62ce66",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Inactive Employees Label": {
+   "expression": "sha256:859:dae99a4b94321fdb27465d8fe9ff67ea11e10b018729f2835512c4bafb874caa",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Journey to Net-Zero Carbon Label": {
+   "expression": "sha256:1183:77fe44984a0d6a7ef98b20b4e3ee58f849d692caedfa69a951c5cd13f26db1a0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Last Refreshed Label": {
+   "expression": "sha256:844:8e1d7acb9220dc0413c08ce99b0c3d8f1c6d3eb625ebc7c9bb6d6b80737b10f5",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|My Button Caption Label": {
+   "expression": "sha256:916:10bac629cfb4b22d5ed446abdd8cb5d390257d09f6c71a1a46f3312f0138fef4",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|My Report Title Label": {
+   "expression": "sha256:839:40ce3f41abdc2d6e0aed8028a5eb32581eeec6624db437e6dc5efee5def9e82c",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|My Visual Title Label": {
+   "expression": "sha256:831:f78e157988b06292226c60494a36bf417dee85f0a84d8e655663ab6d803a8be0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Realized Emissions vs Baseline Label": {
+   "expression": "sha256:1413:6b285915fdd892297b7baded69cb62758f3746eb8726182affb042396b43538c",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Realized Emissions vs Target Label": {
+   "expression": "sha256:1280:f31d5effa2f065b3843485bfb9eba818bce815a0ee6b867060f4d43cf90ac12a",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Released Employees Label": {
+   "expression": "sha256:911:cc5c518a36b6794a2cd804f8172d64649a9b2b04761a4ad92a6bcfd67c2ac35f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Renewable Energy Usage Label": {
+   "expression": "sha256:1079:125b22c015db28f75dfe6556381f422828c139188f4c881039649112c91ba90b",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Scopes 1 and 2 Analysis by Categories Per Year Label": {
+   "expression": "sha256:1576:9a31161620f8585c7a4871c617f2a2ee69277c841ad5eaab841c4983dab32c5a",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Social Analysis Label": {
+   "expression": "sha256:761:fa87aa6924bda513a5216a7cd9bb9e8598283a9c345c19cec09506eeb91260e5",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Sustainability Analytics Label": {
+   "expression": "sha256:940:7b4f06ed17472f874ad64fee30227e03b86a46d6081259dfcc6b17fce335e0a3",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Sustainability Ledger Entries Drillthrough Label": {
+   "expression": "sha256:1411:bc5aadda232df169512942a07aabe6e6a3423909593f893607b32c8758856346",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Sustainability Ledger Entries Label": {
+   "expression": "sha256:1069:c701f076fd6a2e3632f3f2cc1d58b632e207b1db9f0e965d428f32a984305e26",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Sustainability Overview Label": {
+   "expression": "sha256:1015:c2ec87ffc238a2f1f0d319095d26d76d753afdbb9646f16ed82d6f8d5f5c0e7d",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Terminated Employees Label": {
+   "expression": "sha256:949:7f3661cce22a91cf8251b7697e4e32ca71d44cb179cad95e36fdff96016aa705",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Water and Waste Analysis Label": {
+   "expression": "sha256:1026:3c033381813a57a8c26c080cc36a87cb45de88997d16ef2588dbceec83bafa77",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Water and Waste Intensity by Facility Label": {
+   "expression": "sha256:1406:f0d99d33ee39d4023932c3ff6dacae48ba1ab111609ccd2bce275debc61bb9b5",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Water and Waste Intensity by Type Label": {
+   "expression": "sha256:1282:daec3060764c4fb3408d72d6cf992316bc6d4eede015c4db9a72e748b263769a",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Water and Waste Yearly and Daily Change Label": {
+   "expression": "sha256:1559:1dc10ef47a1942277adbd6f7bfa9a29bddb7e046af730d64536f654d75fd1c60",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Water and Waste by Type Label": {
+   "expression": "sha256:982:c213c4acf9615f135fb911be1a330709c7c50f69695edea61ad5836b94461994",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Water by Facility Capacity Label": {
+   "expression": "sha256:1146:30f517c47285e215a116d5dbfec9cd0876fe4d5b9fbf0e33ffffff060525cc89",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Water by Facility Location Label": {
+   "expression": "sha256:1112:5d01de69f4a950e5d2a45d0a49e9ce181066de72093e5eb0763aba5c6991db0d",
+   "isHidden": "true"
+  },
+  "order|tables": {
+   "value": "sha256:412:f91b6e93abf5516a1c914a599cd8432db04a2b37d2a501e302a5646815099118"
+  },
+  "partition|COMPANY|COMPANY": {
+   "expression": "sha256:81:62731eb78abe6098e422162e168be798a0f68bc763bf2ac6a06bbd9de7814415"
+  },
+  "partition|Company Encoding|Company Encoding": {
+   "expression": "sha256:235:424c25ad9c566822635be45d4384d47c052e8a1529fb09dd47344fb35d89ef1c"
+  },
+  "partition|Country/Region|Country/Region": {
+   "expression": "sha256:406:a2ab3069b065ecfbfcff3ae044707eb80eff83c1b1caddaceebfda83459be655"
+  },
+  "partition|Date Ref|Date Ref-d63d5669-3a74-4b2b-b49d-f504bd49d56d": {
+   "expression": "sha256:70489:b6eafabd922ed055ba592767b9701cac3489d26e6289393ad431c6d804148696"
+  },
+  "partition|Date Table Setup|Date Table Setup-212423f6-d641-4afd-8cf7-9cfd267b40dc": {
+   "expression": "sha256:2739:1e66335544a50220a67afc3958997a05032ec4bdd2d947979217212082348107"
+  },
+  "partition|Date|Date-fb762a96-1dbb-42f0-9ece-2145aa3ae786": {
+   "expression": "'Date Ref'"
+  },
+  "partition|Dimension Sets|Dimension Sets-31115007-2e8e-4e19-9f45-164ccd4f8b1b": {
+   "expression": "sha256:1168:6d50ab9631454f4c2d6f1946fbbdeef7dbd9e247502ea2f908213c7ee99d1988"
+  },
+  "partition|ENVIRONMENT|ENVIRONMENT": {
+   "expression": "sha256:96:9b697ffa7cf41ea149cf6ed94535c3e0df3fa2ee71d6ffb0dfa8994f68eaef75"
+  },
+  "partition|Emission Fees|Emission Fees": {
+   "expression": "sha256:650:e822a8444fc18ade7868c4abf11f5f8ab4927eb272d69ed13a9ccc908b0ce58e"
+  },
+  "partition|Employee Absences|Employee Absences": {
+   "expression": "sha256:556:f5d07a34191725779756c2d19f5b0340c1f6be24f5ce094ffffdf8f637268cc1"
+  },
+  "partition|Employee Ledger Entries|Employee Ledger Entries": {
+   "expression": "sha256:588:50f19899c299c1cdbe05c76825dce2aa34fcd41bd0f8c685373e7a38b87e2d1b"
+  },
+  "partition|Employee Qualifications|Employee Qualifications": {
+   "expression": "sha256:454:4c94e54e879a1ccdb1674c11d36a45c9ba91c8dc5c51bfd22c3d2860f8de2d8d"
+  },
+  "partition|Employees|Employees": {
+   "expression": "sha256:1206:baf25e30448f0df136dfa1e0fa2dca0c6a16274570306e3b4d028ac0b2ad224a"
+  },
+  "partition|Localized Labels|Partition": {
+   "expression": "sha256:98:807e42155cecc92950eee849aee95b52e99bd310e8d7ad218efd9c7b7b52371f"
+  },
+  "partition|Responsibility Centre|Responsibility Centre": {
+   "expression": "sha256:427:69cfca05f10b2ea2a5d3852a71e4aa287186979b341a00b358e71366412f1526"
+  },
+  "partition|Sustainability Account Category|Sustainability Account Category-94274dc9-2281-4ba8-adae-86acd137ae3a": {
+   "expression": "sha256:541:79699ae0752dcd4d1f9d9acbc5ae226ba0a8c80258ff3a7f630f5c205292b225"
+  },
+  "partition|Sustainability Accounts|Sustainability Accounts": {
+   "expression": "sha256:853:a8ebce3f9d6122335ae0fa4ffd1851a76767c3288682b5189c3c68830d05e26b"
+  },
+  "partition|Sustainability Goals|Sustainability Goals": {
+   "expression": "sha256:976:0a607a4c0c65970260feab504ce4d1ba96bf1c4f49b994c3bdd001a5b1992811"
+  },
+  "partition|Sustainability Ledger Entries|Sustainability Ledger Entries": {
+   "expression": "sha256:1034:7d6a9f0f5cbabcc667428537665c5a885384b85d0e339458aeaa57484a7b1765"
+  },
+  "partition|Sustainability Sub-Account Categories|Sustainability Sub-Account Categories": {
+   "expression": "sha256:749:e0ba167a5074d02e93ba2336542d91ceb5a1ae32223020ca57d3c98bd9a9086a"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "expression": "sha256:98:807e42155cecc92950eee849aee95b52e99bd310e8d7ad218efd9c7b7b52371f"
+  },
+  "partition|Working Days|Working Days-5fa1ce26-448e-4ad6-a78b-37de9da368a1": {
+   "expression": "sha256:475:c5abac6f588a5003af3d069523ca0233f5d49c827b0f6e499e856132cfb80e44"
+  },
+  "relationship|21f7dc8f-8fae-720c-6387-35662e6ace7f": {
+   "from": "Employee Ledger Entries|Employee No.",
+   "to": "Employees|Employee No."
+  },
+  "relationship|37cf36f5-5b3f-c84b-3a8a-8f1ac0524728": {
+   "from": "Sustainability Ledger Entries|Country/Region Code",
+   "to": "Country/Region|Country Region Code"
+  },
+  "relationship|4fb12652-0732-2679-a15b-ab0e8414036e": {
+   "from": "Employee Ledger Entries|Dimension Set ID",
+   "to": "Dimension Sets|dimensionSetID"
+  },
+  "relationship|600534ae-170e-481c-2fc4-f96626c3beea": {
+   "from": "Employee Absences|Employee No",
+   "to": "Employees|Employee No."
+  },
+  "relationship|732cfe87-eead-7b95-6393-fcc0eb423016": {
+   "from": "Sustainability Ledger Entries|Date",
+   "to": "Date|Date"
+  },
+  "relationship|83ff032f-f54d-cc36-307e-c2abc6d8d815": {
+   "from": "Sustainability Ledger Entries|Sustainability Account No.",
+   "to": "Sustainability Accounts|Sustainability Account No."
+  },
+  "relationship|99183fb1-8ffc-91cd-3423-1160bb3f94c5": {
+   "from": "Sustainability Ledger Entries|Responsibility Centre",
+   "to": "Responsibility Centre|Responsibility Centre Code"
+  },
+  "relationship|9969c7f2-6266-e85a-43f1-7900877a6720": {
+   "from": "Employee Qualifications|Employee No.",
+   "to": "Employees|Employee No."
+  },
+  "relationship|a4dedf9c-4f56-67b5-f7c1-66847d73c73d": {
+   "from": "Sustainability Accounts|Sustainability Account Category",
+   "to": "Sustainability Account Category|Sustainability Account Category Code"
+  },
+  "relationship|b3aaa795-f726-8ee4-5dfe-8b16f799b20c": {
+   "from": "Employee Ledger Entries|Date",
+   "to": "Date|Date"
+  },
+  "relationship|b8bfae20-1df1-2c17-ee79-e251fbbfc1b3": {
+   "from": "Sustainability Accounts|Sustainability Account Subcategory Key",
+   "to": "Sustainability Sub-Account Categories|Sustainability Account Subcategory Key"
+  },
+  "relationship|ea4ab240-216b-a867-8de0-b48d3772d341": {
+   "from": "Sustainability Ledger Entries|Dimension Set ID",
+   "to": "Dimension Sets|dimensionSetID"
+  },
+  "table|COMPANY": {
+   "isHidden": "true"
+  },
+  "table|Company Encoding": {
+   "isHidden": "true"
+  },
+  "table|Country/Region": {},
+  "table|Date": {},
+  "table|Date Ref": {
+   "isHidden": "true"
+  },
+  "table|Date Table Setup": {
+   "isHidden": "true"
+  },
+  "table|Dimension Sets": {},
+  "table|ENVIRONMENT": {
+   "isHidden": "true"
+  },
+  "table|Emission Fees": {},
+  "table|Employee Absences": {},
+  "table|Employee Ledger Entries": {},
+  "table|Employee Qualifications": {},
+  "table|Employees": {},
+  "table|Localized Labels": {
+   "isHidden": "true"
+  },
+  "table|Responsibility Centre": {},
+  "table|Sustainability Account Category": {},
+  "table|Sustainability Accounts": {},
+  "table|Sustainability Goals": {},
+  "table|Sustainability Ledger Entries": {},
+  "table|Sustainability Sub-Account Categories": {},
+  "table|Translated Localized Labels": {
+   "isHidden": "true"
+  },
+  "table|Working Days": {
+   "isHidden": "true"
+  }
+ },
+ "ok": true
+}

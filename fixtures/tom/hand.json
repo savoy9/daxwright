@@ -1,0 +1,840 @@
+{
+ "i01-unterminated-fence": {
+  "facts": {
+   "measure|Sales|Bad": {
+    "expression": "\t\tSUM(Sales[Amount])\n\nmeasure Good2 = 2\n\ncolumn Id\n\tdataType: int64\n\tsummarizeBy: none\n\tsourceColumn: Id\n\ncolumn Amount\n\tdataType: double\n\tsummarizeBy: sum\n\tsourceColumn: Amount\n\npartition Sales = m\n\tmode: import\n\tsource =\n\t\t\tlet\n\t\t\t    Source = #table({\"Id\"}, {})\n\t\t\tin\n\t\t\t    Source"
+   },
+   "measure|Sales|Good1": {
+    "expression": "1"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "i02-over-indent": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 7,
+  "ok": false
+ },
+ "i03-unknown-keyword": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 5,
+  "ok": false
+ },
+ "i04-missing-name": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 5,
+  "ok": false
+ },
+ "i05-unterminated-quote": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 5,
+  "ok": false
+ },
+ "i06-keyword-only": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 5,
+  "ok": false
+ },
+ "i07-no-equals": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 6,
+  "ok": false
+ },
+ "i08-unknown-property": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 6,
+  "ok": false
+ },
+ "i09-duplicate-property": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 7,
+  "ok": false
+ },
+ "i10-merge-markers": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 5,
+  "ok": false
+ },
+ "i11-bad-value": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 6,
+  "ok": false
+ },
+ "i12-mixed-indent": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|Bad": {
+    "expression": "1",
+    "formatString": "0"
+   },
+   "measure|Sales|Good1": {
+    "expression": "1"
+   },
+   "measure|Sales|Good2": {
+    "expression": "2"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "i13-duplicate-measure": {
+  "document": "./tables/Sales",
+  "error": "TmdlSerializationException",
+  "line": 5,
+  "ok": false
+ },
+ "i14-unquoted-spaces": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 5,
+  "ok": false
+ },
+ "i15-property-after-child": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 7,
+  "ok": false
+ },
+ "i16-truncated-file": {
+  "facts": {
+   "measure|Sales|Bad": {
+    "expression": "CALCULATE("
+   },
+   "measure|Sales|Good1": {
+    "expression": "1"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "i17-missing-ref-target": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "i18-bad-rel-target": {
+  "document": null,
+  "error": "TmdlDeserializationWithReferenceErrorsException",
+  "line": 0,
+  "ok": false
+ },
+ "i19-expr-starts-on-header": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 6,
+  "ok": false
+ },
+ "i20-empty-expression": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 7,
+  "ok": false
+ },
+ "v01-expr-forms": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|DeepIndent": {
+    "expression": "1 +\n\t2"
+   },
+   "measure|Sales|Fenced": {
+    "expression": "VAR a = 1   \n  RETURN a\n",
+    "formatString": "0.0"
+   },
+   "measure|Sales|FencedInline": {
+    "expression": "```SUM(Sales[Amount])```"
+   },
+   "measure|Sales|Inline": {
+    "expression": "SUM(Sales[Amount])"
+   },
+   "measure|Sales|LooksLikeProps": {
+    "displayFolder": "F",
+    "expression": "-- formatString: 0\n/* measure Fake = 1 */\n// a comment\n/// not a description\nVAR isHidden = 1\nRETURN \"formatString: x\" & isHidden"
+   },
+   "measure|Sales|Multi": {
+    "expression": "VAR a = 1\n\nRETURN\n    a + 1",
+    "formatString": "0"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v02-names": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|% of ///": {
+    "expression": "10"
+   },
+   "measure|Sales|2024": {
+    "expression": "6"
+   },
+   "measure|Sales|Größe 売上 \uD83D\uDE80": {
+    "expression": "5"
+   },
+   "measure|Sales|It's a \"test\"": {
+    "expression": "1"
+   },
+   "measure|Sales|Plain_1": {
+    "expression": "11"
+   },
+   "measure|Sales|Umsätze": {
+    "expression": "8"
+   },
+   "measure|Sales|[x]": {
+    "expression": "9"
+   },
+   "measure|Sales|a = b": {
+    "expression": "3"
+   },
+   "measure|Sales|a.b": {
+    "expression": "2"
+   },
+   "measure|Sales|a: b": {
+    "expression": "4"
+   },
+   "measure|Sales|measure": {
+    "expression": "7"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v03-descriptions": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|A": {
+    "description": "One line",
+    "expression": "1"
+   },
+   "measure|Sales|B": {
+    "description": "First line\nSecond line with 'quotes' and = and :\n\n  Indented after a blank",
+    "expression": "2"
+   },
+   "measure|Sales|C": {
+    "description": "no space",
+    "expression": "3"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v04-calc-group": {
+  "facts": {
+   "calcItem|Time|Current": {
+    "description": "Current",
+    "expression": "SELECTEDMEASURE()"
+   },
+   "calcItem|Time|PY": {
+    "expression": "CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Date'[Date]))"
+   },
+   "calcItem|Time|Y T D": {
+    "expression": "CALCULATE(\n    SELECTEDMEASURE(),\n    DATESYTD('Date'[Date])\n)",
+    "formatStringDefinition": "IF(TRUE(), \"0\", \"0.0\")"
+   },
+   "column|Time|Calc": {
+    "dataType": "string",
+    "sortByColumn": "Ord",
+    "sourceColumn": "Name"
+   },
+   "column|Time|Ord": {
+    "dataType": "int64",
+    "isHidden": "true",
+    "sourceColumn": "Ordinal"
+   },
+   "order|tables": {
+    "value": "Time"
+   },
+   "table|Time": {}
+  },
+  "ok": true
+ },
+ "v05-udf": {
+  "facts": {
+   "function|Fenced": {
+    "expression": "() =>\n    1"
+   },
+   "function|Multi": {
+    "expression": "(\n    x : SCALAR,\n    y\n) =>\n    // body\n    x * y"
+   },
+   "function|My.Add": {
+    "description": "Adds two numbers",
+    "expression": "(a : NUMERIC VAL, b) => a + b"
+   },
+   "order|tables": {}
+  },
+  "ok": true
+ },
+ "v06-calendars": {
+  "facts": {
+   "calendar|Dates|Fiscal Cal": {},
+   "column|Dates|Date": {
+    "dataType": "dateTime",
+    "sourceColumn": "Date"
+   },
+   "column|Dates|Month": {
+    "dataType": "int64",
+    "sourceColumn": "Month"
+   },
+   "column|Dates|Year": {
+    "dataType": "int64",
+    "sourceColumn": "Year"
+   },
+   "order|tables": {
+    "value": "Dates"
+   },
+   "partition|Dates|Dates": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Dates": {}
+  },
+  "ok": true
+ },
+ "v07-roles": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "role|Multi Line": {},
+   "role|Reader": {},
+   "tablePermission|Multi Line|Sales": {
+    "expression": "VAR u = USERPRINCIPALNAME()\nRETURN\n    Sales[Id] = 1"
+   },
+   "tablePermission|Reader|Sales": {
+    "expression": "Sales[Id] = 1"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v08-cultures": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "culture|fr-FR": {
+    "translations": "4"
+   },
+   "measure|Sales|Total": {
+    "expression": "SUM(Sales[Amount])"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v09-perspectives": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "hierarchy|Sales|H": {
+    "levels": "L1=Id"
+   },
+   "measure|Sales|Total": {
+    "expression": "SUM(Sales[Amount])"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "perspective|My View": {
+    "tables": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v10-ref-order": {
+  "facts": {
+   "column|Alpha|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Alpha|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "column|Beta|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Beta|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "column|Gamma|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Gamma|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "order|tables": {
+    "value": "Gamma|Alpha|Beta"
+   },
+   "partition|Alpha|Alpha": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "partition|Beta|Beta": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "partition|Gamma|Gamma": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Alpha": {},
+   "table|Beta": {},
+   "table|Gamma": {}
+  },
+  "ok": true
+ },
+ "v11-partial-decl": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|Elsewhere": {
+    "expression": "1"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v12-space-indent": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|DeepIndent": {
+    "expression": "1 +\n    2"
+   },
+   "measure|Sales|Fenced": {
+    "expression": "VAR a = 1   \n  RETURN a\n",
+    "formatString": "0.0"
+   },
+   "measure|Sales|FencedInline": {
+    "expression": "```SUM(Sales[Amount])```"
+   },
+   "measure|Sales|Inline": {
+    "expression": "SUM(Sales[Amount])"
+   },
+   "measure|Sales|LooksLikeProps": {
+    "displayFolder": "F",
+    "expression": "-- formatString: 0\n/* measure Fake = 1 */\n// a comment\n/// not a description\nVAR isHidden = 1\nRETURN \"formatString: x\" & isHidden"
+   },
+   "measure|Sales|Multi": {
+    "expression": "VAR a = 1\n\nRETURN\n    a + 1",
+    "formatString": "0"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v13-crlf-bom": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|DeepIndent": {
+    "expression": "1 +\n\t2"
+   },
+   "measure|Sales|Fenced": {
+    "expression": "VAR a = 1   \n  RETURN a\n",
+    "formatString": "0.0"
+   },
+   "measure|Sales|FencedInline": {
+    "expression": "```SUM(Sales[Amount])```"
+   },
+   "measure|Sales|Inline": {
+    "expression": "SUM(Sales[Amount])"
+   },
+   "measure|Sales|LooksLikeProps": {
+    "displayFolder": "F",
+    "expression": "-- formatString: 0\n/* measure Fake = 1 */\n// a comment\n/// not a description\nVAR isHidden = 1\nRETURN \"formatString: x\" & isHidden"
+   },
+   "measure|Sales|Multi": {
+    "expression": "VAR a = 1\n\nRETURN\n    a + 1",
+    "formatString": "0"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v14-extras": {
+  "facts": {
+   "annotation|measure|Sales|Total|Multi": {
+    "value": "line 1\nline 2"
+   },
+   "annotation|measure|Sales|Total|PBI_FormatHint": {
+    "value": "{\"isGeneralNumber\":true}"
+   },
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|Total": {
+    "detailRowsDefinition": "SELECTCOLUMNS(Sales, \"x\", Sales[Id])",
+    "displayFolder": "  padded  ",
+    "expression": "SUM(Sales[Amount])",
+    "formatString": "\"$\"#,0;-\"$\"#,0",
+    "formatStringDefinition": "\"0.0\"",
+    "kpiStatus": "VAR x = [Total]\nRETURN x",
+    "kpiTarget": "100"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v15-keyword-case": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|A": {
+    "expression": "1",
+    "formatString": "0",
+    "isHidden": "true"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v16-calc-column-table": {
+  "facts": {
+   "column|Calc|Value": {
+    "sourceColumn": "[Value]"
+   },
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Doubled": {
+    "dataType": "double",
+    "expression": "Sales[Amount] * 2"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "column|Sales|Multi": {
+    "expression": "VAR r = Sales[Amount]\nRETURN r",
+    "formatString": "0"
+   },
+   "order|tables": {
+    "value": "Calc|Sales"
+   },
+   "partition|Calc|Calc": {
+    "expression": "VAR t = {1, 2}\nRETURN\n    t"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Calc": {},
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v17-relationships": {
+  "facts": {
+   "column|Dim|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Dim|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "column|Fact Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Fact Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "order|tables": {
+    "value": "Dim|Fact Sales"
+   },
+   "partition|Dim|Dim": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "partition|Fact Sales|Fact Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "relationship|1c5b2a50-0000-0000-0000-000000000002": {
+    "bothDirections": "true",
+    "from": "Fact Sales|Amount",
+    "inactive": "true",
+    "to": "Dim|Amount"
+   },
+   "relationship|r1": {
+    "from": "Fact Sales|Id",
+    "to": "Dim|Id"
+   },
+   "table|Dim": {},
+   "table|Fact Sales": {}
+  },
+  "ok": true
+ },
+ "v18-shared-expr": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "expression|Fn X": {
+    "expression": "let\n    f = (a) => a\nin\n    f"
+   },
+   "expression|Server": {
+    "expression": "\"localhost\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v19-comments": {
+  "document": "./tables/Sales",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "v20-expr-1-level": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|A": {
+    "expression": "SUM(Sales[Amount])\nformatString: 0"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "v21-crlf-lf-mixed-no-eof": {
+  "facts": {
+   "column|Sales|Amount": {
+    "dataType": "double",
+    "sourceColumn": "Amount"
+   },
+   "column|Sales|Id": {
+    "dataType": "int64",
+    "sourceColumn": "Id"
+   },
+   "measure|Sales|DeepIndent": {
+    "expression": "1 +\n\t2"
+   },
+   "measure|Sales|Fenced": {
+    "expression": "VAR a = 1   \n  RETURN a\n",
+    "formatString": "0.0"
+   },
+   "measure|Sales|FencedInline": {
+    "expression": "```SUM(Sales[Amount])```"
+   },
+   "measure|Sales|Inline": {
+    "expression": "SUM(Sales[Amount])"
+   },
+   "measure|Sales|LooksLikeProps": {
+    "displayFolder": "F",
+    "expression": "-- formatString: 0\n/* measure Fake = 1 */\n// a comment\n/// not a description\nVAR isHidden = 1\nRETURN \"formatString: x\" & isHidden"
+   },
+   "measure|Sales|Multi": {
+    "expression": "VAR a = 1\n\nRETURN\n    a + 1",
+    "formatString": "0"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "partition|Sales|Sales": {
+    "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ }
+}

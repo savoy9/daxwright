@@ -1,0 +1,1063 @@
+{
+ "facts": {
+  "annotation|column|Account|Account ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Account|Account|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Account|Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Account|Segment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Account|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Fact A|Account ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Create Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|EstimatedCloseDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|FactoredProductRevenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Fact A|FactoredProductRevenue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Month_Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Opportunity Days|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Opportunity ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Partner ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Product ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|ProductRevenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Fact A|ProductRevenue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Sales Stage ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact A|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Account ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Create Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|EstimatedCloseDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|FactoredProductRevenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Fact B|FactoredProductRevenue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Month_Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Opportunity Days|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Opportunity ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Partner ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Product ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|ProductRevenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Fact B|ProductRevenue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Sales Stage ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact B|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Account ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Create Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Date|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Fact|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|EstimatedCloseDate|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Fact|EstimatedCloseDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|FactoredProductRevenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Fact|FactoredProductRevenue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Month_Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Opportunity Days|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Opportunity ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Partner ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Product ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|ProductRevenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|Fact|ProductRevenue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Sales Stage ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Fact|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Opportunity|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity|Opportunity ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity|Opportunity Size|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity|Rank|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Opportunity|SizeID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partner|Partner Driven|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partner|Partner ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partner|Partner|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Product Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Product|Product ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SalesStage|Probability|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|SalesStage|Probability|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SalesStage|Sales Stage ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SalesStage|Sales Stage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Fact|Avg Opportunity Days|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Fact|Avg Revenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Factored Revenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|measure|Fact|Revenue|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.146.1254.0 (25.08)+791a7518fadc83da883d79322a2658aff57c8db3"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:83:1137069454849f09648c8a8dc258365df1746d4d7c5d1e530d4fc35517894993"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "1"
+  },
+  "annotation|table|Account|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|DefaultItem": {
+   "value": "DateHierarchy"
+  },
+  "annotation|table|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|__PBI_TemplateDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Fact A|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Fact B|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Fact|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Opportunity|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Partner|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Product|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|SalesStage|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|Account|Account": {
+   "dataType": "string",
+   "sourceColumn": "Account"
+  },
+  "column|Account|Account ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Account ID"
+  },
+  "column|Account|Region": {
+   "dataType": "string",
+   "sourceColumn": "Region"
+  },
+  "column|Account|Segment": {
+   "dataType": "string",
+   "sourceColumn": "Segment"
+  },
+  "column|Account|State": {
+   "dataType": "string",
+   "sourceColumn": "State"
+  },
+  "column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|Fact A|Account ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Account ID"
+  },
+  "column|Fact A|Create Date": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Create Date"
+  },
+  "column|Fact A|EstimatedCloseDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "EstimatedCloseDate"
+  },
+  "column|Fact A|FactoredProductRevenue": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############",
+   "isHidden": "true",
+   "sourceColumn": "FactoredProductRevenue"
+  },
+  "column|Fact A|Month": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Month"
+  },
+  "column|Fact A|Month_Number": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Month_Number"
+  },
+  "column|Fact A|Opportunity Days": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Opportunity Days"
+  },
+  "column|Fact A|Opportunity ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Opportunity ID"
+  },
+  "column|Fact A|Partner ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Partner ID"
+  },
+  "column|Fact A|Product ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Product ID"
+  },
+  "column|Fact A|ProductRevenue": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############",
+   "isHidden": "true",
+   "sourceColumn": "ProductRevenue"
+  },
+  "column|Fact A|Sales Stage ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Sales Stage ID"
+  },
+  "column|Fact A|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Year"
+  },
+  "column|Fact B|Account ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Account ID"
+  },
+  "column|Fact B|Create Date": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Create Date"
+  },
+  "column|Fact B|EstimatedCloseDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "EstimatedCloseDate"
+  },
+  "column|Fact B|FactoredProductRevenue": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############",
+   "isHidden": "true",
+   "sourceColumn": "FactoredProductRevenue"
+  },
+  "column|Fact B|Month": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Month"
+  },
+  "column|Fact B|Month_Number": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Month_Number"
+  },
+  "column|Fact B|Opportunity Days": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Opportunity Days"
+  },
+  "column|Fact B|Opportunity ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Opportunity ID"
+  },
+  "column|Fact B|Partner ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Partner ID"
+  },
+  "column|Fact B|Product ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Product ID"
+  },
+  "column|Fact B|ProductRevenue": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############",
+   "isHidden": "true",
+   "sourceColumn": "ProductRevenue"
+  },
+  "column|Fact B|Sales Stage ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Sales Stage ID"
+  },
+  "column|Fact B|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Year"
+  },
+  "column|Fact|Account ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Account ID"
+  },
+  "column|Fact|Create Date": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Create Date"
+  },
+  "column|Fact|Date": {
+   "expression": "'Fact'[EstimatedCloseDate].[Date]",
+   "formatString": "m/d/yyyy"
+  },
+  "column|Fact|EstimatedCloseDate": {
+   "dataType": "dateTime",
+   "formatString": "m/d/yyyy",
+   "sourceColumn": "EstimatedCloseDate"
+  },
+  "column|Fact|FactoredProductRevenue": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############",
+   "sourceColumn": "FactoredProductRevenue"
+  },
+  "column|Fact|Month": {
+   "dataType": "string",
+   "sortByColumn": "Month_Number",
+   "sourceColumn": "Month"
+  },
+  "column|Fact|Month_Number": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Month_Number"
+  },
+  "column|Fact|Opportunity Days": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Opportunity Days"
+  },
+  "column|Fact|Opportunity ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Opportunity ID"
+  },
+  "column|Fact|Partner ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Partner ID"
+  },
+  "column|Fact|Product ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Product ID"
+  },
+  "column|Fact|ProductRevenue": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############",
+   "sourceColumn": "ProductRevenue"
+  },
+  "column|Fact|Sales Stage ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Sales Stage ID"
+  },
+  "column|Fact|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Date": {
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Day": {
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Month": {
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|MonthNo": {
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Quarter": {
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|QuarterNo": {
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Year": {
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|Opportunity|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|Opportunity|Opportunity ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Opportunity ID"
+  },
+  "column|Opportunity|Opportunity Size": {
+   "dataType": "string",
+   "sourceColumn": "Opportunity Size"
+  },
+  "column|Opportunity|Rank": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Rank"
+  },
+  "column|Opportunity|SizeID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SizeID"
+  },
+  "column|Partner|Partner": {
+   "dataType": "string",
+   "sourceColumn": "Partner"
+  },
+  "column|Partner|Partner Driven": {
+   "dataType": "string",
+   "sourceColumn": "Partner Driven"
+  },
+  "column|Partner|Partner ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Partner ID"
+  },
+  "column|Product|Product Code": {
+   "dataType": "string",
+   "sourceColumn": "Product Code"
+  },
+  "column|Product|Product ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Product ID"
+  },
+  "column|SalesStage|Probability": {
+   "dataType": "double",
+   "sourceColumn": "Probability"
+  },
+  "column|SalesStage|Sales Stage": {
+   "dataType": "string",
+   "sourceColumn": "Sales Stage"
+  },
+  "column|SalesStage|Sales Stage ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Sales Stage ID"
+  },
+  "culture|en-US": {},
+  "hierarchy|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "measure|Fact|Avg Opportunity Days": {
+   "expression": "AVERAGE([Opportunity Days])"
+  },
+  "measure|Fact|Avg Revenue": {
+   "expression": "AVERAGE([ProductRevenue])",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############"
+  },
+  "measure|Fact|Factored Revenue": {
+   "expression": "SUM([FactoredProductRevenue])",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############"
+  },
+  "measure|Fact|Opportunity Count": {
+   "expression": "COUNTA([Opportunity ID])",
+   "formatString": "0"
+  },
+  "measure|Fact|Revenue": {
+   "expression": "SUM([ProductRevenue])",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############"
+  },
+  "measure|Fact|Tot Opportunity Days": {
+   "expression": "sum([Opportunity Days])",
+   "formatString": "0"
+  },
+  "order|tables": {
+   "value": "sha256:328:845dd0d185f78e12a8cc631ab59aa2d82357abd24650d6481cf42518d4da2353"
+  },
+  "partition|Account|Account-20fc8f34-ec54-4261-8252-a37decc5f94d": {
+   "expression": "sha256:5476:67051d8632017c6f67cda885a8fd5e629b1045607d781c222ae3079cf0c4478d"
+  },
+  "partition|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6-d22408ae-23d2-4de2-b97c-6c3e443a8464": {
+   "expression": "Calendar(Date(2015,1,1), Date(2015,1,1))"
+  },
+  "partition|Fact A|Fact A-4ed42213-32d1-4cef-a538-cfe75f07568b": {
+   "expression": "sha256:8944:ce9093ae1a6830ba48cdea8f0a723a6d38bb7e2be74bbbe3324e168e89a5cafb"
+  },
+  "partition|Fact B|Fact B-44f47ae8-d179-4e84-847e-2717c5de1932": {
+   "expression": "sha256:9300:e0d33c24d48768c1d03c351db8d49c7168a1f6d8d72ca4ddc05b1c5a809ec0a2"
+  },
+  "partition|Fact|Fact-1d7ae771-a557-467f-9a2c-7f700b17c050": {
+   "expression": "let\n    Source = Table.Combine({#\"Fact A\", #\"Fact B\"})\nin\n    Source"
+  },
+  "partition|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034-a3e55dc7-300a-402f-9be1-dd5e3de213e9": {
+   "expression": "sha256:116:6701110da9913f562758fb369ad0b5b949403c6b03d4d6f20888c77d3c2cfe64"
+  },
+  "partition|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df-4a40334f-f23a-4cb8-abde-3cefcda8257b": {
+   "expression": "sha256:84:a0ec915ce445fb922b0ddd6ec38a7a66a378ec8bb64537f2d92c57d6269d55e7"
+  },
+  "partition|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb-eab7bc82-3704-4f4b-98b0-a2042ba1c058": {
+   "expression": "sha256:116:a4c20cad2154672400abe359dcf7ff6ce51fef3cf649cd5e6744f485e93f3e1b"
+  },
+  "partition|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2-cd3a9c09-19db-46ac-803b-cfb9774e3568": {
+   "expression": "sha256:112:ffb48a1cb93fbd8db977230f7295e5c8b9c267d54badcfc3ec853e0ea01b9c51"
+  },
+  "partition|Opportunity|Opportunity-589471fd-7f73-4174-b153-69661c96e857": {
+   "expression": "sha256:4899:9d25bf573f2f5f8db318c9529ae01fd842fc7295b17fee3bbb85a1675898eddf"
+  },
+  "partition|Partner|Partner-eaf67aaa-5792-4f9d-a14a-528eec627878": {
+   "expression": "sha256:1595:a9ef2faba54fc80fe511cf7eb03b91c796e276ce88e3d8d7b8936c5acd17ad1b"
+  },
+  "partition|Product|Product-f3a6479b-157b-4f55-8019-ed88961e6c5f": {
+   "expression": "sha256:653:266944f842a7d12027890a20e380eb26fe22e500101891875266668c0d03feec"
+  },
+  "partition|SalesStage|SalesStage-78040bf8-5620-4cd9-9f27-63ac800012a9": {
+   "expression": "sha256:559:796d5381cb3115563dfdaab9fafb9c08892b62fc9cff9be2c8c8755d82a58fea"
+  },
+  "relationship|12e52b57-6662-46af-b5ac-22512b8920a2": {
+   "from": "Fact|Sales Stage ID",
+   "to": "SalesStage|Sales Stage ID"
+  },
+  "relationship|1cc728c9-ecd5-4ce0-b6af-697dae236b73": {
+   "from": "Fact|Partner ID",
+   "to": "Partner|Partner ID"
+  },
+  "relationship|2579f52c-554f-4c13-9358-126ec4638b92": {
+   "from": "Fact B|EstimatedCloseDate",
+   "to": "LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|Date"
+  },
+  "relationship|341a33cb-e805-4319-829c-b108e7b8af05": {
+   "from": "Fact|Date",
+   "to": "LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|Date"
+  },
+  "relationship|83263297-0ea8-4640-856a-ff7621b5a7ef": {
+   "from": "Fact|Account ID",
+   "to": "Account|Account ID"
+  },
+  "relationship|84787da3-95b1-457b-9959-ce35fd5e0c9e": {
+   "from": "Fact|Opportunity ID",
+   "to": "Opportunity|Opportunity ID"
+  },
+  "relationship|937ae6cc-bd19-4ead-b604-812a3de03590": {
+   "from": "Fact|EstimatedCloseDate",
+   "to": "LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|Date"
+  },
+  "relationship|d9cd3f40-b159-4cc6-926e-bdad1ed0757d": {
+   "from": "Fact|Product ID",
+   "to": "Product|Product ID"
+  },
+  "relationship|e375b616-f257-445d-849d-2816fea8a9c2": {
+   "from": "Fact A|EstimatedCloseDate",
+   "to": "LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|Date"
+  },
+  "table|Account": {},
+  "table|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6": {
+   "isHidden": "true"
+  },
+  "table|Fact": {},
+  "table|Fact A": {
+   "isHidden": "true"
+  },
+  "table|Fact B": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2": {
+   "isHidden": "true"
+  },
+  "table|Opportunity": {},
+  "table|Partner": {},
+  "table|Product": {},
+  "table|SalesStage": {}
+ },
+ "ok": true
+}

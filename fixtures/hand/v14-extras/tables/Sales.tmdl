@@ -1,0 +1,48 @@
+table Sales
+
+	measure Total =
+			SUM(Sales[Amount])
+		formatString: "$"#,0;-"$"#,0
+		displayFolder: "  padded  "
+		detailRowsDefinition =
+				SELECTCOLUMNS(Sales, "x", Sales[Id])
+
+		formatStringDefinition = "0.0"
+
+		kpi
+			targetExpression = 100
+			statusGraphic: Three Circles Colored
+			statusExpression =
+					VAR x = [Total]
+					RETURN x
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+		annotation Multi =
+				line 1
+				line 2
+
+		extendedProperty Meta =
+				{
+				  "a": 1
+				}
+
+		changedProperty = FormatString
+
+	column Id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Id
+
+	column Amount
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: Amount
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = #table({"Id"}, {})
+				in
+				    Source

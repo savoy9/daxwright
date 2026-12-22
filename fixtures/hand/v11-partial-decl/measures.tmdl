@@ -1,0 +1,3 @@
+table Sales
+
+	measure Elsewhere = 1

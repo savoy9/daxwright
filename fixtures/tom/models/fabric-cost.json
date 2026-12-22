@@ -1,0 +1,1681 @@
+{
+ "facts": {
+  "annotation|column|audit_latest_available_fca_version|build_version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|audit_latest_available_fca_version|current_fca_version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|audit_latest_available_fca_version|last_check_timestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|audit_latest_available_fca_version|major_version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|audit_latest_available_fca_version|minor_version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|azuretags|ResourceKey|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|azuretags|TagName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|azuretags|TagValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Date2Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|calendar|DayOfWeekNum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|DayOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsCurrentMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsCurrentQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsCurrentYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsInLast14Days|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsInLast30Days|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsPreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|IsPreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|WeekOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|YearMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|calendar|hasCostData|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_regions|Continent|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_regions|Geography|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_regions|Latitude|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|capacity_regions|Latitude|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_regions|Location|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_regions|Longitude|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|capacity_regions|Longitude|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_regions|RegionId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|capacity_regions|RegionName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|BilledCost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|BilledCost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|BillingAccountId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|BillingAccountName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|BillingAccountType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|BillingCurrency|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|BillingPeriodEnd|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|BillingPeriodStart|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|BillingType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ChargeCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ChargeClass|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ChargeDescription|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ChargeFrequency|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ChargePeriodEnd|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ChargePeriodStart_DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ChargePeriodStart|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|CommitmentDiscountCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|CommitmentDiscountId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|CommitmentDiscountName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|CommitmentDiscountStatus|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|CommitmentDiscountType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|CommitmentSavings|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|CommitmentSavings|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ConsumedQuantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|ConsumedQuantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ConsumedUnit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ContractedCost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|ContractedCost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ContractedUnitPrice|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|ContractedUnitPrice|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|EffectiveCost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|EffectiveCost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|InvoiceIssuerName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ListCost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|ListCost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ListUnitPrice|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|ListUnitPrice|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|MeterKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|PricingCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|PricingQuantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|fca|PricingQuantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|PricingUnit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ProviderName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|PublisherName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|ResourceKey|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|fca|SkuId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|SkuPriceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|SubscriptionKey|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|fca|Tags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|x_SkuMeterName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|fca|x_SkuMeterSubcategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meter_view|Meter View|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meter_view|View Order|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meters|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meters|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meters|Included|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meters|Main|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meters|MeterKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meters|Name_Lower|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meters|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|meters|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|CollectionTimestamp|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|Limit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|QuotaId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|QuotaName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|RegionId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|SubscriptionKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|quota_fabric|Usage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|InstanceFlexibilityGroup|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|InstanceFlexibilityRatio|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|reservation_usage|InstanceFlexibilityRatio|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|Kind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|PeriodLoaded|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|ReservationId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|ReservationOrderId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|ReservationOrderKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|ReservedHours|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|reservation_usage|ReservedHours|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|ResourceGroupName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|ResourceKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|ResourceName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|SkuName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|SubId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|SubscriptionKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|TotalReservedQuantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|reservation_usage|TotalReservedQuantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|UsageDate_key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|UsageDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservation_usage|UsedHours|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|reservation_usage|UsedHours|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|Amount|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|reservations|Amount|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|reservations|BillingFrequency|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|Currency|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|EventDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|PurchasingSubscriptionGuid|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|PurchasingSubscriptionName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|Quantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|reservations|Quantity|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|reservations|Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|ReservationOrderId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|ReservationOrderKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|reservations|ReservationOrderName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|resources|RegionId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|resources|ResourceGroupName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|resources|ResourceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|resources|ResourceKey|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|resources|ResourceName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|resources|ResourceType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|resources|ServiceCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|resources|ServiceName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|subscriptions|SubAccountId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|subscriptions|SubAccountName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|subscriptions|SubAccountType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|subscriptions|SubId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|subscriptions|SubscriptionKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|fca|#Copilot|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"fr-FR\"}"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "sha256:121:7385741b6df6e2a7a23692e03b9a892d258575882924f25026c45abedbed56f3"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "[\"DatabaseQuery\"]"
+  },
+  "annotation|model|TabularEditor_SerializeOptions": {
+   "value": "sha256:452:cc8da8dc0daeda019bae3746473624a39ee53d2b2504562a1a8cf037b728dc81"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|model|__TEdtr": {
+   "value": "1"
+  },
+  "annotation|table|audit_latest_available_fca_version|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|azuretags|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|calendar|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|capacity_regions|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|fca|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|meters|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|quota_fabric|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|reservation_usage|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|reservations|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|resources|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|subscriptions|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|audit_latest_available_fca_version|build_version": {
+   "dataType": "int64",
+   "description": "Build Version",
+   "formatString": "0",
+   "sourceColumn": "build_version"
+  },
+  "column|audit_latest_available_fca_version|current_fca_version": {
+   "dataType": "string",
+   "description": "Current FCA Version",
+   "sourceColumn": "current_fca_version"
+  },
+  "column|audit_latest_available_fca_version|last_check_timestamp": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "last_check_timestamp"
+  },
+  "column|audit_latest_available_fca_version|major_version": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "major_version"
+  },
+  "column|audit_latest_available_fca_version|minor_version": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "minor_version"
+  },
+  "column|azuretags|ResourceKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ResourceKey"
+  },
+  "column|azuretags|TagName": {
+   "dataType": "string",
+   "sourceColumn": "TagName"
+  },
+  "column|azuretags|TagValue": {
+   "dataType": "string",
+   "sourceColumn": "TagValue"
+  },
+  "column|calendar|Date": {
+   "dataType": "dateTime",
+   "formatString": "Short Date",
+   "sourceColumn": "Date"
+  },
+  "column|calendar|Date2Key": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Date2Key"
+  },
+  "column|calendar|DateKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "DateKey"
+  },
+  "column|calendar|Day": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Day"
+  },
+  "column|calendar|DayOfWeek": {
+   "dataType": "string",
+   "sourceColumn": "DayOfWeek"
+  },
+  "column|calendar|DayOfWeekNum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DayOfWeekNum"
+  },
+  "column|calendar|IsCurrentMonth": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsCurrentMonth"
+  },
+  "column|calendar|IsCurrentQuarter": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsCurrentQuarter"
+  },
+  "column|calendar|IsCurrentYear": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsCurrentYear"
+  },
+  "column|calendar|IsInLast14Days": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsInLast14Days"
+  },
+  "column|calendar|IsInLast30Days": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsInLast30Days"
+  },
+  "column|calendar|IsPreviousMonth": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsPreviousMonth"
+  },
+  "column|calendar|IsPreviousYear": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsPreviousYear"
+  },
+  "column|calendar|Month": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Month"
+  },
+  "column|calendar|WeekOfYear": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "WeekOfYear"
+  },
+  "column|calendar|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|calendar|YearMonth": {
+   "dataType": "string",
+   "sourceColumn": "YearMonth"
+  },
+  "column|calendar|hasCostData": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "hasCostData"
+  },
+  "column|capacity_regions|Continent": {
+   "dataType": "string",
+   "sourceColumn": "Continent"
+  },
+  "column|capacity_regions|Geography": {
+   "dataType": "string",
+   "sourceColumn": "Geography"
+  },
+  "column|capacity_regions|Latitude": {
+   "dataType": "double",
+   "sourceColumn": "Latitude"
+  },
+  "column|capacity_regions|Location": {
+   "dataType": "string",
+   "sourceColumn": "Location"
+  },
+  "column|capacity_regions|Longitude": {
+   "dataType": "double",
+   "sourceColumn": "Longitude"
+  },
+  "column|capacity_regions|RegionId": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "RegionId"
+  },
+  "column|capacity_regions|RegionName": {
+   "dataType": "string",
+   "sourceColumn": "FabricRegion"
+  },
+  "column|fca|BilledCost": {
+   "dataType": "double",
+   "sourceColumn": "BilledCost"
+  },
+  "column|fca|BillingAccountId": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "BillingAccountId"
+  },
+  "column|fca|BillingAccountName": {
+   "dataType": "string",
+   "sourceColumn": "BillingAccountName"
+  },
+  "column|fca|BillingAccountType": {
+   "dataType": "string",
+   "sourceColumn": "BillingAccountType"
+  },
+  "column|fca|BillingCurrency": {
+   "dataType": "string",
+   "sourceColumn": "BillingCurrency"
+  },
+  "column|fca|BillingPeriodEnd": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "BillingPeriodEnd"
+  },
+  "column|fca|BillingPeriodStart": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "BillingPeriodStart"
+  },
+  "column|fca|BillingType": {
+   "dataType": "string",
+   "sourceColumn": "BillingType"
+  },
+  "column|fca|ChargeCategory": {
+   "dataType": "string",
+   "sourceColumn": "ChargeCategory"
+  },
+  "column|fca|ChargeClass": {
+   "dataType": "string",
+   "sourceColumn": "ChargeClass"
+  },
+  "column|fca|ChargeDescription": {
+   "dataType": "string",
+   "sourceColumn": "ChargeDescription"
+  },
+  "column|fca|ChargeFrequency": {
+   "dataType": "string",
+   "sourceColumn": "ChargeFrequency"
+  },
+  "column|fca|ChargePeriodEnd": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ChargePeriodEnd"
+  },
+  "column|fca|ChargePeriodStart": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ChargePeriodStart"
+  },
+  "column|fca|ChargePeriodStart_DateKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ChargePeriodStart_DateKey"
+  },
+  "column|fca|CommitmentDiscountCategory": {
+   "dataType": "string",
+   "sourceColumn": "CommitmentDiscountCategory"
+  },
+  "column|fca|CommitmentDiscountId": {
+   "dataType": "string",
+   "sourceColumn": "CommitmentDiscountId"
+  },
+  "column|fca|CommitmentDiscountName": {
+   "dataType": "string",
+   "sourceColumn": "CommitmentDiscountName"
+  },
+  "column|fca|CommitmentDiscountStatus": {
+   "dataType": "string",
+   "sourceColumn": "CommitmentDiscountStatus"
+  },
+  "column|fca|CommitmentDiscountType": {
+   "dataType": "string",
+   "sourceColumn": "CommitmentDiscountType"
+  },
+  "column|fca|CommitmentSavings": {
+   "dataType": "decimal",
+   "sourceColumn": "CommitmentSavings"
+  },
+  "column|fca|ConsumedQuantity": {
+   "dataType": "decimal",
+   "sourceColumn": "ConsumedQuantity"
+  },
+  "column|fca|ConsumedUnit": {
+   "dataType": "string",
+   "sourceColumn": "ConsumedUnit"
+  },
+  "column|fca|ContractedCost": {
+   "dataType": "decimal",
+   "sourceColumn": "ContractedCost"
+  },
+  "column|fca|ContractedUnitPrice": {
+   "dataType": "decimal",
+   "sourceColumn": "ContractedUnitPrice"
+  },
+  "column|fca|EffectiveCost": {
+   "dataType": "decimal",
+   "sourceColumn": "EffectiveCost"
+  },
+  "column|fca|InvoiceIssuerName": {
+   "dataType": "string",
+   "sourceColumn": "InvoiceIssuerName"
+  },
+  "column|fca|ListCost": {
+   "dataType": "decimal",
+   "sourceColumn": "ListCost"
+  },
+  "column|fca|ListUnitPrice": {
+   "dataType": "decimal",
+   "sourceColumn": "ListUnitPrice"
+  },
+  "column|fca|MeterKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "MeterKey"
+  },
+  "column|fca|PricingCategory": {
+   "dataType": "string",
+   "sourceColumn": "PricingCategory"
+  },
+  "column|fca|PricingQuantity": {
+   "dataType": "decimal",
+   "sourceColumn": "PricingQuantity"
+  },
+  "column|fca|PricingUnit": {
+   "dataType": "string",
+   "sourceColumn": "PricingUnit"
+  },
+  "column|fca|ProviderName": {
+   "dataType": "string",
+   "sourceColumn": "ProviderName"
+  },
+  "column|fca|PublisherName": {
+   "dataType": "string",
+   "sourceColumn": "PublisherName"
+  },
+  "column|fca|ResourceKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ResourceKey"
+  },
+  "column|fca|SkuId": {
+   "dataType": "string",
+   "sourceColumn": "SkuId"
+  },
+  "column|fca|SkuPriceId": {
+   "dataType": "string",
+   "sourceColumn": "SkuPriceId"
+  },
+  "column|fca|SubscriptionKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SubscriptionKey"
+  },
+  "column|fca|Tags": {
+   "dataType": "string",
+   "sourceColumn": "Tags"
+  },
+  "column|fca|x_SkuMeterName": {
+   "dataType": "string",
+   "sourceColumn": "x_SkuMeterName"
+  },
+  "column|fca|x_SkuMeterSubcategory": {
+   "dataType": "string",
+   "sourceColumn": "x_SkuMeterSubcategory"
+  },
+  "column|meter_view|Meter View": {
+   "dataType": "string",
+   "description": "sha256:96:f9affcfe7df9438fe573e185c7e2cc92637d88e09c10be4aaa21481fbba723b5",
+   "sortByColumn": "View Order",
+   "sourceColumn": "[Meter View]"
+  },
+  "column|meter_view|View Order": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[View Order]"
+  },
+  "column|meters|Category": {
+   "dataType": "string",
+   "description": "Meter Category",
+   "sourceColumn": "Category"
+  },
+  "column|meters|Description": {
+   "dataType": "string",
+   "description": "Meter Description",
+   "sourceColumn": "Description"
+  },
+  "column|meters|Included": {
+   "dataType": "boolean",
+   "description": "Meter included or not in the SKU",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Included"
+  },
+  "column|meters|Main": {
+   "dataType": "boolean",
+   "description": "Meter = \"Compute Pool Capacity Usage CU\" Representing the available capacity",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Main"
+  },
+  "column|meters|MeterKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "MeterKey"
+  },
+  "column|meters|Name": {
+   "dataType": "string",
+   "description": "Meter Name",
+   "sourceColumn": "Name"
+  },
+  "column|meters|Name_Lower": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Name_Lower"
+  },
+  "column|meters|State": {
+   "dataType": "string",
+   "description": "Meter State",
+   "sourceColumn": "State"
+  },
+  "column|quota_fabric|CollectionTimestamp": {
+   "dataType": "dateTime",
+   "description": "Date and time (UTC) at which the quota was collected from Azure.",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "CollectionTimestamp"
+  },
+  "column|quota_fabric|DateKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "DateKey"
+  },
+  "column|quota_fabric|Limit": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Limit"
+  },
+  "column|quota_fabric|QuotaId": {
+   "dataType": "string",
+   "description": "sha256:214:411ae5d88f6ea9c4c5b35b03ef878beee47cf61dd3c4156f20e103ccb12a730d",
+   "isHidden": "true",
+   "sourceColumn": "QuotaId"
+  },
+  "column|quota_fabric|QuotaName": {
+   "dataType": "string",
+   "description": "sha256:187:9bf24094be26ac180c4b3e10d2aaaed6969c805ffb3c077442671b2e8084c835",
+   "sourceColumn": "QuotaName"
+  },
+  "column|quota_fabric|RegionId": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "RegionId"
+  },
+  "column|quota_fabric|SubscriptionKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SubscriptionKey"
+  },
+  "column|quota_fabric|Unit": {
+   "dataType": "string",
+   "description": "sha256:120:90e51681896a670a6d37e5aaec4d71cdea2d8c514079c7d1f6ebfaaed5b9a573",
+   "sourceColumn": "Unit"
+  },
+  "column|quota_fabric|Usage": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Usage"
+  },
+  "column|reservation_usage|InstanceFlexibilityGroup": {
+   "dataType": "string",
+   "sourceColumn": "InstanceFlexibilityGroup"
+  },
+  "column|reservation_usage|InstanceFlexibilityRatio": {
+   "dataType": "double",
+   "sourceColumn": "InstanceFlexibilityRatio"
+  },
+  "column|reservation_usage|Kind": {
+   "dataType": "string",
+   "sourceColumn": "Kind"
+  },
+  "column|reservation_usage|PeriodLoaded": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "PeriodLoaded"
+  },
+  "column|reservation_usage|ReservationId": {
+   "dataType": "string",
+   "sourceColumn": "ReservationId"
+  },
+  "column|reservation_usage|ReservationOrderId": {
+   "dataType": "string",
+   "sourceColumn": "ReservationOrderId"
+  },
+  "column|reservation_usage|ReservationOrderKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ReservationOrderKey"
+  },
+  "column|reservation_usage|ReservedHours": {
+   "dataType": "double",
+   "sourceColumn": "ReservedHours"
+  },
+  "column|reservation_usage|ResourceGroupName": {
+   "dataType": "string",
+   "sourceColumn": "ResourceGroupName"
+  },
+  "column|reservation_usage|ResourceKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ResourceKey"
+  },
+  "column|reservation_usage|ResourceName": {
+   "dataType": "string",
+   "sourceColumn": "ResourceName"
+  },
+  "column|reservation_usage|SkuName": {
+   "dataType": "string",
+   "sourceColumn": "SkuName"
+  },
+  "column|reservation_usage|SubId": {
+   "dataType": "string",
+   "sourceColumn": "SubId"
+  },
+  "column|reservation_usage|SubscriptionKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SubscriptionKey"
+  },
+  "column|reservation_usage|TotalReservedQuantity": {
+   "dataType": "double",
+   "sourceColumn": "TotalReservedQuantity"
+  },
+  "column|reservation_usage|UsageDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "UsageDate"
+  },
+  "column|reservation_usage|UsageDate_key": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "UsageDate_key"
+  },
+  "column|reservation_usage|UsedHours": {
+   "dataType": "double",
+   "sourceColumn": "UsedHours"
+  },
+  "column|reservations|Amount": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Amount"
+  },
+  "column|reservations|BillingFrequency": {
+   "dataType": "string",
+   "sourceColumn": "BillingFrequency"
+  },
+  "column|reservations|Currency": {
+   "dataType": "string",
+   "sourceColumn": "Currency"
+  },
+  "column|reservations|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|reservations|EventDate": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "EventDate"
+  },
+  "column|reservations|PurchasingSubscriptionGuid": {
+   "dataType": "string",
+   "sourceColumn": "PurchasingSubscriptionGuid"
+  },
+  "column|reservations|PurchasingSubscriptionName": {
+   "dataType": "string",
+   "sourceColumn": "PurchasingSubscriptionName"
+  },
+  "column|reservations|Quantity": {
+   "dataType": "int64",
+   "sourceColumn": "Quantity"
+  },
+  "column|reservations|Region": {
+   "dataType": "string",
+   "sourceColumn": "Region"
+  },
+  "column|reservations|ReservationOrderId": {
+   "dataType": "string",
+   "sourceColumn": "ReservationOrderId"
+  },
+  "column|reservations|ReservationOrderKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ReservationOrderKey"
+  },
+  "column|reservations|ReservationOrderName": {
+   "dataType": "string",
+   "sourceColumn": "ReservationOrderName"
+  },
+  "column|resources|RegionId": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "RegionId"
+  },
+  "column|resources|ResourceGroupName": {
+   "dataType": "string",
+   "sourceColumn": "ResourceGroupName"
+  },
+  "column|resources|ResourceId": {
+   "dataType": "string",
+   "sourceColumn": "ResourceId"
+  },
+  "column|resources|ResourceKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ResourceKey"
+  },
+  "column|resources|ResourceName": {
+   "dataType": "string",
+   "sourceColumn": "ResourceName"
+  },
+  "column|resources|ResourceType": {
+   "dataType": "string",
+   "sourceColumn": "ResourceType"
+  },
+  "column|resources|ServiceCategory": {
+   "dataType": "string",
+   "sourceColumn": "ServiceCategory"
+  },
+  "column|resources|ServiceName": {
+   "dataType": "string",
+   "sourceColumn": "ServiceName"
+  },
+  "column|subscriptions|SubAccountId": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "SubAccountId"
+  },
+  "column|subscriptions|SubAccountName": {
+   "dataType": "string",
+   "sourceColumn": "SubAccountName"
+  },
+  "column|subscriptions|SubAccountType": {
+   "dataType": "string",
+   "sourceColumn": "SubAccountType"
+  },
+  "column|subscriptions|SubId": {
+   "dataType": "string",
+   "sourceColumn": "SubId"
+  },
+  "column|subscriptions|SubscriptionKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SubscriptionKey"
+  },
+  "culture|en-US": {},
+  "expression|DatabaseQuery": {
+   "expression": "sha256:179:fe69c293f78ae8da8a00c57000b22ef7dcf3f73d98443ae4188dff733999272b"
+  },
+  "measure|audit_latest_available_fca_version|FCA Release": {
+   "description": "A static string value for FCA Release.",
+   "expression": "\"2026.11.26\""
+  },
+  "measure|audit_latest_available_fca_version|FCA Release Message": {
+   "description": "sha256:103:dd22a7659fa7e71a021d9a9e62280500180b071b896face1841a0b09011ffe7a",
+   "expression": "sha256:160:4ad2fd9e15b05e0179581bcebfb6b5f159bdf9b7c50558d43b4812431463b4f4"
+  },
+  "measure|audit_latest_available_fca_version|FCA Update Available": {
+   "description": "sha256:116:ba73173802d53f5db75445abdc56ce98b0e4be1a6ced5069660b98023c4d09e8",
+   "expression": "sha256:91:83c24a1c97b1f4da319b7494cefb343fdc087de277bde21d8be26e9cf2476aa4",
+   "formatString": "0"
+  },
+  "measure|azuretags|HierarchySlicer Check": {
+   "expression": "sha256:145:dffa47a1c46503ba06e180e305d485f12654324b8175a107c5007f955a9d7005"
+  },
+  "measure|azuretags|Number of TagsName selected on slicer": {
+   "expression": "sha256:81:1fad1462bc3ea93225f187e6b9645e6a440cc477920fba6dbf2e192643ea528e",
+   "formatString": "0"
+  },
+  "measure|fca|#AvailableCapacity": {
+   "description": "sha256:100:a6c9eeff0e45384ec29f5b9338b6291f939ccc7567a727b19dd4e716af95070f",
+   "displayFolder": "measures",
+   "expression": "CALCULATE(SUM(fca[EffectiveCost]), meters[Main]=TRUE())",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#BCDRCost": {
+   "description": "Calculates the total effective costs from the FCA table for BCDR relative meters",
+   "displayFolder": "measures",
+   "expression": "CALCULATE(SUM(fca[EffectiveCost]),SEARCH(\"BCDR\",meters[Name],1,0))+0",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#Capacities": {
+   "description": "Counts the distinct number of capacity\n",
+   "displayFolder": "measures",
+   "expression": "DISTINCTCOUNT(fca[ResourceKey])",
+   "formatString": "0"
+  },
+  "measure|fca|#CapacityAutoScale": {
+   "description": "Calculates the sum of the Capacity Overage relative meters",
+   "displayFolder": "measures",
+   "expression": "sha256:88:e30f4201e0ab82006ac6d42867a28bd2c38c63ba633f33e5ee439e60276de69b",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#CapacityPAYG": {
+   "description": "sha256:123:779e5d3cab774d966c40b275cfa529c959650fa86067773d7ec80fd7472f5ac1",
+   "displayFolder": "measures",
+   "expression": "sha256:160:778e05b751f0482dde1f8cca3eed26fb36656a62515a667226d1c44517e0ef7e",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#CommitmentSavings": {
+   "description": "sha256:112:5c4474b340adadc48fea8f3a25fa634366876cc4c3bc2dd77ad30aed621c7674",
+   "displayFolder": "measures",
+   "expression": "IF(SUM(fca[CommitmentSavings]) > 1, SUM(fca[CommitmentSavings]), 0)",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#Copilot": {
+   "description": "Total cost of Copilot and AI activities",
+   "displayFolder": "measures",
+   "expression": "[#CopilotPAYG] + [#CopilotRI]",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#CopilotPAYG": {
+   "description": "sha256:195:2523c5e9d50be6a6a6952829ae7153bbe91de18568293276f194fd8e01a65d97",
+   "displayFolder": "measures",
+   "expression": "CALCULATE( [#CapacityPAYG], meters[Name]= \"Copilot and AI Capacity Usage CU\")+0",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#CopilotRI": {
+   "description": "Calculates the effective cost for Copilot and A Reserved instance ( RI) capacity",
+   "displayFolder": "measures",
+   "expression": "sha256:129:b4e9d31d7f765d6d37d9ec2ad5f1bf122f0bffe67c628efa1daf50a44774af4c",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#CostWithoutRI": {
+   "description": "sha256:89:2fe05a39aa7ce4355725537b04b0c950ce2d93c487fa3ed51764833b6d5da794",
+   "displayFolder": "measures",
+   "expression": "SUM(fca[CommitmentSavings]) + [#TotalCost]",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#FCACountRows": {
+   "description": "Counts the number of rows in the FCA table",
+   "displayFolder": "measures",
+   "expression": "COUNTROWS(fca)",
+   "formatString": "0"
+  },
+  "measure|fca|#Mirroring": {
+   "description": "Calculates the sum of EffectiveCost for Mirroring relative meters",
+   "displayFolder": "measures",
+   "expression": "CALCULATE(SUM(fca[EffectiveCost]),fca[ChargeCategory]=\"Mirroring\")+0",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#OneLake": {
+   "description": "sha256:165:bc90bebc23881baf8909a59473e5e26ad8f8f9abc072cfef22d7200c03e6bce8",
+   "displayFolder": "measures",
+   "expression": "sha256:150:86e701cecfea139f7361d73a69bd8e18152891a6949128c9dec43170eeb8656c",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#OtherPAYG": {
+   "description": "sha256:107:2951e676e9e6f9fda9e902dbf135856e16d2479501a3a40eb1962459b6b28832",
+   "displayFolder": "measures",
+   "expression": "[#PauseCost]+[#SparkAutoScale]+[#CapacityAutoScale]+[OnDemand Cost]",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#PauseCost": {
+   "description": "sha256:89:ff44229a41cee711f125290b84080988a403b5d392a38bc65c72db807ff41069",
+   "displayFolder": "measures",
+   "expression": "sha256:89:e175314c206e8903cab19a87ecfac43a58885ab8887ea7a18263978b1e67c016",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#ProvisionedCapacity": {
+   "description": "sha256:98:3adf9bb4d8bee975676f3f231987ae2bff05853d48179b7b929b2494c9b652b3",
+   "displayFolder": "measures",
+   "expression": "CALCULATE(SUM(fca[EffectiveCost]),meters[Included]=TRUE())",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#Regions": {
+   "description": "Counts the distinct number of regions in the RegionName column of the FCA table",
+   "displayFolder": "measures",
+   "expression": "sha256:161:3bc6e8e6d721d2e0333e8e76797639898fb5551062f4c33285c2530eaa159125",
+   "formatString": "0"
+  },
+  "measure|fca|#Reservation": {
+   "description": "Calculates the sum of EffectiveCost relative to the RI",
+   "displayFolder": "measures",
+   "expression": "sha256:102:9f193f544397b5b292bc79cf34278471f131de6f737bdc03c9f6ea989343fea1",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#SparkAutoScale": {
+   "description": "Calculates the sum of the EffectiveCost for Spark autoscale relative meters",
+   "displayFolder": "measures",
+   "expression": "sha256:91:ce8bd3e7dd82ebbba03beb74d28e541c97a4ed2fba5a93728290639b4bbb942d",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#TotalCost": {
+   "description": "sha256:88:48b8377acb14570fd57b5adca00d86c9bb1207f2531a6e411ddc115242804f81",
+   "displayFolder": "measures",
+   "expression": "CALCULATE(SUM(fca[EffectiveCost]))",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|#UsageRatioCapacity": {
+   "description": "Calculates the ratio of used capacity to provisioned capacity",
+   "displayFolder": "measures",
+   "expression": "Divide([#UsedCapacity],[#ProvisionedCapacity])",
+   "formatString": "0.00\\ %;-0.00\\ %;0.00\\ %"
+  },
+  "measure|fca|#UsedCapacity": {
+   "description": "sha256:96:f35314011f6b97ebf54930eef6734894f0a0c67183d3357724e8d91b6a8cf37b",
+   "displayFolder": "measures",
+   "expression": "[#ProvisionedCapacity] - [#AvailableCapacity]",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|Additional Cost Details Check": {
+   "description": "sha256:184:c7e19068fc352ac00e506eb66d6981a3576ff3050927d49f55990cbd747ae763",
+   "displayFolder": "measures",
+   "expression": "IF([#OtherPAYG] > 0, 1, 0)",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|fca|Additional Cost excl. OnDemand": {
+   "description": "sha256:320:0349339c67794cd7f8d59dc4750aa74253f0632ec9e6c10746bdd105bbb75e17",
+   "displayFolder": "measures",
+   "expression": "[#OtherPAYG] - [OnDemand Cost]",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|Available capacity YTD": {
+   "displayFolder": "measures",
+   "expression": "sha256:148:56f03446b10a497c6ac9d01a7d8b4af5cbb4986cb4101c3ad1268db5270bbf4f",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|FinOps Maturity Label": {
+   "description": "sha256:566:89b013fe2d218c114f22cddae7fcb59ce38db51f94e8800f8bbba08778150157",
+   "displayFolder": "maturity score",
+   "expression": "sha256:217:32ce23bcf66c07da22b12ca430f332962acfe153cdeb0075e78961c0c6f54a48"
+  },
+  "measure|fca|FinOps Maturity Score": {
+   "description": "sha256:753:59d357c41cbe089dfc4a09d28b836c09a82ac97fa74f8c843afb4c516a3b766c",
+   "displayFolder": "maturity score",
+   "expression": "sha256:280:aa25cfc29a1712ed2e6c21624959ed67e59f30bb50743103b9d716f84ecc199f",
+   "formatString": "0.0"
+  },
+  "measure|fca|OnDemand Cost": {
+   "description": "sha256:395:6163264ad0f459c5e659fb60fe0cb8ea58e4671d90f2d2ebbf889da453aaa9d5",
+   "displayFolder": "measures",
+   "expression": "[Meter Cost OnDemand] + 0",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|PauseCost %": {
+   "description": "Calculates the percentage of Pause Cost relative to Capacity PAYG",
+   "displayFolder": "measures",
+   "expression": "DIVIDE( [#PauseCost], ([#CapacityPAYG] + [#Reservation]) )",
+   "formatString": "0.00\\ %;-0.00\\ %;0.00\\ %"
+  },
+  "measure|fca|Reservation %": {
+   "description": "sha256:98:dc6d1e5b7724d34a5188e0043b6f1a590b2d79ddbf8e1c7fcd350a3331b6567f",
+   "displayFolder": "measures",
+   "expression": "DIVIDE( [#Reservation], [#TotalCost])",
+   "formatString": "0.00\\ %;-0.00\\ %;0.00\\ %"
+  },
+  "measure|fca|Score - Capacity Utilization": {
+   "description": "sha256:645:51463fa97665cc203192a258b312b8e34b6c4d5c432d423f45d8b8ab19d6b64e",
+   "displayFolder": "maturity score",
+   "expression": "sha256:103:01067bcc4fa02f6edf0dde0418ecce9847f16879593ca4293829637337d4fc3c",
+   "formatString": "0.0",
+   "isHidden": "true"
+  },
+  "measure|fca|Score - Low Autoscale": {
+   "description": "sha256:820:5163005c737e860e8e42984638e17d8f81ad2b5b10066ae26b38c9fc6bfe5ee0",
+   "displayFolder": "maturity score",
+   "expression": "sha256:168:594e03822780f5d650a76c67ded44b357cd9492567f8114fcc49e69c21b00ae2",
+   "formatString": "0.0",
+   "isHidden": "true"
+  },
+  "measure|fca|Score - Pause Cost": {
+   "description": "sha256:842:55aabf2a4b79cdcb1e08b73432ea0b6d5bdc0c2523f91b0028fc06559e7d489b",
+   "displayFolder": "maturity score",
+   "expression": "sha256:111:cec4caad332525de7c5f263f4dbc68892d75c434f82ed352865faff9f50f8365",
+   "formatString": "0.0",
+   "isHidden": "true"
+  },
+  "measure|fca|Score - RI Coverage": {
+   "description": "sha256:603:b1f4676528ac5b8f7f9de2a7a40901572c4ce2152fe36a2673c04fa0cb64e0e6",
+   "displayFolder": "maturity score",
+   "expression": "sha256:149:a994628075d808608bc10e7f91dd9db08c6b1962f4c801f9fa70bb06d80b0a05",
+   "formatString": "0.0",
+   "isHidden": "true"
+  },
+  "measure|fca|Score - RI Utilization": {
+   "description": "sha256:698:bbf5fb0bae0f39c7938ed167ae121906d4b93140434df90bdbaa9d01c0b1f4f8",
+   "displayFolder": "maturity score",
+   "expression": "sha256:112:a75a699ab9f29c3818622f659fbdf589f88f81ef3baec8e70d3895e77e88bd08",
+   "formatString": "0.0",
+   "isHidden": "true"
+  },
+  "measure|fca|SparkAutoScale %": {
+   "description": "sha256:134:a6037afcc75f2677e2109ff2b793cdb48ec7b3464cc5a7f4e8ae02d0625d67d6",
+   "displayFolder": "measures",
+   "expression": "DIVIDE( [#SparkAutoScale], [#TotalCost])",
+   "formatString": "0.00\\ %;-0.00\\ %;0.00\\ %"
+  },
+  "measure|fca|Total Cost MTD": {
+   "description": "Calculates the total cost for the month to date",
+   "displayFolder": "measures",
+   "expression": "TOTALMTD( [#TotalCost], 'calendar'[Date])",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|fca|Total Cost YTD": {
+   "description": "Calculates the total cost from the beginning of the year to the current date",
+   "displayFolder": "measures",
+   "expression": "sha256:140:e1df9c556350a82c189efe7b837246c6841daaaf151d46b2b09d8943aff0aa4a",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|meter_view|Meter Active Days": {
+   "description": "Number of days with consumption of the meter in the current selection.",
+   "expression": "IF([Meter In View] = 1, DISTINCTCOUNT(fca[ChargePeriodStart_DateKey]))",
+   "formatString": "#,0"
+  },
+  "measure|meter_view|Meter Avg Daily Cost": {
+   "description": "Average cost per day with consumption of the meter.",
+   "expression": "DIVIDE([Meter Cost], [Meter Active Days])",
+   "formatStringDefinition": "sha256:162:60f81a55100d2a160c8aebdd7184aaded7c6c20be96912c3ce53775fd6cf2c1f"
+  },
+  "measure|meter_view|Meter Cost": {
+   "description": "sha256:115:97ee085b8d89bb193ba34ed7ef8e56d6e87101eac314ecd972cfa044b51b2c9c",
+   "expression": "IF([Meter View Is OnDemand], [Meter Cost OnDemand], [#TotalCost])",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|meter_view|Meter Cost Detail": {
+   "description": "sha256:142:ebf960aabc23a5eada8d9ca083462f94c5b67e065f3b6e8b820095230122ec5d",
+   "expression": "[Meter Cost]",
+   "formatStringDefinition": "sha256:162:60f81a55100d2a160c8aebdd7184aaded7c6c20be96912c3ce53775fd6cf2c1f"
+  },
+  "measure|meter_view|Meter Cost OnDemand": {
+   "description": "sha256:81:d3423eaefd893b77e98233ae192b11175a031d610821bc0a5680b259560f7309",
+   "expression": "sha256:116:76280554907e2584d4cf9d78400f35ccecb6f7016945303b6e8c6b09810c68b4",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|meter_view|Meter Cost Standard": {
+   "description": "sha256:81:4624e3efc81100e0caa6f03de193be0e9ff8086c54e0e1a40d4b59a274331896",
+   "expression": "IF([Meter View Is OnDemand], BLANK(), [#TotalCost] - [Meter Cost OnDemand])",
+   "formatStringDefinition": "sha256:144:3226b3f199f3c63faf27e6ec2e20383e63834b1279327cfa2039b9eef4849709"
+  },
+  "measure|meter_view|Meter Count": {
+   "description": "sha256:84:80cca282ca5e8c5ce35700207fcd2d3bd34ae550e6093287df5ea8e47b1f3586",
+   "expression": "sha256:82:08b4277d4cf4698b996c68f38fb0de424326f64c76242bdf728cd5c61c9f84b6",
+   "formatString": "#,0"
+  },
+  "measure|meter_view|Meter Count OnDemand": {
+   "description": "Number of OnDemand meters with consumption in the current selection.",
+   "expression": "sha256:132:0c00ecc0bc936f3ee713fe5681861e4d0402f489e97dbba7b555cec6d76f5d4c",
+   "formatString": "#,0",
+   "isHidden": "true"
+  },
+  "measure|meter_view|Meter In View": {
+   "description": "sha256:270:584811895ae56053c306dd5442983ca4d8343a1732cb62963fc67f1e7ed2163b",
+   "expression": "sha256:104:be7a927f8d5528fd2bc39f8d8cb4713e8fac6c9fcb8fa85084fce827d032b737",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|meter_view|Meter Is OnDemand": {
+   "description": "sha256:366:42a5819452c19df25ff31bf5713bfc520167245f6f003320743ac41b74de11b8",
+   "expression": "sha256:195:f90eff20ebf820fc492dd8741f2d201fdb33be79b494d7ff05f96d58a50e4537",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|meter_view|Meter OnDemand %": {
+   "description": "Share of the total cost of the selection that comes from OnDemand meters.",
+   "expression": "DIVIDE([Meter Cost OnDemand], [#TotalCost])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|meter_view|Meter Quantity": {
+   "description": "sha256:240:0d34d111a373e36e9bd71327f7ab17d965d370d93672bc6958cb6e9f9b78d879",
+   "expression": "IF([Meter In View] = 1, SUM(fca[ConsumedQuantity]))",
+   "formatString": "#,0.000"
+  },
+  "measure|meter_view|Meter Share %": {
+   "description": "sha256:88:fc0d4f5ab45568f52bad6aaeab5a8bafa50fe0159aca7214ff1263bc9eacf549",
+   "expression": "DIVIDE([Meter Cost], CALCULATE([Meter Cost], ALLSELECTED(meters)))",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|meter_view|Meter Status": {
+   "description": "sha256:145:02077da7a89753e4a3e299e302699c0928fc191946813a18dfbc77aea2fbc7ab",
+   "expression": "sha256:972:c57f84210ab4b53d375b6b5a0d2f89cc32c41e1d7aeb71399c93a889e3c94020"
+  },
+  "measure|meter_view|Meter Type": {
+   "description": "sha256:190:b149374103b3aded5aa326e3888fba67da209cd9c794ed26586d6ac2803917c6",
+   "expression": "sha256:889:9fba1f6b72e3768608a6e53e9413b6f2c1a7ea6572b50c72e1ccd26bc7cb9de4"
+  },
+  "measure|meter_view|Meter Unit": {
+   "description": "Unit of the consumed quantity of the meter (Hours = CU hours, GB/Month).",
+   "expression": "IF([Meter In View] = 1, SELECTEDVALUE(fca[ConsumedUnit]))"
+  },
+  "measure|meter_view|Meter View Is OnDemand": {
+   "description": "sha256:107:cbb5f16f2138e6a53c25424b713b91dd32c51c3eea0a705882c45a5105b8de82",
+   "expression": "SELECTEDVALUE(meter_view[Meter View], \"All Meters\") = \"OnDemand Only\"",
+   "isHidden": "true"
+  },
+  "measure|quota_fabric|# Quotas Critical": {
+   "description": "sha256:117:5e51c9b3cd083eb974ea9c92911c6eda25eb2db0b0f92f8c0f18adda3b9ac8fe",
+   "expression": "sha256:619:7efa839fc3ded1b2d368e2a220ec159131042a6503d617cf2fc656764ec570cf",
+   "formatString": "0"
+  },
+  "measure|quota_fabric|# Quotas OK": {
+   "description": "sha256:152:adac49348ea4f2ca8a0e7261d47b208aa645ccac8f717a4c084c742111188e47",
+   "expression": "sha256:617:b989dadfbf9a82c200c05532a93b63570c6195780aa19cef2859d886da2c9eff",
+   "formatString": "0"
+  },
+  "measure|quota_fabric|# Quotas Warning": {
+   "description": "sha256:155:f112c40d5a269f0aefe3c8e338e250566fe0e1ab707a4f0f1939309bc169f32b",
+   "expression": "sha256:657:b5cf872fa7921541818875f74e60fa3ebe2af088960ecc99b3885e26c9acd9c7",
+   "formatString": "0"
+  },
+  "measure|quota_fabric|Quota Consumed": {
+   "description": "Quota utilization (usage / limit) of the selected quota(s).",
+   "expression": "DIVIDE([Quota Used], [Quota Limit])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|quota_fabric|Quota Critical Threshold": {
+   "description": "sha256:131:02de4ecc9de00f298769911c69ec82130094a9cd3312668d6ae3f6576ed2b0c1",
+   "expression": "0.95",
+   "formatString": "0%",
+   "isHidden": "true"
+  },
+  "measure|quota_fabric|Quota Last Collected": {
+   "description": "sha256:91:d2c8c71b11336a8ceeffb40f4333bd541489ece6b8702c95e4f49b382a5f6aea",
+   "expression": "sha256:159:8c2f134a0f9543615c2cc17caefeba2f9e2a4073dfa18f3163b54808f0ac9cc9",
+   "formatString": "General Date"
+  },
+  "measure|quota_fabric|Quota Limit": {
+   "description": "sha256:258:708f97689091ded21818dc9fdf55fa18848179bf8d8d70870eab6ee1197bc4b2",
+   "expression": "sha256:243:f25d19a1cbf17ee5e40d9bc7545b01f5b4c4ab9f7b7f5237f2f23cadc4e48604",
+   "formatString": "#,0"
+  },
+  "measure|quota_fabric|Quota Max Consumed": {
+   "description": "sha256:192:b8d4e0cca390a1a6a892c4014b825cfba06d28018ff59347277b8a7dbb4ec7d6",
+   "expression": "sha256:429:4bb818bf0ca94e7ac3d115bdbc521fd56032e8f735b7edcd4ee4fd3a43723495",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|quota_fabric|Quota Ratio": {
+   "description": "sha256:144:7317ce12970f5fd77027f393a9ca300727cf384d64124e613600c817fece4624",
+   "expression": "sha256:614:6bd10f844c4b70d36f79794aeb95e23dd126d28eee69b028aab453c266e39bb3"
+  },
+  "measure|quota_fabric|Quota Remaining": {
+   "description": "sha256:101:7d05ce847d085ea0a60dbedf9ceb8d70cbc1ebd5dd959dc78e799f61d0d35a5d",
+   "expression": "sha256:98:4a2bb4573e0cfb3900c892297a3dc6e80cf1df009dc67d3e7fdd0a4c263667b7",
+   "formatString": "#,0"
+  },
+  "measure|quota_fabric|Quota Snapshot Date": {
+   "description": "Date (yyyy-MM-dd) of the quota snapshot used by the quota measures.",
+   "expression": "sha256:206:dc86d2b51e128bfff9e8664b381051ceda415db2abf6f973b38a4269407c7eb1"
+  },
+  "measure|quota_fabric|Quota Snapshot DateKey": {
+   "description": "sha256:290:1e28c09be75841253e57c559548aa774f9776eff242a125e4e2216a432adb195",
+   "expression": "sha256:278:a69537ce7de99edeb946c4d1030b823673cbaac58e179803bce2b4160063c7f7",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|quota_fabric|Quota Status": {
+   "description": "sha256:145:e3ed7fba4df1a123099d1ce355bf7bfc866a7e6f6a721fd66947e9ac01d30827",
+   "expression": "sha256:265:1027ed8fb1d7e526ddc95bbbae1a677792e56e75e56cacfa96e660b31670d661"
+  },
+  "measure|quota_fabric|Quota Used": {
+   "description": "sha256:255:c3555f8ba313f82d053ceb9842f3273a5006a15ae2f051b372c5489395bd22cc",
+   "expression": "sha256:243:387cfbb2368503fd5f5795918f0ed341296c150f752e1623a24b4388bc123441",
+   "formatString": "#,0"
+  },
+  "measure|quota_fabric|Quota Warning Threshold": {
+   "description": "sha256:129:147ce73124793134a61b1e0f3623e69e40997904d8c4daf20a9e199668fb6427",
+   "expression": "0.8",
+   "formatString": "0%",
+   "isHidden": "true"
+  },
+  "measure|reservation_usage|RI usage countrows": {
+   "expression": "COUNTROWS(reservation_usage)",
+   "formatString": "0"
+  },
+  "measure|reservation_usage|Reservation unused ratio %": {
+   "expression": "1 - reservation_usage[Reservation used ratio %]",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|reservation_usage|Reservation used ratio %": {
+   "expression": "sha256:301:229d880730ef5ab19f7f2dec7aaab05b972c2801d9d9db39647c3008f1a4528e",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|reservations|RI Amount": {
+   "expression": "SUM(reservations[Amount])",
+   "formatStringDefinition": "sha256:146:7fde9e598f616e55d79935aea65e2d398748b8c9f8b1a4b8bd834ef810357f28"
+  },
+  "order|tables": {
+   "value": "sha256:160:12057dae8d6b6fa81b63d515f37db5574eac97655b528a3fdaa28c2c7ab0f5f4"
+  },
+  "partition|audit_latest_available_fca_version|audit_latest_available_fca_version": {},
+  "partition|azuretags|azuretags": {},
+  "partition|calendar|calendar": {},
+  "partition|capacity_regions|capacity_regions": {},
+  "partition|fca|fca": {},
+  "partition|meter_view|meter_view": {
+   "expression": "sha256:137:316b397a978692671debc35ddcea80416273c2b07287ce93c197ffbb16aa1ff9"
+  },
+  "partition|meters|meters": {},
+  "partition|quota_fabric|quota_fabric": {},
+  "partition|reservation_usage|reservation_usage": {},
+  "partition|reservations|reservations": {},
+  "partition|resources|resources": {},
+  "partition|subscriptions|subscriptions": {},
+  "relationship|0b3559d6-f6b2-b283-43ee-da6fb16256ed": {
+   "from": "resources|RegionId",
+   "to": "capacity_regions|RegionId"
+  },
+  "relationship|137636c1-df56-827f-d0ba-1da71b11bd02": {
+   "from": "quota_fabric|DateKey",
+   "to": "calendar|DateKey"
+  },
+  "relationship|16d56a41-73e7-91fb-b1f0-a357e1327b14": {
+   "from": "quota_fabric|SubscriptionKey",
+   "to": "subscriptions|SubscriptionKey"
+  },
+  "relationship|22abce86-f705-62b3-c4cc-38c38a6a8a62": {
+   "from": "reservation_usage|SubscriptionKey",
+   "to": "subscriptions|SubscriptionKey"
+  },
+  "relationship|3a32e6c6-2f80-e482-7636-6e30f9f343fd": {
+   "from": "azuretags|ResourceKey",
+   "to": "resources|ResourceKey"
+  },
+  "relationship|615f9cfb-f224-4047-a9c8-8d3b2d2fe61f": {
+   "from": "fca|SubscriptionKey",
+   "to": "subscriptions|SubscriptionKey"
+  },
+  "relationship|9186df32-1e00-2378-f78d-4a3898996ca9": {
+   "from": "reservation_usage|ResourceKey",
+   "to": "resources|ResourceKey"
+  },
+  "relationship|99f411ba-d0bf-3786-953c-1dd9e891c20e": {
+   "bothDirections": "true",
+   "from": "reservation_usage|ReservationOrderKey",
+   "to": "reservations|ReservationOrderKey"
+  },
+  "relationship|a65b5438-15cf-fa50-3470-0de5f9cff6dc": {
+   "from": "quota_fabric|RegionId",
+   "to": "capacity_regions|RegionId"
+  },
+  "relationship|acb5b209-af79-b0c5-a64c-cece8fcee79a": {
+   "from": "fca|ResourceKey",
+   "to": "resources|ResourceKey"
+  },
+  "relationship|c012636f-ab04-5d40-959b-302f7f8c24a1": {
+   "from": "fca|MeterKey",
+   "to": "meters|MeterKey"
+  },
+  "relationship|c5137560-7461-4f58-3599-9a62c860ced0": {
+   "from": "fca|ChargePeriodStart_DateKey",
+   "to": "calendar|DateKey"
+  },
+  "relationship|e035b3ee-5e59-3b86-30e7-9a084ba9d958": {
+   "from": "reservation_usage|UsageDate_key",
+   "to": "calendar|DateKey"
+  },
+  "table|audit_latest_available_fca_version": {
+   "description": "FCA Version Table"
+  },
+  "table|azuretags": {},
+  "table|calendar": {
+   "description": "Calandar Table"
+  },
+  "table|capacity_regions": {},
+  "table|fca": {
+   "description": "FCA Fact Table"
+  },
+  "table|meter_view": {
+   "description": "sha256:267:f42f24aa28e0892591f7c53be14760654717ab588eae8f1b7b554d1786b8ab35"
+  },
+  "table|meters": {
+   "description": "Meter table"
+  },
+  "table|quota_fabric": {},
+  "table|reservation_usage": {},
+  "table|reservations": {},
+  "table|resources": {},
+  "table|subscriptions": {}
+ },
+ "ok": true
+}

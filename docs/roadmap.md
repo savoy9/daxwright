@@ -119,6 +119,7 @@ Every command is stateless and returns compact JSON. The CLI and MCP server shar
 | `why_blank` | Where does the blank start? |
 | `profile` | How expensive is this query, and which scans cost the most? |
 | `stats` | Which tables and columns use the most storage? (needs the .NET helper) |
+| `export` | What is the TMDL of this live model? (needs the .NET helper) |
 
 Shared rules:
 
@@ -129,6 +130,16 @@ Shared rules:
 - **Replay:** every engine-derived value comes with the exact DAX query that produced it.
 
 `dax-interact` also has a `check` command, which tests whether a query supports interactions. The docs need to keep the two apart.
+
+### How edited measures are tested
+
+Agents edit TMDL files directly. `run`, `test`, `equiv` and the debugger then work on those edits without deploying them:
+
+1. Compare the TMDL files with the live model.
+2. Define the changed measures and functions inside the query.
+3. Also define every measure that depends on them. A model measure ignores a query's version of another measure, so without this step the old definition would still be used and nothing would report it.
+
+The live model is never changed. Edits to calculated columns, calculated tables, calculation groups, relationships or anything else that a query can't safely redefine are refused, with a message that the change must be deployed first.
 
 ### How a probe works
 
@@ -213,14 +224,16 @@ The first release an agent can use. On TMDL files it needs no engine access.
 
 - Batching, budgets, and support for testing as a role or user
 - `find`, the REST helper
+- Testing undeployed edits, as described in "How edited measures are tested"
 - Test files kept beside the model: measure, filter context, expected value, tolerance
+- Every test marked as one of two kinds: **fixture**, using made-up data kept in git, or **dev model**, using real data in a deployed development model. The exact design is still to be written down.
 - Snapshots: record values before a change and compare after
 - `equiv`: compare two versions over a generated set of contexts, always including totals, blanks and single-value filters
 - JUnit output and an example CI workflow
 
 `equiv` can only report "no difference found in N contexts". That is strong evidence, not proof, and the output must say so.
 
-**Move on when:** an agent can rewrite a measure, catch a deliberately introduced regression, and pass a correct rewrite, using only the CLI.
+**Move on when:** an agent can rewrite a measure without deploying it, catch a deliberately introduced regression, including one that only shows in a dependent measure, and pass a correct rewrite, using only the CLI.
 
 ### Phase 4: the debugger
 
@@ -242,7 +255,7 @@ Then ship in this order:
 - The most expensive scans, with the columns they read. Query plans are summarised, never returned whole: one was 658,000 characters.
 - Direct warnings, starting with row-by-row callbacks, which were never answered from the cache
 - Comparison of two versions of a query, or a query with one measure removed
-- `stats`, through the .NET helper
+- `stats` and `export`, through the .NET helper
 
 The profiler must never report a lost measurement as a zero. `dscmd` did that in 15 of 110 runs. A run with missing events counts as failed.
 
@@ -264,6 +277,7 @@ Our own DAX engine, a full IDE, model authoring or deployment, and a general Pow
 |---|---|---|
 | What can a user with only Build permission do? | The documentation says they can query but not read model metadata. If so, live `check` and `debug` won't work for them without the TMDL files. | Early in phase 1 |
 | How often do real visuals hit the main refusal rule? | It decides how useful the debugger is on reports | Start of phase 4 |
+| How are fixture tests run against an engine? | Fixture data has to be loaded into some model before DAX can query it | Before phase 3 |
 | What is the minimum permission for traces? | All testing was as a workspace admin | Before phase 5 |
 | What does the first load of Direct Lake columns cost? | Our "cold" runs only cleared cached results. The columns were already in memory. | Phase 5 |
 
@@ -299,6 +313,14 @@ Our own DAX engine, a full IDE, model authoring or deployment, and a general Pow
 - Port DashCraft's TMDL syntax layer
 - Names: `daxwright` for the toolchain and `xmla-rs` for the driver, each in its own repo
 - Both private for now, with the MIT license in place for when they open
+- All changes land through pull requests that merge once CI passes, with no human review during the alpha
+- Edited measures are tested by defining them in the query, not by deploying them
+- Tests use fixtures in git or real data in a deployed dev model, and each test says which
+- The debugger comes before the profiler, unless most real visuals turn out to be refused
+- TMDL export from a live model ships in phase 5 with the rest of the .NET helper
+- The TMDL parser bundled in Microsoft's VS Code extension may be read for reference, but no code is copied from it
+
+**How merging works.** GitHub doesn't offer auto-merge or branch protection for private repos on a free account. Until that changes, the session that opens a pull request waits for CI and merges it. Nothing on GitHub enforces the rule.
 
 **Before either repo goes public:** check the names for trademark conflicts, and check the history for anything recorded from a work tenant.
 

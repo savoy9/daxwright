@@ -1,0 +1,69 @@
+{
+ "facts": {
+  "annotation|column|T|C|A": {
+   "value": "1"
+  },
+  "annotation|measure|T|M|A": {
+   "value": "1"
+  },
+  "annotation|model|A": {
+   "value": "1"
+  },
+  "annotation|table|T|A": {
+   "value": "1"
+  },
+  "calcItem|T|A": {
+   "expression": "1"
+  },
+  "calcItem|T|B": {
+   "expression": "2"
+  },
+  "calcItem|T|C": {
+   "expression": "3"
+  },
+  "column|T|C": {
+   "dataType": "dateTime",
+   "sourceColumn": "C"
+  },
+  "column|T|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "culture|de-DE": {
+   "translations": "7"
+  },
+  "expression|E": {
+   "expression": "1"
+  },
+  "hierarchy|T|H": {
+   "levels": "L1=Name|L2=C"
+  },
+  "measure|T|M": {
+   "description": "mdesc",
+   "detailRowsDefinition": "T",
+   "expression": "1",
+   "formatStringDefinition": "\"0\"",
+   "kpiStatus": "1",
+   "kpiTarget": "1"
+  },
+  "order|tables": {
+   "value": "T"
+  },
+  "partition|T|P": {
+   "expression": "1"
+  },
+  "perspective|P": {
+   "tables": "T"
+  },
+  "relationship|r1": {
+   "from": "T|C",
+   "to": "T|Name"
+  },
+  "role|R": {},
+  "table|T": {
+   "description": "td",
+   "isHidden": "true"
+  }
+ },
+ "ok": true
+}

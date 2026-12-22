@@ -1,0 +1,150 @@
+{
+ "facts": {
+  "annotation|column|churn|Age|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|Balance|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|CreditScore|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|CustomerId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|EstimatedSalary|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|Exited|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|Gender|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|Geography|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|HasCrCard|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|IsActiveMember|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|NumOfProducts|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|RowNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|Surname|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|churn|Tenure|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|churn|ActiveRate|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|churn|ChurnRate|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DirectLakeOnOneLakeInWeb\",\"WebModelingEdit\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "[\"DirectLake - BankCustomerChurnLakehouse\"]"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "1"
+  },
+  "column|churn|Age": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Age"
+  },
+  "column|churn|Balance": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Balance"
+  },
+  "column|churn|CreditScore": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CreditScore"
+  },
+  "column|churn|CustomerId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CustomerId"
+  },
+  "column|churn|EstimatedSalary": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "EstimatedSalary"
+  },
+  "column|churn|Exited": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Exited"
+  },
+  "column|churn|Gender": {
+   "dataType": "string",
+   "sourceColumn": "Gender"
+  },
+  "column|churn|Geography": {
+   "dataType": "string",
+   "sourceColumn": "Geography"
+  },
+  "column|churn|HasCrCard": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "HasCrCard"
+  },
+  "column|churn|IsActiveMember": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "IsActiveMember"
+  },
+  "column|churn|NumOfProducts": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "NumOfProducts"
+  },
+  "column|churn|RowNumber": {
+   "dataType": "string",
+   "sourceColumn": "RowNumber"
+  },
+  "column|churn|Surname": {
+   "dataType": "string",
+   "sourceColumn": "Surname"
+  },
+  "column|churn|Tenure": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Tenure"
+  },
+  "expression|DirectLake - BankCustomerChurnLakehouse": {
+   "expression": "sha256:201:e1eb8f80c36254455e7a8759f31f4b6e8b7ff9f5842d52cb720805780035feaa"
+  },
+  "measure|churn|ActiveRate": {
+   "expression": "SUM(churn[IsActiveMember])/[TotalCustomer]"
+  },
+  "measure|churn|AverageBalance": {
+   "expression": "AVERAGE(churn[Balance])",
+   "formatString": "0"
+  },
+  "measure|churn|ChurnRate": {
+   "expression": "SUM(churn[Exited])/[TotalCustomer]"
+  },
+  "measure|churn|TotalCustomer": {
+   "expression": "DISTINCTCOUNT(churn[CustomerId])",
+   "formatString": "0"
+  },
+  "order|tables": {
+   "value": "churn"
+  },
+  "partition|churn|churn": {},
+  "table|churn": {}
+ },
+ "ok": true
+}

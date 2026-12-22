@@ -1,0 +1,17 @@
+/// Adds two numbers
+function 'My.Add' = (a : NUMERIC VAL, b) => a + b
+
+function Multi =
+		(
+		    x : SCALAR,
+		    y
+		) =>
+		    // body
+		    x * y
+
+	annotation Note = hi
+
+function Fenced = ```
+		() =>
+		    1
+		```

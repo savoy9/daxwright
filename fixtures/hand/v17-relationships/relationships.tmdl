@@ -1,0 +1,9 @@
+relationship r1
+	fromColumn: 'Fact Sales'.Id
+	toColumn: Dim.Id
+
+relationship 1c5b2a50-0000-0000-0000-000000000002
+	isActive: false
+	crossFilteringBehavior: bothDirections
+	fromColumn: 'Fact Sales'.Amount
+	toColumn: Dim.Amount

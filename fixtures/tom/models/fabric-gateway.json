@@ -1,0 +1,1296 @@
+{
+ "facts": {
+  "annotation|column|Calendar|DateId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Date|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Calendar|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Day (Relative)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Month (#)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Month (Long)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Month (Relative)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Month (Year)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|MonthYearId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Quarter (Year)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|QuarterYearId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Semester (Year)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|SemesterYearId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Semester|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week (Relative)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week (Year)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week Day (#)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week End Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week End Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Calendar|Week Start Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week Start Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Calendar|WeekYearId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Work Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Year (Relative)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Gateway Node Info|Cloud Datasource Refresh|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Cluster ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Cluster Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Contact Information|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Cores|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Custom Connectors|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Gateway ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Last Information Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Last Status Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Logical Cores|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Memory Gb|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Gateway Node Info|Memory Gb|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Node Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|OS Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|OS Version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Responding|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Version Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Gateway Node Info|Version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Param - Counters Measure|Param - Counter Axis Fields|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Param - Counters Measure|Param - Counters Measure Order|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Param - Counters Measure|Param - Counters Measure|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Period|Days Back|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Connections|DataSource|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Connections|Path|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Connections|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|ClusterName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|ConnectionIds|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|CurrentActivityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|DataProcessingDuration_ms_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|DataProcessingEndTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|DataReadingAndSerializationDuration_ms_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|DataSource|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|ErrorMessage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|GatewayObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|HostContextType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|ItemId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|NodeName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|OperationType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|QueryExecutionDuration_ms_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|QueryExecutionEndTimeUTC|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Query Execution|QueryExecutionEndTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|QueryExecutionStartTimeUTC|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Query Execution|QueryExecutionStartTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|QueryText|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|QueryTrackingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|QueryType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|RequestId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|RootActivityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|SKU|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|ServiceName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|SpoolingDiskReadingDuration_ms_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|SpoolingDiskWritingDuration_ms_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|SpoolingTotalDataSize_byte_|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|Success|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|Table|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Execution|WorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|AggregationEndTimeUTC|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|Average|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|System Counters|Average|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|ClusterId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|ClusterName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|CounterName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|Max|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|System Counters|Max|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|Min|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|System Counters|Min|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|NodeId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|System Counters|NodeName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Execution Measures|Disk Read Avg. (byte/sec)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Execution Measures|Disk Write Avg. (byte/sec)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Execution Measures|Max. Query Duration (s)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Execution Measures|Perc. 0.9 Query Duration (s)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Execution Measures|Query Avg. Execution - DirectQuery (ms)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Execution Measures|Query Avg. Execution - Refresh (ms)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|System Counters|Avg. Counter Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|System Counters|Max Counter Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|System Counters|Min Counter Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.141.1451.0 (25.03)+5007b75f0f7edbed506e31fcb76584cd6d711788"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:203:7599b73c88a66e31f264aa2cbc974fe5ea4f51770fff720fe7ee8b94e9066676"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "1"
+  },
+  "annotation|table|Calendar|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Calendar|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|DefaultItem": {
+   "value": "DateHierarchy"
+  },
+  "annotation|table|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|__PBI_TemplateDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Execution Measures|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Execution Measures|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Gateway Node Info|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Gateway Node Info|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Param - Counters Measure|PBI_Id": {
+   "value": "d5274dd4f2c74ba58ec533563cfb1adc"
+  },
+  "annotation|table|Period|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Period|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Query Connections|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Query Connections|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Query Execution|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Query Execution|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|System Counters|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|System Counters|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|Calendar|Date": {
+   "dataType": "dateTime",
+   "formatString": "mmmm d\\, yyyy",
+   "sourceColumn": "Date"
+  },
+  "column|Calendar|DateId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DateId"
+  },
+  "column|Calendar|Day": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Day"
+  },
+  "column|Calendar|Day (Relative)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Day (Relative)"
+  },
+  "column|Calendar|Month": {
+   "dataType": "string",
+   "sourceColumn": "Month"
+  },
+  "column|Calendar|Month (#)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Month (#)"
+  },
+  "column|Calendar|Month (Long)": {
+   "dataType": "string",
+   "sourceColumn": "Month (Long)"
+  },
+  "column|Calendar|Month (Relative)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Month (Relative)"
+  },
+  "column|Calendar|Month (Year)": {
+   "dataType": "string",
+   "sourceColumn": "Month (Year)"
+  },
+  "column|Calendar|MonthYearId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MonthYearId"
+  },
+  "column|Calendar|Quarter": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Quarter"
+  },
+  "column|Calendar|Quarter (Year)": {
+   "dataType": "string",
+   "sourceColumn": "Quarter (Year)"
+  },
+  "column|Calendar|QuarterYearId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "QuarterYearId"
+  },
+  "column|Calendar|Semester": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Semester"
+  },
+  "column|Calendar|Semester (Year)": {
+   "dataType": "string",
+   "sourceColumn": "Semester (Year)"
+  },
+  "column|Calendar|SemesterYearId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SemesterYearId"
+  },
+  "column|Calendar|Week": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Week"
+  },
+  "column|Calendar|Week (Relative)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Week (Relative)"
+  },
+  "column|Calendar|Week (Year)": {
+   "dataType": "string",
+   "sourceColumn": "Week (Year)"
+  },
+  "column|Calendar|Week Day": {
+   "dataType": "string",
+   "sourceColumn": "Week Day"
+  },
+  "column|Calendar|Week Day (#)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Week Day (#)"
+  },
+  "column|Calendar|Week End Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Week End Date"
+  },
+  "column|Calendar|Week Start Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Week Start Date"
+  },
+  "column|Calendar|WeekYearId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "WeekYearId"
+  },
+  "column|Calendar|Work Day": {
+   "dataType": "string",
+   "sourceColumn": "Work Day"
+  },
+  "column|Calendar|Year": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year"
+  },
+  "column|Calendar|Year (Relative)": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Year (Relative)"
+  },
+  "column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Date": {
+   "dataType": "dateTime",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Day": {
+   "dataType": "int64",
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Month": {
+   "dataType": "string",
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|MonthNo": {
+   "dataType": "int64",
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Quarter": {
+   "dataType": "string",
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|QuarterNo": {
+   "dataType": "int64",
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Year": {
+   "dataType": "int64",
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|Gateway Node Info|Cloud Datasource Refresh": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Cloud Datasource Refresh"
+  },
+  "column|Gateway Node Info|Cluster ID": {
+   "dataType": "string",
+   "sourceColumn": "Cluster ID"
+  },
+  "column|Gateway Node Info|Cluster Name": {
+   "dataType": "string",
+   "sourceColumn": "Cluster Name"
+  },
+  "column|Gateway Node Info|Contact Information": {
+   "dataType": "string",
+   "sourceColumn": "Contact Information"
+  },
+  "column|Gateway Node Info|Cores": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Cores"
+  },
+  "column|Gateway Node Info|Custom Connectors": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Custom Connectors"
+  },
+  "column|Gateway Node Info|Gateway ID": {
+   "dataType": "string",
+   "sourceColumn": "Gateway ID"
+  },
+  "column|Gateway Node Info|Last Information Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Last Information Date"
+  },
+  "column|Gateway Node Info|Last Status Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Last Status Date"
+  },
+  "column|Gateway Node Info|Logical Cores": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Logical Cores"
+  },
+  "column|Gateway Node Info|Memory Gb": {
+   "dataType": "double",
+   "sourceColumn": "Memory Gb"
+  },
+  "column|Gateway Node Info|Node Name": {
+   "dataType": "string",
+   "sourceColumn": "Node Name"
+  },
+  "column|Gateway Node Info|OS Name": {
+   "dataType": "string",
+   "sourceColumn": "OS Name"
+  },
+  "column|Gateway Node Info|OS Version": {
+   "dataType": "string",
+   "sourceColumn": "OS Version"
+  },
+  "column|Gateway Node Info|Responding": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Responding"
+  },
+  "column|Gateway Node Info|Status": {
+   "dataType": "string",
+   "sourceColumn": "Status"
+  },
+  "column|Gateway Node Info|Type": {
+   "dataType": "string",
+   "sourceColumn": "Type"
+  },
+  "column|Gateway Node Info|Version": {
+   "dataType": "string",
+   "sourceColumn": "Version"
+  },
+  "column|Gateway Node Info|Version Status": {
+   "dataType": "string",
+   "sourceColumn": "Version Status"
+  },
+  "column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Date": {
+   "dataType": "dateTime",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Day": {
+   "dataType": "int64",
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Month": {
+   "dataType": "string",
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|MonthNo": {
+   "dataType": "int64",
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Quarter": {
+   "dataType": "string",
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|QuarterNo": {
+   "dataType": "int64",
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Year": {
+   "dataType": "int64",
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Date": {
+   "dataType": "dateTime",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Day": {
+   "dataType": "int64",
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Month": {
+   "dataType": "string",
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|MonthNo": {
+   "dataType": "int64",
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Quarter": {
+   "dataType": "string",
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|QuarterNo": {
+   "dataType": "int64",
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Year": {
+   "dataType": "int64",
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Date": {
+   "dataType": "dateTime",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Day": {
+   "dataType": "int64",
+   "expression": "DAY([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Month": {
+   "dataType": "string",
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|MonthNo": {
+   "dataType": "int64",
+   "expression": "MONTH([Date])",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Quarter": {
+   "dataType": "string",
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|QuarterNo": {
+   "dataType": "int64",
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Year": {
+   "dataType": "int64",
+   "expression": "YEAR([Date])",
+   "isHidden": "true"
+  },
+  "column|Param - Counters Measure|Param - Counter Axis Fields": {
+   "isHidden": "true",
+   "sortByColumn": "Param - Counters Measure Order",
+   "sourceColumn": "[Value2]"
+  },
+  "column|Param - Counters Measure|Param - Counters Measure": {
+   "sortByColumn": "Param - Counters Measure Order",
+   "sourceColumn": "[Value1]"
+  },
+  "column|Param - Counters Measure|Param - Counters Measure Order": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Value3]"
+  },
+  "column|Period|Days Back": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Days Back"
+  },
+  "column|Query Connections|DataSource": {
+   "dataType": "string",
+   "sourceColumn": "DataSource"
+  },
+  "column|Query Connections|Path": {
+   "dataType": "string",
+   "sourceColumn": "Path"
+  },
+  "column|Query Connections|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|Query Execution|ClusterName": {
+   "dataType": "string",
+   "sourceColumn": "ClusterName"
+  },
+  "column|Query Execution|ConnectionIds": {
+   "dataType": "string",
+   "sourceColumn": "ConnectionIds"
+  },
+  "column|Query Execution|CurrentActivityId": {
+   "dataType": "string",
+   "sourceColumn": "CurrentActivityId"
+  },
+  "column|Query Execution|DataProcessingDuration_ms_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataProcessingDuration_ms_"
+  },
+  "column|Query Execution|DataProcessingEndTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "DataProcessingEndTimeUTC"
+  },
+  "column|Query Execution|DataReadingAndSerializationDuration_ms_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataReadingAndSerializationDuration_ms_"
+  },
+  "column|Query Execution|DataSource": {
+   "dataType": "string",
+   "sourceColumn": "DataSource"
+  },
+  "column|Query Execution|ErrorMessage": {
+   "dataType": "string",
+   "sourceColumn": "ErrorMessage"
+  },
+  "column|Query Execution|GatewayObjectId": {
+   "dataType": "string",
+   "sourceColumn": "GatewayObjectId"
+  },
+  "column|Query Execution|HostContextType": {
+   "dataType": "string",
+   "sourceColumn": "HostContextType"
+  },
+  "column|Query Execution|ItemId": {
+   "dataType": "string",
+   "sourceColumn": "ItemId"
+  },
+  "column|Query Execution|NodeName": {
+   "dataType": "string",
+   "sourceColumn": "NodeName"
+  },
+  "column|Query Execution|OperationType": {
+   "dataType": "string",
+   "sourceColumn": "OperationType"
+  },
+  "column|Query Execution|QueryExecutionDuration_ms_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "QueryExecutionDuration_ms_"
+  },
+  "column|Query Execution|QueryExecutionEndTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "dd-mmm-yy hh:nn:ss AM/PM",
+   "sourceColumn": "QueryExecutionEndTimeUTC"
+  },
+  "column|Query Execution|QueryExecutionStartTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "dd-mmm-yy hh:nn:ss AM/PM",
+   "sourceColumn": "QueryExecutionStartTimeUTC"
+  },
+  "column|Query Execution|QueryText": {
+   "dataType": "string",
+   "sourceColumn": "QueryText"
+  },
+  "column|Query Execution|QueryTrackingId": {
+   "dataType": "string",
+   "sourceColumn": "QueryTrackingId"
+  },
+  "column|Query Execution|QueryType": {
+   "dataType": "string",
+   "sourceColumn": "QueryType"
+  },
+  "column|Query Execution|RequestId": {
+   "dataType": "string",
+   "sourceColumn": "RequestId"
+  },
+  "column|Query Execution|RootActivityId": {
+   "dataType": "string",
+   "sourceColumn": "RootActivityId"
+  },
+  "column|Query Execution|SKU": {
+   "dataType": "string",
+   "sourceColumn": "SKU"
+  },
+  "column|Query Execution|ServiceName": {
+   "dataType": "string",
+   "sourceColumn": "ServiceName"
+  },
+  "column|Query Execution|SpoolingDiskReadingDuration_ms_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SpoolingDiskReadingDuration_ms_"
+  },
+  "column|Query Execution|SpoolingDiskWritingDuration_ms_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SpoolingDiskWritingDuration_ms_"
+  },
+  "column|Query Execution|SpoolingTotalDataSize_byte_": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SpoolingTotalDataSize_byte_"
+  },
+  "column|Query Execution|Success": {
+   "dataType": "string",
+   "sourceColumn": "Success"
+  },
+  "column|Query Execution|Table": {
+   "dataType": "string",
+   "sourceColumn": "Table"
+  },
+  "column|Query Execution|WorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "WorkspaceId"
+  },
+  "column|System Counters|AggregationEndTimeUTC": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "AggregationEndTimeUTC"
+  },
+  "column|System Counters|Average": {
+   "dataType": "double",
+   "sourceColumn": "Average"
+  },
+  "column|System Counters|ClusterId": {
+   "dataType": "string",
+   "sourceColumn": "ClusterId"
+  },
+  "column|System Counters|ClusterName": {
+   "dataType": "string",
+   "sourceColumn": "ClusterName"
+  },
+  "column|System Counters|CounterName": {
+   "dataType": "string",
+   "sourceColumn": "CounterName"
+  },
+  "column|System Counters|Max": {
+   "dataType": "double",
+   "sourceColumn": "Max"
+  },
+  "column|System Counters|Min": {
+   "dataType": "double",
+   "sourceColumn": "Min"
+  },
+  "column|System Counters|NodeId": {
+   "dataType": "string",
+   "sourceColumn": "NodeId"
+  },
+  "column|System Counters|NodeName": {
+   "dataType": "string",
+   "sourceColumn": "NodeName"
+  },
+  "culture|en-US": {},
+  "expression|DateToSearch": {
+   "expression": "sha256:82:6fd888556cf2259e1cf558c7a95e5de2dcd23f0e3f6556d9e0a088a379a926f0"
+  },
+  "expression|DaysBack": {
+   "expression": "null meta [IsParameterQuery=true, Type=\"Number\", IsParameterQueryRequired=false]"
+  },
+  "expression|KustoDB": {
+   "description": "Name of the KQL DB",
+   "expression": "sha256:99:92bb504af2ef6c93b41f78e691964011b1765fae629acddda6a347c2cf40ab14"
+  },
+  "expression|KustoURL": {
+   "description": "URL od the Eventhouse Cluster",
+   "expression": "sha256:90:1075ea2cda2f62771c962eb2cffae40fc62ae05786071f5370e0400f71b55287"
+  },
+  "expression|SelectedClusters": {
+   "expression": "null meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=false]"
+  },
+  "expression|SelectedGateways": {
+   "expression": "null meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=false]"
+  },
+  "hierarchy|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "measure|Execution Measures|# Activities": {
+   "expression": "COUNT('Query Execution'[RequestId])",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|# Jobs": {
+   "expression": "DISTINCTCOUNT('Query Execution'[RootActivityId])",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|# Nodes": {
+   "expression": "DISTINCTCOUNT('Query Execution'[GatewayObjectId])",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|# Queries": {
+   "expression": "DISTINCTCOUNT('Query Execution'[QueryTrackingId])",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|# Queries (DirectQuery)": {
+   "expression": "sha256:84:e166972cfbf22be89a3f36a529a52b8e85fab6d936275aa2e455160d8a847107",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|# Queries (Refresh)": {
+   "expression": "CALCULATE([# Queries],KEEPFILTERS('Query Execution'[OperationType] = \"Refresh\"))",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|# Queries (errors)": {
+   "expression": "CALCULATE([# Queries],'Query Execution'[Success]=\"N\")",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|# Queries (running)": {
+   "expression": "[# Queries]-[# Queries (success)]-[# Queries (errors)]",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|# Queries (success)": {
+   "expression": "CALCULATE([# Queries],'Query Execution'[Success]=\"Y\")",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|Disk Read Avg. (byte/sec)": {
+   "expression": "sha256:143:403ac82895eea45e7e1cf4d49e09d8e87e59277f70014eb510c2b1c5c4e0f565"
+  },
+  "measure|Execution Measures|Disk Write Avg. (byte/sec)": {
+   "expression": "sha256:143:056df252ac02e86ce0d5bb96e0dfcea0f2ac9b97d2ce2678a250e18f2a440794"
+  },
+  "measure|Execution Measures|Duration (s)": {
+   "expression": "sha256:116:862d42499c6e0351568f5acd11d8aa4272dba37e7bf38377935b6138547ac42a",
+   "formatString": "0"
+  },
+  "measure|Execution Measures|Job Success": {
+   "expression": "sha256:94:e7d40f53bd75c85cc1f940ff88d8448ba424d63ebe5d46e7e1c622467ba8cf31"
+  },
+  "measure|Execution Measures|Max. Query Duration (s)": {
+   "expression": "sha256:83:0b697e21b79db3bbb2083928ef932c6da485ecf57d7cbe2a33c41da7ad43fd7b"
+  },
+  "measure|Execution Measures|Perc. 0.9 Query Duration (s)": {
+   "expression": "DIVIDE(PERCENTILE.INC('Query Execution'[QueryExecutionDuration_ms_],0.9),1000)"
+  },
+  "measure|Execution Measures|Query Avg. Execution - DirectQuery (ms)": {
+   "expression": "sha256:104:0621b1ef76b73bc8b157e73461cf42fb9b18b04791e3973eaf5529935c170604"
+  },
+  "measure|Execution Measures|Query Avg. Execution - Refresh (ms)": {
+   "expression": "sha256:100:996b81097e93c27972d6175463d27adcc85ffef768b3cac3091e37b4317a1c42"
+  },
+  "measure|Execution Measures|Workspace ID": {
+   "expression": "MAX('Query Execution'[WorkspaceId])"
+  },
+  "measure|System Counters|Avg. Counter Value": {
+   "expression": "sha256:414:5ba68e257df67787dbbc7b21caf5abc7b3ec7df479410d00749232440b90e7f7"
+  },
+  "measure|System Counters|Max Counter Value": {
+   "expression": "sha256:406:00ddb7073c236d07685b0ca813332c705545c0222504284a3595fcc94561c7a5"
+  },
+  "measure|System Counters|Min Counter Value": {
+   "expression": "sha256:406:d3a06941ab121f6eb55112060c519332b45e9208b53f644597e5212d3a375fce"
+  },
+  "order|tables": {
+   "value": "sha256:338:5969f1b864c0a01ae5e15e60db3d1e657b6f933b5d29162d2a9594bd51c93692"
+  },
+  "partition|Calendar|Calendar": {
+   "expression": "sha256:5828:a2a99ef1b552a23757f50fbecdc2c1c0cb86fedb92fbaeb6fc8a2a7aefa61be0"
+  },
+  "partition|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2": {
+   "expression": "Calendar(Date(2015,1,1), Date(2015,1,1))"
+  },
+  "partition|Execution Measures|Execution Measures": {
+   "expression": "sha256:414:955fee0e7f62ecc68ee2bca3e26d2ce4c911f45826c198ec2357a66feb64d398"
+  },
+  "partition|Gateway Node Info|Gateway Node Info": {
+   "expression": "sha256:903:26f6aed7929fb83370cf605fec606677ca1eb25563f61336428fb30852cf03db"
+  },
+  "partition|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8": {
+   "expression": "sha256:110:11864936bdfee483b92d7836ec809bfdb1c15908f47a3c3742ded44ecae923fa"
+  },
+  "partition|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d": {
+   "expression": "sha256:114:8a155631b5fb0041ed5d4540b50e3eb034b11ae593d78cc3ff67cff61a7a70fd"
+  },
+  "partition|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2": {
+   "expression": "sha256:92:7951de990ca429343994ca4ddfe8d9e4f61eb8efd44c2c729476003c434ba685"
+  },
+  "partition|Param - Counters Measure|Param - Counters Measure": {
+   "expression": "sha256:193:e8440e6581def50ee73d4fa42a6ba36ce584e807a74d9c655388cf3339499f5b"
+  },
+  "partition|Period|Period": {
+   "expression": "sha256:368:502f9784497e307fac3f5b2b1787af270b163b55169e6e790be67edd336eb841"
+  },
+  "partition|Query Connections|Query Connections": {
+   "expression": "sha256:1201:e5f8088b1a6cdf3200a69ee13a53d827aadd1b39bdc2ae084561600170d61a04"
+  },
+  "partition|Query Execution|Query Execution": {
+   "expression": "sha256:1324:31e7a45beb6e57205d11884bb2cf66a37c8c1fc1dd6ab86239cca3d572c80a91"
+  },
+  "partition|System Counters|System Counters": {
+   "expression": "sha256:1310:b75532d8ee0253416cf98f62ca41b0c1179f72a899dad20fb35f6c0b8ad1d522"
+  },
+  "relationship|1da4fc21-aac7-7a83-e43a-c72b6a1a4133": {
+   "bothDirections": "true",
+   "from": "Query Connections|QueryTrackingId",
+   "to": "Query Execution|QueryTrackingId"
+  },
+  "relationship|25763145-c4b0-4f83-864e-4204e7bf2ac6": {
+   "from": "Calendar|Week Start Date",
+   "to": "LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|Date"
+  },
+  "relationship|4c22e8d7-66a4-46be-ac81-69af3eaa6e95": {
+   "from": "Calendar|Week End Date",
+   "to": "LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|Date"
+  },
+  "relationship|e92960a5-6de4-41b0-bd15-0b6795cd59f7": {
+   "from": "Calendar|Date",
+   "to": "LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|Date"
+  },
+  "table|Calendar": {},
+  "table|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2": {
+   "isHidden": "true"
+  },
+  "table|Execution Measures": {},
+  "table|Gateway Node Info": {},
+  "table|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2": {
+   "isHidden": "true"
+  },
+  "table|Param - Counters Measure": {},
+  "table|Period": {
+   "isHidden": "true"
+  },
+  "table|Query Connections": {},
+  "table|Query Execution": {},
+  "table|System Counters": {}
+ },
+ "ok": true
+}

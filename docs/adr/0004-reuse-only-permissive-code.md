@@ -5,7 +5,7 @@ Daxwright is MIT and may become public, so it reuses code only under MIT or Apac
 | Source | Terms | Rule |
 |---|---|---|
 | DashCraft, BIcraft | MIT or Apache-2.0 | May be reused with attribution |
-| Parser bundled in Microsoft's VS Code TMDL extension | MIT extension, but the parser's own source is not public | Do not read or copy without the maintainer's approval. |
+| Parser bundled in Microsoft's VS Code TMDL extension | MIT extension, but the parser's own source is not public | May be read for reference. Do not copy or translate. `dax-tmdl` was written without consulting it. |
 | TOM and ADOMD.NET | Proprietary | Test oracles only. Restore from a package feed, and never commit their files |
 | DAX Studio | Ms-RL | Do not copy |
 | streamline-studio | MS-PL | Do not copy |

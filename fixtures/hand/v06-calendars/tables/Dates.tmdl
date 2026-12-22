@@ -1,0 +1,30 @@
+table Dates
+
+	column Date
+		dataType: dateTime
+		sourceColumn: Date
+
+	column Year
+		dataType: int64
+		sourceColumn: Year
+
+	column Month
+		dataType: int64
+		sourceColumn: Month
+
+	calendar 'Fiscal Cal'
+		lineageTag: 0b4e0d56-0000-0000-0000-000000000001
+
+		calendarColumnGroup = year
+			primaryColumn: Year
+
+		calendarColumnGroup = month
+			primaryColumn: Month
+
+	partition Dates = m
+		mode: import
+		source =
+				let
+				    Source = #table({"Id"}, {})
+				in
+				    Source

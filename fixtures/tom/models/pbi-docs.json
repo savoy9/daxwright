@@ -1,0 +1,838 @@
+{
+ "facts": {
+  "annotation|column|calculations|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_calculation_groups|calculationGroup|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_calculation_groups|calculationItem|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_calculation_groups|expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_calculation_groups|format|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_calculation_groups|ordinalColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_calculation_groups|ordinal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_calculation_groups|precedence|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_calculation_groups|tableKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|columnKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|column|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|displayFolder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|format|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|isHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|sortedBy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_columns|tableKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_dataflows|configuredBy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_dataflows|description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_dataflows|generation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_dataflows|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_dataflows|objectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_dataflows|workspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_dataflows|workspace|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|addRowsAPIEnabled|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|configuredBy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|createReportEmbedURL|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|createdDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|isEffectiveIdentityRequired|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|isEffectiveIdentityRolesRequired|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|isOnPremGatewayRequired|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|isRefreshable|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|qnaEmbedURL|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|targetStorageMode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|webUrl|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|workspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_datasets|workspace|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_measures|description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_measures|displayFolder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_measures|expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_measures|format|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_measures|isHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_measures|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_measures|tableKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_measures|type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_parameters|datasetId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_parameters|expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_parameters|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|columnKeyFrom|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|columnKeyTo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|fromCardinality|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|from|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|isActive|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|isBidirectional|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|relationship|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|toCardinality|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_relationships|to|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|datasetId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|datasetWorkspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|embedUrl|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|isFromPbix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|isOwnedByMe|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|reportType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|webUrl|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|workspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_reports|workspace|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_tables|datasetId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_tables|description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_tables|modifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_tables|queryDefinition|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_tables|refreshedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_tables|tableKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_tables|tableName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_tables|type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_workspaces|capacityId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_workspaces|defaultDatasetStorageFormat|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_workspaces|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_workspaces|isOnDedicatedCapacity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_workspaces|isReadOnly|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_workspaces|name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_workspaces|type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|tb_workspaces|workspaceId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.140.1205.0 (25.02)+2ab3defe107764e1cf486b42122d9362df7f34ea"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:214:bde383ff2f7be8476e96f7a0226188fe9fcf2b0fe2d16240439ef5e110f58b95"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|calculations|PBI_Id": {
+   "value": "1c09fd70475a4529bd30b3b1a035d820"
+  },
+  "annotation|table|tb_calculation_groups|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_calculation_groups|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_columns|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_columns|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_dataflows|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_dataflows|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_datasets|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_datasets|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_measures|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_measures|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_parameters|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_parameters|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_relationships|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_relationships|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_reports|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_reports|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_tables|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_tables|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|tb_workspaces|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|tb_workspaces|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|calculations|Value": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "column|tb_calculation_groups|calculationGroup": {
+   "dataType": "string",
+   "sourceColumn": "calculationGroup"
+  },
+  "column|tb_calculation_groups|calculationItem": {
+   "dataType": "string",
+   "sourceColumn": "calculationItem"
+  },
+  "column|tb_calculation_groups|expression": {
+   "dataType": "string",
+   "sourceColumn": "expression"
+  },
+  "column|tb_calculation_groups|format": {
+   "dataType": "string",
+   "sourceColumn": "format"
+  },
+  "column|tb_calculation_groups|ordinal": {
+   "dataType": "string",
+   "sourceColumn": "ordinal"
+  },
+  "column|tb_calculation_groups|ordinalColumn": {
+   "dataType": "string",
+   "sourceColumn": "ordinalColumn"
+  },
+  "column|tb_calculation_groups|precedence": {
+   "dataType": "string",
+   "sourceColumn": "precedence"
+  },
+  "column|tb_calculation_groups|tableKey": {
+   "dataType": "string",
+   "sourceColumn": "tableKey"
+  },
+  "column|tb_columns|column": {
+   "dataType": "string",
+   "sourceColumn": "column"
+  },
+  "column|tb_columns|columnKey": {
+   "dataType": "string",
+   "sourceColumn": "columnKey"
+  },
+  "column|tb_columns|displayFolder": {
+   "dataType": "string",
+   "sourceColumn": "displayFolder"
+  },
+  "column|tb_columns|expression": {
+   "dataType": "string",
+   "sourceColumn": "expression"
+  },
+  "column|tb_columns|format": {
+   "dataType": "string",
+   "sourceColumn": "format"
+  },
+  "column|tb_columns|isHidden": {
+   "dataType": "string",
+   "sourceColumn": "isHidden"
+  },
+  "column|tb_columns|name": {
+   "dataType": "string",
+   "sourceColumn": "name"
+  },
+  "column|tb_columns|sortedBy": {
+   "dataType": "string",
+   "sourceColumn": "sortedBy"
+  },
+  "column|tb_columns|tableKey": {
+   "dataType": "string",
+   "sourceColumn": "tableKey"
+  },
+  "column|tb_dataflows|configuredBy": {
+   "dataType": "string",
+   "sourceColumn": "configuredBy"
+  },
+  "column|tb_dataflows|description": {
+   "dataType": "string",
+   "sourceColumn": "description"
+  },
+  "column|tb_dataflows|generation": {
+   "dataType": "string",
+   "sourceColumn": "generation"
+  },
+  "column|tb_dataflows|name": {
+   "dataType": "string",
+   "sourceColumn": "name"
+  },
+  "column|tb_dataflows|objectId": {
+   "dataType": "string",
+   "sourceColumn": "objectId"
+  },
+  "column|tb_dataflows|workspace": {
+   "dataType": "string",
+   "sourceColumn": "workspace"
+  },
+  "column|tb_dataflows|workspaceId": {
+   "dataType": "string",
+   "sourceColumn": "workspaceId"
+  },
+  "column|tb_datasets|addRowsAPIEnabled": {
+   "dataType": "string",
+   "sourceColumn": "addRowsAPIEnabled"
+  },
+  "column|tb_datasets|configuredBy": {
+   "dataType": "string",
+   "sourceColumn": "configuredBy"
+  },
+  "column|tb_datasets|createReportEmbedURL": {
+   "dataType": "string",
+   "sourceColumn": "createReportEmbedURL"
+  },
+  "column|tb_datasets|createdDate": {
+   "dataType": "string",
+   "sourceColumn": "createdDate"
+  },
+  "column|tb_datasets|id": {
+   "dataType": "string",
+   "sourceColumn": "id"
+  },
+  "column|tb_datasets|isEffectiveIdentityRequired": {
+   "dataType": "string",
+   "sourceColumn": "isEffectiveIdentityRequired"
+  },
+  "column|tb_datasets|isEffectiveIdentityRolesRequired": {
+   "dataType": "string",
+   "sourceColumn": "isEffectiveIdentityRolesRequired"
+  },
+  "column|tb_datasets|isOnPremGatewayRequired": {
+   "dataType": "string",
+   "sourceColumn": "isOnPremGatewayRequired"
+  },
+  "column|tb_datasets|isRefreshable": {
+   "dataType": "string",
+   "sourceColumn": "isRefreshable"
+  },
+  "column|tb_datasets|name": {
+   "dataType": "string",
+   "sourceColumn": "name"
+  },
+  "column|tb_datasets|qnaEmbedURL": {
+   "dataType": "string",
+   "sourceColumn": "qnaEmbedURL"
+  },
+  "column|tb_datasets|targetStorageMode": {
+   "dataType": "string",
+   "sourceColumn": "targetStorageMode"
+  },
+  "column|tb_datasets|webUrl": {
+   "dataType": "string",
+   "sourceColumn": "webUrl"
+  },
+  "column|tb_datasets|workspace": {
+   "dataType": "string",
+   "sourceColumn": "workspace"
+  },
+  "column|tb_datasets|workspaceId": {
+   "dataType": "string",
+   "sourceColumn": "workspaceId"
+  },
+  "column|tb_measures|description": {
+   "dataType": "string",
+   "sourceColumn": "description"
+  },
+  "column|tb_measures|displayFolder": {
+   "dataType": "string",
+   "sourceColumn": "displayFolder"
+  },
+  "column|tb_measures|expression": {
+   "dataType": "string",
+   "sourceColumn": "expression"
+  },
+  "column|tb_measures|format": {
+   "dataType": "string",
+   "sourceColumn": "format"
+  },
+  "column|tb_measures|isHidden": {
+   "dataType": "string",
+   "sourceColumn": "isHidden"
+  },
+  "column|tb_measures|name": {
+   "dataType": "string",
+   "sourceColumn": "name"
+  },
+  "column|tb_measures|tableKey": {
+   "dataType": "string",
+   "sourceColumn": "tableKey"
+  },
+  "column|tb_measures|type": {
+   "dataType": "string",
+   "sourceColumn": "type"
+  },
+  "column|tb_parameters|datasetId": {
+   "dataType": "string",
+   "sourceColumn": "datasetId"
+  },
+  "column|tb_parameters|expression": {
+   "dataType": "string",
+   "sourceColumn": "expression"
+  },
+  "column|tb_parameters|name": {
+   "dataType": "string",
+   "sourceColumn": "name"
+  },
+  "column|tb_relationships|columnKeyFrom": {
+   "dataType": "string",
+   "sourceColumn": "columnKeyFrom"
+  },
+  "column|tb_relationships|columnKeyTo": {
+   "dataType": "string",
+   "sourceColumn": "columnKeyTo"
+  },
+  "column|tb_relationships|from": {
+   "dataType": "string",
+   "sourceColumn": "from"
+  },
+  "column|tb_relationships|fromCardinality": {
+   "dataType": "string",
+   "sourceColumn": "fromCardinality"
+  },
+  "column|tb_relationships|isActive": {
+   "dataType": "string",
+   "sourceColumn": "isActive"
+  },
+  "column|tb_relationships|isBidirectional": {
+   "dataType": "string",
+   "sourceColumn": "isBidirectional"
+  },
+  "column|tb_relationships|relationship": {
+   "dataType": "string",
+   "sourceColumn": "relationship"
+  },
+  "column|tb_relationships|to": {
+   "dataType": "string",
+   "sourceColumn": "to"
+  },
+  "column|tb_relationships|toCardinality": {
+   "dataType": "string",
+   "sourceColumn": "toCardinality"
+  },
+  "column|tb_reports|datasetId": {
+   "dataType": "string",
+   "sourceColumn": "datasetId"
+  },
+  "column|tb_reports|datasetWorkspaceId": {
+   "dataType": "string",
+   "sourceColumn": "datasetWorkspaceId"
+  },
+  "column|tb_reports|description": {
+   "dataType": "string",
+   "sourceColumn": "description"
+  },
+  "column|tb_reports|embedUrl": {
+   "dataType": "string",
+   "sourceColumn": "embedUrl"
+  },
+  "column|tb_reports|id": {
+   "dataType": "string",
+   "sourceColumn": "id"
+  },
+  "column|tb_reports|isFromPbix": {
+   "dataType": "string",
+   "sourceColumn": "isFromPbix"
+  },
+  "column|tb_reports|isOwnedByMe": {
+   "dataType": "string",
+   "sourceColumn": "isOwnedByMe"
+  },
+  "column|tb_reports|name": {
+   "dataType": "string",
+   "sourceColumn": "name"
+  },
+  "column|tb_reports|reportType": {
+   "dataType": "string",
+   "sourceColumn": "reportType"
+  },
+  "column|tb_reports|webUrl": {
+   "dataType": "string",
+   "sourceColumn": "webUrl"
+  },
+  "column|tb_reports|workspace": {
+   "dataType": "string",
+   "sourceColumn": "workspace"
+  },
+  "column|tb_reports|workspaceId": {
+   "dataType": "string",
+   "sourceColumn": "workspaceId"
+  },
+  "column|tb_tables|datasetId": {
+   "dataType": "string",
+   "sourceColumn": "datasetId"
+  },
+  "column|tb_tables|description": {
+   "dataType": "string",
+   "sourceColumn": "description"
+  },
+  "column|tb_tables|modifiedTime": {
+   "dataType": "string",
+   "sourceColumn": "modifiedTime"
+  },
+  "column|tb_tables|queryDefinition": {
+   "dataType": "string",
+   "sourceColumn": "queryDefinition"
+  },
+  "column|tb_tables|refreshedTime": {
+   "dataType": "string",
+   "sourceColumn": "refreshedTime"
+  },
+  "column|tb_tables|tableKey": {
+   "dataType": "string",
+   "sourceColumn": "tableKey"
+  },
+  "column|tb_tables|tableName": {
+   "dataType": "string",
+   "sourceColumn": "tableName"
+  },
+  "column|tb_tables|type": {
+   "dataType": "string",
+   "sourceColumn": "type"
+  },
+  "column|tb_workspaces|capacityId": {
+   "dataType": "string",
+   "sourceColumn": "capacityId"
+  },
+  "column|tb_workspaces|defaultDatasetStorageFormat": {
+   "dataType": "string",
+   "sourceColumn": "defaultDatasetStorageFormat"
+  },
+  "column|tb_workspaces|id": {
+   "dataType": "string",
+   "sourceColumn": "id"
+  },
+  "column|tb_workspaces|isOnDedicatedCapacity": {
+   "dataType": "string",
+   "sourceColumn": "isOnDedicatedCapacity"
+  },
+  "column|tb_workspaces|isReadOnly": {
+   "dataType": "string",
+   "sourceColumn": "isReadOnly"
+  },
+  "column|tb_workspaces|name": {
+   "dataType": "string",
+   "sourceColumn": "name"
+  },
+  "column|tb_workspaces|type": {
+   "dataType": "string",
+   "sourceColumn": "type"
+  },
+  "column|tb_workspaces|workspaceId": {
+   "dataType": "string",
+   "sourceColumn": "workspaceId"
+  },
+  "culture|pt-BR": {},
+  "expression|pbi_docs": {
+   "expression": "sha256:947:b476a440050d220299399d3f67766bb47061cbbeaf01974f220c0d66bf4253d0"
+  },
+  "expression|results_path": {
+   "expression": "sha256:98:f718d38975fca956767659191e62210b71e6880c90e8664018cdbc6d6d5565b5"
+  },
+  "expression|tb_partitions": {
+   "expression": "sha256:1099:c231400f79c62ed1566df5b4eacc1040c5fdfd6c5d01cce8da5a9fec7a478546"
+  },
+  "expression|tenant_items": {
+   "expression": "let\n    Source = Folder.Files(results_path & \"\\tenant_metadata\")\nin\n    Source"
+  },
+  "measure|calculations|# Calculation Groups": {
+   "expression": "COUNTROWS('tb_calculation_groups') ",
+   "formatString": "0"
+  },
+  "measure|calculations|# Columns": {
+   "expression": "COUNTROWS('tb_columns') ",
+   "formatString": "0"
+  },
+  "measure|calculations|# Dataflows": {
+   "expression": "COUNTROWS('tb_dataflows')",
+   "formatString": "0"
+  },
+  "measure|calculations|# Datasets": {
+   "expression": "COUNTROWS('tb_datasets') ",
+   "formatString": "0"
+  },
+  "measure|calculations|# Measures": {
+   "expression": "COUNTROWS('tb_measures') ",
+   "formatString": "#,0"
+  },
+  "measure|calculations|# Parameters": {
+   "expression": "COUNTROWS('tb_parameters') ",
+   "formatString": "0"
+  },
+  "measure|calculations|# Relationships": {
+   "expression": "COUNTROWS('tb_relationships') ",
+   "formatString": "0"
+  },
+  "measure|calculations|# Reports": {
+   "expression": "COUNTROWS('tb_reports') ",
+   "formatString": "0"
+  },
+  "measure|calculations|# Tables": {
+   "expression": "COUNTROWS('tb_tables') ",
+   "formatString": "0"
+  },
+  "measure|calculations|# Workspaces": {
+   "expression": "COUNTROWS('tb_workspaces') ",
+   "formatString": "0"
+  },
+  "order|tables": {
+   "value": "sha256:148:cb3d5394cca5ea13f23be28f18fedb6470d42d0b2db6225def98b846ee6c2397"
+  },
+  "partition|calculations|calculations": {
+   "expression": "{0} "
+  },
+  "partition|tb_calculation_groups|tb_calculation_groups": {
+   "expression": "sha256:1275:14075b17e9d4c98e43a9d99185ce239df7af6d76b5ff4a1beeaf3662fb543ae0"
+  },
+  "partition|tb_columns|tb_columns": {
+   "expression": "sha256:1255:f1ac4da3060bcfa31279c319a995566a50c4d3d25623edbb767e7727ec0ebd4a"
+  },
+  "partition|tb_dataflows|tb_dataflows": {
+   "expression": "sha256:645:681c18f95b1a2cddde16e7ed6cd29806626028f1930237cf1515254f45f65e74"
+  },
+  "partition|tb_datasets|tb_datasets": {
+   "expression": "sha256:689:cf6d079231c3c4d0def50da022e26e790bf319cf511ae07f614db8abb63f4db2"
+  },
+  "partition|tb_measures|tb_measures": {
+   "expression": "sha256:1225:73547e4bc7ff848a251d6c866ad3971d56a08b75c3f6ad2d99e493a6cf341bb0"
+  },
+  "partition|tb_parameters|tb_parameters": {
+   "expression": "sha256:1015:b040a37576a781725cb59568804a742f3cd62c4cd3341e7dcd875357e7c4dc0a"
+  },
+  "partition|tb_relationships|tb_relationships": {
+   "expression": "sha256:1766:383e71e54a9d534754116bbf90c6145c115ac2e0b0fd237f9432c28c51db323f"
+  },
+  "partition|tb_reports|tb_reports": {
+   "expression": "sha256:675:ba610cbfa40b4adb2bfd2ccbdc5c74b19c23e022ba105bf375feb2c93f1fa9b8"
+  },
+  "partition|tb_tables|tb_tables": {
+   "expression": "sha256:1536:15311b485b56991c9e58648f6f379d5245372a9e59d5be09898fabc8dacced12"
+  },
+  "partition|tb_workspaces|tb_workspaces": {
+   "expression": "sha256:570:4d01e10dd0c67a94a980c5f277fdf50a52e04ee1c84325b2b67a9c05cd1c6a8a"
+  },
+  "relationship|31a8bc30-564b-3e81-35ae-3ceb8ec26557": {
+   "from": "tb_tables|datasetId",
+   "to": "tb_datasets|id"
+  },
+  "relationship|350063d8-29c8-0380-b561-84d889e1f652": {
+   "from": "tb_relationships|columnKeyFrom",
+   "to": "tb_columns|columnKey"
+  },
+  "relationship|3bca5d98-bc2f-8bb5-d2ce-eca9a95860d3": {
+   "from": "tb_parameters|datasetId",
+   "to": "tb_datasets|id"
+  },
+  "relationship|421b02bf-72d8-5b13-fe40-f649f1435d66": {
+   "from": "tb_relationships|columnKeyTo",
+   "inactive": "true",
+   "to": "tb_columns|columnKey"
+  },
+  "relationship|AutoDetected_3c173e84-7967-44d1-89b4-0c887c2ad246": {
+   "from": "tb_measures|tableKey",
+   "to": "tb_tables|tableKey"
+  },
+  "relationship|AutoDetected_b99a5ddf-1c79-45b5-9390-2b577a6c0c6f": {
+   "from": "tb_columns|tableKey",
+   "to": "tb_tables|tableKey"
+  },
+  "relationship|AutoDetected_f47eb204-347a-4b10-998e-b0e61ca02b22": {
+   "from": "tb_datasets|workspaceId",
+   "to": "tb_workspaces|workspaceId"
+  },
+  "relationship|AutoDetected_ffc89d29-5314-4a08-b067-1362fefc4c82": {
+   "from": "tb_calculation_groups|tableKey",
+   "to": "tb_tables|tableKey"
+  },
+  "relationship|a35b1410-934b-8e0f-e307-2162463ebcac": {
+   "from": "tb_dataflows|workspaceId",
+   "to": "tb_workspaces|workspaceId"
+  },
+  "relationship|fb36c4e5-4bc9-3015-bdf5-686dd87358e1": {
+   "from": "tb_reports|datasetId",
+   "to": "tb_datasets|id"
+  },
+  "table|calculations": {},
+  "table|tb_calculation_groups": {},
+  "table|tb_columns": {},
+  "table|tb_dataflows": {},
+  "table|tb_datasets": {},
+  "table|tb_measures": {},
+  "table|tb_parameters": {},
+  "table|tb_relationships": {},
+  "table|tb_reports": {},
+  "table|tb_tables": {},
+  "table|tb_workspaces": {}
+ },
+ "ok": true
+}

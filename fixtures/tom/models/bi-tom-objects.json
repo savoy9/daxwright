@@ -1,0 +1,108 @@
+{
+ "facts": {
+  "annotation|column|Sales|Id|ColNote": {
+   "value": "c1"
+  },
+  "annotation|measure|Sales|Total|MeasureNote": {
+   "value": "me1"
+  },
+  "annotation|model|ModelNote": {
+   "value": "m1"
+  },
+  "annotation|table|Sales|TableNote": {
+   "value": "t1"
+  },
+  "calcItem|Time Calc|Current": {
+   "description": "cur",
+   "expression": "SELECTEDMEASURE()"
+  },
+  "calcItem|Time Calc|Double": {
+   "expression": "SELECTEDMEASURE() * 2",
+   "formatStringDefinition": "\"0.00\""
+  },
+  "calendar|Sales|Cal": {},
+  "column|Param|Param": {
+   "sourceColumn": "[Value1]"
+  },
+  "column|Param|Param Fields": {
+   "isHidden": "true",
+   "sortByColumn": "Param Order",
+   "sourceColumn": "[Value2]"
+  },
+  "column|Param|Param Order": {
+   "isHidden": "true",
+   "sourceColumn": "[Value3]"
+  },
+  "column|Sales|Amount": {
+   "sourceColumn": "[Amount]"
+  },
+  "column|Sales|City": {
+   "sourceColumn": "[City]"
+  },
+  "column|Sales|Double": {
+   "displayFolder": "Calc",
+   "expression": "Sales[Amount] * 2"
+  },
+  "column|Sales|Id": {
+   "sourceColumn": "[Id]"
+  },
+  "column|Sales|Region": {
+   "sourceColumn": "[Region]"
+  },
+  "column|Time Calc|Item": {
+   "dataType": "string",
+   "sortByColumn": "Ordinal",
+   "sourceColumn": "Name"
+  },
+  "column|Time Calc|Ordinal": {
+   "dataType": "int64",
+   "isHidden": "true",
+   "sourceColumn": "Ordinal"
+  },
+  "culture|en-US": {},
+  "culture|fr-FR": {
+   "translations": "7"
+  },
+  "expression|Threshold": {
+   "expression": "10 meta [IsParameterQuery=true, Type=\"Number\", IsParameterQueryRequired=true]"
+  },
+  "hierarchy|Sales|Geo": {
+   "levels": "Region=Region|City=City"
+  },
+  "measure|Sales|Dyn": {
+   "displayFolder": "Folder",
+   "expression": "SUM(Sales[Amount])",
+   "formatStringDefinition": "\"0.0\""
+  },
+  "measure|Sales|Total": {
+   "detailRowsDefinition": "SELECTCOLUMNS(Sales, \"Amount\", Sales[Amount])",
+   "expression": "SUM(Sales[Amount])",
+   "formatString": "0.00",
+   "kpiStatus": "IF([Total] > 10, 1, -1)",
+   "kpiTarget": "100"
+  },
+  "order|tables": {
+   "value": "Sales|Time Calc|Param"
+  },
+  "partition|Param|Param": {
+   "expression": "{(\"Total\", NAMEOF('Sales'[Total]), 0), (\"Dyn\", NAMEOF('Sales'[Dyn]), 1)}"
+  },
+  "partition|Sales|Sales": {
+   "expression": "sha256:132:1637d21a728be3dc55da52ec44d3555ee287470176bd04485133cf9d545d8087"
+  },
+  "perspective|Lite": {
+   "tables": "Param|Sales"
+  },
+  "role|Reader": {},
+  "tablePermission|Reader|Param": {},
+  "tablePermission|Reader|Sales": {
+   "expression": "Sales[Region] = \"North\""
+  },
+  "table|Param": {},
+  "table|Sales": {
+   "description": "Sales table"
+  },
+  "table|Time Calc": {}
+ },
+ "ok": true
+}

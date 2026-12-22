@@ -1,0 +1,12 @@
+table Calc
+
+	column Value
+		isNameInferred
+		sourceColumn: [Value]
+
+	partition Calc = calculated
+		mode: import
+		source =
+				VAR t = {1, 2}
+				RETURN
+				    t

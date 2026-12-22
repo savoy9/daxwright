@@ -1,0 +1,5822 @@
+{
+ "facts": {
+  "annotation|column|Calc Dependencies|DATABASE_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|EXPRESSION|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|Is Internal Referenced Table|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|Is Internal Table|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|OBJECT_TYPE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|OBJECT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|PluralNameReferenced|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|PluralName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|QUERY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|REFERENCED_EXPRESSION|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|REFERENCED_OBJECT_TYPE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|REFERENCED_OBJECT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|REFERENCED_TABLE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|Referenced Table SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|SingularNameReferenced|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|SingularName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|TABLE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|Table SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calc Dependencies|TableObjectKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Cardinality ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Cardinality ENUM|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|CATALOG_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|CLIENTCACHEREFRESHPOLICY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|COMPATIBILITY_LEVEL|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Catalog DBSCHEMA|CURRENTLY_USED|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|DATABASE_GUID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|DATABASE_ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|DATE_MODIFIED|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|DATE_QUERIED|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|DESCRIPTION|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|ENCRYPTION_LEVEL|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|POPULARITY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Catalog DBSCHEMA|POPULARITY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|ROLES|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|TYPE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|VERSION|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Catalog DBSCHEMA|WEIGHTEDPOPULARITY|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Catalog DBSCHEMA|WEIGHTEDPOPULARITY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Alignment ENUM|Alignment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Alignment ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Encoding ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Encoding ENUM|Encoding|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Encoding ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column EncodingHint ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column EncodingHint ENUM|Encoding Hint|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column EncodingHint ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Partition Storages TM|ColumnStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Partition Storages TM|ColumnStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Partition Storages TM|DataVersion|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Partition Storages TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Partition Storages TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Partition Storages TM|PartitionStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Partition Storages TM|PartitionStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Partition Storages TM|SegmentStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Partition Storages TM|SegmentStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Partition Storages TM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Partition Storages TM|StorageFileID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Partition Storages TM|StorageFileID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|BinaryCharacters|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|BinaryCharacters|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Collation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|ColumnFlags|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|ColumnFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|ColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|ColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|DeltaColumnMappingId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|DeltaColumnMappingPhysicalName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|DeltaColumnPrimitiveType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|DictionaryStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|DictionaryStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|FramedSourceColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|IsDeltaPartitionColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Locale|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|OrderByColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Settings|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Settings|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_CompressionParam|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_CompressionParam|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_CompressionType|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_CompressionType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_DBType|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_DBType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_DistinctStates|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_DistinctStates|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_EncodingHint|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_EncodingHint|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_HasNulls|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_MaxDataID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_MinDataID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_OriginalMinSegmentDataID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_OthersRLERuns|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_OthersRLERuns|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_RLERuns|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_RLERuns|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_RLESortOrder|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_RLESortOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_RowCount|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_RowCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_Usage|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_Usage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|Statistics_XMType|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Column Storages TM|Statistics_XMType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Storages TM|StoragePosition|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column SummarizeBy ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column SummarizeBy ENUM|SummarizeBy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Type ENUM|Column Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Type ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Column Type ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Accepted Encoding Hints|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Alignment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|AlternateOfID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Columns TM|AlternateOfID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|AttributeHierarchyID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Columns TM|AttributeHierarchyID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Column Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|ColumnOriginID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Columns TM|ColumnOriginID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|ColumnStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Columns TM|ColumnStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|DataCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|DisplayFolder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|DisplayOrdinal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Encoding Hint|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|EncodingHint|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Encoding|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|ErrorMessage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|ExplicitDataType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|ExplicitName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|FormatString|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Columns TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|InferredDataType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|InferredName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Is Hidden Icon|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|IsAvailableInMDX|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|IsDefaultImage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|IsDefaultLabel|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|IsHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|IsKey Icon|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|IsKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|IsNullable|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|IsUnique|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|KeepUniqueRows|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|LineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|RefreshedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|RelatedColumnDetailsID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Columns TM|RelatedColumnDetailsID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|SortByColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Columns TM|SortByColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|SourceColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|SourceLineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|SourceProviderType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|StructureModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|SummarizeBy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|TableDetailPosition|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|TableID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Columns TM|TableID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Columns TM|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|CrossFilteringBehavior ENUM|CrossFilteringBehavior Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|CrossFilteringBehavior ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|CrossFilteringBehavior ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source ImpersonationMode ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source ImpersonationMode ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source ImpersonationMode ENUM|ImpersonationMode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source Isolation ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source Isolation ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source Isolation ENUM|Isolation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source Type ENUM|Data Source Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source Type ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Source Type ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Account|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|ConnectionDetails|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|ConnectionString|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|ContextExpression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Credential|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Data Source Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Data Sources TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|ImpersonationMode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Isolation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|MaxConnections|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|ModelID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Data Sources TM|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Options|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Password|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Provider|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Timeout|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Data Sources TM|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DataType ENUM|Data Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|DataType ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|BaseId|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Dictionary Storages TM|BaseId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|ColumnStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Dictionary Storages TM|ColumnStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|DataType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|DataVersion|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|DictionaryFlags|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Dictionary Storages TM|DictionaryFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Dictionary Storages TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|IsNullable|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|IsOperatingOn32|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|IsUnique|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|LastId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|Magnitude|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Dictionary Storages TM|Magnitude|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Dictionary Storages TM|Size|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|StorageFileID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Dictionary Storages TM|StorageFileID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dictionary Storages TM|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|Expression Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|Expression Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|Expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Expressions TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|Kind|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|LineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|MAttributes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|ModelID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Expressions TM|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|ParameterValuesColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Expressions TM|ParameterValuesColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|QueryGroupID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Expressions TM|SourceLineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|Alignment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|AlternateOfID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Columns TM|AlternateOfID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|AttributeHierarchyID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Columns TM|AttributeHierarchyID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|Column Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|ColumnOriginID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Columns TM|ColumnOriginID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|ColumnStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Columns TM|ColumnStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|DataCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|DisplayFolder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|DisplayOrdinal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|EncodingHint|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|ErrorMessage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|ExplicitDataType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|ExplicitName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|Expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|FormatString|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Columns TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|InferredDataType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|InferredName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|IsAvailableInMDX|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|IsDefaultImage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|IsDefaultLabel|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|IsHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|IsKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|IsNullable|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|IsUnique|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|KeepUniqueRows|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|LineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|RefreshedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|RelatedColumnDetailsID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Columns TM|RelatedColumnDetailsID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|SortByColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Columns TM|SortByColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|SourceColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|SourceLineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|SourceProviderType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|StructureModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|SummarizeBy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|TableDetailPosition|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|TableID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Columns TM|TableID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Columns TM|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|CountColumns|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|CountSegmentRecords|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Table Statistic|CountSegmentRecords|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|SumDictionarySize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Table Statistic|SumDictionarySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|SumDistinctCounts|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Table Statistic|SumDistinctCounts|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|SumSegmentHierarchySize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Table Statistic|SumSegmentHierarchySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|SumSegmentUsedSize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Table Statistic|SumSegmentUsedSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|SumSizeRatio100|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Table Statistic|SumSizeRatio100|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|SumSizeRatio|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Table Statistic|SumSizeRatio|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|SumSize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Table Statistic|SumSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|Table Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Table Statistic|Table Statistic Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|AlternateSourcePrecedence|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|CalculationGroupID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Tables TM|CalculationGroupID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|DataCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|DefaultDetailRowsDefinitionID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Tables TM|DefaultDetailRowsDefinitionID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|ExcludeFromModelRefresh|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Tables TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|IsHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|IsPrivate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|LineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|ModelID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Tables TM|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|Modified|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|RefreshPolicyID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Tables TM|RefreshPolicyID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|ShowAsVariationsOnly|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|SourceLineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|Structure Modified|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|SystemManaged|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|Table Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|From Tables TM|TableStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|From Tables TM|TableStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Insights|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|JoinOnDateBehavior ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|JoinOnDateBehavior ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|JoinOnDateBehavior ENUM|JoinOnDateBehavior Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|KPIs TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|MeasureID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|KPIs TM|MeasureID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|StatusDescription|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|StatusExpression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|StatusGraphic|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|TargetDescription|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|TargetExpression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|TargetFormatString|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|TrendDescription|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|TrendExpression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|KPIs TM|TrendGraphic|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|DataCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|DataType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|DetailRowsDefinitionID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Measures TM|DetailRowsDefinitionID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|DisplayFolder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|ErrorMessage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|Expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|FormatString|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Measures TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|Is Hidden Icon|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|IsHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|IsSimpleMeasure|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|KPIID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Measures TM|KPIID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|LineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|Measure Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|SourceLineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|StructureModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|TableID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Measures TM|TableID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Measures TM|TableObjectKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|AutomaticAggregationOptions|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|Collation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|Culture|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DataAccessOptions|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DataSourceDefaultMaxConnections|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DataSourceVariablesOverrideBehavior|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DefaultDataView|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DefaultMeasureID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Model TM|DefaultMeasureID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DefaultMode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DefaultPowerBIDataSourceVersion|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DisableAutoExists|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DiscourageCompositeModels|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|DiscourageImplicitMeasures|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|ForceUniqueNames|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Model TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|MAttributes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|ModifiedTime|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|Model TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|SourceQueryCulture|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|StorageLocation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|StructureModifiedTime|PBI_FormatHint": {
+   "value": "{\"isCustom\":true}"
+  },
+  "annotation|column|Model TM|StructureModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Model TM|Version|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Object Type Names|OriginalValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Object Type Names|PluralName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Object Type Names|SingularName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Mode ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Mode ENUM|Partition Mode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Simulation Helper|Avg|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partition Simulation Helper|Avg|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Simulation Helper|Data Sum Size Bytes|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partition Simulation Helper|Data Sum Size Bytes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Simulation Helper|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partition Simulation Helper|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Simulation Helper|IsCurrent|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Simulation Helper|SizeInBytes|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partition Simulation Helper|SizeInBytes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Simulation Helper|Table Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Simulation Helper|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Type ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partition Type ENUM|Partition Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions Storages TM|DataObjectId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions Storages TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions Storages TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions Storages TM|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions Storages TM|PartitionID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions Storages TM|PartitionID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions Storages TM|SegmentMapStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions Storages TM|SegmentMapStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions Storages TM|StorageFolderID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions Storages TM|StorageFolderID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions Storages TM|StoragePosition|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|Data Sum Size Bytes|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions TM|Data Sum Size Bytes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|DataSourceID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions TM|DataSourceID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|DataView|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|ErrorMessage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|ExpressionSourceID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions TM|ExpressionSourceID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|InternalIndex|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions TM|InternalIndex|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|MAttributes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|Mode|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|Modified|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Partitions TM|Modified|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|Partition Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|PartitionStorageID|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|column|Partitions TM|PartitionStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|QueryDefinition|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|QueryGroupID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|RangeEnd|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|RangeGranularity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|RangeStart|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|RefreshBookmark|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|Refreshed|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Partitions TM|Refreshed|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|RetainDataTillForceCalculate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|TableID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Partitions TM|TableID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Partitions TM|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Queries PQ|Expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Queries PQ|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Queries PQ|OriginalName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Queries PQ|QueryGroupId|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Queries PQ|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Groups TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Groups TM|Folder with icon|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Groups TM|Folder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Groups TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Query Groups TM|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationship Type ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationship Type ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationship Type ENUM|Relationship Type Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|Cardinality Icon|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|Cardinality|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|Cross Filtering Behavior Icon|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|CrossFilteringBehavior|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|FromCardinalityName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|FromCardinality|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|FromColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Relationships TM|FromColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|FromTableID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Relationships TM|FromTableID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Relationships TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|IsActive|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|JoinOnDateBehavior|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|ModelID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Relationships TM|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|RefreshedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|RelationshipStorage2ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Relationships TM|RelationshipStorage2ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|RelationshipStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Relationships TM|RelationshipStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|RelyOnReferentialIntegrity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|SecurityFilteringBehavior|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|ToCardinalityName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|ToCardinality|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|ToColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Relationships TM|ToColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|ToTableID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Relationships TM|ToTableID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Relationships TM|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SecurityFilteringBehavior ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SecurityFilteringBehavior ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|SecurityFilteringBehavior ENUM|SecurityFilteringBehavior Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Map Storages TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Segment Map Storages TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Map Storages TM|PartitionStorageID|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|column|Segment Map Storages TM|PartitionStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Map Storages TM|RecordCount|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|column|Segment Map Storages TM|RecordCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Map Storages TM|RecordsPerSegment|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|column|Segment Map Storages TM|RecordsPerSegment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Map Storages TM|SegmentCount|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|column|Segment Map Storages TM|SegmentCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Map Storages TM|Type|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Segment Map Storages TM|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Storages TM|ColumnPartitionStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Segment Storages TM|ColumnPartitionStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Storages TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Segment Storages TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Storages TM|SegmentCount|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Segment Storages TM|SegmentCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Segment Storages TM|StorageFileID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Segment Storages TM|StorageFileID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Simulation Series|Simulation Series Parameter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|State Column ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|State Column ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|State Column ENUM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|State ENUM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|State ENUM|Enum|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|State ENUM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Files TM|FileName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Files TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Files TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Files TM|OwnerID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Files TM|OwnerID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Files TM|OwnerType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Files TM|StorageFolderID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Files TM|StorageFolderID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Folders TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Folders TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Folders TM|OwnerID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Folders TM|OwnerID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Folders TM|OwnerType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Folders TM|Path|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|ALLOCATED_SIZE|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Column Segments TM|ALLOCATED_SIZE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|BITS_COUNT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|BOOKMARK_BITS_COUNT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|COLUMN_ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|COMPRESSION_TYPE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|CUBE_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|DATABASE_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|DIMENSION_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|ExtractedColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Column Segments TM|ExtractedColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|ISPAGEABLE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|ISRESIDENT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|LAST_ACCESSED|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Storage Table Column Segments TM|LAST_ACCESSED|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|MEASURE_GROUP_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|PARTITION_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|RECORDS_COUNT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|SEGMENT_NUMBER|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|TABLE_ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|TABLE_PARTITION_NUMBER|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|TEMPERATURE|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Column Segments TM|TEMPERATURE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|USED_SIZE|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Column Segments TM|USED_SIZE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Column Segments TM|VERTIPAQ_STATE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|ATTRIBUTE_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|COLUMN_ENCODING|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|COLUMN_ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|COLUMN_TYPE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|CUBE_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|DATABASE_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|DATATYPE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|DICTIONARY_ISPAGEABLE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|DICTIONARY_ISRESIDENT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|DICTIONARY_LAST_ACCESSED|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|DICTIONARY_SIZE|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Columns TM|DICTIONARY_SIZE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|DICTIONARY_TEMPERATURE|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Columns TM|DICTIONARY_TEMPERATURE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|DIMENSION_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|Encoding|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|ExtractedColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Columns TM|ExtractedColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|ISKEY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|ISNULLABLE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|ISROWNUMBER|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|ISUNIQUE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|MEASURE_GROUP_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Columns TM|TABLE_ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|ALLOCATED_SIZE|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Segments TM|ALLOCATED_SIZE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|BITS_COUNT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|BOOKMARK_BITS_COUNT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|COLUMN_ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|COMPRESSION_TYPE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|CUBE_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|DATABASE_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|DIMENSION_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|ExtractedColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Segments TM|ExtractedColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|ISPAGEABLE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|ISRESIDENT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|LAST_ACCESSED|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|MEASURE_GROUP_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|PARTITION_NAME|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|RECORDS_COUNT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|SEGMENT_NUMBER|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|TABLE_ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|TABLE_PARTITION_NUMBER|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|TEMPERATURE|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Segments TM|TEMPERATURE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|USED_SIZE|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Storage Table Segments TM|USED_SIZE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Storage Table Segments TM|VERTIPAQ_STATE|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TMMDA Refresh META|Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TMMDA Refresh META|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|AlternateSourcePrecedence|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|CalculationGroupID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Tables TM|CalculationGroupID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|DataCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|DefaultDetailRowsDefinitionID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Tables TM|DefaultDetailRowsDefinitionID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|ExcludeFromModelRefresh|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Tables TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|Is Hidden Icon|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|IsHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|IsPrivate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|LineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|ModelID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Tables TM|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|Modified|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Tables TM|Modified|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|RefreshPolicyID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Tables TM|RefreshPolicyID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|ShowAsVariationsOnly|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|SourceLineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|Structure Modified|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Tables TM|Structure Modified|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|SystemManaged|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|Table Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tables TM|TableStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Tables TM|TableStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|Alignment|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|AlternateOfID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Columns TM|AlternateOfID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|AttributeHierarchyID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Columns TM|AttributeHierarchyID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|Column Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|ColumnOriginID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Columns TM|ColumnOriginID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|ColumnStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Columns TM|ColumnStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|DataCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|DisplayFolder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|DisplayOrdinal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|EncodingHint|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|ErrorMessage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|ExplicitDataType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|ExplicitName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|Expression|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|FormatString|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Columns TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|InferredDataType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|InferredName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|IsAvailableInMDX|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|IsDefaultImage|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|IsDefaultLabel|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|IsHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|IsKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|IsNullable|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|IsUnique|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|KeepUniqueRows|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|LineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|ModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|RefreshedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|RelatedColumnDetailsID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Columns TM|RelatedColumnDetailsID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|SortByColumnID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Columns TM|SortByColumnID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|SourceColumn|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|SourceLineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|SourceProviderType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|StructureModifiedTime|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|SummarizeBy|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|TableDetailPosition|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|TableID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Columns TM|TableID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Columns TM|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|CountColumns|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|CountSegmentRecords|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Table Statistic|CountSegmentRecords|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|SumDictionarySize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Table Statistic|SumDictionarySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|SumDistinctCounts|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Table Statistic|SumDistinctCounts|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|SumSegmentHierarchySize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Table Statistic|SumSegmentHierarchySize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|SumSegmentUsedSize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Table Statistic|SumSegmentUsedSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|SumSizeRatio100|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Table Statistic|SumSizeRatio100|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|SumSizeRatio|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Table Statistic|SumSizeRatio|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|SumSize|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Table Statistic|SumSize|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|Table Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Table Statistic|Table Statistic Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|AlternateSourcePrecedence|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|CalculationGroupID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Tables TM|CalculationGroupID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|DataCategory|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|DefaultDetailRowsDefinitionID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Tables TM|DefaultDetailRowsDefinitionID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|ExcludeFromModelRefresh|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|ID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Tables TM|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|IsHidden|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|IsPrivate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|LineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|ModelID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Tables TM|ModelID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|Modified|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|RefreshPolicyID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Tables TM|RefreshPolicyID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|ShowAsVariationsOnly|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|SourceLineageTag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|Structure Modified|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|SystemFlags|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|SystemManaged|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|Table Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|To Tables TM|TableStorageID|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|To Tables TM|TableStorageID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Units|UnitKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Units|UnitValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Units|Unit|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|modelName|modelName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Insights|Avg Data Size by Partition Bytes|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Avg Data Size by Partition|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Avg Dictionary Temperature|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Avg Rows by Partition|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Insights|Avg Segment Temperature|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Cardinality|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Max Rows by Partition|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Median Data Size by Partition|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Median Rows by Partition|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Insights|Min Rows by Partition|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Sum Allocated Size|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Insights|Sum Data Size by Partition|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Sum Dictionary Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Sum Relationship Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Insights|Sum User Hierarchy Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Partition Simulation Helper|Existing RT Data Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Partition Simulation Helper|Existing RT Rows|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Partition Simulation Helper|Existing RT Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Partition Simulation Helper|Simulation RT Data Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Partition Simulation Helper|Simulation RT Rows|PBI_FormatHint": {
+   "value": "{\"isDecimal\":true}"
+  },
+  "annotation|measure|Partition Simulation Helper|Simulation RT Size|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBIDesktopVersion": {
+   "value": "2.141.833.0 (25.03)+cdc444a951f7d3dd724d8de5dd58efd34e693cba"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"WebModelingEdit\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:988:fcff36365e2c91c606ba946a68257fbf7508fcc645b461f0d756619dc19e06f3"
+  },
+  "annotation|model|__PBIService_Versioning_SaveVersion": {
+   "value": "c6f787f8-0dec-4b20-a66a-ae5a5043f2c5"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|model|__TEdtr": {
+   "value": "1"
+  },
+  "annotation|table|Calc Dependencies|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Cardinality ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Catalog DBSCHEMA|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Column Alignment ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Column Encoding ENUM|PBI_Id": {
+   "value": "101f582b85f348e2a8889abc3ef35b6d"
+  },
+  "annotation|table|Column EncodingHint ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Column Partition Storages TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Column Storages TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Column SummarizeBy ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Column Type ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Columns TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|CrossFilteringBehavior ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Data Source ImpersonationMode ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Data Source Isolation ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Data Source Type ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Data Sources TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|DataType ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Dictionary Storages TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Expressions TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|From Columns TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|From Table Statistic|PBI_Id": {
+   "value": "43f0e32b788a4d22a2571a5252e4a18e"
+  },
+  "annotation|table|From Tables TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Insights|PBI_Id": {
+   "value": "9db4e66762de40bf8a2a161f82da4a2d"
+  },
+  "annotation|table|JoinOnDateBehavior ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|KPIs TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Measures TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Model TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Object Type Names|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Partition Mode ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Partition Simulation Helper|PBI_Id": {
+   "value": "2cbd019211114f0d9c7edc7b84911aea"
+  },
+  "annotation|table|Partition Type ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Partitions Storages TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Partitions TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Queries PQ|PBI_Id": {
+   "value": "89cd016b7d4c45c292d381ae7be5a904"
+  },
+  "annotation|table|Query Groups TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Relationship Type ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Relationships TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|SecurityFilteringBehavior ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Segment Map Storages TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Segment Storages TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Simulation Series|PBI_Id": {
+   "value": "c8eb87f2a51e4b9ea7a4ad8f5e2c4a4f"
+  },
+  "annotation|table|State Column ENUM|PBI_Id": {
+   "value": "af6f8187114447869847a9d677ea6fad"
+  },
+  "annotation|table|State ENUM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Storage Files TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Storage Folders TM|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Storage Table Column Segments TM|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Storage Table Column Segments TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Storage Table Columns TM|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Storage Table Columns TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Storage Table Segments TM|PBI_Id": {
+   "value": "1af2c06a64eb47739c0b82be91849963"
+  },
+  "annotation|table|TMMDA Refresh META|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Tables TM|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Tables TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|To Columns TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|To Table Statistic|PBI_Id": {
+   "value": "af3fd2adc2584491980a605312eed4cd"
+  },
+  "annotation|table|To Tables TM|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Units|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|modelName|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|modelName|PBI_ResultType": {
+   "value": "Text"
+  },
+  "column|Calc Dependencies|DATABASE_NAME": {
+   "dataType": "string",
+   "sourceColumn": "DATABASE_NAME"
+  },
+  "column|Calc Dependencies|EXPRESSION": {
+   "dataType": "string",
+   "sourceColumn": "EXPRESSION"
+  },
+  "column|Calc Dependencies|Is Internal Referenced Table": {
+   "expression": "IF('Calc Dependencies'[Referenced Table SystemFlags]=0,\"No\", \"Yes\")"
+  },
+  "column|Calc Dependencies|Is Internal Table": {
+   "expression": "IF('Calc Dependencies'[Table SystemFlags]=0,\"No\", \"Yes\")"
+  },
+  "column|Calc Dependencies|OBJECT": {
+   "dataType": "string",
+   "sourceColumn": "OBJECT"
+  },
+  "column|Calc Dependencies|OBJECT_TYPE": {
+   "dataType": "string",
+   "sourceColumn": "OBJECT_TYPE"
+  },
+  "column|Calc Dependencies|PluralName": {
+   "dataType": "string",
+   "sourceColumn": "PluralName"
+  },
+  "column|Calc Dependencies|PluralNameReferenced": {
+   "dataType": "string",
+   "sourceColumn": "PluralNameReferenced"
+  },
+  "column|Calc Dependencies|QUERY": {
+   "dataType": "string",
+   "sourceColumn": "QUERY"
+  },
+  "column|Calc Dependencies|REFERENCED_EXPRESSION": {
+   "dataType": "string",
+   "sourceColumn": "REFERENCED_EXPRESSION"
+  },
+  "column|Calc Dependencies|REFERENCED_OBJECT": {
+   "dataType": "string",
+   "sourceColumn": "REFERENCED_OBJECT"
+  },
+  "column|Calc Dependencies|REFERENCED_OBJECT_TYPE": {
+   "dataType": "string",
+   "sourceColumn": "REFERENCED_OBJECT_TYPE"
+  },
+  "column|Calc Dependencies|REFERENCED_TABLE": {
+   "dataType": "string",
+   "sourceColumn": "REFERENCED_TABLE"
+  },
+  "column|Calc Dependencies|Referenced Table SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Referenced Table SystemFlags"
+  },
+  "column|Calc Dependencies|SingularName": {
+   "dataType": "string",
+   "sourceColumn": "SingularName"
+  },
+  "column|Calc Dependencies|SingularNameReferenced": {
+   "dataType": "string",
+   "sourceColumn": "SingularNameReferenced"
+  },
+  "column|Calc Dependencies|TABLE": {
+   "dataType": "string",
+   "sourceColumn": "TABLE"
+  },
+  "column|Calc Dependencies|Table SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Table SystemFlags"
+  },
+  "column|Calc Dependencies|TableObjectKey": {
+   "expression": "'Calc Dependencies'[TABLE] & \"-\" & 'Calc Dependencies'[OBJECT]"
+  },
+  "column|Cardinality ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Cardinality ENUM|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|Catalog DBSCHEMA|CATALOG_NAME": {
+   "dataType": "string",
+   "sourceColumn": "CATALOG_NAME"
+  },
+  "column|Catalog DBSCHEMA|CLIENTCACHEREFRESHPOLICY": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CLIENTCACHEREFRESHPOLICY"
+  },
+  "column|Catalog DBSCHEMA|COMPATIBILITY_LEVEL": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "COMPATIBILITY_LEVEL"
+  },
+  "column|Catalog DBSCHEMA|CURRENTLY_USED": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "CURRENTLY_USED"
+  },
+  "column|Catalog DBSCHEMA|DATABASE_GUID": {
+   "dataType": "string",
+   "sourceColumn": "DATABASE_GUID"
+  },
+  "column|Catalog DBSCHEMA|DATABASE_ID": {
+   "dataType": "string",
+   "sourceColumn": "DATABASE_ID"
+  },
+  "column|Catalog DBSCHEMA|DATE_MODIFIED": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "DATE_MODIFIED"
+  },
+  "column|Catalog DBSCHEMA|DATE_QUERIED": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "DATE_QUERIED"
+  },
+  "column|Catalog DBSCHEMA|DESCRIPTION": {
+   "dataType": "string",
+   "sourceColumn": "DESCRIPTION"
+  },
+  "column|Catalog DBSCHEMA|ENCRYPTION_LEVEL": {
+   "dataType": "string",
+   "sourceColumn": "ENCRYPTION_LEVEL"
+  },
+  "column|Catalog DBSCHEMA|POPULARITY": {
+   "dataType": "double",
+   "sourceColumn": "POPULARITY"
+  },
+  "column|Catalog DBSCHEMA|ROLES": {
+   "dataType": "string",
+   "sourceColumn": "ROLES"
+  },
+  "column|Catalog DBSCHEMA|TYPE": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TYPE"
+  },
+  "column|Catalog DBSCHEMA|VERSION": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "VERSION"
+  },
+  "column|Catalog DBSCHEMA|WEIGHTEDPOPULARITY": {
+   "dataType": "double",
+   "sourceColumn": "WEIGHTEDPOPULARITY"
+  },
+  "column|Column Alignment ENUM|Alignment": {
+   "dataType": "string",
+   "sourceColumn": "Alignment"
+  },
+  "column|Column Alignment ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Column Encoding ENUM|Description": {
+   "sourceColumn": "Column EncodingHint ENUM[Description]"
+  },
+  "column|Column Encoding ENUM|Encoding": {
+   "sourceColumn": "Column EncodingHint ENUM[Encoding Hint]"
+  },
+  "column|Column Encoding ENUM|Enum": {
+   "formatString": "0",
+   "sourceColumn": "Column EncodingHint ENUM[Enum]"
+  },
+  "column|Column EncodingHint ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Column EncodingHint ENUM|Encoding Hint": {
+   "dataType": "string",
+   "sourceColumn": "Encoding Hint"
+  },
+  "column|Column EncodingHint ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Column Partition Storages TM|ColumnStorageID": {
+   "dataType": "double",
+   "sourceColumn": "ColumnStorageID"
+  },
+  "column|Column Partition Storages TM|DataVersion": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataVersion"
+  },
+  "column|Column Partition Storages TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Column Partition Storages TM|PartitionStorageID": {
+   "dataType": "double",
+   "sourceColumn": "PartitionStorageID"
+  },
+  "column|Column Partition Storages TM|SegmentStorageID": {
+   "dataType": "double",
+   "sourceColumn": "SegmentStorageID"
+  },
+  "column|Column Partition Storages TM|State": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "State"
+  },
+  "column|Column Partition Storages TM|StorageFileID": {
+   "dataType": "double",
+   "sourceColumn": "StorageFileID"
+  },
+  "column|Column Storages TM|BinaryCharacters": {
+   "dataType": "double",
+   "sourceColumn": "BinaryCharacters"
+  },
+  "column|Column Storages TM|Collation": {
+   "dataType": "string",
+   "sourceColumn": "Collation"
+  },
+  "column|Column Storages TM|ColumnFlags": {
+   "dataType": "double",
+   "sourceColumn": "ColumnFlags"
+  },
+  "column|Column Storages TM|ColumnID": {
+   "dataType": "double",
+   "sourceColumn": "ColumnID"
+  },
+  "column|Column Storages TM|DeltaColumnMappingId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DeltaColumnMappingId"
+  },
+  "column|Column Storages TM|DeltaColumnMappingPhysicalName": {
+   "dataType": "string",
+   "sourceColumn": "DeltaColumnMappingPhysicalName"
+  },
+  "column|Column Storages TM|DeltaColumnPrimitiveType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DeltaColumnPrimitiveType"
+  },
+  "column|Column Storages TM|DictionaryStorageID": {
+   "dataType": "double",
+   "sourceColumn": "DictionaryStorageID"
+  },
+  "column|Column Storages TM|FramedSourceColumn": {
+   "dataType": "string",
+   "sourceColumn": "FramedSourceColumn"
+  },
+  "column|Column Storages TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Column Storages TM|IsDeltaPartitionColumn": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsDeltaPartitionColumn"
+  },
+  "column|Column Storages TM|Locale": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Locale"
+  },
+  "column|Column Storages TM|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|Column Storages TM|OrderByColumn": {
+   "dataType": "string",
+   "sourceColumn": "OrderByColumn"
+  },
+  "column|Column Storages TM|Settings": {
+   "dataType": "double",
+   "sourceColumn": "Settings"
+  },
+  "column|Column Storages TM|Statistics_CompressionParam": {
+   "dataType": "double",
+   "sourceColumn": "Statistics_CompressionParam"
+  },
+  "column|Column Storages TM|Statistics_CompressionType": {
+   "dataType": "double",
+   "sourceColumn": "Statistics_CompressionType"
+  },
+  "column|Column Storages TM|Statistics_DBType": {
+   "dataType": "double",
+   "sourceColumn": "Statistics_DBType"
+  },
+  "column|Column Storages TM|Statistics_DistinctStates": {
+   "dataType": "double",
+   "formatString": "#,0",
+   "sourceColumn": "Statistics_DistinctStates"
+  },
+  "column|Column Storages TM|Statistics_EncodingHint": {
+   "dataType": "double",
+   "sourceColumn": "Statistics_EncodingHint"
+  },
+  "column|Column Storages TM|Statistics_HasNulls": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Statistics_HasNulls"
+  },
+  "column|Column Storages TM|Statistics_MaxDataID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Statistics_MaxDataID"
+  },
+  "column|Column Storages TM|Statistics_MinDataID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Statistics_MinDataID"
+  },
+  "column|Column Storages TM|Statistics_OriginalMinSegmentDataID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Statistics_OriginalMinSegmentDataID"
+  },
+  "column|Column Storages TM|Statistics_OthersRLERuns": {
+   "dataType": "double",
+   "sourceColumn": "Statistics_OthersRLERuns"
+  },
+  "column|Column Storages TM|Statistics_RLERuns": {
+   "dataType": "double",
+   "sourceColumn": "Statistics_RLERuns"
+  },
+  "column|Column Storages TM|Statistics_RLESortOrder": {
+   "dataType": "double",
+   "sourceColumn": "Statistics_RLESortOrder"
+  },
+  "column|Column Storages TM|Statistics_RowCount": {
+   "dataType": "double",
+   "formatString": "0",
+   "sourceColumn": "Statistics_RowCount"
+  },
+  "column|Column Storages TM|Statistics_Usage": {
+   "dataType": "double",
+   "formatString": "0",
+   "sourceColumn": "Statistics_Usage"
+  },
+  "column|Column Storages TM|Statistics_XMType": {
+   "dataType": "double",
+   "sourceColumn": "Statistics_XMType"
+  },
+  "column|Column Storages TM|StoragePosition": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "StoragePosition"
+  },
+  "column|Column SummarizeBy ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Column SummarizeBy ENUM|SummarizeBy": {
+   "dataType": "string",
+   "sourceColumn": "SummarizeBy"
+  },
+  "column|Column Type ENUM|Column Type": {
+   "dataType": "string",
+   "sourceColumn": "Column Type"
+  },
+  "column|Column Type ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Column Type ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Columns TM|Accepted Encoding Hints": {
+   "expression": "sha256:228:45a7b98118bd2fd2d1e44a88f75aa3429f4a681416e4d7183faa2438647195f4"
+  },
+  "column|Columns TM|Alignment": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Alignment"
+  },
+  "column|Columns TM|AlternateOfID": {
+   "dataType": "double",
+   "sourceColumn": "AlternateOfID"
+  },
+  "column|Columns TM|AttributeHierarchyID": {
+   "dataType": "double",
+   "sourceColumn": "AttributeHierarchyID"
+  },
+  "column|Columns TM|Column Name": {
+   "dataType": "string",
+   "sourceColumn": "Column Name"
+  },
+  "column|Columns TM|ColumnOriginID": {
+   "dataType": "double",
+   "sourceColumn": "ColumnOriginID"
+  },
+  "column|Columns TM|ColumnStorageID": {
+   "dataType": "double",
+   "sourceColumn": "ColumnStorageID"
+  },
+  "column|Columns TM|DataCategory": {
+   "dataType": "string",
+   "sourceColumn": "DataCategory"
+  },
+  "column|Columns TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Columns TM|DisplayFolder": {
+   "dataType": "string",
+   "sourceColumn": "DisplayFolder"
+  },
+  "column|Columns TM|DisplayOrdinal": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DisplayOrdinal"
+  },
+  "column|Columns TM|Encoding": {
+   "expression": "sha256:169:91ccdddbc5f6bbece1b56fa2e3084ad931af1da949afb532f4f551bce342631f"
+  },
+  "column|Columns TM|Encoding Hint": {
+   "expression": "RELATED('Column EncodingHint ENUM'[Encoding Hint])"
+  },
+  "column|Columns TM|EncodingHint": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "EncodingHint"
+  },
+  "column|Columns TM|ErrorMessage": {
+   "dataType": "string",
+   "sourceColumn": "ErrorMessage"
+  },
+  "column|Columns TM|ExplicitDataType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ExplicitDataType"
+  },
+  "column|Columns TM|ExplicitName": {
+   "dataType": "string",
+   "sourceColumn": "ExplicitName"
+  },
+  "column|Columns TM|Expression": {
+   "dataType": "string",
+   "sourceColumn": "Expression"
+  },
+  "column|Columns TM|FormatString": {
+   "dataType": "string",
+   "sourceColumn": "FormatString"
+  },
+  "column|Columns TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Columns TM|InferredDataType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "InferredDataType"
+  },
+  "column|Columns TM|InferredName": {
+   "dataType": "string",
+   "sourceColumn": "InferredName"
+  },
+  "column|Columns TM|Is Hidden Icon": {
+   "expression": "IF('Columns TM'[IsHidden]=TRUE(),\"❌\", \"\uD83D\uDC41️‍\uD83D\uDDE8️\")"
+  },
+  "column|Columns TM|IsAvailableInMDX": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsAvailableInMDX"
+  },
+  "column|Columns TM|IsDefaultImage": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsDefaultImage"
+  },
+  "column|Columns TM|IsDefaultLabel": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsDefaultLabel"
+  },
+  "column|Columns TM|IsHidden": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsHidden"
+  },
+  "column|Columns TM|IsKey": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsKey"
+  },
+  "column|Columns TM|IsKey Icon": {
+   "dataType": "string",
+   "expression": "IF('Columns TM'[IsKey]=TRUE(),\"\uD83D\uDD11\",\"\uD83D\uDDC4️\")"
+  },
+  "column|Columns TM|IsNullable": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsNullable"
+  },
+  "column|Columns TM|IsUnique": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsUnique"
+  },
+  "column|Columns TM|KeepUniqueRows": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "KeepUniqueRows"
+  },
+  "column|Columns TM|LineageTag": {
+   "dataType": "string",
+   "sourceColumn": "LineageTag"
+  },
+  "column|Columns TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|Columns TM|RefreshedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "RefreshedTime"
+  },
+  "column|Columns TM|RelatedColumnDetailsID": {
+   "dataType": "double",
+   "sourceColumn": "RelatedColumnDetailsID"
+  },
+  "column|Columns TM|SortByColumnID": {
+   "dataType": "double",
+   "sourceColumn": "SortByColumnID"
+  },
+  "column|Columns TM|SourceColumn": {
+   "dataType": "string",
+   "sourceColumn": "SourceColumn"
+  },
+  "column|Columns TM|SourceLineageTag": {
+   "dataType": "string",
+   "sourceColumn": "SourceLineageTag"
+  },
+  "column|Columns TM|SourceProviderType": {
+   "dataType": "string",
+   "sourceColumn": "SourceProviderType"
+  },
+  "column|Columns TM|State": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "State"
+  },
+  "column|Columns TM|StructureModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "StructureModifiedTime"
+  },
+  "column|Columns TM|SummarizeBy": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SummarizeBy"
+  },
+  "column|Columns TM|SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SystemFlags"
+  },
+  "column|Columns TM|TableDetailPosition": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TableDetailPosition"
+  },
+  "column|Columns TM|TableID": {
+   "dataType": "double",
+   "sourceColumn": "TableID"
+  },
+  "column|Columns TM|Type": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Type"
+  },
+  "column|CrossFilteringBehavior ENUM|CrossFilteringBehavior Name": {
+   "dataType": "string",
+   "sourceColumn": "CrossFilteringBehavior Name"
+  },
+  "column|CrossFilteringBehavior ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|CrossFilteringBehavior ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Data Source ImpersonationMode ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Data Source ImpersonationMode ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Data Source ImpersonationMode ENUM|ImpersonationMode": {
+   "dataType": "string",
+   "sourceColumn": "ImpersonationMode"
+  },
+  "column|Data Source Isolation ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Data Source Isolation ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Data Source Isolation ENUM|Isolation": {
+   "dataType": "string",
+   "sourceColumn": "Isolation"
+  },
+  "column|Data Source Type ENUM|Data Source Type": {
+   "dataType": "string",
+   "sourceColumn": "Data Source Type"
+  },
+  "column|Data Source Type ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Data Source Type ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Data Sources TM|Account": {
+   "dataType": "string",
+   "sourceColumn": "Account"
+  },
+  "column|Data Sources TM|ConnectionDetails": {
+   "dataType": "string",
+   "sourceColumn": "ConnectionDetails"
+  },
+  "column|Data Sources TM|ConnectionString": {
+   "dataType": "string",
+   "sourceColumn": "ConnectionString"
+  },
+  "column|Data Sources TM|ContextExpression": {
+   "dataType": "string",
+   "sourceColumn": "ContextExpression"
+  },
+  "column|Data Sources TM|Credential": {
+   "dataType": "string",
+   "sourceColumn": "Credential"
+  },
+  "column|Data Sources TM|Data Source Name": {
+   "dataType": "string",
+   "sourceColumn": "Data Source Name"
+  },
+  "column|Data Sources TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Data Sources TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Data Sources TM|ImpersonationMode": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ImpersonationMode"
+  },
+  "column|Data Sources TM|Isolation": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Isolation"
+  },
+  "column|Data Sources TM|MaxConnections": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "MaxConnections"
+  },
+  "column|Data Sources TM|ModelID": {
+   "dataType": "double",
+   "sourceColumn": "ModelID"
+  },
+  "column|Data Sources TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|Data Sources TM|Options": {
+   "dataType": "string",
+   "sourceColumn": "Options"
+  },
+  "column|Data Sources TM|Password": {
+   "dataType": "string",
+   "sourceColumn": "Password"
+  },
+  "column|Data Sources TM|Provider": {
+   "dataType": "string",
+   "sourceColumn": "Provider"
+  },
+  "column|Data Sources TM|Timeout": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Timeout"
+  },
+  "column|Data Sources TM|Type": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Type"
+  },
+  "column|DataType ENUM|Data Type": {
+   "dataType": "string",
+   "sourceColumn": "Data Type"
+  },
+  "column|DataType ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Dictionary Storages TM|BaseId": {
+   "dataType": "double",
+   "sourceColumn": "BaseId"
+  },
+  "column|Dictionary Storages TM|ColumnStorageID": {
+   "dataType": "double",
+   "sourceColumn": "ColumnStorageID"
+  },
+  "column|Dictionary Storages TM|DataType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataType"
+  },
+  "column|Dictionary Storages TM|DataVersion": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataVersion"
+  },
+  "column|Dictionary Storages TM|DictionaryFlags": {
+   "dataType": "double",
+   "sourceColumn": "DictionaryFlags"
+  },
+  "column|Dictionary Storages TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Dictionary Storages TM|IsNullable": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsNullable"
+  },
+  "column|Dictionary Storages TM|IsOperatingOn32": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsOperatingOn32"
+  },
+  "column|Dictionary Storages TM|IsUnique": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsUnique"
+  },
+  "column|Dictionary Storages TM|LastId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "LastId"
+  },
+  "column|Dictionary Storages TM|Magnitude": {
+   "dataType": "double",
+   "sourceColumn": "Magnitude"
+  },
+  "column|Dictionary Storages TM|Size": {
+   "dataType": "double",
+   "sourceColumn": "Size"
+  },
+  "column|Dictionary Storages TM|StorageFileID": {
+   "dataType": "double",
+   "sourceColumn": "StorageFileID"
+  },
+  "column|Dictionary Storages TM|Type": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Type"
+  },
+  "column|Expressions TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Expressions TM|Expression": {
+   "dataType": "string",
+   "sourceColumn": "Expression"
+  },
+  "column|Expressions TM|Expression Name": {
+   "dataType": "string",
+   "sourceColumn": "Expression Name"
+  },
+  "column|Expressions TM|Expression Type": {
+   "expression": "IF(CONTAINSSTRING('Expressions TM'[Expression], \"IsParameterQuery\"), \"P\", \"E\")"
+  },
+  "column|Expressions TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Expressions TM|Kind": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Kind"
+  },
+  "column|Expressions TM|LineageTag": {
+   "dataType": "string",
+   "sourceColumn": "LineageTag"
+  },
+  "column|Expressions TM|MAttributes": {
+   "dataType": "string",
+   "sourceColumn": "MAttributes"
+  },
+  "column|Expressions TM|ModelID": {
+   "dataType": "double",
+   "sourceColumn": "ModelID"
+  },
+  "column|Expressions TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|Expressions TM|ParameterValuesColumnID": {
+   "dataType": "double",
+   "sourceColumn": "ParameterValuesColumnID"
+  },
+  "column|Expressions TM|QueryGroupID": {
+   "dataType": "string",
+   "sourceColumn": "QueryGroupID"
+  },
+  "column|Expressions TM|SourceLineageTag": {
+   "dataType": "string",
+   "sourceColumn": "SourceLineageTag"
+  },
+  "column|From Columns TM|Alignment": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Alignment"
+  },
+  "column|From Columns TM|AlternateOfID": {
+   "dataType": "double",
+   "sourceColumn": "AlternateOfID"
+  },
+  "column|From Columns TM|AttributeHierarchyID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "AttributeHierarchyID"
+  },
+  "column|From Columns TM|Column Name": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Column Name"
+  },
+  "column|From Columns TM|ColumnOriginID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "ColumnOriginID"
+  },
+  "column|From Columns TM|ColumnStorageID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "ColumnStorageID"
+  },
+  "column|From Columns TM|DataCategory": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "DataCategory"
+  },
+  "column|From Columns TM|Description": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Description"
+  },
+  "column|From Columns TM|DisplayFolder": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "DisplayFolder"
+  },
+  "column|From Columns TM|DisplayOrdinal": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "DisplayOrdinal"
+  },
+  "column|From Columns TM|EncodingHint": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "EncodingHint"
+  },
+  "column|From Columns TM|ErrorMessage": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ErrorMessage"
+  },
+  "column|From Columns TM|ExplicitDataType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "ExplicitDataType"
+  },
+  "column|From Columns TM|ExplicitName": {
+   "dataType": "string",
+   "sourceColumn": "ExplicitName"
+  },
+  "column|From Columns TM|Expression": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Expression"
+  },
+  "column|From Columns TM|FormatString": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "FormatString"
+  },
+  "column|From Columns TM|ID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "ID"
+  },
+  "column|From Columns TM|InferredDataType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "InferredDataType"
+  },
+  "column|From Columns TM|InferredName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "InferredName"
+  },
+  "column|From Columns TM|IsAvailableInMDX": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsAvailableInMDX"
+  },
+  "column|From Columns TM|IsDefaultImage": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsDefaultImage"
+  },
+  "column|From Columns TM|IsDefaultLabel": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsDefaultLabel"
+  },
+  "column|From Columns TM|IsHidden": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsHidden"
+  },
+  "column|From Columns TM|IsKey": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsKey"
+  },
+  "column|From Columns TM|IsNullable": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsNullable"
+  },
+  "column|From Columns TM|IsUnique": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsUnique"
+  },
+  "column|From Columns TM|KeepUniqueRows": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "KeepUniqueRows"
+  },
+  "column|From Columns TM|LineageTag": {
+   "dataType": "string",
+   "sourceColumn": "LineageTag"
+  },
+  "column|From Columns TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|From Columns TM|RefreshedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "RefreshedTime"
+  },
+  "column|From Columns TM|RelatedColumnDetailsID": {
+   "dataType": "double",
+   "sourceColumn": "RelatedColumnDetailsID"
+  },
+  "column|From Columns TM|SortByColumnID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "SortByColumnID"
+  },
+  "column|From Columns TM|SourceColumn": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "SourceColumn"
+  },
+  "column|From Columns TM|SourceLineageTag": {
+   "dataType": "string",
+   "sourceColumn": "SourceLineageTag"
+  },
+  "column|From Columns TM|SourceProviderType": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "SourceProviderType"
+  },
+  "column|From Columns TM|State": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "State"
+  },
+  "column|From Columns TM|StructureModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "StructureModifiedTime"
+  },
+  "column|From Columns TM|SummarizeBy": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SummarizeBy"
+  },
+  "column|From Columns TM|SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SystemFlags"
+  },
+  "column|From Columns TM|TableDetailPosition": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "TableDetailPosition"
+  },
+  "column|From Columns TM|TableID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "TableID"
+  },
+  "column|From Columns TM|Type": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Type"
+  },
+  "column|From Table Statistic|CountColumns": {
+   "formatString": "0",
+   "sourceColumn": "To Table Statistic[CountColumns]"
+  },
+  "column|From Table Statistic|CountSegmentRecords": {
+   "sourceColumn": "To Table Statistic[CountSegmentRecords]"
+  },
+  "column|From Table Statistic|SumDictionarySize": {
+   "sourceColumn": "To Table Statistic[SumDictionarySize]"
+  },
+  "column|From Table Statistic|SumDistinctCounts": {
+   "sourceColumn": "To Table Statistic[SumDistinctCounts]"
+  },
+  "column|From Table Statistic|SumSegmentHierarchySize": {
+   "sourceColumn": "To Table Statistic[SumSegmentHierarchySize]"
+  },
+  "column|From Table Statistic|SumSegmentUsedSize": {
+   "sourceColumn": "To Table Statistic[SumSegmentUsedSize]"
+  },
+  "column|From Table Statistic|SumSize": {
+   "sourceColumn": "To Table Statistic[SumSize]"
+  },
+  "column|From Table Statistic|SumSizeRatio": {
+   "sourceColumn": "To Table Statistic[SumSizeRatio]"
+  },
+  "column|From Table Statistic|SumSizeRatio100": {
+   "sourceColumn": "To Table Statistic[SumSizeRatio100]"
+  },
+  "column|From Table Statistic|Table Name": {
+   "sourceColumn": "To Table Statistic[Table Name]"
+  },
+  "column|From Table Statistic|Table Statistic Name": {
+   "sourceColumn": "To Table Statistic[Table Statistic Name]"
+  },
+  "column|From Tables TM|AlternateSourcePrecedence": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "AlternateSourcePrecedence"
+  },
+  "column|From Tables TM|CalculationGroupID": {
+   "dataType": "double",
+   "sourceColumn": "CalculationGroupID"
+  },
+  "column|From Tables TM|DataCategory": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "DataCategory"
+  },
+  "column|From Tables TM|DefaultDetailRowsDefinitionID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "DefaultDetailRowsDefinitionID"
+  },
+  "column|From Tables TM|Description": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Description"
+  },
+  "column|From Tables TM|ExcludeFromModelRefresh": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ExcludeFromModelRefresh"
+  },
+  "column|From Tables TM|ID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "ID"
+  },
+  "column|From Tables TM|IsHidden": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsHidden"
+  },
+  "column|From Tables TM|IsPrivate": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "IsPrivate"
+  },
+  "column|From Tables TM|LineageTag": {
+   "dataType": "string",
+   "sourceColumn": "LineageTag"
+  },
+  "column|From Tables TM|ModelID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "ModelID"
+  },
+  "column|From Tables TM|Modified": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Modified"
+  },
+  "column|From Tables TM|RefreshPolicyID": {
+   "dataType": "double",
+   "sourceColumn": "RefreshPolicyID"
+  },
+  "column|From Tables TM|ShowAsVariationsOnly": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "ShowAsVariationsOnly"
+  },
+  "column|From Tables TM|SourceLineageTag": {
+   "dataType": "string",
+   "sourceColumn": "SourceLineageTag"
+  },
+  "column|From Tables TM|Structure Modified": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Structure Modified"
+  },
+  "column|From Tables TM|SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "SystemFlags"
+  },
+  "column|From Tables TM|SystemManaged": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "SystemManaged"
+  },
+  "column|From Tables TM|Table Name": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Table Name"
+  },
+  "column|From Tables TM|TableStorageID": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "TableStorageID"
+  },
+  "column|Insights|Value": {
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "column|JoinOnDateBehavior ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|JoinOnDateBehavior ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|JoinOnDateBehavior ENUM|JoinOnDateBehavior Name": {
+   "dataType": "string",
+   "sourceColumn": "JoinOnDateBehavior Name"
+  },
+  "column|KPIs TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|KPIs TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|KPIs TM|MeasureID": {
+   "dataType": "double",
+   "sourceColumn": "MeasureID"
+  },
+  "column|KPIs TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|KPIs TM|StatusDescription": {
+   "dataType": "string",
+   "sourceColumn": "StatusDescription"
+  },
+  "column|KPIs TM|StatusExpression": {
+   "dataType": "string",
+   "sourceColumn": "StatusExpression"
+  },
+  "column|KPIs TM|StatusGraphic": {
+   "dataType": "string",
+   "sourceColumn": "StatusGraphic"
+  },
+  "column|KPIs TM|TargetDescription": {
+   "dataType": "string",
+   "sourceColumn": "TargetDescription"
+  },
+  "column|KPIs TM|TargetExpression": {
+   "dataType": "string",
+   "sourceColumn": "TargetExpression"
+  },
+  "column|KPIs TM|TargetFormatString": {
+   "dataType": "string",
+   "sourceColumn": "TargetFormatString"
+  },
+  "column|KPIs TM|TrendDescription": {
+   "dataType": "string",
+   "sourceColumn": "TrendDescription"
+  },
+  "column|KPIs TM|TrendExpression": {
+   "dataType": "string",
+   "sourceColumn": "TrendExpression"
+  },
+  "column|KPIs TM|TrendGraphic": {
+   "dataType": "string",
+   "sourceColumn": "TrendGraphic"
+  },
+  "column|Measures TM|DataCategory": {
+   "dataType": "string",
+   "sourceColumn": "DataCategory"
+  },
+  "column|Measures TM|DataType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataType"
+  },
+  "column|Measures TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Measures TM|DetailRowsDefinitionID": {
+   "dataType": "double",
+   "sourceColumn": "DetailRowsDefinitionID"
+  },
+  "column|Measures TM|DisplayFolder": {
+   "dataType": "string",
+   "sourceColumn": "DisplayFolder"
+  },
+  "column|Measures TM|ErrorMessage": {
+   "dataType": "string",
+   "sourceColumn": "ErrorMessage"
+  },
+  "column|Measures TM|Expression": {
+   "dataType": "string",
+   "sourceColumn": "Expression"
+  },
+  "column|Measures TM|FormatString": {
+   "dataType": "string",
+   "sourceColumn": "FormatString"
+  },
+  "column|Measures TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Measures TM|Is Hidden Icon": {
+   "expression": "IF('Measures TM'[IsHidden]=TRUE(),\"❌\", \"\uD83D\uDC53\")"
+  },
+  "column|Measures TM|IsHidden": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsHidden"
+  },
+  "column|Measures TM|IsSimpleMeasure": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsSimpleMeasure"
+  },
+  "column|Measures TM|KPIID": {
+   "dataType": "double",
+   "sourceColumn": "KPIID"
+  },
+  "column|Measures TM|LineageTag": {
+   "dataType": "string",
+   "sourceColumn": "LineageTag"
+  },
+  "column|Measures TM|Measure Name": {
+   "dataType": "string",
+   "sourceColumn": "Measure Name"
+  },
+  "column|Measures TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|Measures TM|SourceLineageTag": {
+   "dataType": "string",
+   "sourceColumn": "SourceLineageTag"
+  },
+  "column|Measures TM|State": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "State"
+  },
+  "column|Measures TM|StructureModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "StructureModifiedTime"
+  },
+  "column|Measures TM|TableID": {
+   "dataType": "double",
+   "sourceColumn": "TableID"
+  },
+  "column|Measures TM|TableObjectKey": {
+   "expression": "RELATED('Tables TM'[Table Name]) & \"-\" & 'Measures TM'[Measure Name]"
+  },
+  "column|Model TM|AutomaticAggregationOptions": {
+   "dataType": "string",
+   "sourceColumn": "AutomaticAggregationOptions"
+  },
+  "column|Model TM|Collation": {
+   "dataType": "string",
+   "sourceColumn": "Collation"
+  },
+  "column|Model TM|Culture": {
+   "dataType": "string",
+   "sourceColumn": "Culture"
+  },
+  "column|Model TM|DataAccessOptions": {
+   "dataType": "string",
+   "sourceColumn": "DataAccessOptions"
+  },
+  "column|Model TM|DataSourceDefaultMaxConnections": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataSourceDefaultMaxConnections"
+  },
+  "column|Model TM|DataSourceVariablesOverrideBehavior": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataSourceVariablesOverrideBehavior"
+  },
+  "column|Model TM|DefaultDataView": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DefaultDataView"
+  },
+  "column|Model TM|DefaultMeasureID": {
+   "dataType": "double",
+   "sourceColumn": "DefaultMeasureID"
+  },
+  "column|Model TM|DefaultMode": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DefaultMode"
+  },
+  "column|Model TM|DefaultPowerBIDataSourceVersion": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DefaultPowerBIDataSourceVersion"
+  },
+  "column|Model TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Model TM|DisableAutoExists": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DisableAutoExists"
+  },
+  "column|Model TM|DiscourageCompositeModels": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "DiscourageCompositeModels"
+  },
+  "column|Model TM|DiscourageImplicitMeasures": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "DiscourageImplicitMeasures"
+  },
+  "column|Model TM|ForceUniqueNames": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ForceUniqueNames"
+  },
+  "column|Model TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Model TM|MAttributes": {
+   "dataType": "string",
+   "sourceColumn": "MAttributes"
+  },
+  "column|Model TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|Model TM|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|Model TM|SourceQueryCulture": {
+   "dataType": "string",
+   "sourceColumn": "SourceQueryCulture"
+  },
+  "column|Model TM|StorageLocation": {
+   "dataType": "string",
+   "sourceColumn": "StorageLocation"
+  },
+  "column|Model TM|StructureModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd",
+   "sourceColumn": "StructureModifiedTime"
+  },
+  "column|Model TM|Version": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Version"
+  },
+  "column|Object Type Names|OriginalValue": {
+   "dataType": "string",
+   "sourceColumn": "OriginalValue"
+  },
+  "column|Object Type Names|PluralName": {
+   "dataType": "string",
+   "sourceColumn": "PluralName"
+  },
+  "column|Object Type Names|SingularName": {
+   "dataType": "string",
+   "sourceColumn": "SingularName"
+  },
+  "column|Partition Mode ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Partition Mode ENUM|Partition Mode": {
+   "dataType": "string",
+   "sourceColumn": "Partition Mode"
+  },
+  "column|Partition Simulation Helper|Avg": {
+   "sourceColumn": "[Avg]"
+  },
+  "column|Partition Simulation Helper|Data Sum Size Bytes": {
+   "expression": "sha256:196:24ebdba0b220fc0d09b1fcd01a621a184c86c01c3d8d1a4e8dad969fa049dccb"
+  },
+  "column|Partition Simulation Helper|ID": {
+   "sourceColumn": "Tables TM[ID]"
+  },
+  "column|Partition Simulation Helper|IsCurrent": {
+   "expression": "sha256:269:bf8ee1aa99e67cfe4abd8f9f2c9706c184905bd7fc62e0a8a82c3c8cafe00970"
+  },
+  "column|Partition Simulation Helper|SizeInBytes": {
+   "sourceColumn": "[SizeInBytes]"
+  },
+  "column|Partition Simulation Helper|Table Name": {
+   "sourceColumn": "Tables TM[Table Name]"
+  },
+  "column|Partition Simulation Helper|Value": {
+   "formatString": "0",
+   "sourceColumn": "[Value]"
+  },
+  "column|Partition Type ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Partition Type ENUM|Partition Type": {
+   "dataType": "string",
+   "sourceColumn": "Partition Type"
+  },
+  "column|Partitions Storages TM|DataObjectId": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataObjectId"
+  },
+  "column|Partitions Storages TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Partitions Storages TM|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|Partitions Storages TM|PartitionID": {
+   "dataType": "double",
+   "sourceColumn": "PartitionID"
+  },
+  "column|Partitions Storages TM|SegmentMapStorageID": {
+   "dataType": "double",
+   "sourceColumn": "SegmentMapStorageID"
+  },
+  "column|Partitions Storages TM|StorageFolderID": {
+   "dataType": "double",
+   "sourceColumn": "StorageFolderID"
+  },
+  "column|Partitions Storages TM|StoragePosition": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "StoragePosition"
+  },
+  "column|Partitions TM|Data Sum Size Bytes": {
+   "expression": "sha256:748:e5e738ba59d8193f410053fc112062893559b9f002489be587fbac0f858624ab"
+  },
+  "column|Partitions TM|DataSourceID": {
+   "dataType": "double",
+   "sourceColumn": "DataSourceID"
+  },
+  "column|Partitions TM|DataView": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DataView"
+  },
+  "column|Partitions TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Partitions TM|ErrorMessage": {
+   "dataType": "string",
+   "sourceColumn": "ErrorMessage"
+  },
+  "column|Partitions TM|ExpressionSourceID": {
+   "dataType": "double",
+   "sourceColumn": "ExpressionSourceID"
+  },
+  "column|Partitions TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Partitions TM|InternalIndex": {
+   "expression": "sha256:150:bfcc08b87aadd86441cf9faeddf985a8b10e0e0e2ef28a81bb80598dd283cad2"
+  },
+  "column|Partitions TM|MAttributes": {
+   "dataType": "string",
+   "sourceColumn": "MAttributes"
+  },
+  "column|Partitions TM|Mode": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Mode"
+  },
+  "column|Partitions TM|Modified": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd hh:nn:ss",
+   "sourceColumn": "Modified"
+  },
+  "column|Partitions TM|Partition Name": {
+   "dataType": "string",
+   "sourceColumn": "Partition Name"
+  },
+  "column|Partitions TM|PartitionStorageID": {
+   "dataType": "double",
+   "formatString": "0",
+   "sourceColumn": "PartitionStorageID"
+  },
+  "column|Partitions TM|QueryDefinition": {
+   "dataType": "string",
+   "sourceColumn": "QueryDefinition"
+  },
+  "column|Partitions TM|QueryGroupID": {
+   "dataType": "string",
+   "sourceColumn": "QueryGroupID"
+  },
+  "column|Partitions TM|RangeEnd": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "RangeEnd"
+  },
+  "column|Partitions TM|RangeGranularity": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "RangeGranularity"
+  },
+  "column|Partitions TM|RangeStart": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "RangeStart"
+  },
+  "column|Partitions TM|RefreshBookmark": {
+   "dataType": "string",
+   "sourceColumn": "RefreshBookmark"
+  },
+  "column|Partitions TM|Refreshed": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd hh:nn:ss",
+   "sourceColumn": "Refreshed"
+  },
+  "column|Partitions TM|RetainDataTillForceCalculate": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "RetainDataTillForceCalculate"
+  },
+  "column|Partitions TM|State": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "State"
+  },
+  "column|Partitions TM|SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SystemFlags"
+  },
+  "column|Partitions TM|TableID": {
+   "dataType": "double",
+   "sourceColumn": "TableID"
+  },
+  "column|Partitions TM|Type": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Type"
+  },
+  "column|Queries PQ|Expression": {
+   "sourceColumn": "[Expression]"
+  },
+  "column|Queries PQ|Name": {
+   "sourceColumn": "[Name]"
+  },
+  "column|Queries PQ|OriginalName": {
+   "sourceColumn": "[OriginalName]"
+  },
+  "column|Queries PQ|QueryGroupId": {
+   "sourceColumn": "[QueryGroupId]"
+  },
+  "column|Queries PQ|Type": {
+   "sourceColumn": "[Type]"
+  },
+  "column|Query Groups TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Query Groups TM|Folder": {
+   "dataType": "string",
+   "sourceColumn": "Folder"
+  },
+  "column|Query Groups TM|Folder with icon": {
+   "expression": "\"\uD83D\uDCC1 \" & 'Query Groups TM'[Folder]"
+  },
+  "column|Query Groups TM|ID": {
+   "dataType": "string",
+   "sourceColumn": "ID"
+  },
+  "column|Query Groups TM|ModelID": {
+   "dataType": "string",
+   "sourceColumn": "ModelID"
+  },
+  "column|Relationship Type ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Relationship Type ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|Relationship Type ENUM|Relationship Type Name": {
+   "dataType": "string",
+   "sourceColumn": "Relationship Type Name"
+  },
+  "column|Relationships TM|Cardinality": {
+   "expression": "sha256:89:6c7966c9a5eb25ab2761f504d4e5afca70f98957e45ed405663e8e8c5e617930"
+  },
+  "column|Relationships TM|Cardinality Icon": {
+   "expression": "sha256:192:023d7b7aad358ebe9fbf71582cbf05c87a43aff73dfad21890b06dabf766bd89"
+  },
+  "column|Relationships TM|Cross Filtering Behavior Icon": {
+   "expression": "sha256:104:006195fc9184dc289610dc86bcc5907660d07986a2fada3386c67a623127b357"
+  },
+  "column|Relationships TM|CrossFilteringBehavior": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "CrossFilteringBehavior"
+  },
+  "column|Relationships TM|FromCardinality": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "FromCardinality"
+  },
+  "column|Relationships TM|FromCardinalityName": {
+   "dataType": "string",
+   "sourceColumn": "FromCardinalityName"
+  },
+  "column|Relationships TM|FromColumnID": {
+   "dataType": "double",
+   "sourceColumn": "FromColumnID"
+  },
+  "column|Relationships TM|FromTableID": {
+   "dataType": "double",
+   "sourceColumn": "FromTableID"
+  },
+  "column|Relationships TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Relationships TM|IsActive": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsActive"
+  },
+  "column|Relationships TM|JoinOnDateBehavior": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "JoinOnDateBehavior"
+  },
+  "column|Relationships TM|ModelID": {
+   "dataType": "double",
+   "sourceColumn": "ModelID"
+  },
+  "column|Relationships TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|Relationships TM|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|Relationships TM|RefreshedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "RefreshedTime"
+  },
+  "column|Relationships TM|RelationshipStorage2ID": {
+   "dataType": "double",
+   "sourceColumn": "RelationshipStorage2ID"
+  },
+  "column|Relationships TM|RelationshipStorageID": {
+   "dataType": "double",
+   "sourceColumn": "RelationshipStorageID"
+  },
+  "column|Relationships TM|RelyOnReferentialIntegrity": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "RelyOnReferentialIntegrity"
+  },
+  "column|Relationships TM|SecurityFilteringBehavior": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SecurityFilteringBehavior"
+  },
+  "column|Relationships TM|State": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "State"
+  },
+  "column|Relationships TM|ToCardinality": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ToCardinality"
+  },
+  "column|Relationships TM|ToCardinalityName": {
+   "dataType": "string",
+   "sourceColumn": "ToCardinalityName"
+  },
+  "column|Relationships TM|ToColumnID": {
+   "dataType": "double",
+   "sourceColumn": "ToColumnID"
+  },
+  "column|Relationships TM|ToTableID": {
+   "dataType": "double",
+   "sourceColumn": "ToTableID"
+  },
+  "column|Relationships TM|Type": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Type"
+  },
+  "column|SecurityFilteringBehavior ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|SecurityFilteringBehavior ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|SecurityFilteringBehavior ENUM|SecurityFilteringBehavior Name": {
+   "dataType": "string",
+   "sourceColumn": "SecurityFilteringBehavior Name"
+  },
+  "column|Segment Map Storages TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Segment Map Storages TM|PartitionStorageID": {
+   "dataType": "double",
+   "formatString": "0",
+   "sourceColumn": "PartitionStorageID"
+  },
+  "column|Segment Map Storages TM|RecordCount": {
+   "dataType": "double",
+   "formatString": "#,0",
+   "sourceColumn": "RecordCount"
+  },
+  "column|Segment Map Storages TM|RecordsPerSegment": {
+   "dataType": "double",
+   "formatString": "#,0",
+   "sourceColumn": "RecordsPerSegment"
+  },
+  "column|Segment Map Storages TM|SegmentCount": {
+   "dataType": "double",
+   "formatString": "#,0",
+   "sourceColumn": "SegmentCount"
+  },
+  "column|Segment Map Storages TM|Type": {
+   "dataType": "double",
+   "sourceColumn": "Type"
+  },
+  "column|Segment Storages TM|ColumnPartitionStorageID": {
+   "dataType": "double",
+   "sourceColumn": "ColumnPartitionStorageID"
+  },
+  "column|Segment Storages TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Segment Storages TM|SegmentCount": {
+   "dataType": "double",
+   "sourceColumn": "SegmentCount"
+  },
+  "column|Segment Storages TM|StorageFileID": {
+   "dataType": "double",
+   "sourceColumn": "StorageFileID"
+  },
+  "column|Simulation Series|Simulation Series Parameter": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "[Value]"
+  },
+  "column|State Column ENUM|Description": {
+   "sourceColumn": "State ENUM[Description]"
+  },
+  "column|State Column ENUM|Enum": {
+   "formatString": "0",
+   "sourceColumn": "State ENUM[Enum]"
+  },
+  "column|State Column ENUM|State": {
+   "sortByColumn": "Enum",
+   "sourceColumn": "State ENUM[State]"
+  },
+  "column|State ENUM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|State ENUM|Enum": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Enum"
+  },
+  "column|State ENUM|State": {
+   "dataType": "string",
+   "sortByColumn": "Enum",
+   "sourceColumn": "State"
+  },
+  "column|Storage Files TM|FileName": {
+   "dataType": "string",
+   "sourceColumn": "FileName"
+  },
+  "column|Storage Files TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Storage Files TM|OwnerID": {
+   "dataType": "double",
+   "sourceColumn": "OwnerID"
+  },
+  "column|Storage Files TM|OwnerType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "OwnerType"
+  },
+  "column|Storage Files TM|StorageFolderID": {
+   "dataType": "double",
+   "sourceColumn": "StorageFolderID"
+  },
+  "column|Storage Folders TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Storage Folders TM|OwnerID": {
+   "dataType": "double",
+   "sourceColumn": "OwnerID"
+  },
+  "column|Storage Folders TM|OwnerType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "OwnerType"
+  },
+  "column|Storage Folders TM|Path": {
+   "dataType": "string",
+   "sourceColumn": "Path"
+  },
+  "column|Storage Table Column Segments TM|ALLOCATED_SIZE": {
+   "dataType": "double",
+   "sourceColumn": "ALLOCATED_SIZE"
+  },
+  "column|Storage Table Column Segments TM|BITS_COUNT": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "BITS_COUNT"
+  },
+  "column|Storage Table Column Segments TM|BOOKMARK_BITS_COUNT": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "BOOKMARK_BITS_COUNT"
+  },
+  "column|Storage Table Column Segments TM|COLUMN_ID": {
+   "dataType": "string",
+   "sourceColumn": "COLUMN_ID"
+  },
+  "column|Storage Table Column Segments TM|COMPRESSION_TYPE": {
+   "dataType": "string",
+   "sourceColumn": "COMPRESSION_TYPE"
+  },
+  "column|Storage Table Column Segments TM|CUBE_NAME": {
+   "dataType": "string",
+   "sourceColumn": "CUBE_NAME"
+  },
+  "column|Storage Table Column Segments TM|DATABASE_NAME": {
+   "dataType": "string",
+   "sourceColumn": "DATABASE_NAME"
+  },
+  "column|Storage Table Column Segments TM|DIMENSION_NAME": {
+   "dataType": "string",
+   "sourceColumn": "DIMENSION_NAME"
+  },
+  "column|Storage Table Column Segments TM|ExtractedColumnID": {
+   "dataType": "double",
+   "sourceColumn": "ExtractedColumnID"
+  },
+  "column|Storage Table Column Segments TM|ISPAGEABLE": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ISPAGEABLE"
+  },
+  "column|Storage Table Column Segments TM|ISRESIDENT": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ISRESIDENT"
+  },
+  "column|Storage Table Column Segments TM|LAST_ACCESSED": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd hh:nn:ss",
+   "sourceColumn": "LAST_ACCESSED"
+  },
+  "column|Storage Table Column Segments TM|MEASURE_GROUP_NAME": {
+   "dataType": "string",
+   "sourceColumn": "MEASURE_GROUP_NAME"
+  },
+  "column|Storage Table Column Segments TM|PARTITION_NAME": {
+   "dataType": "string",
+   "sourceColumn": "PARTITION_NAME"
+  },
+  "column|Storage Table Column Segments TM|RECORDS_COUNT": {
+   "dataType": "int64",
+   "formatString": "#,0",
+   "sourceColumn": "RECORDS_COUNT"
+  },
+  "column|Storage Table Column Segments TM|SEGMENT_NUMBER": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SEGMENT_NUMBER"
+  },
+  "column|Storage Table Column Segments TM|TABLE_ID": {
+   "dataType": "string",
+   "sourceColumn": "TABLE_ID"
+  },
+  "column|Storage Table Column Segments TM|TABLE_PARTITION_NUMBER": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TABLE_PARTITION_NUMBER"
+  },
+  "column|Storage Table Column Segments TM|TEMPERATURE": {
+   "dataType": "double",
+   "sourceColumn": "TEMPERATURE"
+  },
+  "column|Storage Table Column Segments TM|USED_SIZE": {
+   "dataType": "double",
+   "sourceColumn": "USED_SIZE"
+  },
+  "column|Storage Table Column Segments TM|VERTIPAQ_STATE": {
+   "dataType": "string",
+   "sourceColumn": "VERTIPAQ_STATE"
+  },
+  "column|Storage Table Columns TM|ATTRIBUTE_NAME": {
+   "dataType": "string",
+   "sourceColumn": "ATTRIBUTE_NAME"
+  },
+  "column|Storage Table Columns TM|COLUMN_ENCODING": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "COLUMN_ENCODING"
+  },
+  "column|Storage Table Columns TM|COLUMN_ID": {
+   "dataType": "string",
+   "sourceColumn": "COLUMN_ID"
+  },
+  "column|Storage Table Columns TM|COLUMN_TYPE": {
+   "dataType": "string",
+   "sourceColumn": "COLUMN_TYPE"
+  },
+  "column|Storage Table Columns TM|CUBE_NAME": {
+   "dataType": "string",
+   "sourceColumn": "CUBE_NAME"
+  },
+  "column|Storage Table Columns TM|DATABASE_NAME": {
+   "dataType": "string",
+   "sourceColumn": "DATABASE_NAME"
+  },
+  "column|Storage Table Columns TM|DATATYPE": {
+   "dataType": "string",
+   "sourceColumn": "DATATYPE"
+  },
+  "column|Storage Table Columns TM|DICTIONARY_ISPAGEABLE": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "DICTIONARY_ISPAGEABLE"
+  },
+  "column|Storage Table Columns TM|DICTIONARY_ISRESIDENT": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "DICTIONARY_ISRESIDENT"
+  },
+  "column|Storage Table Columns TM|DICTIONARY_LAST_ACCESSED": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "DICTIONARY_LAST_ACCESSED"
+  },
+  "column|Storage Table Columns TM|DICTIONARY_SIZE": {
+   "dataType": "double",
+   "sourceColumn": "DICTIONARY_SIZE"
+  },
+  "column|Storage Table Columns TM|DICTIONARY_TEMPERATURE": {
+   "dataType": "double",
+   "sourceColumn": "DICTIONARY_TEMPERATURE"
+  },
+  "column|Storage Table Columns TM|DIMENSION_NAME": {
+   "dataType": "string",
+   "sourceColumn": "DIMENSION_NAME"
+  },
+  "column|Storage Table Columns TM|Encoding": {
+   "expression": "RELATED('Column Encoding ENUM'[Encoding])"
+  },
+  "column|Storage Table Columns TM|ExtractedColumnID": {
+   "dataType": "double",
+   "sourceColumn": "ExtractedColumnID"
+  },
+  "column|Storage Table Columns TM|ISKEY": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ISKEY"
+  },
+  "column|Storage Table Columns TM|ISNULLABLE": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ISNULLABLE"
+  },
+  "column|Storage Table Columns TM|ISROWNUMBER": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ISROWNUMBER"
+  },
+  "column|Storage Table Columns TM|ISUNIQUE": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ISUNIQUE"
+  },
+  "column|Storage Table Columns TM|MEASURE_GROUP_NAME": {
+   "dataType": "string",
+   "sourceColumn": "MEASURE_GROUP_NAME"
+  },
+  "column|Storage Table Columns TM|TABLE_ID": {
+   "dataType": "string",
+   "sourceColumn": "TABLE_ID"
+  },
+  "column|Storage Table Segments TM|ALLOCATED_SIZE": {
+   "sourceColumn": "Storage Table Column Segments TM[ALLOCATED_SIZE]"
+  },
+  "column|Storage Table Segments TM|BITS_COUNT": {
+   "formatString": "0",
+   "sourceColumn": "Storage Table Column Segments TM[BITS_COUNT]"
+  },
+  "column|Storage Table Segments TM|BOOKMARK_BITS_COUNT": {
+   "formatString": "0",
+   "sourceColumn": "Storage Table Column Segments TM[BOOKMARK_BITS_COUNT]"
+  },
+  "column|Storage Table Segments TM|COLUMN_ID": {
+   "sourceColumn": "Storage Table Column Segments TM[COLUMN_ID]"
+  },
+  "column|Storage Table Segments TM|COMPRESSION_TYPE": {
+   "sourceColumn": "Storage Table Column Segments TM[COMPRESSION_TYPE]"
+  },
+  "column|Storage Table Segments TM|CUBE_NAME": {
+   "sourceColumn": "Storage Table Column Segments TM[CUBE_NAME]"
+  },
+  "column|Storage Table Segments TM|DATABASE_NAME": {
+   "sourceColumn": "Storage Table Column Segments TM[DATABASE_NAME]"
+  },
+  "column|Storage Table Segments TM|DIMENSION_NAME": {
+   "sourceColumn": "Storage Table Column Segments TM[DIMENSION_NAME]"
+  },
+  "column|Storage Table Segments TM|ExtractedColumnID": {
+   "sourceColumn": "Storage Table Column Segments TM[ExtractedColumnID]"
+  },
+  "column|Storage Table Segments TM|ISPAGEABLE": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Storage Table Column Segments TM[ISPAGEABLE]"
+  },
+  "column|Storage Table Segments TM|ISRESIDENT": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Storage Table Column Segments TM[ISRESIDENT]"
+  },
+  "column|Storage Table Segments TM|LAST_ACCESSED": {
+   "formatString": "General Date",
+   "sourceColumn": "Storage Table Column Segments TM[LAST_ACCESSED]"
+  },
+  "column|Storage Table Segments TM|MEASURE_GROUP_NAME": {
+   "sourceColumn": "Storage Table Column Segments TM[MEASURE_GROUP_NAME]"
+  },
+  "column|Storage Table Segments TM|PARTITION_NAME": {
+   "sourceColumn": "Storage Table Column Segments TM[PARTITION_NAME]"
+  },
+  "column|Storage Table Segments TM|RECORDS_COUNT": {
+   "formatString": "0",
+   "sourceColumn": "Storage Table Column Segments TM[RECORDS_COUNT]"
+  },
+  "column|Storage Table Segments TM|SEGMENT_NUMBER": {
+   "formatString": "0",
+   "sourceColumn": "Storage Table Column Segments TM[SEGMENT_NUMBER]"
+  },
+  "column|Storage Table Segments TM|TABLE_ID": {
+   "sourceColumn": "Storage Table Column Segments TM[TABLE_ID]"
+  },
+  "column|Storage Table Segments TM|TABLE_PARTITION_NUMBER": {
+   "formatString": "0",
+   "sourceColumn": "Storage Table Column Segments TM[TABLE_PARTITION_NUMBER]"
+  },
+  "column|Storage Table Segments TM|TEMPERATURE": {
+   "sourceColumn": "Storage Table Column Segments TM[TEMPERATURE]"
+  },
+  "column|Storage Table Segments TM|USED_SIZE": {
+   "sourceColumn": "Storage Table Column Segments TM[USED_SIZE]"
+  },
+  "column|Storage Table Segments TM|VERTIPAQ_STATE": {
+   "sourceColumn": "Storage Table Column Segments TM[VERTIPAQ_STATE]"
+  },
+  "column|TMMDA Refresh META|Key": {
+   "dataType": "string",
+   "sourceColumn": "Key"
+  },
+  "column|TMMDA Refresh META|Value": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Value"
+  },
+  "column|Tables TM|AlternateSourcePrecedence": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "AlternateSourcePrecedence"
+  },
+  "column|Tables TM|CalculationGroupID": {
+   "dataType": "double",
+   "sourceColumn": "CalculationGroupID"
+  },
+  "column|Tables TM|DataCategory": {
+   "dataType": "string",
+   "sourceColumn": "DataCategory"
+  },
+  "column|Tables TM|DefaultDetailRowsDefinitionID": {
+   "dataType": "double",
+   "sourceColumn": "DefaultDetailRowsDefinitionID"
+  },
+  "column|Tables TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Tables TM|ExcludeFromModelRefresh": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ExcludeFromModelRefresh"
+  },
+  "column|Tables TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|Tables TM|Is Hidden Icon": {
+   "expression": "IF('Tables TM'[IsHidden]=TRUE(),\"❌\", \"\uD83D\uDC53\")"
+  },
+  "column|Tables TM|IsHidden": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsHidden"
+  },
+  "column|Tables TM|IsPrivate": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsPrivate"
+  },
+  "column|Tables TM|LineageTag": {
+   "dataType": "string",
+   "sourceColumn": "LineageTag"
+  },
+  "column|Tables TM|ModelID": {
+   "dataType": "double",
+   "sourceColumn": "ModelID"
+  },
+  "column|Tables TM|Modified": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd hh:nn:ss",
+   "sourceColumn": "Modified"
+  },
+  "column|Tables TM|RefreshPolicyID": {
+   "dataType": "double",
+   "sourceColumn": "RefreshPolicyID"
+  },
+  "column|Tables TM|ShowAsVariationsOnly": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ShowAsVariationsOnly"
+  },
+  "column|Tables TM|SourceLineageTag": {
+   "dataType": "string",
+   "sourceColumn": "SourceLineageTag"
+  },
+  "column|Tables TM|Structure Modified": {
+   "dataType": "dateTime",
+   "formatString": "yyyy-mm-dd hh:nn:ss",
+   "sourceColumn": "Structure Modified"
+  },
+  "column|Tables TM|SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SystemFlags"
+  },
+  "column|Tables TM|SystemManaged": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "SystemManaged"
+  },
+  "column|Tables TM|Table Name": {
+   "dataType": "string",
+   "sourceColumn": "Table Name"
+  },
+  "column|Tables TM|TableStorageID": {
+   "dataType": "double",
+   "sourceColumn": "TableStorageID"
+  },
+  "column|To Columns TM|Alignment": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Alignment"
+  },
+  "column|To Columns TM|AlternateOfID": {
+   "dataType": "double",
+   "sourceColumn": "AlternateOfID"
+  },
+  "column|To Columns TM|AttributeHierarchyID": {
+   "dataType": "double",
+   "sourceColumn": "AttributeHierarchyID"
+  },
+  "column|To Columns TM|Column Name": {
+   "dataType": "string",
+   "sourceColumn": "Column Name"
+  },
+  "column|To Columns TM|ColumnOriginID": {
+   "dataType": "double",
+   "sourceColumn": "ColumnOriginID"
+  },
+  "column|To Columns TM|ColumnStorageID": {
+   "dataType": "double",
+   "sourceColumn": "ColumnStorageID"
+  },
+  "column|To Columns TM|DataCategory": {
+   "dataType": "string",
+   "sourceColumn": "DataCategory"
+  },
+  "column|To Columns TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|To Columns TM|DisplayFolder": {
+   "dataType": "string",
+   "sourceColumn": "DisplayFolder"
+  },
+  "column|To Columns TM|DisplayOrdinal": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "DisplayOrdinal"
+  },
+  "column|To Columns TM|EncodingHint": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "EncodingHint"
+  },
+  "column|To Columns TM|ErrorMessage": {
+   "dataType": "string",
+   "sourceColumn": "ErrorMessage"
+  },
+  "column|To Columns TM|ExplicitDataType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ExplicitDataType"
+  },
+  "column|To Columns TM|ExplicitName": {
+   "dataType": "string",
+   "sourceColumn": "ExplicitName"
+  },
+  "column|To Columns TM|Expression": {
+   "dataType": "string",
+   "sourceColumn": "Expression"
+  },
+  "column|To Columns TM|FormatString": {
+   "dataType": "string",
+   "sourceColumn": "FormatString"
+  },
+  "column|To Columns TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|To Columns TM|InferredDataType": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "InferredDataType"
+  },
+  "column|To Columns TM|InferredName": {
+   "dataType": "string",
+   "sourceColumn": "InferredName"
+  },
+  "column|To Columns TM|IsAvailableInMDX": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsAvailableInMDX"
+  },
+  "column|To Columns TM|IsDefaultImage": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsDefaultImage"
+  },
+  "column|To Columns TM|IsDefaultLabel": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsDefaultLabel"
+  },
+  "column|To Columns TM|IsHidden": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsHidden"
+  },
+  "column|To Columns TM|IsKey": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsKey"
+  },
+  "column|To Columns TM|IsNullable": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsNullable"
+  },
+  "column|To Columns TM|IsUnique": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsUnique"
+  },
+  "column|To Columns TM|KeepUniqueRows": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "KeepUniqueRows"
+  },
+  "column|To Columns TM|LineageTag": {
+   "dataType": "string",
+   "sourceColumn": "LineageTag"
+  },
+  "column|To Columns TM|ModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "ModifiedTime"
+  },
+  "column|To Columns TM|RefreshedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "RefreshedTime"
+  },
+  "column|To Columns TM|RelatedColumnDetailsID": {
+   "dataType": "double",
+   "sourceColumn": "RelatedColumnDetailsID"
+  },
+  "column|To Columns TM|SortByColumnID": {
+   "dataType": "double",
+   "sourceColumn": "SortByColumnID"
+  },
+  "column|To Columns TM|SourceColumn": {
+   "dataType": "string",
+   "sourceColumn": "SourceColumn"
+  },
+  "column|To Columns TM|SourceLineageTag": {
+   "dataType": "string",
+   "sourceColumn": "SourceLineageTag"
+  },
+  "column|To Columns TM|SourceProviderType": {
+   "dataType": "string",
+   "sourceColumn": "SourceProviderType"
+  },
+  "column|To Columns TM|State": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "State"
+  },
+  "column|To Columns TM|StructureModifiedTime": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "StructureModifiedTime"
+  },
+  "column|To Columns TM|SummarizeBy": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SummarizeBy"
+  },
+  "column|To Columns TM|SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SystemFlags"
+  },
+  "column|To Columns TM|TableDetailPosition": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "TableDetailPosition"
+  },
+  "column|To Columns TM|TableID": {
+   "dataType": "double",
+   "sourceColumn": "TableID"
+  },
+  "column|To Columns TM|Type": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Type"
+  },
+  "column|To Table Statistic|CountColumns": {
+   "formatString": "0",
+   "sourceColumn": "[CountColumns]"
+  },
+  "column|To Table Statistic|CountSegmentRecords": {
+   "sourceColumn": "[CountSegmentRecords]"
+  },
+  "column|To Table Statistic|SumDictionarySize": {
+   "sourceColumn": "[SumDictionarySize]"
+  },
+  "column|To Table Statistic|SumDistinctCounts": {
+   "sourceColumn": "[SumDistinctCounts]"
+  },
+  "column|To Table Statistic|SumSegmentHierarchySize": {
+   "sourceColumn": "[SumSegmentHierarchySize]"
+  },
+  "column|To Table Statistic|SumSegmentUsedSize": {
+   "sourceColumn": "[SumSegmentUsedSize]"
+  },
+  "column|To Table Statistic|SumSize": {
+   "sourceColumn": "[SumSize]"
+  },
+  "column|To Table Statistic|SumSizeRatio": {
+   "sourceColumn": "[SumSizeRatio]"
+  },
+  "column|To Table Statistic|SumSizeRatio100": {
+   "expression": "'To Table Statistic'[SumSizeRatio] * 1 + 10"
+  },
+  "column|To Table Statistic|Table Name": {
+   "sourceColumn": "Tables TM[Table Name]"
+  },
+  "column|To Table Statistic|Table Statistic Name": {
+   "expression": "sha256:203:a6b759aee992e86a2698ac59e29e9767f8d575a3b3ebeda9fdc739470e2f6a34"
+  },
+  "column|To Tables TM|AlternateSourcePrecedence": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "AlternateSourcePrecedence"
+  },
+  "column|To Tables TM|CalculationGroupID": {
+   "dataType": "double",
+   "sourceColumn": "CalculationGroupID"
+  },
+  "column|To Tables TM|DataCategory": {
+   "dataType": "string",
+   "sourceColumn": "DataCategory"
+  },
+  "column|To Tables TM|DefaultDetailRowsDefinitionID": {
+   "dataType": "double",
+   "sourceColumn": "DefaultDetailRowsDefinitionID"
+  },
+  "column|To Tables TM|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|To Tables TM|ExcludeFromModelRefresh": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ExcludeFromModelRefresh"
+  },
+  "column|To Tables TM|ID": {
+   "dataType": "double",
+   "sourceColumn": "ID"
+  },
+  "column|To Tables TM|IsHidden": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsHidden"
+  },
+  "column|To Tables TM|IsPrivate": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsPrivate"
+  },
+  "column|To Tables TM|LineageTag": {
+   "dataType": "string",
+   "sourceColumn": "LineageTag"
+  },
+  "column|To Tables TM|ModelID": {
+   "dataType": "double",
+   "sourceColumn": "ModelID"
+  },
+  "column|To Tables TM|Modified": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Modified"
+  },
+  "column|To Tables TM|RefreshPolicyID": {
+   "dataType": "double",
+   "sourceColumn": "RefreshPolicyID"
+  },
+  "column|To Tables TM|ShowAsVariationsOnly": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "ShowAsVariationsOnly"
+  },
+  "column|To Tables TM|SourceLineageTag": {
+   "dataType": "string",
+   "sourceColumn": "SourceLineageTag"
+  },
+  "column|To Tables TM|Structure Modified": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "sourceColumn": "Structure Modified"
+  },
+  "column|To Tables TM|SystemFlags": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "SystemFlags"
+  },
+  "column|To Tables TM|SystemManaged": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "SystemManaged"
+  },
+  "column|To Tables TM|Table Name": {
+   "dataType": "string",
+   "sourceColumn": "Table Name"
+  },
+  "column|To Tables TM|TableStorageID": {
+   "dataType": "double",
+   "sourceColumn": "TableStorageID"
+  },
+  "column|Units|Unit": {
+   "dataType": "string",
+   "sortByColumn": "UnitKey",
+   "sourceColumn": "Unit"
+  },
+  "column|Units|UnitKey": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UnitKey"
+  },
+  "column|Units|UnitValue": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UnitValue"
+  },
+  "column|modelName|modelName": {
+   "dataType": "string",
+   "sourceColumn": "modelName"
+  },
+  "culture|en-US": {},
+  "expression|Get Model Name": {
+   "expression": "sha256:144:caccae46a19649ee7c7a195dfc81fb7b063e160a74f8459a20ee89fe83130d4c"
+  },
+  "expression|serverURL": {
+   "description": "sha256:89:d303344e58c78d7361a1e9eb340d0c879a20d8a39d4595924f2cb6a8cbd8cb83",
+   "expression": "sha256:151:89522aa29f462c93821d1161788ab4f963d2839269a879da49a576fbb7be4576"
+  },
+  "measure|Insights|# Column Errors": {
+   "expression": "COUNTA('Columns TM'[ErrorMessage])",
+   "formatString": "0"
+  },
+  "measure|Insights|# Columns": {
+   "expression": "COUNTROWS('Columns TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|# Data Sources": {
+   "expression": "COUNTROWS('Data Sources TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|# Expressions": {
+   "expression": "COUNTROWS('Expressions TM') ",
+   "formatString": "0"
+  },
+  "measure|Insights|# Folders": {
+   "expression": "COUNTROWS('Query Groups TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|# KPIs": {
+   "expression": "COUNTROWS('KPIs TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|# Measure Errors": {
+   "expression": "COUNTA('Measures TM'[ErrorMessage])",
+   "formatString": "0"
+  },
+  "measure|Insights|# Measures": {
+   "expression": "COUNTROWS('Measures TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|# Models": {
+   "expression": "COUNTROWS('Model TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|# Objects": {
+   "expression": "DISTINCTCOUNT('Calc Dependencies'[OBJECT])",
+   "formatString": "0"
+  },
+  "measure|Insights|# Objects referenced": {
+   "expression": "DISTINCTCOUNT('Calc Dependencies'[REFERENCED_OBJECT])",
+   "formatString": "0"
+  },
+  "measure|Insights|# Partition Errors": {
+   "expression": "COUNTA('Partitions TM'[ErrorMessage])",
+   "formatString": "0"
+  },
+  "measure|Insights|# Partitions": {
+   "expression": "COUNTROWS('Partitions TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|# Queries PQ": {
+   "expression": "COUNTROWS('Queries PQ')",
+   "formatString": "0"
+  },
+  "measure|Insights|# Relationships": {
+   "expression": "COUNTROWS('Relationships TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|# Segment Records": {
+   "expression": "SUM('Segment Map Storages TM'[RecordCount])",
+   "formatString": "#,0"
+  },
+  "measure|Insights|# Tables": {
+   "expression": "COUNTROWS('Tables TM')",
+   "formatString": "0"
+  },
+  "measure|Insights|Avg Data Size by Partition": {
+   "expression": "DIVIDE(AVERAGE('Partitions TM'[Data Sum Size Bytes]), [Selected Unit Value])"
+  },
+  "measure|Insights|Avg Data Size by Partition Bytes": {
+   "expression": "AVERAGE('Partitions TM'[Data Sum Size Bytes])"
+  },
+  "measure|Insights|Avg Dictionary Temperature": {
+   "expression": "AVERAGE('Storage Table Columns TM'[DICTIONARY_TEMPERATURE])"
+  },
+  "measure|Insights|Avg Rows by Partition": {
+   "expression": "AVERAGE('Segment Map Storages TM'[RecordCount])",
+   "formatString": "#,0"
+  },
+  "measure|Insights|Avg Segment Temperature": {
+   "expression": "AVERAGE('Storage Table Column Segments TM'[TEMPERATURE])"
+  },
+  "measure|Insights|Cardinality": {
+   "expression": "SUM('Column Storages TM'[Statistics_DistinctStates])"
+  },
+  "measure|Insights|Columns Healthy": {
+   "expression": "IF([# Column Errors]=0, \"Healthy\", \"Faulty\")"
+  },
+  "measure|Insights|Compatibility Level": {
+   "expression": "MAX('Catalog DBSCHEMA'[COMPATIBILITY_LEVEL])",
+   "formatString": "0"
+  },
+  "measure|Insights|Dependency Insights": {
+   "expression": "sha256:1679:d727ba8d9256d391bb2b7de1b95f4471446d673be3ffd2539360c093cea09dfc"
+  },
+  "measure|Insights|Max Rows by Partition": {
+   "expression": "MAX('Segment Map Storages TM'[RecordCount])"
+  },
+  "measure|Insights|Measure Healthy": {
+   "expression": "sha256:213:ca422ecb6560a4f2cf6594374ae08c80bbf15666ec51dbe94272fa4070a22c5a"
+  },
+  "measure|Insights|Median Data Size by Partition": {
+   "expression": "DIVIDE(MEDIAN('Partitions TM'[Data Sum Size Bytes]), [Selected Unit Value])"
+  },
+  "measure|Insights|Median Rows by Partition": {
+   "expression": "MEDIAN('Segment Map Storages TM'[RecordCount])",
+   "formatString": "#,0"
+  },
+  "measure|Insights|Min Rows by Partition": {
+   "expression": "MIN('Segment Map Storages TM'[RecordCount])"
+  },
+  "measure|Insights|Model Healty": {
+   "expression": "sha256:161:d5f3cc5ca97f2ea4ae9af9dbfdfd7ea23e1f68bba16eed8877a0bf1b040e9b94"
+  },
+  "measure|Insights|Model Insights": {
+   "expression": "sha256:362:18e031ebb91c115e820d13729be87d6f1562b067a3d59470dc5bea5a01362d9a"
+  },
+  "measure|Insights|Partition Healthy": {
+   "expression": "sha256:220:a73d65171aa429e7b2a025109d614fef05ccc6d2d66d49edec5391e3e20ff9c1"
+  },
+  "measure|Insights|Ratio Measure Documented %": {
+   "expression": "COUNTA('Measures TM'[Description]) / COUNTROWS('Measures TM') + 0",
+   "formatString": "0%;-0%;0%"
+  },
+  "measure|Insights|Ratio Table Documented %": {
+   "expression": "COUNTA('Tables TM'[Description]) / COUNTROWS('Tables TM') + 0",
+   "formatString": "0%;-0%;0%"
+  },
+  "measure|Insights|Relationship Healthy": {
+   "expression": "sha256:172:a361094ecaa9909f0f252b0ba3e470395fd853f87ab8690938dddb23d63da8f9"
+  },
+  "measure|Insights|Selected Unit Name": {
+   "expression": "SELECTEDVALUE(Units[Unit])"
+  },
+  "measure|Insights|Selected Unit Value": {
+   "expression": "SELECTEDVALUE(Units[UnitValue])",
+   "formatString": "0"
+  },
+  "measure|Insights|Sum Allocated Size": {
+   "expression": "sha256:85:b1f0e15c8775141fc08573442e0d1cd61fd5256e223b615c4966d8287d803bf0",
+   "formatString": "0"
+  },
+  "measure|Insights|Sum Data Size": {
+   "expression": "sha256:197:0acaa3e34626e69be03c6751591d9290cb7de9e60b1abd48715345add61d091f",
+   "formatString": "#,0.00"
+  },
+  "measure|Insights|Sum Data Size by Partition": {
+   "expression": "DIVIDE(SUM('Partitions TM'[Data Sum Size Bytes]), [Selected Unit Value])"
+  },
+  "measure|Insights|Sum Dictionary Size": {
+   "expression": "sha256:171:162a0f74fbeb45042449a57a9d0d73b9f6d226b646316f1e1831fca4091b9445"
+  },
+  "measure|Insights|Sum Hierarchy Size": {
+   "expression": "sha256:244:647f22cd1b76932b0282a2481294c0a5a17f41a83e94cb598e6f76ff4264a684",
+   "formatString": "#,0.0"
+  },
+  "measure|Insights|Sum Relationship Size": {
+   "expression": "sha256:319:3b42d3ec57bb3fa1ad79c441d05097cddbbe2490e70c037b15bf44bebf90b8b1"
+  },
+  "measure|Insights|Sum Size": {
+   "expression": "sha256:178:c00fa1c533cab7775ec1e4a6b56652931eb33f5d43ad6c40cfab1f1fdb31cdc6",
+   "formatString": "#,0.00"
+  },
+  "measure|Insights|Sum User Hierarchy Size": {
+   "expression": "sha256:227:bf1d323dbb82a54f03bda59cd23588c0e08a2dcea6cb727829c354127122888c"
+  },
+  "measure|Partition Simulation Helper|Existing RT Data Size": {
+   "expression": "sha256:612:5047cb8610baabd2cf7114f0c2d7de8cd51677c6e611845314c3a496b3af5b85"
+  },
+  "measure|Partition Simulation Helper|Existing RT Rows": {
+   "expression": "sha256:596:8af8d31f3294b32dc4a3c995f99c4c212992c1b77239d28a4e882c3e8d84cfe7",
+   "formatString": "#,0"
+  },
+  "measure|Partition Simulation Helper|Existing RT Size": {
+   "expression": "[Existing RT Data Size] / [Selected Unit Value]"
+  },
+  "measure|Partition Simulation Helper|Simulation RT Data Size": {
+   "expression": "sha256:682:20a0617c10ff2e0cc3c5a3b8af62bc21af3d2fad5cf4aea75a2686bf719d127b"
+  },
+  "measure|Partition Simulation Helper|Simulation RT Rows": {
+   "expression": "sha256:620:f643b0167d7cfff93fe579c8ddaacad32db65c8f3b48236f03ce74a044d4b338",
+   "formatString": "#,0"
+  },
+  "measure|Partition Simulation Helper|Simulation RT Size": {
+   "expression": "[Simulation RT Data Size] / [Selected Unit Value]"
+  },
+  "measure|Simulation Series|Simulation Series Parameter Value": {
+   "expression": "SELECTEDVALUE('Simulation Series'[Simulation Series Parameter], 4)",
+   "formatString": "0"
+  },
+  "order|tables": {
+   "value": "sha256:1036:b2b433cc1c4bda7e321e2f2d3524bd08380709f583d5f9e243dccf8f45bc0e4d"
+  },
+  "partition|Calc Dependencies|Calc Dependencies": {
+   "expression": "sha256:1699:c3bbd06d9046f2f54ac3e678fcc8a57b837853886e22e4608ac9d69e34d2488b"
+  },
+  "partition|Cardinality ENUM|Cardinality ENUM": {
+   "expression": "sha256:391:4f9bfb7483e8f63131a50f633ab067c8c05024c01dca224b4450b0a6f70cfb64"
+  },
+  "partition|Catalog DBSCHEMA|Catalog DBSCHEMA": {
+   "expression": "sha256:151:0e20acdbc66afd110613ebe9bd9b3b520fdb5aa3908813d3329b48d90f708d41"
+  },
+  "partition|Column Alignment ENUM|Column Alignment ENUM": {
+   "expression": "sha256:488:92becbaf3cf3750093c40c242877fb7d6248cb2d2a482ce8f9591ebe033e8198"
+  },
+  "partition|Column Encoding ENUM|Column Encoding ENUM": {
+   "expression": "'Column EncodingHint ENUM'"
+  },
+  "partition|Column EncodingHint ENUM|Column EncodingHint ENUM": {
+   "expression": "sha256:651:a6b038cac95cc098c7c598076eb7600ad9c656c5b0d34cd894db3210dccdd19e"
+  },
+  "partition|Column Partition Storages TM|Column Partition Storages TM": {
+   "expression": "sha256:168:ba525af8257adb9423b27b3461f0db7e751d6d473d1d359cdd26827f810aaa2e"
+  },
+  "partition|Column Storages TM|Column Storages TM": {
+   "expression": "sha256:158:0bdcf69ab94d11c4b4a3ebe536ca15a99881eff014e0bbed2fd72253963b0b07"
+  },
+  "partition|Column SummarizeBy ENUM|Column SummarizeBy ENUM": {
+   "expression": "sha256:538:3f524ac542ed7be6bc4f9cfa58abb7d7d2f9da1dfbc659e69e3d61e7c71678a0"
+  },
+  "partition|Column Type ENUM|Column Type ENUM": {
+   "expression": "sha256:821:61190e4d2215190ef6761dd7ee0c23852fb4307fa7e9de408c556c352e9b1ab5"
+  },
+  "partition|Columns TM|Columns TM": {
+   "expression": "sha256:426:16cab7b1e90f2e3240ad5add69ff47525a57c834c40b94625deb5ac8945f75e2"
+  },
+  "partition|CrossFilteringBehavior ENUM|CrossFilteringBehavior ENUM": {
+   "expression": "sha256:797:6ee4334ebe074d6b2c97979d9ab1e89a7cadbf5803fbb478e3a8d3179c2c8da2"
+  },
+  "partition|Data Source ImpersonationMode ENUM|Data Source ImpersonationMode ENUM": {
+   "expression": "sha256:743:9030fbbde7c527e0f18affface5ae0ff45aaa7d34eb7315e0f56a420cf232f1a"
+  },
+  "partition|Data Source Isolation ENUM|Data Source Isolation ENUM": {
+   "expression": "sha256:775:58e9dae706dff9e587e178fd3efe0304e669646e7ac372db4da10342133569fa"
+  },
+  "partition|Data Source Type ENUM|Data Source Type ENUM": {
+   "expression": "sha256:758:e731696738bc54f63e14cddb8ac717f4ee609daae2ace420cb5d23e89b4133bc"
+  },
+  "partition|Data Sources TM|Data Sources TM": {
+   "expression": "sha256:276:aff7e24955dd8de383f74001cee0ca5d6a17828e74c6867773f184b9eafc8ea3"
+  },
+  "partition|DataType ENUM|DataType ENUM": {
+   "expression": "sha256:568:78023dc88fb4a7632f064b2020d70232ed3af1cdc732e9c0274694425cc7646c"
+  },
+  "partition|Dictionary Storages TM|Dictionary Storages TM": {
+   "expression": "sha256:162:fb3723f2f096efba01f4bf07f3c4718440ec7b19fd9eecd6894afcfa2aba10f9"
+  },
+  "partition|Expressions TM|Expressions TM": {
+   "expression": "sha256:585:c77fa0dffc8dd6db5747487322c621e61d9adad3302dad757baeae68f6a4f8a6"
+  },
+  "partition|From Columns TM|From Columns TM": {
+   "expression": "let\n    Source = #\"Columns TM\"\nin\n    Source"
+  },
+  "partition|From Table Statistic|From Table Statistic": {
+   "expression": "'To Table Statistic'"
+  },
+  "partition|From Tables TM|From Tables TM": {
+   "expression": "let\n    Source = #\"Tables TM\"\nin\n    Source"
+  },
+  "partition|Insights|Insights": {
+   "expression": "{\"data is gold\"}"
+  },
+  "partition|JoinOnDateBehavior ENUM|JoinOnDateBehavior ENUM": {
+   "expression": "sha256:637:9df4b5c5012eb2f104bbbca6995a1a4102eca4a211e5e71c87593606d90ef374"
+  },
+  "partition|KPIs TM|KPIs TM": {
+   "expression": "sha256:116:359d559be3f631ca72c25d5005eba34d54f3090f776a65d8101309a7a0f9dfef"
+  },
+  "partition|Measures TM|Measures TM": {
+   "expression": "sha256:260:a91ed6251299bee11e767ace77094468c785ea06d9a9bd60c05dde51788066a0"
+  },
+  "partition|Model TM|Model TM": {
+   "expression": "sha256:117:9f68894b6b9403b121a8e0587208ae11427154573290f489693706f452c1524a"
+  },
+  "partition|Object Type Names|Object Type Names": {
+   "expression": "sha256:716:a3f0378f28508164b1f5cf300ec57402c9b13fe35ea34b8b3837a3ea3218c022"
+  },
+  "partition|Partition Mode ENUM|Partition Mode ENUM": {
+   "expression": "sha256:526:a8d83529f6b753aab5905a78b0bd231602c3a6e243805236c6ff767dcc117151"
+  },
+  "partition|Partition Simulation Helper|Partition Simulation Helper": {
+   "expression": "sha256:288:22f780e1c4b501d4ef37f7145e71094c2413b466460c27c3fdf03686123b5bff"
+  },
+  "partition|Partition Type ENUM|Partition Type ENUM": {
+   "expression": "sha256:525:5a245d8c359b2fadb0502484173441ec2fe6bb6f3152e714196b4f9cabb3a5ed"
+  },
+  "partition|Partitions Storages TM|Partitions Storages TM": {
+   "expression": "sha256:181:dcb14c570874b683afee16ea03fe0573b82ea0a6dca20800a72fbb443429e700"
+  },
+  "partition|Partitions TM|Partitions TM": {
+   "expression": "sha256:607:917680e1d5b25e99d43e2dc948c1760f9692bf5d132d8e93a41bd65778d12581"
+  },
+  "partition|Queries PQ|Queries PQ": {
+   "expression": "sha256:865:8fc9aa15144cd4e198415d348127e628a572e5e4e445286ed09b6b3f2a16a46b"
+  },
+  "partition|Query Groups TM|Query Groups TM": {
+   "expression": "sha256:930:0c775010e0acdbc5c48cfa525ad45ef06736599465d2eb240f85df5750d810a0"
+  },
+  "partition|Relationship Type ENUM|Relationship Type ENUM": {
+   "expression": "sha256:576:83ef0a04feb3a966d7ec985afb12c079471165d968470a40843b3f72bf4fafb3"
+  },
+  "partition|Relationships TM|Relationships TM": {
+   "expression": "sha256:895:e35ae4c4336d9ba3479f4fa1a17c188efcb1e5ded4ea557572ec62743bb99b2b"
+  },
+  "partition|SecurityFilteringBehavior ENUM|SecurityFilteringBehavior ENUM": {
+   "expression": "sha256:780:c1ee22d0fbca474df4d2d881b069399a113d83d78253af5c8e1499d23046556e"
+  },
+  "partition|Segment Map Storages TM|Segment Map Storages TM": {
+   "expression": "sha256:163:1783085982f25482c8747a04b3750300d4c31bc1c831cd93826cd77229ccb0c4"
+  },
+  "partition|Segment Storages TM|Segment Storages TM": {
+   "expression": "sha256:159:fa11e33a0909a7319ffabc4b1b42c031c39c2ab862dc6cd547f47ca414efe983"
+  },
+  "partition|Simulation Series|Simulation Series": {
+   "expression": "GENERATESERIES(1, 128, 1)"
+  },
+  "partition|State Column ENUM|State Column ENUM": {
+   "expression": "'State ENUM'"
+  },
+  "partition|State ENUM|State ENUM": {
+   "expression": "sha256:1023:c6bdf7aafa8d0fe61ceeee4a168f49303ac95c725bd61f6ce8077ca859e37071"
+  },
+  "partition|Storage Files TM|Storage Files TM": {
+   "expression": "sha256:156:ba41978f744d7a791a5586a2d4dfb2c49f3189683aeaa753ad7f346eac239334"
+  },
+  "partition|Storage Folders TM|Storage Folders TM": {
+   "expression": "sha256:158:f0b760c46bac902536fb031026852e775c0e7ccea5da9b7c46fca732a2aa9776"
+  },
+  "partition|Storage Table Column Segments TM|Storage Table Column Segments TM": {
+   "expression": "sha256:849:2c842c0c76a7f978f21791e7ad66bb8b86cc0b76202d95b4728408a7c3e869a2"
+  },
+  "partition|Storage Table Columns TM|Storage Table Columns TM": {
+   "expression": "sha256:841:428385db51532114d91a0efaddb9030cfc997fb2b1deb65a29c792dcaf93cb35"
+  },
+  "partition|Storage Table Segments TM|Storage Table Segments TM": {
+   "expression": "'Storage Table Column Segments TM'"
+  },
+  "partition|TMMDA Refresh META|TMMDA Refresh META": {
+   "expression": "sha256:558:1dd47fddedd6f408da33257b963b28fa7f18367572f64ca888efd31fe2d66bb0"
+  },
+  "partition|Tables TM|Tables TM": {
+   "expression": "sha256:319:70708ba0aba6e8912a0d62d38ad6c2decfd2067438e9e4aa785ec3e2a394a068"
+  },
+  "partition|To Columns TM|To Columns TM": {
+   "expression": "let\n    Source = #\"Columns TM\"\nin\n    Source"
+  },
+  "partition|To Table Statistic|To Table Statistic": {
+   "expression": "sha256:922:fc9529260d3620f8eaa4476d1b5ee22e5ca99f09ad043299c46865773d021c46"
+  },
+  "partition|To Tables TM|To Tables TM": {
+   "expression": "let\n    Source = #\"Tables TM\"\nin\n    Source"
+  },
+  "partition|Units|Units": {
+   "expression": "sha256:492:75f3ec77859f4b0a41dbdf491e0f90389f60d9764971c3640cdbf9560060d8e1"
+  },
+  "partition|modelName|modelName": {
+   "expression": "sha256:110:6d2f74e66dd9528fd271913698ad2ac9547ee97fdc09ff579b69b4e1d1424166"
+  },
+  "relationship|0343a0d5-f8eb-4022-92f9-966bb031b134": {
+   "from": "Storage Table Segments TM|DIMENSION_NAME",
+   "to": "Tables TM|Table Name"
+  },
+  "relationship|0411d3fe-49f8-4af0-8030-09c33db7b366": {
+   "bothDirections": "true",
+   "from": "Expressions TM|ModelID",
+   "inactive": "true",
+   "to": "Model TM|ID"
+  },
+  "relationship|0a68c6eb-e3fe-482d-8d98-fa235eb92ddf": {
+   "bothDirections": "true",
+   "from": "From Tables TM|Table Name",
+   "to": "From Table Statistic|Table Name"
+  },
+  "relationship|0bf5cb3b-28d9-478c-994e-325ddd4cf745": {
+   "bothDirections": "true",
+   "from": "Relationships TM|ToTableID",
+   "to": "To Tables TM|ID"
+  },
+  "relationship|1632cbe1-1802-4c3f-af55-5dd04e51919f": {
+   "bothDirections": "true",
+   "from": "Column Partition Storages TM|ColumnStorageID",
+   "to": "Column Storages TM|ID"
+  },
+  "relationship|1826662c-8195-4379-8e9d-ac3e1c5ae9af": {
+   "from": "Columns TM|EncodingHint",
+   "to": "Column EncodingHint ENUM|Enum"
+  },
+  "relationship|1b58864f-7faf-45c3-8457-7ea0cb5e977e": {
+   "bothDirections": "true",
+   "from": "Partitions Storages TM|ID",
+   "to": "Segment Map Storages TM|PartitionStorageID"
+  },
+  "relationship|1da0f8aa-7ddb-43d6-b113-79acb216fb0c": {
+   "bothDirections": "true",
+   "from": "Dictionary Storages TM|ColumnStorageID",
+   "to": "Column Storages TM|ID"
+  },
+  "relationship|3d9892c4-317d-4d5d-8dc3-2167e91f981e": {
+   "from": "Partition Simulation Helper|ID",
+   "to": "Tables TM|ID"
+  },
+  "relationship|415b797e-1cae-4f98-8427-6304b1bbf2fa": {
+   "from": "Partitions TM|State",
+   "to": "State ENUM|Enum"
+  },
+  "relationship|4d4a15f3-4073-411e-a7f0-87e363fc7d0b": {
+   "from": "Tables TM|ModelID",
+   "to": "Model TM|ID"
+  },
+  "relationship|4d58acaf-296f-43d4-80ad-8f7a98b37de9": {
+   "bothDirections": "true",
+   "from": "Storage Table Columns TM|COLUMN_ENCODING",
+   "to": "Column Encoding ENUM|Enum"
+  },
+  "relationship|4e245ba1-bd9b-44fd-89d7-557a12504856": {
+   "bothDirections": "true",
+   "from": "Partitions TM|DataSourceID",
+   "to": "Data Sources TM|ID"
+  },
+  "relationship|5329703c-46ae-428a-92c6-79aa7a3192c5": {
+   "bothDirections": "true",
+   "from": "Storage Table Columns TM|ExtractedColumnID",
+   "to": "Columns TM|ID"
+  },
+  "relationship|543ef62c-8e64-4332-a8d8-b55c3f8d6fc9": {
+   "from": "Calc Dependencies|TableObjectKey",
+   "to": "Measures TM|TableObjectKey"
+  },
+  "relationship|55d432e7-9d7d-4486-852a-2337afc6d761": {
+   "bothDirections": "true",
+   "from": "Partitions TM|Type",
+   "to": "Partition Type ENUM|Enum"
+  },
+  "relationship|566628b5-86a9-43e4-a677-c3f469b64652": {
+   "bothDirections": "true",
+   "from": "Segment Storages TM|StorageFileID",
+   "to": "Storage Files TM|ID"
+  },
+  "relationship|5a7eff7b-6952-4b0f-9777-ef80d14dadaf": {
+   "bothDirections": "true",
+   "from": "Relationships TM|ToColumnID",
+   "to": "To Columns TM|ID"
+  },
+  "relationship|64930846-a465-4bde-887f-8d9b7cc314d3": {
+   "from": "Columns TM|Type",
+   "to": "Column Type ENUM|Enum"
+  },
+  "relationship|67ba39c0-f30c-4434-922c-e5f7b6527604": {
+   "from": "Relationships TM|State",
+   "to": "State ENUM|Enum"
+  },
+  "relationship|6869d758-4639-4238-b8af-6c3d2519996a": {
+   "from": "Storage Files TM|StorageFolderID",
+   "to": "Storage Folders TM|ID"
+  },
+  "relationship|694d5f13-3f3f-4c5c-9558-68d09837f414": {
+   "from": "Columns TM|SummarizeBy",
+   "to": "Column SummarizeBy ENUM|Enum"
+  },
+  "relationship|708daa79-71f8-4344-9ac5-dcf1e0d54bdc": {
+   "from": "Columns TM|Alignment",
+   "to": "Column Alignment ENUM|Enum"
+  },
+  "relationship|712907f0-805f-4066-8f33-bf33a308664b": {
+   "bothDirections": "true",
+   "from": "Partitions Storages TM|PartitionID",
+   "to": "Partitions TM|ID"
+  },
+  "relationship|79f932a2-015e-4d46-9456-edb39311926d": {
+   "from": "Relationships TM|CrossFilteringBehavior",
+   "to": "CrossFilteringBehavior ENUM|Enum"
+  },
+  "relationship|861ff7e6-9c0a-4613-a3ae-990166f3cb56": {
+   "from": "Relationships TM|SecurityFilteringBehavior",
+   "to": "SecurityFilteringBehavior ENUM|Enum"
+  },
+  "relationship|8796655f-30ce-4e15-b067-4165badbdf61": {
+   "bothDirections": "true",
+   "from": "modelName|modelName",
+   "to": "Catalog DBSCHEMA|CATALOG_NAME"
+  },
+  "relationship|886ff7c3-39e1-4bc7-8720-b7debd089eee": {
+   "bothDirections": "true",
+   "from": "Relationships TM|FromColumnID",
+   "to": "From Columns TM|ID"
+  },
+  "relationship|8c69cda6-531c-46bd-b5ff-d515d04f27ef": {
+   "from": "Data Sources TM|ImpersonationMode",
+   "to": "Data Source ImpersonationMode ENUM|Enum"
+  },
+  "relationship|95233df9-24fb-4c0a-9b6f-741850962e34": {
+   "bothDirections": "true",
+   "from": "Storage Table Column Segments TM|ExtractedColumnID",
+   "to": "Columns TM|ID"
+  },
+  "relationship|a4e0bbf1-ed3f-41bd-bbc3-9364ada9a6df": {
+   "bothDirections": "true",
+   "from": "Segment Storages TM|ID",
+   "to": "Column Partition Storages TM|SegmentStorageID"
+  },
+  "relationship|bd156cc7-2008-4c11-8f79-cc4f38b296b9": {
+   "bothDirections": "true",
+   "from": "Columns TM|TableID",
+   "to": "Tables TM|ID"
+  },
+  "relationship|bf0ab595-e9c5-44a4-bc1f-47bc803a895d": {
+   "from": "Data Sources TM|Isolation",
+   "to": "Data Source Isolation ENUM|Enum"
+  },
+  "relationship|cdcd4c76-c9e6-4159-9541-a689a3ef1ca8": {
+   "from": "Columns TM|ExplicitDataType",
+   "to": "DataType ENUM|Enum"
+  },
+  "relationship|d3ba48ef-4a42-40e9-bbf1-c3dfc8b56557": {
+   "from": "Relationships TM|JoinOnDateBehavior",
+   "to": "JoinOnDateBehavior ENUM|Enum"
+  },
+  "relationship|d5401154-2b45-4201-9462-deed0927811d": {
+   "from": "Data Sources TM|Type",
+   "to": "Data Source Type ENUM|Enum"
+  },
+  "relationship|d8afb03b-58b6-488e-8d84-16e2f86e498c": {
+   "from": "Columns TM|State",
+   "to": "State Column ENUM|Enum"
+  },
+  "relationship|ddf19d1e-a3f5-4d49-ad75-fa00f08b872d": {
+   "from": "Measures TM|TableID",
+   "to": "Tables TM|ID"
+  },
+  "relationship|ddf3382d-2a27-4c1e-86fa-085c82de4c83": {
+   "from": "Queries PQ|QueryGroupId",
+   "to": "Query Groups TM|ID"
+  },
+  "relationship|de5dc2c1-6cda-48cf-83ef-6df3d72f9b15": {
+   "bothDirections": "true",
+   "from": "Relationships TM|FromTableID",
+   "to": "From Tables TM|ID"
+  },
+  "relationship|deb4eb9e-fd7f-4fa5-89a4-f5926d9a55c7": {
+   "from": "Measures TM|DataType",
+   "to": "DataType ENUM|Enum"
+  },
+  "relationship|e0ff05c7-e088-4f3f-96f6-a89fa3f56747": {
+   "bothDirections": "true",
+   "from": "Measures TM|ID",
+   "to": "KPIs TM|MeasureID"
+  },
+  "relationship|e32ffdb3-ceb8-4c7c-b4ca-910e75718012": {
+   "bothDirections": "true",
+   "from": "Partitions TM|Mode",
+   "to": "Partition Mode ENUM|Enum"
+  },
+  "relationship|e747b75b-36e9-4e02-99a3-8e07891bebcf": {
+   "from": "Measures TM|State",
+   "to": "State ENUM|Enum"
+  },
+  "relationship|eb1c498d-35c8-49a3-a1a6-ce3c1ff6c406": {
+   "from": "Relationships TM|Type",
+   "to": "Relationship Type ENUM|Enum"
+  },
+  "relationship|f08cb0dc-f798-4fd8-88bf-2868b170896e": {
+   "bothDirections": "true",
+   "from": "Partitions TM|TableID",
+   "to": "Tables TM|ID"
+  },
+  "relationship|f097c0d8-ebfc-4443-9b85-527d56e086d9": {
+   "bothDirections": "true",
+   "from": "To Tables TM|Table Name",
+   "to": "To Table Statistic|Table Name"
+  },
+  "relationship|f8f605b1-311a-4895-88b4-6affa2fb18a1": {
+   "bothDirections": "true",
+   "from": "Column Storages TM|ColumnID",
+   "to": "Columns TM|ID"
+  },
+  "table|Calc Dependencies": {},
+  "table|Cardinality ENUM": {},
+  "table|Catalog DBSCHEMA": {},
+  "table|Column Alignment ENUM": {
+   "isHidden": "true"
+  },
+  "table|Column Encoding ENUM": {},
+  "table|Column EncodingHint ENUM": {
+   "isHidden": "true"
+  },
+  "table|Column Partition Storages TM": {},
+  "table|Column Storages TM": {},
+  "table|Column SummarizeBy ENUM": {
+   "isHidden": "true"
+  },
+  "table|Column Type ENUM": {
+   "isHidden": "true"
+  },
+  "table|Columns TM": {},
+  "table|CrossFilteringBehavior ENUM": {},
+  "table|Data Source ImpersonationMode ENUM": {
+   "isHidden": "true"
+  },
+  "table|Data Source Isolation ENUM": {},
+  "table|Data Source Type ENUM": {},
+  "table|Data Sources TM": {},
+  "table|DataType ENUM": {
+   "isHidden": "true"
+  },
+  "table|Dictionary Storages TM": {},
+  "table|Expressions TM": {},
+  "table|From Columns TM": {
+   "isHidden": "true"
+  },
+  "table|From Table Statistic": {},
+  "table|From Tables TM": {
+   "isHidden": "true"
+  },
+  "table|Insights": {},
+  "table|JoinOnDateBehavior ENUM": {},
+  "table|KPIs TM": {},
+  "table|Measures TM": {},
+  "table|Model TM": {},
+  "table|Object Type Names": {},
+  "table|Partition Mode ENUM": {
+   "isHidden": "true"
+  },
+  "table|Partition Simulation Helper": {},
+  "table|Partition Type ENUM": {
+   "isHidden": "true"
+  },
+  "table|Partitions Storages TM": {},
+  "table|Partitions TM": {},
+  "table|Queries PQ": {},
+  "table|Query Groups TM": {},
+  "table|Relationship Type ENUM": {},
+  "table|Relationships TM": {},
+  "table|SecurityFilteringBehavior ENUM": {},
+  "table|Segment Map Storages TM": {},
+  "table|Segment Storages TM": {},
+  "table|Simulation Series": {},
+  "table|State Column ENUM": {},
+  "table|State ENUM": {
+   "isHidden": "true"
+  },
+  "table|Storage Files TM": {},
+  "table|Storage Folders TM": {},
+  "table|Storage Table Column Segments TM": {},
+  "table|Storage Table Columns TM": {},
+  "table|Storage Table Segments TM": {},
+  "table|TMMDA Refresh META": {},
+  "table|Tables TM": {},
+  "table|To Columns TM": {},
+  "table|To Table Statistic": {},
+  "table|To Tables TM": {},
+  "table|Units": {},
+  "table|modelName": {
+   "description": "Semantic model name",
+   "isHidden": "true"
+  }
+ },
+ "ok": true
+}

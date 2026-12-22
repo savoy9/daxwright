@@ -1,0 +1,1641 @@
+{
+ "facts": {
+  "annotation|column|Calendar|Date ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Calendar|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Group Fact|Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Group Fact|Total|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Groups|Group Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Groups|Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LargeTable-Dimension|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LargeTableOneMillionOne-2|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LargeTableOneMillionOne|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LargeTableOneMillion|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Date|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Day|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Day|TemplateId": {
+   "value": "Day"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|MonthNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|MonthNo|TemplateId": {
+   "value": "MonthNumber"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Month|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Month|TemplateId": {
+   "value": "Month"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|QuarterNo|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|QuarterNo|TemplateId": {
+   "value": "QuarterNumber"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Quarter|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Quarter|TemplateId": {
+   "value": "Quarter"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Year|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Year|TemplateId": {
+   "value": "Year"
+  },
+  "annotation|column|Mock-Fact|Date ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Mock-Fact|Sales Region|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Mock-Fact|Total|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|client_email|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|client_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|client_phone|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|end_date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|end_date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Test Import 1 & 3|project_budget|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|project_description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|project_manager|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|project_name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|project_status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|start_date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Test Import 1 & 3|start_date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|TestData-Fact|Blank Column|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData-Fact|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData-Fact|CreatedDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData-Fact|CreatedDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|TestData-Fact|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData-Fact|IsActive|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData-Fact|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData-Fact|NullableField|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData-Fact|Value|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|TestData-Fact|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Category|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|CreatedDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|CreatedDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|TestData|Distinct With Blank|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Dup With Blank|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Empty Text|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Fixed Decimal|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-US\"}"
+  },
+  "annotation|column|TestData|Fixed Decimal|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|IsActive|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|MDX Disabled Column|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Null Text|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|NullableField|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Order Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Short Text|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Signed With Blank|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Sparse Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|TestData|Value|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Users_To_Group_Bridge|Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Users_To_Group_Bridge|User ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Users|UPN ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Users|UPN|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|_Measures|Column1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|TestData-Fact|Test INTERSECT Usage|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "sha256:88:21d0ab3088330774984b20fdf22c9e7f7e420a3f395190bb92ed964aaf37cc34"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:246:29906d6e5888738681324ceb48d7afb4203746c847d1000470f8483096989d39"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|table|Calendar|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|DefaultItem": {
+   "value": "DateHierarchy"
+  },
+  "annotation|table|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|__PBI_TemplateDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Group Fact|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Group Fact|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Groups|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Groups|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|LargeTable-Dimension|PBI_Id": {
+   "value": "c91331cb70d44085bb239e4305314326"
+  },
+  "annotation|table|LargeTableOneMillionOne-2|PBI_Id": {
+   "value": "a5fc81c0193e4d4a9321905beeea2b57"
+  },
+  "annotation|table|LargeTableOneMillionOne|PBI_Id": {
+   "value": "2634ccb4633841068583c086520b5762"
+  },
+  "annotation|table|LargeTableOneMillion|PBI_Id": {
+   "value": "210eec9560a9468bb61ac49b2c0185e9"
+  },
+  "annotation|table|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|__PBI_LocalDateTable": {
+   "value": "true"
+  },
+  "annotation|table|Mock-Fact|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Test Import 1 & 3|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Test Import 1 & 3|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|TestData-Fact|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|TestData-Fact|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|TestData|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|TestData|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Users_To_Group_Bridge|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Users_To_Group_Bridge|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Users|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Users|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|_Measures|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|_Measures|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|Calendar|Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Date"
+  },
+  "column|Calendar|Date ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Date ID"
+  },
+  "column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Day": {
+   "dataType": "int64",
+   "expression": "DAY([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Month": {
+   "dataType": "string",
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|MonthNo": {
+   "dataType": "int64",
+   "expression": "MONTH([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Quarter": {
+   "dataType": "string",
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|QuarterNo": {
+   "dataType": "int64",
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Year": {
+   "dataType": "int64",
+   "expression": "YEAR([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|Group Fact|Group": {
+   "dataType": "string",
+   "sourceColumn": "Group"
+  },
+  "column|Group Fact|Total": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Total"
+  },
+  "column|Groups|Group": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Group"
+  },
+  "column|Groups|Group Name": {
+   "dataType": "string",
+   "sourceColumn": "Group Name"
+  },
+  "column|LargeTable-Dimension|ID": {
+   "formatString": "0",
+   "sourceColumn": "[ID]"
+  },
+  "column|LargeTableOneMillionOne-2|ID": {
+   "formatString": "0",
+   "sourceColumn": "[ID]"
+  },
+  "column|LargeTableOneMillionOne|ID": {
+   "formatString": "0",
+   "sourceColumn": "[ID]"
+  },
+  "column|LargeTableOneMillion|ID": {
+   "formatString": "0",
+   "sourceColumn": "[ID]"
+  },
+  "column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Day": {
+   "dataType": "int64",
+   "expression": "DAY([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Month": {
+   "dataType": "string",
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|MonthNo": {
+   "dataType": "int64",
+   "expression": "MONTH([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Quarter": {
+   "dataType": "string",
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|QuarterNo": {
+   "dataType": "int64",
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Year": {
+   "dataType": "int64",
+   "expression": "YEAR([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Day": {
+   "dataType": "int64",
+   "expression": "DAY([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Month": {
+   "dataType": "string",
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|MonthNo": {
+   "dataType": "int64",
+   "expression": "MONTH([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Quarter": {
+   "dataType": "string",
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|QuarterNo": {
+   "dataType": "int64",
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Year": {
+   "dataType": "int64",
+   "expression": "YEAR([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Date": {
+   "dataType": "dateTime",
+   "formatString": "General Date",
+   "isHidden": "true",
+   "sourceColumn": "[Date]"
+  },
+  "column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Day": {
+   "dataType": "int64",
+   "expression": "DAY([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Month": {
+   "dataType": "string",
+   "expression": "FORMAT([Date], \"MMMM\")",
+   "isHidden": "true",
+   "sortByColumn": "MonthNo"
+  },
+  "column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|MonthNo": {
+   "dataType": "int64",
+   "expression": "MONTH([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Quarter": {
+   "dataType": "string",
+   "expression": "\"Qtr \" & [QuarterNo]",
+   "isHidden": "true",
+   "sortByColumn": "QuarterNo"
+  },
+  "column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|QuarterNo": {
+   "dataType": "int64",
+   "expression": "INT(([MonthNo] + 2) / 3)",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Year": {
+   "dataType": "int64",
+   "expression": "YEAR([Date])",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "column|Mock-Fact|Date ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Date ID"
+  },
+  "column|Mock-Fact|Sales Region": {
+   "dataType": "string",
+   "sourceColumn": "Sales Region"
+  },
+  "column|Mock-Fact|Total": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Total"
+  },
+  "column|Test Import 1 & 3|client_email": {
+   "dataType": "string",
+   "sourceColumn": "client_email"
+  },
+  "column|Test Import 1 & 3|client_name": {
+   "dataType": "string",
+   "sourceColumn": "client_name"
+  },
+  "column|Test Import 1 & 3|client_phone": {
+   "dataType": "string",
+   "sourceColumn": "client_phone"
+  },
+  "column|Test Import 1 & 3|end_date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "end_date"
+  },
+  "column|Test Import 1 & 3|project_budget": {
+   "dataType": "string",
+   "sourceColumn": "project_budget"
+  },
+  "column|Test Import 1 & 3|project_description": {
+   "dataType": "string",
+   "sourceColumn": "project_description"
+  },
+  "column|Test Import 1 & 3|project_manager": {
+   "dataType": "string",
+   "sourceColumn": "project_manager"
+  },
+  "column|Test Import 1 & 3|project_name": {
+   "dataType": "string",
+   "sourceColumn": "project_name"
+  },
+  "column|Test Import 1 & 3|project_status": {
+   "dataType": "string",
+   "sourceColumn": "project_status"
+  },
+  "column|Test Import 1 & 3|start_date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "start_date"
+  },
+  "column|TestData-Fact|Blank Column": {
+   "expression": "BLANK()",
+   "formatString": "0"
+  },
+  "column|TestData-Fact|Category": {
+   "dataType": "string",
+   "sourceColumn": "Category"
+  },
+  "column|TestData-Fact|CreatedDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "CreatedDate"
+  },
+  "column|TestData-Fact|ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ID"
+  },
+  "column|TestData-Fact|IsActive": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsActive"
+  },
+  "column|TestData-Fact|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|TestData-Fact|NullableField": {
+   "dataType": "string",
+   "sourceColumn": "NullableField"
+  },
+  "column|TestData-Fact|Value": {
+   "dataType": "double",
+   "sourceColumn": "Value"
+  },
+  "column|TestData|Category": {
+   "dataType": "string",
+   "sourceColumn": "Category"
+  },
+  "column|TestData|CreatedDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "CreatedDate"
+  },
+  "column|TestData|Distinct With Blank": {
+   "dataType": "int64",
+   "description": "sha256:101:3b4912b9792c023e1312e6984f65f9baaf87c41ea65a47b7bb89c6d4fc7a22ea",
+   "expression": "IF([ID] < 5, [ID] * 10)",
+   "formatString": "0"
+  },
+  "column|TestData|Dup With Blank": {
+   "dataType": "int64",
+   "description": "sha256:153:1bc5dec225c34f1c70f04b568ca2da87c1aee336026a7982ce62b4d5ac861289",
+   "expression": "SWITCH([ID], 1, 1, 2, 1, 3, 2, 4, 3, BLANK())",
+   "formatString": "0"
+  },
+  "column|TestData|Empty Text": {
+   "dataType": "string",
+   "description": "sha256:89:de9d2b534037c3cb6a350dcf478122b8088724b4267da5cae69c9ef26982b2d6",
+   "expression": "\"\""
+  },
+  "column|TestData|Fixed Decimal": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.###############;(\\$#,0.###############);\\$#,0.###############",
+   "sourceColumn": "Fixed Decimal"
+  },
+  "column|TestData|ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "ID"
+  },
+  "column|TestData|IsActive": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "IsActive"
+  },
+  "column|TestData|MDX Disabled Column": {
+   "expression": "[ID]",
+   "formatString": "0"
+  },
+  "column|TestData|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|TestData|Null Text": {
+   "dataType": "string",
+   "description": "sha256:81:e91f4b94b4eca881422a1e1ef45fb971ad0bf6c192f86c1e58ed1d845d1d8bc2",
+   "expression": "IF([ID] < 0, \"x\")"
+  },
+  "column|TestData|NullableField": {
+   "dataType": "string",
+   "sourceColumn": "NullableField"
+  },
+  "column|TestData|Order Code": {
+   "dataType": "string",
+   "description": "Fixture for text prefix/suffix/contains assertions: ORD-001-US ... ORD-005-US",
+   "expression": "\"ORD-\" & FORMAT([ID], \"000\") & \"-US\""
+  },
+  "column|TestData|Short Text": {
+   "dataType": "string",
+   "description": "sha256:101:bbd7768c5159f30c62dc1172b98f495ea9bbc034482a1f9781cb44cc78e76d06",
+   "expression": "SWITCH([ID], 1, \"x\", 2, \"\", 3, \"Error - Timeout\", 4, \"Err\", BLANK())"
+  },
+  "column|TestData|Signed With Blank": {
+   "dataType": "int64",
+   "description": "sha256:120:566f54b1d54a33a611ff50a923f95dad511f244b8cc317c104cc25223e8e78ac",
+   "expression": "SWITCH([ID], 1, -1, 2, 0, 3, 0, 4, 2, BLANK())",
+   "formatString": "0"
+  },
+  "column|TestData|Sparse Code": {
+   "dataType": "string",
+   "description": "sha256:99:52bd836df98e79a74a647cfbe80098871f132c9240dd4c5b003be2cc9c0bcfa2",
+   "expression": "IF(ISODD([ID]), \"ORD-\" & FORMAT([ID], \"000\") & \"-US\")"
+  },
+  "column|TestData|Value": {
+   "dataType": "double",
+   "formatString": "0.0",
+   "sourceColumn": "Value"
+  },
+  "column|Users_To_Group_Bridge|Group": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Group"
+  },
+  "column|Users_To_Group_Bridge|User ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "User ID"
+  },
+  "column|Users|UPN": {
+   "dataType": "string",
+   "sourceColumn": "UPN"
+  },
+  "column|Users|UPN ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UPN ID"
+  },
+  "column|_Measures|Column1": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Column1"
+  },
+  "culture|en-US": {},
+  "expression|Parameter1": {
+   "expression": "sha256:122:a901ac63657b31228637d53b959e97c5ed3611d473f773b5da5fbc89bab4afbf"
+  },
+  "expression|RangeEnd": {
+   "expression": "sha256:107:98a445e189fa5457e917ac8d084808d6bae2cc8b2bc614a6d6e8ec009a33c022"
+  },
+  "expression|RangeStart": {
+   "expression": "sha256:107:ece763378032d274bae5b332abc8d53a1b869e39182416af4335da1a75ffc126"
+  },
+  "expression|Sample File": {
+   "expression": "sha256:644:d58f5857de46a1a58cd8b86f09a2b072029f483ca72bc178481d091311e02f55"
+  },
+  "expression|SharePoint_URL": {
+   "expression": "sha256:121:a6dc22927e480dfa888bbaca6fcd0b9242c24beaf44874f868dff06ef8699740"
+  },
+  "expression|Transform File": {
+   "expression": "sha256:277:d3834dc52274bc0df80e1bbae2348c100745b576c1423df62ebf3543f0d70553"
+  },
+  "expression|Transform Sample File": {
+   "expression": "sha256:220:75f31d5173b3bc1573510e5b50e2d8adb9c01c868e5ddb4b5ef4f6008bfa4924"
+  },
+  "function|Assert.ANY.Tests": {
+   "description": "sha256:89:41bd71e6a0d3e40c78e3c13f49c36576c931229c332bea38ebf9d2f4fbd4edc5",
+   "expression": "sha256:27018:2321de5fda53d79263eb10a258586d4d042e272b9b7d7171392a0d5c2f608829"
+  },
+  "function|Assert.Discovery.ANY.Tests": {
+   "description": "sha256:95:d460aa0dfa9768ec33df35231eacb257ad62fb2fe377b73f481d6046463d11bc",
+   "expression": "sha256:9621:0d57eeb1b0533b0aa6f03d8e01ca21fd6d3afd7ad2756d4f1407022a969589fc"
+  },
+  "function|BP.DAXExpressions.ANY.Tests": {
+   "description": "sha256:97:6a7f083f80b17c2fa5e7e6c60d076fa139adc4260c364b74c1ddaacc0dfc4ef7",
+   "expression": "sha256:1723:bf5ceee9f2a86ba77bab67fa5c59cd38c077944d4a0068cb7fbb2cd17b0ba5ff"
+  },
+  "function|BP.ErrorPrevention.ANY.Tests": {
+   "description": "sha256:99:b48be884d1140be1cb47c17fbd2e1d92f4953af28f0b44732eefdce8fd3d8edb",
+   "expression": "sha256:1475:62ab81530e3dd255c9fdef4c431e01e92b1a9fc20e8d3d3065db27eb63fb6f85"
+  },
+  "function|BP.Formatting.ANY.Tests": {
+   "description": "sha256:93:a342b7c8f3ea94bc676a1875d56ba5d34056a81685e761760e6b96de8bdc3eb2",
+   "expression": "sha256:2248:d00e723d1e634da84df3422d407a94a55c8ec444ee728fbd073f9260a6f5abf2"
+  },
+  "function|BP.Maintenance.ANY.Tests": {
+   "description": "sha256:94:82eef9dc4b47b9c08b5eda78b2b117caeaab9999de5e356992c1ff33a6fe294e",
+   "expression": "sha256:1557:e9a62f49508131df3e29f92a5849d6d779006451376321255877fab3485b8cc0"
+  },
+  "function|BP.Performance.ANY.Tests": {
+   "description": "sha256:94:227b47efa7a8dfd6469bb9b9943ea5e245d3d66d24e1994082b12886e560e757",
+   "expression": "sha256:2074:bb59c2046143f1674fcd14f3b12028d5e6455ee37b8b9cca17faa5220e7329e9"
+  },
+  "function|Col.ANY.Tests": {
+   "description": "sha256:95:3f4cd25966f836d839b64987ef5ed5fe70ffbd2a269fe6f8617e7c98abaa95c6",
+   "expression": "sha256:29721:c245f87fc78a6413951fbe56920fada694340392949778be11484bb95daa4711"
+  },
+  "function|Example.ANY.Tests": {
+   "expression": "sha256:354:4b15d63dc248cd4b428d80b00050278a8e20a109528ae55cf8904df49ddd2e56"
+  },
+  "function|Example.MYenv.Tests": {
+   "expression": "sha256:359:44405ecb425b39b81a16e6fa1b7b9f94c5d53310eb80d0b6a38dc665e8abb26c"
+  },
+  "function|Example.prod.test": {
+   "expression": "sha256:359:44405ecb425b39b81a16e6fa1b7b9f94c5d53310eb80d0b6a38dc665e8abb26c"
+  },
+  "function|ModelIndependence.ANY.Tests": {
+   "description": "sha256:144:c63ea661d01e70fcdc18af192f3eef013e5cf1738b7f20bc8effdb729828386b",
+   "expression": "sha256:6755:31c2a83ed400c54b9a59875b9ba0274ca149f32fe4214361c90de7faf411cf40"
+  },
+  "function|NullHandling.ANY.Tests": {
+   "description": "sha256:113:d45e36eba556937cb1f72bd15b8f28473c6e27bf601b9deae7a39930a59efbfd",
+   "expression": "sha256:14539:84b4591d4e5214e0c6ad83867adfcc8b2178ced2d64a95d47c09a770f316d9c9"
+  },
+  "function|PQL.Assert.BP.CheckDAXExpressions": {
+   "description": "sha256:134:95fb2b1bbca6d4c44933c10f7c9c7c444ff51a8d0e720bcfe6fab3bad8d03329",
+   "expression": "sha256:146:5b03294b35b8079b0343eee93ce8fad82570f29c301ddc0e110c2c3500d1e4df"
+  },
+  "function|PQL.Assert.BP.CheckErrorPrevention": {
+   "description": "sha256:138:639fb28e302635859676c8a740046670aeb1a6d10e5be8cd2e38182e7e38d4f5",
+   "expression": "() =>\n    PQL.Assert.BP.ShouldHaveSameDataTypeInRelationships()"
+  },
+  "function|PQL.Assert.BP.CheckFormatting": {
+   "description": "sha256:126:eec54c97156c03c3e244b2600aaf03e226a08e2aea1ebef4309d46516c0ea9da",
+   "expression": "sha256:285:650e334690947b95f1b73a2b804deaf54c7109c13ea1bd2f0c14247207109f60"
+  },
+  "function|PQL.Assert.BP.CheckMaintenance": {
+   "description": "sha256:128:bf4d84781bcbb95e5c50dc6d55a05ff99f482cd7b0375fb18926d4ad1020a2d9",
+   "expression": "sha256:188:b18da72df0e2c0309af9d944b37d1670051816a772c87127840ae93c77ac9e75"
+  },
+  "function|PQL.Assert.BP.CheckPerformance": {
+   "description": "sha256:128:6d12a2aa66bcd16f1f244647a929d9425301a00869846ff0bdf81ee0f3591be7",
+   "expression": "sha256:281:8200eee99c90c4f800212c0e1692c16d9c9551c07ce99ca084ff121e592dc98d"
+  },
+  "function|PQL.Assert.BP.ShouldAvoidBiDirectionalOnHighCardinalityColumn": {
+   "description": "sha256:353:52a93ca07f8524afc966be3868b1e52ca99b35b44f10b5ca71fd2a31e83d75ce",
+   "expression": "sha256:1937:1bfacc9a365ad4e01e41c8257309dffaacd46c0c3e1815e65af018c67e8aa0d1"
+  },
+  "function|PQL.Assert.BP.ShouldAvoidFloatingPointDataTypes": {
+   "description": "sha256:175:ceee2ae32ebf6ff2dfb674b92e56e69b6bd0f0b5c943951d2fb46a129b194a22",
+   "expression": "sha256:1146:5d61b44915798d90759af1d4f47fbb0ed1b2305e5be9ff6d85446e0ee2067e31"
+  },
+  "function|PQL.Assert.BP.ShouldHaveObjectDescriptions": {
+   "description": "sha256:384:b6cea1b5905b3226d9c75049d18a2df3883f69382aaa1457e08b3e462e91edfa",
+   "expression": "sha256:4939:8783774044098d469171310417013b7a1f7b947ffd14d02267cc754e06e3dcbf"
+  },
+  "function|PQL.Assert.BP.ShouldHaveSameDataTypeInRelationships": {
+   "description": "sha256:396:b2ea730ca815967e7b14437a0a333bd7091745e962f2152239a08e69d57e2c49",
+   "expression": "sha256:2615:b8eb2a4a0ff125e8e62cf6ca7d902ec7e3be504efa366284e636afbb5ddfb39e"
+  },
+  "function|PQL.Assert.BP.ShouldHideFactTableColumns": {
+   "description": "sha256:294:fde71f3ec2cf4daf65a6b849663cc87cadd896eacc5e332652eb9bc54ba17043",
+   "expression": "sha256:6355:9751cdc72c39de9e036d23ae6448922af8b04397f692ffa866f376840e755838"
+  },
+  "function|PQL.Assert.BP.ShouldMarkPrimaryKeys": {
+   "description": "sha256:198:02cf995f22e66ae131fac496ee8b59c068e126e5779296b659a5f6f4beba8804",
+   "expression": "sha256:3166:2f4d014a111e34fc00ff7f0c20c87fd41dfc0b896c60de88395c10fbb382068a"
+  },
+  "function|PQL.Assert.BP.ShouldMarkRowLabels": {
+   "description": "sha256:318:201106c086779c0217992d3dd44fd0ee7ce7cbe9ef808ec8951a848fd1f5266e",
+   "expression": "sha256:2114:5a492edebd48968ab793dc2fd8f2cc54929fa6e8e56084a91c4f0e003ca95cc1"
+  },
+  "function|PQL.Assert.BP.ShouldNotSummarizeNumericColumns": {
+   "description": "sha256:198:64527491cf149cdaecdcfb9fd767c5f63e878139cc683c1bd978bf50dc7ac495",
+   "expression": "sha256:2251:04f8e0d6a28a87c0771800fd3ec46e36a4be76f616300ba8f9d3350b6b8cacc9"
+  },
+  "function|PQL.Assert.BP.ShouldProvideFormatStringForMeasures": {
+   "description": "sha256:333:c2f0f0d5ff5a8e580ccdac6f446f6273b13aff7e6cc1d5e886036f88276f3c57",
+   "expression": "sha256:2204:8f353b4210acc7b5847f547e178490864d667493eb0b93beba066f26364fd459"
+  },
+  "function|PQL.Assert.BP.ShouldRemoveAutoDateTable": {
+   "description": "sha256:147:04d3dc9c6d734462ca2e7973a0f82a2f44a1d31b91d12860577310ad9c4d3802",
+   "expression": "sha256:766:28bce7ae989a1dd4e7015c5ca9033b5de05d4022e54d2368682c17af558f364e"
+  },
+  "function|PQL.Assert.BP.ShouldRemoveUnnecessaryColumns": {
+   "description": "sha256:228:017f82ac4cada1faeee6c3778bef12fa2208bc99c4de9db5a1f9c4cbf17d0563",
+   "expression": "sha256:5576:d88a5159f300b7c25dfe02a1054299830f4b2e0a9db4213d1aa46de2e2749d97"
+  },
+  "function|PQL.Assert.BP.ShouldRemoveUnnecessaryMeasures": {
+   "description": "sha256:407:7f0977f3a6354787a61443a66b097102b0242e6b85ad372045c256dc8e7c8af6",
+   "expression": "sha256:3643:e33049502e34574c1ad2a7356c374b1614bc21761695d1d09c6500b35dffd32b"
+  },
+  "function|PQL.Assert.BP.ShouldSetIsAvailableInMdxFalseOnNonAttributeColumns": {
+   "description": "sha256:227:d38da4f5cb3228fe28acd9744a5d5731b3186e16dc4b604974cd4c7d0f8dcb1a",
+   "expression": "sha256:1838:2a1ddd0072e14c7ade32d3dad12a125125033e05bad80f206d24fe73eb07fe90"
+  },
+  "function|PQL.Assert.BP.ShouldUseFullyQualifiedColumnReferences": {
+   "description": "sha256:388:d9d18b43c2a78986c2334b564834455b5b282363de2f839fceed301fe7037c58",
+   "expression": "sha256:2022:5307d0aff8d4285d591acd17544f872d05da6d2f766ca566f58d71bd83eed6b1"
+  },
+  "function|PQL.Assert.BP.ShouldUseTreatAsInsteadOfIntersect": {
+   "description": "sha256:223:2cb6f873ee64c777618266abccce5e5b382e3a194670962c1a7b43759b83f7f0",
+   "expression": "sha256:1607:bd2fedefe1e87334eb7b40a2162473de1886f809a949a0cf8cc56d5a8d3e5ba4"
+  },
+  "function|PQL.Assert.Col.BlankRateShouldBeAtMost": {
+   "description": "sha256:253:099f2b6c4f8d7ae7f43ce4ecc4a825220c17a4cab4e8e725b6e27d867a31b667",
+   "expression": "sha256:611:8610cf258f1de345ca988ca2b276765b08321d3eb9945ca1aa7c7943dad29b33"
+  },
+  "function|PQL.Assert.Col.BlankRateShouldBeAtMostV2": {
+   "description": "sha256:600:8f34205449119fc8e9647ce7811b7d464d9ffb0b1cabe16cd06a9237844e9380",
+   "expression": "sha256:656:c29368d1ece8b3542662e5a1754089f1b8bfbc445e8c7726a67878f650356174"
+  },
+  "function|PQL.Assert.Col.ComboShouldBeDistinct": {
+   "description": "sha256:197:6fc1474467ffb91c701c2c6873b87ef98599ac8a855ebc4cf8a913ad4918bf89",
+   "expression": "sha256:728:aead9e772f525c791654b07611885aea604a9206eb12be95891cc4d31a30a27b"
+  },
+  "function|PQL.Assert.Col.DistinctCountShouldBeAtLeast": {
+   "description": "sha256:146:2e58b3bc8d369c2d8f09a3e32cf7157ddcce4e439f7a75c1cd904f81da3c698c",
+   "expression": "sha256:346:049ff8f08df93830a568daa48c1cd7dcb0689c0f86b22f9951adc335bbb0b73e"
+  },
+  "function|PQL.Assert.Col.DistinctCountShouldBeAtMost": {
+   "description": "sha256:145:450f46480b52075323c7f50e648954a3103fb8018c0b1f5348244ea7ab735a3f",
+   "expression": "sha256:346:21fe45be54155a5ae9cc4c6d43be8b3b7b16ac596fde969ca5bbe01974f3e8c0"
+  },
+  "function|PQL.Assert.Col.DuplicateCountShouldBeAtMost": {
+   "description": "sha256:224:31c0252145ea9cb16cdd678135ee98111d66ae956b39090aa7fecb60ec2d14ea",
+   "expression": "sha256:480:bc4205d5014ba66536d70825a37a7bb35be1b7a1c6ad471bb2a7033eef897ec9"
+  },
+  "function|PQL.Assert.Col.IsAvailableInMDX": {
+   "description": "sha256:108:8644697a59f31bb70c3810b383f728105ceb5410860b82f9e11db2a3ad82f38d",
+   "expression": "sha256:644:f1687eb20e80ce204f7d4c5cad55944ebcb61e31e6a04fff6fba3ca010d05d04"
+  },
+  "function|PQL.Assert.Col.MaxDateShouldBeWithinDays": {
+   "description": "sha256:688:c6a328a0b0018773914624fc46c38ec73554b1be9baf64a1685846bba33f2fab",
+   "expression": "sha256:503:8af21faa3ed2c03d2fa3523c47784b3716b0e6c9d801d748e648b3e10a394d43"
+  },
+  "function|PQL.Assert.Col.MaxDateShouldBeWithinHours": {
+   "description": "sha256:929:4057be5b5a161fbdd772046a1500f08ff642bf669a35e845da40efdc058c0739",
+   "expression": "sha256:513:5be197a917db927364d7bbfbfafeabc80324915a7ea59a2f29f32933553253b6"
+  },
+  "function|PQL.Assert.Col.MaxShouldBeAtMost": {
+   "description": "sha256:196:d4abf9a4b9f288dee72b4040cbb980bf9fa7674b061f0fabff516c1cdbf9fe29",
+   "expression": "sha256:438:40fb4f245d3ae7ae00d0b505301df0e7b23d18d2ac0be0918f50f95567d8e273"
+  },
+  "function|PQL.Assert.Col.MeanShouldBeInRange": {
+   "description": "sha256:221:cafdbd8e911ef96cda8d1b72556003c2d560c4788ba8b66d9a4a7ad3ed97f918",
+   "expression": "sha256:523:4d8b5cbdc6bc5fb89b5976cfaac41e0fa960d768cb1fa111a5fc37dcebbc2449"
+  },
+  "function|PQL.Assert.Col.MinShouldBeAtLeast": {
+   "description": "sha256:197:42794e6f810edf9768c4f5f486315b425c86bd42d43e5f87b6d5006ecf41a54d",
+   "expression": "sha256:438:65be6e8f4316da36c3b7eb440f4a5d4d05fcf4b5f819287bf0d1f18ff575c44f"
+  },
+  "function|PQL.Assert.Col.NonNullValuesShouldBeDistinct": {
+   "description": "sha256:252:3b9ab012f5e4a471b53249b3aebe04d5045cc7739e5db56003ee7480389d02d2",
+   "expression": "sha256:501:dbd270e04a1ee2ddb8dabe30ad8294b728438683e8fd77b7a3387b066cd1d52e"
+  },
+  "function|PQL.Assert.Col.NullCountShouldBeAtMost": {
+   "description": "sha256:563:5bf7dfdfd7e5befd6542640985416f986cdc26a8863e4e6a8d06b0cd7c205579",
+   "expression": "sha256:362:a850038769dfefea2f7ca2a3249ba749ad52ad1357bced48854dd7812114cf47"
+  },
+  "function|PQL.Assert.Col.NullOrBlankRateShouldBeAtMost": {
+   "description": "sha256:252:0d0f0038ba069ce12c78dc258e1d607ce67bb7bd8f491eac99015b50ebb2c052",
+   "expression": "sha256:600:16d7c5dfbb32684c2908513ad38c53dd354e8504b54835766d8f8461f986bb19"
+  },
+  "function|PQL.Assert.Col.NullOrBlankRateShouldBeAtMostV2": {
+   "description": "sha256:543:c8d15db2d3fc0e1578225954461c60af5e971519332665d4225d4b8d69f34ef7",
+   "expression": "sha256:623:da8efccede62dcdb83f72c32c410ed982ee99cd643fbd35a3860eec4e3dc71f8"
+  },
+  "function|PQL.Assert.Col.NullRateShouldBeAtMost": {
+   "description": "sha256:346:855e2b268d058e401f4e0bb33eed4327ea44f7a767c7f8ff75706965768074bc",
+   "expression": "sha256:519:fba3bc9940a6ff5e9f170cab353c477f93248d4294b8b29f94b9de757a76f61c"
+  },
+  "function|PQL.Assert.Col.NullRateShouldBeAtMostV2": {
+   "description": "sha256:551:0390ae83214dcc986f0e398c47efc679c5d81633c66a0ab086adaff50c99780d",
+   "expression": "sha256:620:12deba8abcbb3d2012453f2a111ce479401aef0c4991e291ceb27277604bae0f"
+  },
+  "function|PQL.Assert.Col.PctileShouldBeInRange": {
+   "description": "sha256:270:b5307c22aba20054b5d52c812189b438f9a324ed9576d0d1916984d9fcfa6a37",
+   "expression": "sha256:611:bb4c72bddde673604e70e76d7cd9e2c8b626bd0c123fc6587e4cad38ddc71b8d"
+  },
+  "function|PQL.Assert.Col.PopulatedRateShouldBeAtLeast": {
+   "description": "sha256:270:4efc719048efd3637245cc86a20716fc5a52e66fe899bf7578ad85f197b43e4c",
+   "expression": "sha256:625:06364e4ede184336b2e294ce9fe8a4bba7c0fce08f80ee5eae4cb270635c2eae"
+  },
+  "function|PQL.Assert.Col.PopulatedRateShouldBeAtLeastV2": {
+   "description": "sha256:536:0403aafb456eee130a5b154e2f1d3341de3cabbf1443cadda189dd19d6131058",
+   "expression": "sha256:643:da1d73f1317c96c9ebc2464caf61d248bd2f906fe7309a3dba9d88457b1d2bdc"
+  },
+  "function|PQL.Assert.Col.ShareOfEvensAtLeast": {
+   "description": "sha256:228:03357f42207f0856c12a585baebe850788c48a28967948b604975aa3b3260dac",
+   "expression": "sha256:559:07f64ad7a43cc13713a0ab206f6127d1b3a16e3cd9a7ac97fe3d47bfd6cf1f7a"
+  },
+  "function|PQL.Assert.Col.ShareOfEvensAtLeastV2": {
+   "description": "sha256:528:af801226f2fd7e2cf05e2dbcb542bf12cad8879e54a5c216dce6e9c88d99c369",
+   "expression": "sha256:666:463afd32c211234ed3855ece785ce258b221c7d919f2e334440c91fbc0595189"
+  },
+  "function|PQL.Assert.Col.ShareOfOddsAtLeast": {
+   "description": "sha256:209:477dcc9d36c563b60149c26cbc223c64f8ed7b110d5bed64ade69b9ec5958d83",
+   "expression": "sha256:553:451f6ab04af637884f068e0c8fb1298ed04deca81c80e39a61754c17b5a28ac0"
+  },
+  "function|PQL.Assert.Col.ShareOfOddsAtLeastV2": {
+   "description": "sha256:526:4d017d3776ad96436781d5a5932aae04c03c4fbb169e22ff5952748d911d35c4",
+   "expression": "sha256:666:97e7ea4ba1e508a6093a26e3dd1387610973c248501e722458cef6e94feb3473"
+  },
+  "function|PQL.Assert.Col.ShareOfZerosAtMost": {
+   "description": "sha256:233:a41c00f3080f829238cd7fc2958d3cbd5744f2bc3e4750cf94f9e75efcd76797",
+   "expression": "sha256:551:4e5162f4325ee1f9e314310123cf630b926614203712c983830c76a18843d7bb"
+  },
+  "function|PQL.Assert.Col.ShareOfZerosAtMostV2": {
+   "description": "sha256:526:68b270af7a4ddd14cbbbc5a487e1e1b4b82d4522d42a8c29aa0b9ef99dfbdffd",
+   "expression": "sha256:658:5af2e7bc4c6a06d2b96b4235d6350ddc697fb516d155bd96238e5a0849ffda45"
+  },
+  "function|PQL.Assert.Col.ShouldBeBlank": {
+   "description": "sha256:227:b03d199809119c60b29a78af9b124a6aba2d11e0779bb591c50a05cc3d0d470e",
+   "expression": "sha256:505:be5ea3cdba153cdebb0cdbc4eb27c1c44f7e07ce85e64404b7905a6ff0e25a1e"
+  },
+  "function|PQL.Assert.Col.ShouldBeDistinct": {
+   "description": "sha256:321:a2f8491539cda6841adfe81c904380399222e348f52eb2cb91e1348ec9f858d0",
+   "expression": "sha256:461:9f2f01feda6e44a2fbd147bd07c5ac7f86bb1b97c69008372a3131167b7c9a0a"
+  },
+  "function|PQL.Assert.Col.ShouldBeInRange": {
+   "description": "sha256:246:98f83e38e26d6a477809d2ebefca09557a68f9005c3551a53ab63ba0c17b5127",
+   "expression": "sha256:596:e14bc7dbec5626d619a2ceb4a3400ee799faa19cc2d4872269a40b01282ae0fe"
+  },
+  "function|PQL.Assert.Col.ShouldBeMonotonicDecreasing": {
+   "description": "sha256:101:5a34f8d90ebd65767f1146653ed1e76f3b6e85986cb6d5b633ce78cafa779a89",
+   "expression": "sha256:754:ae1b3e42ce564870542522a8c857d84b626e2e1062f6a01c00e42a281c9b4df1"
+  },
+  "function|PQL.Assert.Col.ShouldBeMonotonicIncreasing": {
+   "description": "sha256:101:6158f6a74212f6d0f6eca1bc1d855118c11cfc1ca4217938c53f681e9abc4692",
+   "expression": "sha256:754:08ad283dcacc826f4d6d028ca291073f3782e2604a95a39e92205dbccc9e347e"
+  },
+  "function|PQL.Assert.Col.ShouldBeMonotonicNonDecreasing": {
+   "description": "sha256:96:2eec93ded3b1fe57454633f857daba2d06440c27fddb8ad8d7d55e5155296b4f",
+   "expression": "sha256:761:75eef49796b55f5388619a9b14b28c6934222b9894efef70606cb0a6a1c0ee49"
+  },
+  "function|PQL.Assert.Col.ShouldBeNonNegative": {
+   "description": "sha256:202:e8e757e0e61481ea30d65ac18ef8109ae5050b475dd91a0248f78cfc2ed9fc9d",
+   "expression": "sha256:626:b47f27b47f7a8448c0d447966dedb2d27e07375c7ba2e17a48cd0b8d4231fda6"
+  },
+  "function|PQL.Assert.Col.ShouldBeNonZero": {
+   "description": "sha256:283:c123f00fe8f7ef8e85095da1ee9bf148f5fb2c74abc65237ae0d055c95ceb77d",
+   "expression": "sha256:628:8edea42e2aba64d29cb96c59763f89ca7bb428f004b78901c860d6b6ee4f8379"
+  },
+  "function|PQL.Assert.Col.ShouldBeNull": {
+   "description": "sha256:196:a25efeccef89c216b3ee1fcfbc67bf628fb47549568c410f1f37629307cefa27",
+   "expression": "sha256:335:5b07b3bb6adb1cf457817848b34e61848ca44dbe1df5cfe86eda1ef4396e6ee9"
+  },
+  "function|PQL.Assert.Col.ShouldBeNullOrBlank": {
+   "description": "sha256:123:00d129a8535bf63136bfe1e8c609ddff12f1f1f8877936d4dddf5cdcfeb6e0ac",
+   "expression": "sha256:485:e00f801c6efc2f3d2155d9f13342180af28729ff88c653b4bfecd0f649d417af"
+  },
+  "function|PQL.Assert.Col.ShouldBePositive": {
+   "description": "sha256:312:0a9ad2511ce57150f877bda221b643dce4c7175c39bf4c08c3098c09706e1c1c",
+   "expression": "sha256:661:dc39b057479217f06f053fc43547743081386786dd12862ad38f72ce3c155e19"
+  },
+  "function|PQL.Assert.Col.ShouldBePrimaryKey": {
+   "description": "sha256:119:73d655ee564103d783b208b1b384995e429382bebe612deefad1ea152e3da035",
+   "expression": "sha256:492:2c3906c1357723764a93cddba39ed047ce6287b14f37d8d43b6c634cc642864b"
+  },
+  "function|PQL.Assert.Col.ShouldBeUniqueWithin": {
+   "description": "sha256:235:7e443bdd9623431234b099ff22ff98c934196e0f403a49813a843056e2f1102d",
+   "expression": "sha256:749:d9eb6bd2f4ff29263d83829cb295a05e3f65561a18955f66d7b375f2c58d2f42"
+  },
+  "function|PQL.Assert.Col.ShouldContainString": {
+   "description": "sha256:343:c653362d4611041e928e56a2f3a4e5cc8febc257a4da93f78433002d568a3dd9",
+   "expression": "sha256:1042:08b73e4a38e8d136ce8c69a2ea7a8e55b37fd4317ab9e0b5a6b8bc9395a1aaca"
+  },
+  "function|PQL.Assert.Col.ShouldEndWith": {
+   "description": "sha256:377:7a6d0de5763bdfb9a9b933b952a423eed0a214e6142655ebd5f44c3cc4d2e8de",
+   "expression": "sha256:1118:d73055cced3a282c5c671883958eab8175aa830012c141bf70c36a593337148c"
+  },
+  "function|PQL.Assert.Col.ShouldExist": {
+   "description": "Asserts that a column exists in a table.",
+   "expression": "sha256:366:799779053269e7b4707757585d72ee917fac44d70e44183f594299f7373526b4"
+  },
+  "function|PQL.Assert.Col.ShouldNotBeBlank": {
+   "description": "sha256:326:0e14ba2e112b2e07475991c62aabec82f32c23e23c306c4253307e92f6a1672f",
+   "expression": "sha256:431:2ffb74bb8c9b0c35df4a7149efc7ffea2d4307468ec0cee54081e9a382679b4c"
+  },
+  "function|PQL.Assert.Col.ShouldNotBeNull": {
+   "description": "sha256:189:9975d67918b4d19086153478e8813c96369451c2668d393024f4df1132896027",
+   "expression": "sha256:334:9697998b6475a6b2b43480489087eb68fa4ba14c2408cc088f8bf285a5e0ab66"
+  },
+  "function|PQL.Assert.Col.ShouldNotBeNullOrBlank": {
+   "description": "sha256:104:061a0e7ef46438b16f2643d368bcdc5b04199aa864c34b9fb1425878499f7b45",
+   "expression": "sha256:446:d8c593172e145db6627876a7012d9272659ed57e7daddf20864415e54433d108"
+  },
+  "function|PQL.Assert.Col.ShouldNotContainDuplicates": {
+   "description": "sha256:337:8a0ecb79b04c81b91734ecb863cdc61d1bdbebd58ff5add9918e1103c3adb16c",
+   "expression": "sha256:462:7d9bbf32d14e98cb65cc78d39346c5764b17c2f7614eaca00afa40e6eda782af"
+  },
+  "function|PQL.Assert.Col.ShouldNotContainString": {
+   "description": "sha256:340:79c05dd6412be6b834c92b75070046fde96992139d229321f0a848f8592ae680",
+   "expression": "sha256:1025:6f33b7b59e36451eef30147579c89c911f43fca1f74a97488d97d2419d8235b9"
+  },
+  "function|PQL.Assert.Col.ShouldNotEndWith": {
+   "description": "sha256:374:92171deb9c0cff5722d5442f408e71f738d0bf458b3357f113c5e92ac4e3a8f4",
+   "expression": "sha256:1101:f667eb768ee0351628b89fe58fba269bb575a080dd6674c5deb316e6ba064a9c"
+  },
+  "function|PQL.Assert.Col.ShouldNotStartWith": {
+   "description": "sha256:377:365b4656640fe3437910e76d0ae0611979b1808689ba1d57de51abc48a311686",
+   "expression": "sha256:1104:035401d2f7af4a86a6f91f734819fe0d3fa537f51d2fb9af85f398e974c9d90b"
+  },
+  "function|PQL.Assert.Col.ShouldStartWith": {
+   "description": "sha256:380:cecc988242eed5a6e8596cfc19e90cee203644e367cd10694399902eb627ecf1",
+   "expression": "sha256:1121:6fb4cd287d1f348f401c883a4403d9d6e45be18dab2fb0d77a96384571d975d2"
+  },
+  "function|PQL.Assert.Col.StdDevShouldBeAtMost": {
+   "description": "sha256:304:90411ddad6b88b67e4cc473e1e6d926c9566c1d31494d4ccbf91fed2e424d137",
+   "expression": "sha256:532:cdd67e1065f3cf03099b78f59d7b6434cd4c1f309afd98ad7af982ad949c7aa6"
+  },
+  "function|PQL.Assert.Col.TextCaseShouldBeLower": {
+   "description": "sha256:177:03ae2a925aa19800dd125c8a56c6bd9ac9db360c5f8565c238bd681b1277a97e",
+   "expression": "sha256:709:c068ddbf6e573e83c83e9f09d1aa2e6b8233d828e706b5eadf2acfdc3c8de4ad"
+  },
+  "function|PQL.Assert.Col.TextCaseShouldBeUpper": {
+   "description": "sha256:177:a4f75f46c6791396ee9740562ddc6217720bc396b8e1b8b6966c58204ff10154",
+   "expression": "sha256:709:082d27af1921f64b98bdf7fade2c147e5e8941b3bc243ee7c1d625e88d682fd4"
+  },
+  "function|PQL.Assert.Col.TextLengthShouldBeInRange": {
+   "description": "sha256:192:3c604407610ac7686f5a52ec897bd82de7d05ff9eef714f8bb8aa52f4b9ffa8d",
+   "expression": "sha256:805:c34a2aab0f914d0eb8a221ef7569aa583cf259b64058798b6d29d62f9077fcd7"
+  },
+  "function|PQL.Assert.Col.TextShouldBeTrimmed": {
+   "description": "sha256:226:a0454143676110c885e60ae342c51bb4dd30687650b68583672c5a4b3804e8d6",
+   "expression": "sha256:694:2833aa9d3db70d3e825a24ab2d9c2a65b35599095e6fa194b0587047daf311f8"
+  },
+  "function|PQL.Assert.Col.TextShouldHaveNoLeadingOrTrailingSpaces": {
+   "description": "sha256:194:633afda6bfffb0b54213dd1d51c77d96bca551d98b55b62a8c3992d77c874c06",
+   "expression": "sha256:705:ea84261fc26b08b552d3395dca1ff9e0fed0e79fda2b14b842b6cdc02fe3e739"
+  },
+  "function|PQL.Assert.Col.ValuesShouldBeInSet": {
+   "description": "sha256:287:1f3ecc70c6031e8b9f5a5c209039123b791d7cee3ffab5273d1dddceacb65ecf",
+   "expression": "sha256:811:ebb0ceb0c1ccec2e38b2808289edf83bc06eb12154ce71245d3a5c1bda81c5f3"
+  },
+  "function|PQL.Assert.Col.ValuesShouldNotBeInSet": {
+   "description": "sha256:189:509d1320d0cd09cf4ffcbb881f3fee22a62e4891a9457b0efb674ab0303a12cf",
+   "expression": "sha256:801:cb4e9a18f5594ef056480c99074305e4fdbed292d29c0210650dcf95a5794f38"
+  },
+  "function|PQL.Assert.LibraryVersion": {
+   "description": "sha256:200:95543c1f2f0ee9464650fa6eb03f1471acae1b5f8927f36a94270b1f8be9edcb",
+   "expression": "() => \"0.9.1\""
+  },
+  "function|PQL.Assert.OLS.ColumnShouldBeHidden": {
+   "description": "sha256:147:6dc7f36f75ee7b2507389b3b6fa3c0af163227123987e42b515243660c83c232",
+   "expression": "sha256:436:6f1c768ca2878ddc10b89f43c9cecebdd43e0c5d2cf4e8ed2042b5def610863c"
+  },
+  "function|PQL.Assert.OLS.ColumnShouldBeVisible": {
+   "description": "sha256:132:eb72f0af40dfba9dc45b525c805263a1b0f232d8e9f9c3d5ca70205c57fa4f21",
+   "expression": "sha256:422:2d1f343eeb0f3b3094b0afe17830ddd8383336a34fdaa585a04ef3cc388039f2"
+  },
+  "function|PQL.Assert.OLS.TableShouldBeHidden": {
+   "description": "sha256:409:7bf24529f3d5cdea114051ca850367a24787cef27cdb037e1cd926e542aae55a",
+   "expression": "sha256:367:2e42de5c61aad68ef2f568ac32b7d61fe6f8a5fa5d0a990aa006ee87810e2939"
+  },
+  "function|PQL.Assert.OLS.TableShouldBeVisible": {
+   "description": "sha256:130:aea4a21729834214612dda808bb2d6dbb426f293e36c3d146247d6eec98e6f05",
+   "expression": "sha256:353:6b1c611f5d465e7bb9cb88d72a1048c696fcc4fefb0409987fd61348447ce8ad"
+  },
+  "function|PQL.Assert.Partitions.ShouldBe": {
+   "description": "sha256:862:627568891e96ce83bb1cd18dd6d112308b53d9c85924f136dfb4f36ce0bc5b41",
+   "expression": "sha256:1823:c0035e260db42631d9e0f963ac4ce78be60a709cff40aee5a7a3440be5a03039"
+  },
+  "function|PQL.Assert.Partitions.ShouldBeAtLeast": {
+   "description": "sha256:812:f3425a1344efca780aa31d6feb7347e4a62b80af480138676e4f4f4d48cd2081",
+   "expression": "sha256:1822:560844356e1baee2ffb4efd04780201193d563d85c7bcd9d5117fef9a9cc204d"
+  },
+  "function|PQL.Assert.Partitions.ShouldExist": {
+   "description": "sha256:689:92225143fdd016c503bfb42b0248cb923ad00a6de3444f73005edaaa1acf1561",
+   "expression": "sha256:1769:5db7c8e27a63989dbeddc9df8629148a214a09cbd69a86d5ff7b938c1babe2c3"
+  },
+  "function|PQL.Assert.Perspective.ShouldContain": {
+   "description": "sha256:975:718a0ef5dc7d1fd6d7a9f9769a938e989788ff05d2979a41ce3bb0c159514181",
+   "expression": "sha256:6303:d612d056f46165424198ae60732de3d9fdc78a0fa35c5a590c547d5303950214"
+  },
+  "function|PQL.Assert.Perspective.ShouldExist": {
+   "description": "sha256:199:b45535c4c7b0d6faad27e5982b755fffe78d6d6f54cf9f55218299e2da361bd2",
+   "expression": "sha256:411:c8e7ada59a71309e965d711de033761b845ae3d20e5bca7e88f9f21b7cfeb981"
+  },
+  "function|PQL.Assert.Perspective.ShouldMatchSchema": {
+   "description": "sha256:581:67e131a28a558a0249db35607ac425d3f341a7084fe8598010c3219113059d82",
+   "expression": "sha256:6109:612ef72f0e1631a1ab4a624b494730600bc92f5cbe3752e2b00793c90bf01bae"
+  },
+  "function|PQL.Assert.Relationship.ShouldExist": {
+   "description": "sha256:1208:45d26b902bc3f1a050ab877c613a0bac7d02a9f0727ff700088fc40b88bdf818",
+   "expression": "sha256:4674:273341d4296150c637acf669c3365c4d93d1da1f5cf244f5b22e34d58bbef565"
+  },
+  "function|PQL.Assert.RetrieveTests": {
+   "description": "sha256:278:5e300f0f6db564fb60ea77cd79230ddd08ff8c9b351e937812802c5a9e572e2f",
+   "expression": "sha256:222:d525f670dab8859d525bf161d91e510179f7dc83a0983eebcb54c41533cc2531"
+  },
+  "function|PQL.Assert.RetrieveTestsByEnvironment": {
+   "description": "sha256:502:92bb980a8d1f295a9932c879604085b7d465f1917c9d32b50950f11b8d944632",
+   "expression": "sha256:576:9d3ee6cf34d5162afd9a5f30ad5599066bb34e436d9af88822d797b86495c20f"
+  },
+  "function|PQL.Assert.RetrieveTestsByEnvironmentV2": {
+   "description": "sha256:475:c1089883e582ffd3821bf58451d0ba7453fe477a313ba5858b8b7ec9c008533f",
+   "expression": "sha256:2125:439a5c290a6d20d49e5d10c5962c45d2568e09592bb1fddbb849974aa7d293bb"
+  },
+  "function|PQL.Assert.RetrieveTestsV2": {
+   "description": "sha256:249:460072c74702bc75629f00f9ec82da9c6bd2a529a6aab4c2c4ab83e6e834c84b",
+   "expression": "sha256:1810:4160ca84510192095d4ea052c848cdd6443a5af05f9845b2547474fe8b418c63"
+  },
+  "function|PQL.Assert.ShouldBeBetween": {
+   "description": "sha256:131:20b0da1435182487484ccaee7f9f732747b4df225de4a9c1caf7e1c77a75cef7",
+   "expression": "sha256:399:913e578db430594a86c00183ea77552db41d9d8d1e354897c03f024618a6f3fa"
+  },
+  "function|PQL.Assert.ShouldBeBlank": {
+   "description": "Asserts that a value is BLANK (empty string \"\").",
+   "expression": "sha256:353:c04272af7d24e427f6059cbcd5a690e0dd62aedacc1aa4da7518d8e9aa9998f7"
+  },
+  "function|PQL.Assert.ShouldBeFalse": {
+   "description": "sha256:192:e3b7c0267a19b301817a72f1ab451b790d69bcd9a040456662ab4c30facd5f29",
+   "expression": "sha256:254:b1559132047af1b3c274cdad420b702f8f89f430bc1e476b072509d2d1d8de08"
+  },
+  "function|PQL.Assert.ShouldBeGreaterOrEqual": {
+   "description": "sha256:142:390dc65793d452fad58292f976722250a3c7376caec6d61bc10aadc19f458776",
+   "expression": "sha256:316:590134cd8e7100a087a8b8be948039b8a187badab380fdf602fcc87bd49654cd"
+  },
+  "function|PQL.Assert.ShouldBeGreaterThan": {
+   "description": "sha256:130:87587c508c2aad3e6dc39a08e20672bdce83b8b9a71427f34bcb4880fef22aa3",
+   "expression": "sha256:314:dc8a83122ecb7aee13d63f4d0511d870d5bdcd6c3a0f19e2dc0207e6056e28e1"
+  },
+  "function|PQL.Assert.ShouldBeLessOrEqual": {
+   "description": "sha256:139:0fff3951e8cd00ff70bed8cd3c9d467dda63c693ef524e79e5ba58f10d73375a",
+   "expression": "sha256:316:928b57363179cc9c6c8d171f5ffc8766dfbfa1d7777f6f96d93350c32ac76328"
+  },
+  "function|PQL.Assert.ShouldBeLessThan": {
+   "description": "sha256:127:f46df4a947fa99d5f1518e3aa55f5ee7f207f7d0fc2d16f7d0aacec84b8e3a5d",
+   "expression": "sha256:314:9f2f5f4e823253dee33f04290eee2b6236b08d99fc29cb66fc320d9cf508bfd4"
+  },
+  "function|PQL.Assert.ShouldBeNull": {
+   "description": "Asserts that a value is NULL (DAX BLANK()).",
+   "expression": "sha256:307:519cbf0730498d8fbcb52efae822d487f4d8c8168f1ff4621377975616d7b5ae"
+  },
+  "function|PQL.Assert.ShouldBeNullOrBlank": {
+   "description": "Asserts that a value is NULL or BLANK (BLANK() or empty string \"\").",
+   "expression": "sha256:342:035fbf3fc8effc63fcd8e00c69b637d21309ffe1a26e81c609c27616b10fc532"
+  },
+  "function|PQL.Assert.ShouldBeTrue": {
+   "description": "sha256:404:f4dda2f2dd9ac9c526a589c63ff289effb180ec5eb4c186e05c4add8c591de1a",
+   "expression": "sha256:252:a3040c3efc941f252466069ab9f8de9fbf4f2ab85e4ad00db9603c256efc5033"
+  },
+  "function|PQL.Assert.ShouldContainString": {
+   "description": "sha256:155:303f86a19566296e90d1554e1593462e2520f3aceacc1fc8301ce3b6361ee574",
+   "expression": "sha256:319:36789cbc35288c9f6cf9180bc6fa37ddb817f502c8bb703e1254ca6c1eacbe2a"
+  },
+  "function|PQL.Assert.ShouldEndWith": {
+   "description": "sha256:153:bf602ff3fb26dc1057157e42ed071cabf90f6678ba64cfb9dcb4b92e823d42cb",
+   "expression": "sha256:330:2bb7e3b42801c5ab476d6ae51b15815faaba3ba962e2934c26400bf157d95973"
+  },
+  "function|PQL.Assert.ShouldEqual": {
+   "expression": "sha256:547:f6071c1b88165a6eb8a4b578e63bd6936982cea998b6eee1c08279c1ac05801b"
+  },
+  "function|PQL.Assert.ShouldEqualExactly": {
+   "description": "sha256:175:36122b4f3424333c08cb0d02dfe090219949249bddb31c3ed2399939a4c7aa9c",
+   "expression": "sha256:374:65aa35cb2c4208ca9f0a0f29400684d98fd0f950aec006c661d7b1b5056da2e0"
+  },
+  "function|PQL.Assert.ShouldMatch": {
+   "description": "sha256:322:34d1e8c2f15dc2797d0fef844e63ed1e47ce06662f0a80ecff6e3f19cc4d11fe",
+   "expression": "sha256:312:e3150433d1d1cb42f3f27e550735ead5c4468b35245eaef6c6a285f33374855a"
+  },
+  "function|PQL.Assert.ShouldNotBeBetween": {
+   "description": "sha256:172:79c6064fb98044c5577a5fb2d123bea9b61c3b751ae821a669bfc7589589b68d",
+   "expression": "sha256:450:02a387f93177cc9262662e8865d779e0e4058c3221d25b8df149845d05bbfda0"
+  },
+  "function|PQL.Assert.ShouldNotBeBlank": {
+   "description": "Asserts that a value is not BLANK (not empty string \"\").",
+   "expression": "sha256:417:9529663891ed25dfa4b1d6539f58d9500c2260cb696fb986dbb0b1017e402f9e"
+  },
+  "function|PQL.Assert.ShouldNotBeNull": {
+   "description": "sha256:95:b589d7848e09c5edba3c521f5d49fd26285dcd731782947b30579737ba66a9e3",
+   "expression": "sha256:369:0bc93bb362feb1252a2235a7475c17b8c1f20e9d5541edf4760512460dea9c48"
+  },
+  "function|PQL.Assert.ShouldNotBeNullOrBlank": {
+   "description": "Asserts that a value is not NULL and not BLANK (has actual content).",
+   "expression": "sha256:415:4fe1fbd34d5cebf0e98e356003b405bc8dad448e3df7bf71f421793aa5c5fb35"
+  },
+  "function|PQL.Assert.ShouldNotEqual": {
+   "expression": "sha256:582:42301da511a544eeba5834cfb382f39b2227c1fe3c3dcf101773d12501a530ce"
+  },
+  "function|PQL.Assert.ShouldStartWith": {
+   "description": "sha256:196:d8de439c05f136f008c49ead087e3c370619c0e9a8aae96925b72d8cce5bdbcf",
+   "expression": "sha256:331:3f9ca6c671c05ccd59404e5ec744ea291a6c85592c276e13e444423657f5af2d"
+  },
+  "function|PQL.Assert.Tbl.ColumnDataTypeShouldBe": {
+   "description": "sha256:331:50ab7e3d2afc8290f333f0993fa666e64144514d3062c31d86b2f5185506344e",
+   "expression": "sha256:627:a99fe5a9f8d6c03ffd164b3c0ba7fb239b178e134e945c1cc34432c274234149"
+  },
+  "function|PQL.Assert.Tbl.LastRefreshShouldBeWithinHours": {
+   "description": "sha256:1681:98f402713049a6798f0d3f6a925fb203f1955222a9b419cac0d98cbae270af06",
+   "expression": "sha256:981:7e6d7fde3943fa4bbce0f6e90f34cd2f13cb92d467e40f68030e83514a37dbf8"
+  },
+  "function|PQL.Assert.Tbl.RowCountShouldBeAtMost": {
+   "description": "sha256:410:6d647ca928b9a72edda0df6c075e625dd5b4058c685ec6d381c3882ae8e812e7",
+   "expression": "sha256:297:67eabe1c29e44a0be4a7cd7ce41d2cae6f69d02b553ee3c53a5b6d8c9138090b"
+  },
+  "function|PQL.Assert.Tbl.RowRateShouldBeAtMost": {
+   "description": "sha256:482:f112fc2246051979dc7e3f09f210310c7196ca794c4575934929145f6221d2e1",
+   "expression": "sha256:579:34f9a13bd9571afeb315d7a070f5ddab3f9c0b3f090d8312a2252aae1e0bb45d"
+  },
+  "function|PQL.Assert.Tbl.RowsShouldBeDistinct": {
+   "description": "sha256:436:72797575dcc9b23aafb6d8a82b8895856f275762d3c94a736f7a569367ea1028",
+   "expression": "sha256:389:558dd8431e6996a4b13469ddc2df1198063165fd226a05b5b6ae3ee2deba6785"
+  },
+  "function|PQL.Assert.Tbl.ShouldExist": {
+   "description": "Asserts that a table exists in the model.",
+   "expression": "sha256:297:8580aa9ce3ea9ff90248447eb2d49b93bfc3477c04b06577b6ba5f6af2b5ed13"
+  },
+  "function|PQL.Assert.Tbl.ShouldHaveColumns": {
+   "description": "sha256:346:4c23f5703a89a98e3a6121606ba062711e84cca3e3217b30c4ad3da4eb0a8c66",
+   "expression": "sha256:920:b2763e8ae3168278ee3c38de93b50ff9438903cabcb60cac2ff1a511ee0e40a2"
+  },
+  "function|PQL.Assert.Tbl.ShouldHaveMoreRowsThan": {
+   "description": "Asserts that a table has more rows than the specified threshold.",
+   "expression": "sha256:282:51d907762bc57bfb830954d2e9af7a06efaaa66a4b04b890372d88438497e3f5"
+  },
+  "function|PQL.Assert.Tbl.ShouldHaveRowCount": {
+   "description": "Asserts that a table has exactly the expected number of rows.",
+   "expression": "sha256:313:4183f7fb5f92d7df8abc86f352a319807ea8764673b0f0a9c9785960fbccb29e"
+  },
+  "function|PQL.Assert.Tbl.ShouldHaveRows": {
+   "description": "sha256:188:b5109493e3757ec155e2c0f9918365fa63fe3217dab148ca85a196a0797a7298",
+   "expression": "sha256:291:34b77779aa5508cc07b35bd29945417e8fe0fc4ac808e1397de7a21b9d1e14cb"
+  },
+  "function|PQL.Assert.Tbl.ShouldNotHaveExtraColumns": {
+   "description": "sha256:333:b44dcd2a08db2bfa10854b9d83d88b7bddd5f4aae38180b87e3931bb59e8e59f",
+   "expression": "sha256:869:9941030a2f9cb693e6906b5490a7a42953d5bec0cae6dd7d0f77caeec69c5d7d"
+  },
+  "function|Partition.SVC.Tests": {
+   "description": "sha256:156:fc2992603972d6b7df7fd1b02c9e4ed2439e9cef6952a4ff7a0381171ac88b89",
+   "expression": "sha256:2695:d905a01a0bbc336098de0bfc4aa194cb11301ba5c4c7693507fcf60af8988fac"
+  },
+  "function|Perspective.ANY.Tests": {
+   "description": "sha256:96:4cd431695a4d83863447a3e77b63a56fafd1b20f981e8ffd34858f4012d36385",
+   "expression": "sha256:1085:01bbe0fed8e6e04ebf30b715d245747ff1c89b361f62182ef6be0cd06f8f2db1"
+  },
+  "function|RLS.ANY.Tests": {
+   "expression": "sha256:147:56230e7068085bfe164c618227878ab22a9355bd3e307c03083011128ec82458"
+  },
+  "function|ShouldFail.TEST.Tests": {
+   "expression": "() =>\n\tPQL.Assert.ShouldBeLessThan(\"Failed Test\",4,4)"
+  },
+  "function|ShouldFailSchema.DEV.Tests": {
+   "expression": "() =>\n\tDATATABLE(\"Test\",TEXT,{{\"HI\"}})"
+  },
+  "function|Tbl.ANY.Tests": {
+   "description": "sha256:94:0de0359d64b9f444e8b07e3979f587c0036bbf82a6b81341badea03c48dd32b4",
+   "expression": "sha256:7363:a0240d2baa1d474649058bbf3fb06191638059335784705aeb9a0df3834884be"
+  },
+  "function|Tbl.DEV.Tests": {
+   "expression": "sha256:97:8d494b9877249580f500d6ca3078d233095dc5db89daf17c301c624c8936b91a"
+  },
+  "hierarchy|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "hierarchy|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Date Hierarchy": {
+   "levels": "Year=Year|Quarter=Quarter|Month=Month|Day=Day"
+  },
+  "measure|Mock-Fact|Total Sales": {
+   "description": "sha256:81:35df0b5574b0f40ee4956be1bef345054b51d5f3aef6c84ad5fa540dace56759",
+   "expression": "SUM('Mock-Fact'[Total])",
+   "formatString": "#,##0"
+  },
+  "measure|Test Import 1 & 3|Row Count": {
+   "expression": "COUNTROWS('Test Import 1 & 3')",
+   "formatString": "0"
+  },
+  "measure|TestData-Fact|Measure Without Format": {
+   "description": "Test measure WITHOUT format string (should fail formatting BP rule)",
+   "expression": "COUNTROWS('TestData-Fact')"
+  },
+  "measure|TestData-Fact|Test INTERSECT Usage": {
+   "description": "sha256:95:326c7756582e67da7e2f89d31b5e1508281560dff982bb7c446f6aff8ba55402",
+   "expression": "sha256:123:eaf06b59548bda27ee5e64ee453631ce1d7ee24d0da95ccf870a140e01bc01e7"
+  },
+  "measure|TestData-Fact|Total Value Qualified": {
+   "description": "Test measure with FULLY QUALIFIED column reference (should pass BP rule)",
+   "expression": "SUM('TestData-Fact'[Value])",
+   "formatString": "0.0"
+  },
+  "measure|TestData-Fact|Total Value Unqualified": {
+   "description": "Test measure with UNQUALIFIED column reference (should fail BP rule)",
+   "expression": "SUM([Value])",
+   "formatString": "0.0"
+  },
+  "measure|TestData|Invalid     Measures": {
+   "expression": "1",
+   "formatString": "0"
+  },
+  "measure|_Measures|Current User": {
+   "expression": "USERPRINCIPALNAME()"
+  },
+  "order|tables": {
+   "value": "sha256:418:7505a23c239bf6efb7808bff925924792ade8864541ced24fcf3fce430a1ece3"
+  },
+  "partition|Calendar|Calendar": {
+   "expression": "sha256:412:d95b3d48eb02f37d6020b44130a1e590e0eb8598ac37b2edef6a635da05f4030"
+  },
+  "partition|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee": {
+   "expression": "Calendar(Date(2015,1,1), Date(2015,1,1))"
+  },
+  "partition|Group Fact|Group Fact": {
+   "expression": "sha256:373:0e26d866b21faf77325ed0f2d126c90451074bb23a23725f000e1a06f98781f8"
+  },
+  "partition|Groups|Groups": {
+   "expression": "sha256:408:8a096e2ffef744d4df6d91666ad5bf9e87283126ddaf4fa1a932631d36c9c71f"
+  },
+  "partition|LargeTable-Dimension|LargeTable-Dimension": {
+   "expression": "SELECTCOLUMNS(\n    GENERATESERIES(1, 100, 1),\n    \"ID\", [Value]\n)"
+  },
+  "partition|LargeTableOneMillionOne-2|LargeTableOneMillionOne-2": {
+   "expression": "SELECTCOLUMNS(\n    GENERATESERIES(1, 1000001, 1),\n    \"ID\", [Value]\n)"
+  },
+  "partition|LargeTableOneMillionOne|LargeTableOneMillionOne": {
+   "expression": "SELECTCOLUMNS(\n    GENERATESERIES(1, 1000001, 1),\n    \"ID\", [Value]\n)"
+  },
+  "partition|LargeTableOneMillion|LargeTableOneMillion": {
+   "expression": "SELECTCOLUMNS(\n    GENERATESERIES(1, 1000000, 1),\n    \"ID\", [Value]\n)"
+  },
+  "partition|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223": {
+   "expression": "sha256:106:38bf399dcd7442002de449f9a3168c8a9162e1f131a4c55da45155231bb6f14d"
+  },
+  "partition|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39": {
+   "expression": "sha256:92:7951de990ca429343994ca4ddfe8d9e4f61eb8efd44c2c729476003c434ba685"
+  },
+  "partition|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0": {
+   "expression": "sha256:116:799a69e2bb1e81996b493951a94210421186320563dc3d2f8d9b28f703d38c2c"
+  },
+  "partition|Mock-Fact|Mock-Fact": {
+   "expression": "sha256:466:f765ab0db70044ad5e3bb13db5b84a15c2951130a92754ca418d0586ab526e3d"
+  },
+  "partition|Test Import 1 & 3|Test Import 1 & 3": {
+   "expression": "sha256:2781:d5fd67c5caad184d77a7cd2f40bb60996a61a22df79510ce6403c7c0660dbc37"
+  },
+  "partition|TestData-Fact|TestData-Fact": {
+   "expression": "sha256:844:fe8168cd0458055d1d2681d4b7b504893373b1b2fadd451a4f48d7f82b8a7891"
+  },
+  "partition|TestData|TestData": {
+   "expression": "sha256:1146:2472224269501e7775d37505170e992515a416ad451ee22916c18a471b418406"
+  },
+  "partition|Users_To_Group_Bridge|Users_To_Group_Bridge": {
+   "expression": "sha256:399:195f187ad3a3acd0571c3cbb094ae579a9350ca5ffadf3201c0f715ff1af560e"
+  },
+  "partition|Users|Users": {
+   "expression": "sha256:452:ea78ab3cec7f6965b714213fed735bbc6594c11bb68ea3d702ffedfda221c1c8"
+  },
+  "partition|_Measures|_Measures": {
+   "expression": "sha256:341:83c9b1d67eac7316c73fb4c32738d98d55c083c47c5ab55256ae48972465499a"
+  },
+  "perspective|Just SharePoint": {
+   "tables": "Mock-Fact|Test Import 1 & 3"
+  },
+  "relationship|059c25e1-8c3b-48ef-ba86-ceda4b644a32": {
+   "from": "Calendar|Date",
+   "to": "LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|Date"
+  },
+  "relationship|0e93a9b3-ebd0-4101-82b7-9af2065edd8a": {
+   "from": "TestData|CreatedDate",
+   "to": "LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|Date"
+  },
+  "relationship|555ba403-1d55-49e2-a968-3611498e67de": {
+   "from": "TestData-Fact|CreatedDate",
+   "to": "LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|Date"
+  },
+  "relationship|59bab79f-3df9-425c-1bed-30a057f05c1d": {
+   "bothDirections": "true",
+   "from": "Calendar|Date ID",
+   "to": "TestData|Name"
+  },
+  "relationship|5fba0928-f54a-bccd-35c3-ab98f3a206e7": {
+   "from": "LargeTable-Dimension|ID",
+   "to": "LargeTableOneMillionOne-2|ID"
+  },
+  "relationship|63733ad7-bdb1-13d8-80ea-df87415f334b": {
+   "from": "Group Fact|Group",
+   "to": "Groups|Group"
+  },
+  "relationship|AutoDetected_2e6d8900-40a2-46fb-a485-1a97c23db76a": {
+   "from": "Mock-Fact|Date ID",
+   "to": "Calendar|Date ID"
+  },
+  "relationship|TestData-Fact CreatedDate to Calendar Date (inactive)": {
+   "from": "TestData-Fact|CreatedDate",
+   "inactive": "true",
+   "to": "Calendar|Date"
+  },
+  "relationship|a77af4e4-2c97-60cb-8da6-c8c8abf59535": {
+   "bothDirections": "true",
+   "from": "LargeTable-Dimension|ID",
+   "to": "LargeTableOneMillion|ID"
+  },
+  "relationship|ccd2cce7-cbf3-0b73-4c1b-b6768c561482": {
+   "bothDirections": "true",
+   "from": "TestData|ID",
+   "to": "TestData-Fact|ID"
+  },
+  "relationship|d326d42b-5fa1-c584-714c-afaed92ca792": {
+   "bothDirections": "true",
+   "from": "LargeTable-Dimension|ID",
+   "to": "LargeTableOneMillionOne|ID"
+  },
+  "role|Dynamic": {},
+  "role|West": {},
+  "tablePermission|Dynamic|Groups": {},
+  "tablePermission|Dynamic|Users": {
+   "expression": "Users[UPN] = [Current User]"
+  },
+  "tablePermission|West|Groups": {
+   "expression": "[Group Name] == \"West\""
+  },
+  "table|Calendar": {},
+  "table|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee": {
+   "isHidden": "true"
+  },
+  "table|Group Fact": {},
+  "table|Groups": {},
+  "table|LargeTable-Dimension": {},
+  "table|LargeTableOneMillion": {},
+  "table|LargeTableOneMillionOne": {},
+  "table|LargeTableOneMillionOne-2": {},
+  "table|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39": {
+   "isHidden": "true"
+  },
+  "table|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0": {
+   "isHidden": "true"
+  },
+  "table|Mock-Fact": {},
+  "table|Test Import 1 & 3": {},
+  "table|TestData": {},
+  "table|TestData-Fact": {},
+  "table|Users": {},
+  "table|Users_To_Group_Bridge": {
+   "isHidden": "true"
+  },
+  "table|_Measures": {}
+ },
+ "ok": true
+}

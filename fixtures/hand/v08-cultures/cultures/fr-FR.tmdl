@@ -1,0 +1,24 @@
+cultureInfo fr-FR
+
+	translations
+
+		model Model
+			caption: Modèle
+
+			table Sales
+				caption: Ventes
+
+				measure Total
+					caption: Total des ventes
+					displayFolder: Dossier
+
+				column Amount
+					caption: Montant
+
+	linguisticMetadata =
+			{
+			  "Version": "1.0.0",
+			  "Language": "fr-FR"
+			}
+		contentType: json
+

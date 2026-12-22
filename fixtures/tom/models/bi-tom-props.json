@@ -1,0 +1,116 @@
+{
+ "facts": {
+  "annotation|column|T|C|acol": {
+   "value": "av"
+  },
+  "annotation|measure|T|M|ameasure": {
+   "value": "av"
+  },
+  "annotation|model|amodel": {
+   "value": "av"
+  },
+  "annotation|table|T|atable": {
+   "value": "av"
+  },
+  "calcItem|CG|I": {
+   "description": "v57Description",
+   "expression": "SELECTEDMEASURE()",
+   "formatStringDefinition": "\"0\""
+  },
+  "column|CG|Name": {
+   "dataType": "string",
+   "sourceColumn": "Name"
+  },
+  "column|CT|X": {
+   "dataType": "int64",
+   "description": "v70Description",
+   "displayFolder": "v73DisplayFolder",
+   "formatString": "v71FormatString",
+   "isHidden": "true",
+   "sortByColumn": "Y",
+   "sourceColumn": "v68SourceColumn"
+  },
+  "column|CT|Y": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "[Y]"
+  },
+  "column|T|C": {
+   "dataType": "int64",
+   "description": "v17Description",
+   "displayFolder": "v20DisplayFolder",
+   "formatString": "v18FormatString",
+   "isHidden": "true",
+   "sortByColumn": "S",
+   "sourceColumn": "v15SourceColumn"
+  },
+  "column|T|CC": {
+   "dataType": "int64",
+   "description": "v25Description",
+   "displayFolder": "v28DisplayFolder",
+   "expression": "1",
+   "formatString": "v26FormatString",
+   "isHidden": "true",
+   "sortByColumn": "S"
+  },
+  "column|T|S": {
+   "dataType": "int64",
+   "sourceColumn": "S"
+  },
+  "column|U|K": {
+   "dataType": "int64",
+   "sourceColumn": "K"
+  },
+  "expression|E": {
+   "description": "v59Description",
+   "expression": "1"
+  },
+  "expression|E0": {
+   "expression": "1"
+  },
+  "function|F": {
+   "description": "v64Description",
+   "expression": "() => 1"
+  },
+  "hierarchy|T|H": {
+   "levels": "L=S"
+  },
+  "measure|T|M": {
+   "description": "v31Description",
+   "detailRowsDefinition": "T",
+   "displayFolder": "v34DisplayFolder",
+   "expression": "1",
+   "formatString": "v33FormatString",
+   "formatStringDefinition": "\"0\"",
+   "isHidden": "true",
+   "kpiStatus": "v44StatusExpression",
+   "kpiTarget": "v40TargetExpression"
+  },
+  "order|tables": {
+   "value": "T|U|CG|CT"
+  },
+  "partition|CT|CT": {
+   "expression": "T"
+  },
+  "partition|T|P": {
+   "expression": "let x = 1 in x"
+  },
+  "partition|U|U": {
+   "expression": "x"
+  },
+  "relationship|R": {
+   "bothDirections": "true",
+   "from": "T|S",
+   "inactive": "true",
+   "to": "U|K"
+  },
+  "table|CG": {},
+  "table|CT": {},
+  "table|T": {
+   "description": "v10Description",
+   "isHidden": "true"
+  },
+  "table|U": {}
+ },
+ "ok": true
+}

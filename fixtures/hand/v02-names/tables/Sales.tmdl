@@ -1,0 +1,31 @@
+table Sales
+
+	measure 'It''s a "test"' = 1
+	measure 'a.b' = 2
+	measure 'a = b' = 3
+	measure 'a: b' = 4
+	measure 'Größe 売上 🚀' = 5
+	measure '2024' = 6
+	measure 'measure' = 7
+	measure Umsätze = 8
+	measure '[x]' = 9
+	measure '% of ///' = 10
+	measure Plain_1 = 11
+
+	column Id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Id
+
+	column Amount
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: Amount
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = #table({"Id"}, {})
+				in
+				    Source

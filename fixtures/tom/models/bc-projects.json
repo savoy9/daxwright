@@ -1,0 +1,5069 @@
+{
+ "facts": {
+  "annotation|column|COMPANY|COMPANY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Company Encoding|Encoded Company Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Company Encoding|ParameterValue|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer Address 2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer Address|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer City|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer Country/Region Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer Discount Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer No. & Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer Post Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer Posting Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer Price Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Customer|Customer State|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousMonth|SummarizationSetBy": {
+   "value": "Date"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Calendar YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Calendar Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Ref|Day Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Day of Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW MonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW PeriodNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW PeriodNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearMonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|FW YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|FW Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthInQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date Ref|Fiscal YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Fiscal Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Holiday Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|IsWorkingDay|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Relative Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Sequential365DayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|Week Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Ref|WeekDayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|First Day of Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Last Refresh Time|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Last Refresh Time|UnderlyingDateTimeDataType": {
+   "value": "Time"
+  },
+  "annotation|column|Date Table Setup|Today|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|Today|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|UTC Hours|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|UTC Minutes|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|calendarPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|calendarRange|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblEnd|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblEnd|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|dateTblStart|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|dateTblStart|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date Table Setup|entryNo|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|firstDayOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalCalendarFirstMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalGregorianPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|fiscalWeeklyPrefix|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|ignoreWeeklyPeriods|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|isoCountryHolidays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|quarterWeekType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|tenantID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|timeZoneDisplayName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|timeZone|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|useCustomFisclPeriods|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date Table Setup|weeklyType|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousWeek|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DatePreviousYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar EndOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar StartOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Calendar Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Calendar YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Calendar Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|DateKey|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Date|TabularEditor_MarkAsDateKey": {
+   "value": "1"
+  },
+  "annotation|column|Date|Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Day Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Day of Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousWeek|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DatePreviousYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW EndOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfWeek|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW EndOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW MonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW PeriodNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW PeriodNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Period|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW StartOfWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfWeek|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW StartOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|FW Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearMonthNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|FW YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|FW Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal DatePreviousQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal DatePreviousWeek|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousWeek|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal DatePreviousYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DatePreviousYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal DayOfMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DayOfQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal DayOfYearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal EndOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal EndOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal EndOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal Month Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthInQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal MonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Month|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Quarter Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal QuarterDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal QuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal QuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Quarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeMonthPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeMonthPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeQuarterPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeQuarterPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeWeekPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeWeekPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal RelativeYearPos|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal RelativeYearPos|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfMonth|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfMonth|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal StartOfQuarter|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfQuarter|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal StartOfYear|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal StartOfYear|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Date|Fiscal Week Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal WeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal WeekYearOrder|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Week|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearDays|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearMonthNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearQuarterNumber|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Date|Fiscal YearQuarterNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal YearWeekNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Fiscal Year|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Holiday Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Is Working Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Relative Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Sequential365DayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|Week Day|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Date|WeekDayNumber|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Global Dimension 1|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Global Dimension 2|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 3|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 4|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 5|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 6|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 7|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|Shortcut Dimension 8|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension1ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension2ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension3ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension4ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension5ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension6ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension7ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimension8ValueName|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|dimensionSetID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Dimension Sets|valueCount|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|ENVIRONMENT|ENVIRONMENT|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|G/L Accounts|G/L Account Income/Balance|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|G/L Accounts|G/L Account Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|G/L Accounts|G/L Account No. and Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|G/L Accounts|G/L Account No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|G/L Accounts|G/L Account Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|G/L Accounts|Type Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Base Unit of Measure|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Category Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Category Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Inventory Posting Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item No. & Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Production BOM No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Replenishment System|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Rolled-up Cap. Overhead Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Rolled-up Cap. Overhead Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Rolled-up Capacity Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Rolled-up Capacity Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Rolled-up Mat. Non-Invt. Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Rolled-up Mat. Non-Invt. Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Rolled-up Material Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Rolled-up Material Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Rolled-up Mfg. Ovhd Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Rolled-up Mfg. Ovhd Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Rolled-up Subcontracted Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Rolled-up Subcontracted Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Routing No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Scrap %|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Scrap %|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Single-Level Cap. Ovhd Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Single-Level Cap. Ovhd Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Single-Level Capacity Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Single-Level Capacity Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Single-Level Material Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Single-Level Material Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Single-Level Mfg. Ovhd Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Single-Level Mfg. Ovhd Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Single-Level Subcontrd. Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Single-Level Subcontrd. Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Single-Lvl Mat. Non-Invt. Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Items|Item Single-Lvl Mat. Non-Invt. Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Item Unit Cost (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Items|Item Unit Cost (LCY)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Items|Type Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Localized Labels|unused|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Dimension Set ID.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Entry Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Location|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|No. & Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Posting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Posting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Project Ledger Entry|Project No. Task No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Project No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Task No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Total Cost (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Ledger Entry|Total Cost (LCY)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Total Price (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Ledger Entry|Total Price (LCY)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Type Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|Unit Cost (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Ledger Entry|Unit Cost (LCY)|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Project Ledger Entry|Unit Price (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Ledger Entry|Unit Price (LCY)|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Project Ledger Entry|Unit of Measure Code|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Ledger Entry|qty|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Project Ledger Entry|qty|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Project Planning Line|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|ETag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Line Amount (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Planning Line|Line Amount (LCY)|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Line No.|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Project Planning Line|Line Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Planning Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Planning Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Project Planning Line|Project No. Task No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Project No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Task No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Type Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|Unit Cost (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Planning Line|Unit Cost (LCY)|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Project Planning Line|Unit Price (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Planning Line|Unit Price (LCY)|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Project Planning Line|quantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Project Planning Line|quantity|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|totalCostLCY|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Planning Line|totalCostLCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project Planning Line|totalPriceLCY|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Project Planning Line|totalPriceLCY|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Bill to Customer No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Blocked|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Complete|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Creation Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Creation Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Project|Project Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Ending Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Ending Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Project|Project No. & Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Posting Group|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Project Manager|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Starting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Project|Project Starting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Project|Project Status|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Amount (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|column|Purchases|Amount (LCY)|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Purchases|Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Dimension Set ID|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Document No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Document Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|ETag|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Expected Receipt Date|PBI_FormatHint": {
+   "value": "{\"isDateTimeCustom\":true}"
+  },
+  "annotation|column|Purchases|Expected Receipt Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Expected Receipt Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Purchases|Line No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Project No Task No|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Project No|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Quantity (Base)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Purchases|Quantity (Base)|SummarizationSetBy": {
+   "value": "User"
+  },
+  "annotation|column|Purchases|Source Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Task No|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Type Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Purchases|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Resources|Resource Base Unit of Measure|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Resources|Resource Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Resources|Resource No. and Name|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Resources|Resource No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Resources|Resource Unit Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Resources|Resource Unit Cost|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Resources|Resource Unit Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|column|Resources|Resource Unit Price|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Resources|Type Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Project Task Ending Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Project Task Ending Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Tasks|Project Task Starting Date|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Project Task Starting Date|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Tasks|Task Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Task Indentation|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Task No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Task Project No. & Task No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Task Project No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Task Project Task & Description|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Task Totaling|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|Task Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|endingDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|endingDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Tasks|startingDate|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Tasks|startingDate|UnderlyingDateTimeDataType": {
+   "value": "Date"
+  },
+  "annotation|column|Type|No.|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Type|Type Key|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Type|Type|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Working Days|FSG_PBI_Day_Number|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|column|Working Days|id|SummarizationSetBy": {
+   "value": "Automatic"
+  },
+  "annotation|measure|Project Ledger Entry|Actual (Total Cost)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Actual (Total Price)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Billable (Invoiced Price)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|G/L Account Invoiced Cost|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|G/L Account Invoiced Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|G/L Account Invoiced Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|G/L Account Usage Cost|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|G/L Account Usage Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|G/L Account Usage Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Gen. Journal Usage (Total Cost)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Invoiced (Total Cost)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Invoiced (Total Price)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Item Invoiced Cost|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Item Invoiced Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Item Invoiced Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Item Usage Cost|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Item Usage Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Item Usage Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Labour Usage (Total Cost)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Material Usage (Total Cost)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Project Ledger Entry Quantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Project Ledger Line Amount|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Resource Invoiced Cost|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Resource Invoiced Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Resource Invoiced Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Resource Usage Cost|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Resource Usage Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Resource Usage Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Total Invoiced Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Total Price|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Ledger Entry|Total Usage Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Ledger Entry|Total Usage Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Billable (Total Cost)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Budget (Total Cost)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Planning Line|Budget (Total Price)|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|G/L Account Billable Costs|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|G/L Account Billable Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|G/L Account Billable Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|G/L Account Budget Costs|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|G/L Account Budget Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|G/L Account Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Item Billable Costs|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Item Billable Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Item Billable Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Item Budget Costs|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Item Budget Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Item Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Planning Line Quantity|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Planning Line Total Cost (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Planning Line|Planning Line Total Price (LCY)|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Planning Line|Resource Billable Costs|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Resource Billable Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Resource Billable Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Resource Budget Costs|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Resource Budget Price|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Resource Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Total Billable Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Total Budget Cost|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Total Budget Price|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project Planning Line|Total Budget Profit|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|measure|Project Planning Line|Total Cost Variance to Budget|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project|Actual Profit|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project|Budget Profit|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Project|Realization Variance|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Purchases|Amount on PO|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Purchases|Outstanding Amt. on PO|PBI_FormatHint": {
+   "value": "{\"currencyCulture\":\"en-AU\"}"
+  },
+  "annotation|measure|Purchases|Quantity on PO|PBI_FormatHint": {
+   "value": "{\"isGeneralNumber\":true}"
+  },
+  "annotation|model|PBI_ProTooling": {
+   "value": "[\"DevMode\"]"
+  },
+  "annotation|model|PBI_QueryOrder": {
+   "value": "sha256:382:41f8145d76c8579302d8e913155b62a6cc484b24f0701dc40189334379af4ee5"
+  },
+  "annotation|model|TranslationsBuilder": {
+   "value": "Version:2.2-Updated:2025-05-05"
+  },
+  "annotation|model|__PBI_TimeIntelligenceEnabled": {
+   "value": "0"
+  },
+  "annotation|model|__TEdtr": {
+   "value": "1"
+  },
+  "annotation|table|COMPANY|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|COMPANY|PBI_ResultType": {
+   "value": "Text"
+  },
+  "annotation|table|Company Encoding|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Company Encoding|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Customer|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Customer|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Date Ref|PBI_Id": {
+   "value": "7ae3c9341b574049be9f01c943c0a77e"
+  },
+  "annotation|table|Date Table Setup|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Date Table Setup|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Date|PBI_Id": {
+   "value": "5f084ae15f964d878f7758f7849e7e36"
+  },
+  "annotation|table|Dimension Sets|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Dimension Sets|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|ENVIRONMENT|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|ENVIRONMENT|PBI_ResultType": {
+   "value": "Text"
+  },
+  "annotation|table|G/L Accounts|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|G/L Accounts|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Items|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Items|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Project Ledger Entry|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Project Ledger Entry|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Project Planning Line|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Project Planning Line|PBI_ResultType": {
+   "value": "Exception"
+  },
+  "annotation|table|Project|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Project|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Purchases|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Purchases|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Resources|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Resources|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Tasks|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Tasks|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Type|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Type|PBI_ResultType": {
+   "value": "Table"
+  },
+  "annotation|table|Working Days|PBI_NavigationStepName": {
+   "value": "Navigation"
+  },
+  "annotation|table|Working Days|PBI_ResultType": {
+   "value": "Table"
+  },
+  "column|COMPANY|COMPANY": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "COMPANY"
+  },
+  "column|Company Encoding|Encoded Company Name": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Encoded Company Name"
+  },
+  "column|Company Encoding|ParameterValue": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ParameterValue"
+  },
+  "column|Customer|Customer Address": {
+   "dataType": "string",
+   "sourceColumn": "Customer Address"
+  },
+  "column|Customer|Customer Address 2": {
+   "dataType": "string",
+   "sourceColumn": "Customer Address 2"
+  },
+  "column|Customer|Customer City": {
+   "dataType": "string",
+   "sourceColumn": "Customer City"
+  },
+  "column|Customer|Customer Country/Region Code": {
+   "dataType": "string",
+   "sourceColumn": "Customer Country/Region Code"
+  },
+  "column|Customer|Customer Discount Group": {
+   "dataType": "string",
+   "sourceColumn": "Customer Discount Group"
+  },
+  "column|Customer|Customer Name": {
+   "dataType": "string",
+   "sourceColumn": "Customer Name"
+  },
+  "column|Customer|Customer No.": {
+   "dataType": "string",
+   "sourceColumn": "Customer No."
+  },
+  "column|Customer|Customer No. & Name": {
+   "dataType": "string",
+   "sourceColumn": "Customer No. & Name"
+  },
+  "column|Customer|Customer Post Code": {
+   "dataType": "string",
+   "sourceColumn": "Customer Post Code"
+  },
+  "column|Customer|Customer Posting Group": {
+   "dataType": "string",
+   "sourceColumn": "Customer Posting Group"
+  },
+  "column|Customer|Customer Price Group": {
+   "dataType": "string",
+   "sourceColumn": "Customer Price Group"
+  },
+  "column|Customer|Customer State": {
+   "dataType": "string",
+   "sourceColumn": "Customer State"
+  },
+  "column|Date Ref|Calendar DatePreviousMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar DatePreviousMonth]"
+  },
+  "column|Date Ref|Calendar DatePreviousQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar DatePreviousQuarter]"
+  },
+  "column|Date Ref|Calendar DatePreviousWeek": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar DatePreviousWeek]"
+  },
+  "column|Date Ref|Calendar DatePreviousYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar DatePreviousYear]"
+  },
+  "column|Date Ref|Calendar DayOfMonthNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar DayOfMonthNumber]"
+  },
+  "column|Date Ref|Calendar DayOfQuarterNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar DayOfQuarterNumber]"
+  },
+  "column|Date Ref|Calendar DayOfYearNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar DayOfYearNumber]"
+  },
+  "column|Date Ref|Calendar EndOfMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar EndOfMonth]"
+  },
+  "column|Date Ref|Calendar EndOfQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar EndOfQuarter]"
+  },
+  "column|Date Ref|Calendar EndOfYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar EndOfYear]"
+  },
+  "column|Date Ref|Calendar Month": {
+   "sourceColumn": "[Calendar Month]"
+  },
+  "column|Date Ref|Calendar Month Year": {
+   "sourceColumn": "[Calendar Month Year]"
+  },
+  "column|Date Ref|Calendar MonthDays": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar MonthDays]"
+  },
+  "column|Date Ref|Calendar MonthNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar MonthNumber]"
+  },
+  "column|Date Ref|Calendar Quarter": {
+   "sourceColumn": "[Calendar Quarter]"
+  },
+  "column|Date Ref|Calendar Quarter Year": {
+   "sourceColumn": "[Calendar Quarter Year]"
+  },
+  "column|Date Ref|Calendar QuarterDays": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar QuarterDays]"
+  },
+  "column|Date Ref|Calendar QuarterNumber": {
+   "sourceColumn": "[Calendar QuarterNumber]"
+  },
+  "column|Date Ref|Calendar RelativeMonthPos": {
+   "sourceColumn": "[Calendar RelativeMonthPos]"
+  },
+  "column|Date Ref|Calendar RelativeQuarterPos": {
+   "sourceColumn": "[Calendar RelativeQuarterPos]"
+  },
+  "column|Date Ref|Calendar RelativeWeekPos": {
+   "sourceColumn": "[Calendar RelativeWeekPos]"
+  },
+  "column|Date Ref|Calendar RelativeYearPos": {
+   "sourceColumn": "[Calendar RelativeYearPos]"
+  },
+  "column|Date Ref|Calendar StartOfMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar StartOfMonth]"
+  },
+  "column|Date Ref|Calendar StartOfQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar StartOfQuarter]"
+  },
+  "column|Date Ref|Calendar StartOfYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Calendar StartOfYear]"
+  },
+  "column|Date Ref|Calendar Week": {
+   "sourceColumn": "[Calendar Week]"
+  },
+  "column|Date Ref|Calendar Week Year": {
+   "sourceColumn": "[Calendar Week Year]"
+  },
+  "column|Date Ref|Calendar WeekNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar WeekNumber]"
+  },
+  "column|Date Ref|Calendar WeekYearOrder": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar WeekYearOrder]"
+  },
+  "column|Date Ref|Calendar Year": {
+   "sourceColumn": "[Calendar Year]"
+  },
+  "column|Date Ref|Calendar YearDays": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar YearDays]"
+  },
+  "column|Date Ref|Calendar YearMonthNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar YearMonthNumber]"
+  },
+  "column|Date Ref|Calendar YearNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar YearNumber]"
+  },
+  "column|Date Ref|Calendar YearQuarterNumber": {
+   "sourceColumn": "[Calendar YearQuarterNumber]"
+  },
+  "column|Date Ref|Calendar YearWeekNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Calendar YearWeekNumber]"
+  },
+  "column|Date Ref|Date": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Date]"
+  },
+  "column|Date Ref|DateKey": {
+   "formatString": "0",
+   "sourceColumn": "[DateKey]"
+  },
+  "column|Date Ref|Day Type": {
+   "sourceColumn": "[Day Type]"
+  },
+  "column|Date Ref|Day of Month": {
+   "formatString": "0",
+   "sourceColumn": "[Day of Month]"
+  },
+  "column|Date Ref|FW DatePreviousMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW DatePreviousMonth]"
+  },
+  "column|Date Ref|FW DatePreviousQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW DatePreviousQuarter]"
+  },
+  "column|Date Ref|FW DatePreviousWeek": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW DatePreviousWeek]"
+  },
+  "column|Date Ref|FW DatePreviousYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW DatePreviousYear]"
+  },
+  "column|Date Ref|FW DayOfMonthNumber": {
+   "formatString": "0",
+   "sourceColumn": "[FW DayOfMonthNumber]"
+  },
+  "column|Date Ref|FW DayOfQuarterNumber": {
+   "formatString": "0",
+   "sourceColumn": "[FW DayOfQuarterNumber]"
+  },
+  "column|Date Ref|FW DayOfYearNumber": {
+   "formatString": "0",
+   "sourceColumn": "[FW DayOfYearNumber]"
+  },
+  "column|Date Ref|FW EndOfMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW EndOfMonth]"
+  },
+  "column|Date Ref|FW EndOfQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW EndOfQuarter]"
+  },
+  "column|Date Ref|FW EndOfWeek": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW EndOfWeek]"
+  },
+  "column|Date Ref|FW EndOfYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW EndOfYear]"
+  },
+  "column|Date Ref|FW Month": {
+   "sourceColumn": "[FW Month]"
+  },
+  "column|Date Ref|FW Month Year": {
+   "sourceColumn": "[FW Month Year]"
+  },
+  "column|Date Ref|FW MonthDays": {
+   "formatString": "0",
+   "sourceColumn": "[FW MonthDays]"
+  },
+  "column|Date Ref|FW MonthNumber": {
+   "sourceColumn": "[FW MonthNumber]"
+  },
+  "column|Date Ref|FW Period": {
+   "sourceColumn": "[FW Period]"
+  },
+  "column|Date Ref|FW PeriodNumber": {
+   "sourceColumn": "[FW PeriodNumber]"
+  },
+  "column|Date Ref|FW Quarter": {
+   "sourceColumn": "[FW Quarter]"
+  },
+  "column|Date Ref|FW Quarter Year": {
+   "sourceColumn": "[FW Quarter Year]"
+  },
+  "column|Date Ref|FW QuarterDays": {
+   "formatString": "0",
+   "sourceColumn": "[FW QuarterDays]"
+  },
+  "column|Date Ref|FW QuarterNumber": {
+   "sourceColumn": "[FW QuarterNumber]"
+  },
+  "column|Date Ref|FW RelativeMonthPos": {
+   "sourceColumn": "[FW RelativeMonthPos]"
+  },
+  "column|Date Ref|FW RelativeQuarterPos": {
+   "sourceColumn": "[FW RelativeQuarterPos]"
+  },
+  "column|Date Ref|FW RelativeWeekPos": {
+   "sourceColumn": "[FW RelativeWeekPos]"
+  },
+  "column|Date Ref|FW RelativeYearPos": {
+   "sourceColumn": "[FW RelativeYearPos]"
+  },
+  "column|Date Ref|FW StartOfMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW StartOfMonth]"
+  },
+  "column|Date Ref|FW StartOfQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW StartOfQuarter]"
+  },
+  "column|Date Ref|FW StartOfWeek": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW StartOfWeek]"
+  },
+  "column|Date Ref|FW StartOfYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[FW StartOfYear]"
+  },
+  "column|Date Ref|FW Week": {
+   "sourceColumn": "[FW Week]"
+  },
+  "column|Date Ref|FW Week Year": {
+   "sourceColumn": "[FW Week Year]"
+  },
+  "column|Date Ref|FW WeekNumber": {
+   "formatString": "0",
+   "sourceColumn": "[FW WeekNumber]"
+  },
+  "column|Date Ref|FW Year": {
+   "sourceColumn": "[FW Year]"
+  },
+  "column|Date Ref|FW YearDays": {
+   "formatString": "0",
+   "sourceColumn": "[FW YearDays]"
+  },
+  "column|Date Ref|FW YearMonthNumber": {
+   "sourceColumn": "[FW YearMonthNumber]"
+  },
+  "column|Date Ref|FW YearNumber": {
+   "formatString": "0",
+   "sourceColumn": "[FW YearNumber]"
+  },
+  "column|Date Ref|FW YearQuarterNumber": {
+   "sourceColumn": "[FW YearQuarterNumber]"
+  },
+  "column|Date Ref|FW YearWeekNumber": {
+   "formatString": "0",
+   "sourceColumn": "[FW YearWeekNumber]"
+  },
+  "column|Date Ref|Fiscal DatePreviousMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal DatePreviousMonth]"
+  },
+  "column|Date Ref|Fiscal DatePreviousQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal DatePreviousQuarter]"
+  },
+  "column|Date Ref|Fiscal DatePreviousWeek": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal DatePreviousWeek]"
+  },
+  "column|Date Ref|Fiscal DatePreviousYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal DatePreviousYear]"
+  },
+  "column|Date Ref|Fiscal DayOfMonthNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal DayOfMonthNumber]"
+  },
+  "column|Date Ref|Fiscal DayOfQuarterNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal DayOfQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal DayOfYearNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal DayOfYearNumber]"
+  },
+  "column|Date Ref|Fiscal EndOfMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal EndOfMonth]"
+  },
+  "column|Date Ref|Fiscal EndOfQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal EndOfQuarter]"
+  },
+  "column|Date Ref|Fiscal EndOfYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal EndOfYear]"
+  },
+  "column|Date Ref|Fiscal Month": {
+   "sourceColumn": "[Fiscal Month]"
+  },
+  "column|Date Ref|Fiscal Month Year": {
+   "sourceColumn": "[Fiscal Month Year]"
+  },
+  "column|Date Ref|Fiscal MonthDays": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal MonthDays]"
+  },
+  "column|Date Ref|Fiscal MonthInQuarterNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal MonthInQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal MonthNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal MonthNumber]"
+  },
+  "column|Date Ref|Fiscal Quarter": {
+   "sourceColumn": "[Fiscal Quarter]"
+  },
+  "column|Date Ref|Fiscal Quarter Year": {
+   "sourceColumn": "[Fiscal Quarter Year]"
+  },
+  "column|Date Ref|Fiscal QuarterDays": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal QuarterDays]"
+  },
+  "column|Date Ref|Fiscal QuarterNumber": {
+   "sourceColumn": "[Fiscal QuarterNumber]"
+  },
+  "column|Date Ref|Fiscal RelativeMonthPos": {
+   "sourceColumn": "[Fiscal RelativeMonthPos]"
+  },
+  "column|Date Ref|Fiscal RelativeQuarterPos": {
+   "sourceColumn": "[Fiscal RelativeQuarterPos]"
+  },
+  "column|Date Ref|Fiscal RelativeWeekPos": {
+   "sourceColumn": "[Fiscal RelativeWeekPos]"
+  },
+  "column|Date Ref|Fiscal RelativeYearPos": {
+   "sourceColumn": "[Fiscal RelativeYearPos]"
+  },
+  "column|Date Ref|Fiscal StartOfMonth": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal StartOfMonth]"
+  },
+  "column|Date Ref|Fiscal StartOfQuarter": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal StartOfQuarter]"
+  },
+  "column|Date Ref|Fiscal StartOfYear": {
+   "formatString": "Short Date",
+   "sourceColumn": "[Fiscal StartOfYear]"
+  },
+  "column|Date Ref|Fiscal Week": {
+   "sourceColumn": "[Fiscal Week]"
+  },
+  "column|Date Ref|Fiscal Week Year": {
+   "sourceColumn": "[Fiscal Week Year]"
+  },
+  "column|Date Ref|Fiscal WeekNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal WeekNumber]"
+  },
+  "column|Date Ref|Fiscal WeekYearOrder": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal WeekYearOrder]"
+  },
+  "column|Date Ref|Fiscal Year": {
+   "sourceColumn": "[Fiscal Year]"
+  },
+  "column|Date Ref|Fiscal YearDays": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal YearDays]"
+  },
+  "column|Date Ref|Fiscal YearMonthNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal YearMonthNumber]"
+  },
+  "column|Date Ref|Fiscal YearNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal YearNumber]"
+  },
+  "column|Date Ref|Fiscal YearQuarterNumber": {
+   "sourceColumn": "[Fiscal YearQuarterNumber]"
+  },
+  "column|Date Ref|Fiscal YearWeekNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Fiscal YearWeekNumber]"
+  },
+  "column|Date Ref|Holiday Name": {
+   "sourceColumn": "[Holiday Name]"
+  },
+  "column|Date Ref|IsWorkingDay": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "[IsWorkingDay]"
+  },
+  "column|Date Ref|Relative Day": {
+   "formatString": "0",
+   "sourceColumn": "[Relative Day]"
+  },
+  "column|Date Ref|Sequential365DayNumber": {
+   "formatString": "0",
+   "sourceColumn": "[Sequential365DayNumber]"
+  },
+  "column|Date Ref|Week Day": {
+   "sourceColumn": "[Week Day]"
+  },
+  "column|Date Ref|WeekDayNumber": {
+   "formatString": "0",
+   "sourceColumn": "[WeekDayNumber]"
+  },
+  "column|Date Table Setup|First Day of Week": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "First Day of Week"
+  },
+  "column|Date Table Setup|Last Refresh Time": {
+   "dataType": "dateTime",
+   "formatString": "Long Time",
+   "isHidden": "true",
+   "sourceColumn": "Last Refresh Time"
+  },
+  "column|Date Table Setup|Today": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "Today"
+  },
+  "column|Date Table Setup|UTC Hours": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UTC Hours"
+  },
+  "column|Date Table Setup|UTC Minutes": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "UTC Minutes"
+  },
+  "column|Date Table Setup|calendarPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "calendarPrefix"
+  },
+  "column|Date Table Setup|calendarRange": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "calendarRange"
+  },
+  "column|Date Table Setup|dateTblEnd": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "dateTblEnd"
+  },
+  "column|Date Table Setup|dateTblStart": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "dateTblStart"
+  },
+  "column|Date Table Setup|entryNo": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "entryNo"
+  },
+  "column|Date Table Setup|firstDayOfWeek": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "firstDayOfWeek"
+  },
+  "column|Date Table Setup|fiscalCalendarFirstMonth": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "fiscalCalendarFirstMonth"
+  },
+  "column|Date Table Setup|fiscalGregorianPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "fiscalGregorianPrefix"
+  },
+  "column|Date Table Setup|fiscalWeeklyPrefix": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "fiscalWeeklyPrefix"
+  },
+  "column|Date Table Setup|id": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "id"
+  },
+  "column|Date Table Setup|ignoreWeeklyPeriods": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "ignoreWeeklyPeriods"
+  },
+  "column|Date Table Setup|isoCountryHolidays": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "isoCountryHolidays"
+  },
+  "column|Date Table Setup|quarterWeekType": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "quarterWeekType"
+  },
+  "column|Date Table Setup|tenantID": {
+   "dataType": "string",
+   "sourceColumn": "tenantID"
+  },
+  "column|Date Table Setup|timeZone": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "timeZone"
+  },
+  "column|Date Table Setup|timeZoneDisplayName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "timeZoneDisplayName"
+  },
+  "column|Date Table Setup|useCustomFisclPeriods": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "isHidden": "true",
+   "sourceColumn": "useCustomFisclPeriods"
+  },
+  "column|Date Table Setup|weeklyType": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "weeklyType"
+  },
+  "column|Date|Calendar DatePreviousMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousMonth]"
+  },
+  "column|Date|Calendar DatePreviousQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousQuarter]"
+  },
+  "column|Date|Calendar DatePreviousWeek": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousWeek]"
+  },
+  "column|Date|Calendar DatePreviousYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar DatePreviousYear]"
+  },
+  "column|Date|Calendar DayOfMonthNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfMonthNumber]"
+  },
+  "column|Date|Calendar DayOfQuarterNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfQuarterNumber]"
+  },
+  "column|Date|Calendar DayOfYearNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar DayOfYearNumber]"
+  },
+  "column|Date|Calendar EndOfMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar EndOfMonth]"
+  },
+  "column|Date|Calendar EndOfQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar EndOfQuarter]"
+  },
+  "column|Date|Calendar EndOfYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar EndOfYear]"
+  },
+  "column|Date|Calendar Month": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar MonthNumber",
+   "sourceColumn": "Date Ref[Calendar Month]"
+  },
+  "column|Date|Calendar Month Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearMonthNumber",
+   "sourceColumn": "Date Ref[Calendar Month Year]"
+  },
+  "column|Date|Calendar MonthDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar MonthDays]"
+  },
+  "column|Date|Calendar MonthNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar MonthNumber]"
+  },
+  "column|Date|Calendar Quarter": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar QuarterNumber",
+   "sourceColumn": "Date Ref[Calendar Quarter]"
+  },
+  "column|Date|Calendar Quarter Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearQuarterNumber",
+   "sourceColumn": "Date Ref[Calendar Quarter Year]"
+  },
+  "column|Date|Calendar QuarterDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar QuarterDays]"
+  },
+  "column|Date|Calendar QuarterNumber": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar QuarterNumber]"
+  },
+  "column|Date|Calendar RelativeMonthPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeMonthPos]"
+  },
+  "column|Date|Calendar RelativeQuarterPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeQuarterPos]"
+  },
+  "column|Date|Calendar RelativeWeekPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeWeekPos]"
+  },
+  "column|Date|Calendar RelativeYearPos": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar RelativeYearPos]"
+  },
+  "column|Date|Calendar StartOfMonth": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar StartOfMonth]"
+  },
+  "column|Date|Calendar StartOfQuarter": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar StartOfQuarter]"
+  },
+  "column|Date|Calendar StartOfYear": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Calendar StartOfYear]"
+  },
+  "column|Date|Calendar Week": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar WeekNumber",
+   "sourceColumn": "Date Ref[Calendar Week]"
+  },
+  "column|Date|Calendar Week Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearWeekNumber",
+   "sourceColumn": "Date Ref[Calendar Week Year]"
+  },
+  "column|Date|Calendar WeekNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar WeekNumber]"
+  },
+  "column|Date|Calendar WeekYearOrder": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar WeekYearOrder]"
+  },
+  "column|Date|Calendar Year": {
+   "displayFolder": "_Standard Calendar",
+   "sortByColumn": "Calendar YearNumber",
+   "sourceColumn": "Date Ref[Calendar Year]"
+  },
+  "column|Date|Calendar YearDays": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar YearDays]"
+  },
+  "column|Date|Calendar YearMonthNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar YearMonthNumber]"
+  },
+  "column|Date|Calendar YearNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar YearNumber]"
+  },
+  "column|Date|Calendar YearQuarterNumber": {
+   "displayFolder": "_Standard Calendar",
+   "sourceColumn": "Date Ref[Calendar YearQuarterNumber]"
+  },
+  "column|Date|Calendar YearWeekNumber": {
+   "displayFolder": "_Standard Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Calendar YearWeekNumber]"
+  },
+  "column|Date|Date": {
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Date]"
+  },
+  "column|Date|DateKey": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[DateKey]"
+  },
+  "column|Date|Day Type": {
+   "sourceColumn": "Date Ref[Day Type]"
+  },
+  "column|Date|Day of Month": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Day of Month]"
+  },
+  "column|Date|FW DatePreviousMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW DatePreviousMonth]"
+  },
+  "column|Date|FW DatePreviousQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW DatePreviousQuarter]"
+  },
+  "column|Date|FW DatePreviousWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW DatePreviousWeek]"
+  },
+  "column|Date|FW DatePreviousYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW DatePreviousYear]"
+  },
+  "column|Date|FW DayOfMonthNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfMonthNumber]"
+  },
+  "column|Date|FW DayOfQuarterNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfQuarterNumber]"
+  },
+  "column|Date|FW DayOfYearNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW DayOfYearNumber]"
+  },
+  "column|Date|FW EndOfMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW EndOfMonth]"
+  },
+  "column|Date|FW EndOfQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW EndOfQuarter]"
+  },
+  "column|Date|FW EndOfWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW EndOfWeek]"
+  },
+  "column|Date|FW EndOfYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW EndOfYear]"
+  },
+  "column|Date|FW Month": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW MonthNumber",
+   "sourceColumn": "Date Ref[FW Month]"
+  },
+  "column|Date|FW Month Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearMonthNumber",
+   "sourceColumn": "Date Ref[FW Month Year]"
+  },
+  "column|Date|FW MonthDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW MonthDays]"
+  },
+  "column|Date|FW MonthNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW MonthNumber]"
+  },
+  "column|Date|FW Period": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW PeriodNumber",
+   "sourceColumn": "Date Ref[FW Period]"
+  },
+  "column|Date|FW PeriodNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW PeriodNumber]"
+  },
+  "column|Date|FW Quarter": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW QuarterNumber",
+   "sourceColumn": "Date Ref[FW Quarter]"
+  },
+  "column|Date|FW Quarter Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearQuarterNumber",
+   "sourceColumn": "Date Ref[FW Quarter Year]"
+  },
+  "column|Date|FW QuarterDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW QuarterDays]"
+  },
+  "column|Date|FW QuarterNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW QuarterNumber]"
+  },
+  "column|Date|FW RelativeMonthPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeMonthPos]"
+  },
+  "column|Date|FW RelativeQuarterPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeQuarterPos]"
+  },
+  "column|Date|FW RelativeWeekPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeWeekPos]"
+  },
+  "column|Date|FW RelativeYearPos": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW RelativeYearPos]"
+  },
+  "column|Date|FW StartOfMonth": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW StartOfMonth]"
+  },
+  "column|Date|FW StartOfQuarter": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW StartOfQuarter]"
+  },
+  "column|Date|FW StartOfWeek": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW StartOfWeek]"
+  },
+  "column|Date|FW StartOfYear": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[FW StartOfYear]"
+  },
+  "column|Date|FW Week": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW WeekNumber",
+   "sourceColumn": "Date Ref[FW Week]"
+  },
+  "column|Date|FW Week Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearWeekNumber",
+   "sourceColumn": "Date Ref[FW Week Year]"
+  },
+  "column|Date|FW WeekNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW WeekNumber]"
+  },
+  "column|Date|FW Year": {
+   "displayFolder": "_Weekly Calendar",
+   "sortByColumn": "FW YearNumber",
+   "sourceColumn": "Date Ref[FW Year]"
+  },
+  "column|Date|FW YearDays": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW YearDays]"
+  },
+  "column|Date|FW YearMonthNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW YearMonthNumber]"
+  },
+  "column|Date|FW YearNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW YearNumber]"
+  },
+  "column|Date|FW YearQuarterNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "sourceColumn": "Date Ref[FW YearQuarterNumber]"
+  },
+  "column|Date|FW YearWeekNumber": {
+   "displayFolder": "_Weekly Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[FW YearWeekNumber]"
+  },
+  "column|Date|Fiscal DatePreviousMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousMonth]"
+  },
+  "column|Date|Fiscal DatePreviousQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousQuarter]"
+  },
+  "column|Date|Fiscal DatePreviousWeek": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousWeek]"
+  },
+  "column|Date|Fiscal DatePreviousYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal DatePreviousYear]"
+  },
+  "column|Date|Fiscal DayOfMonthNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfMonthNumber]"
+  },
+  "column|Date|Fiscal DayOfQuarterNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfQuarterNumber]"
+  },
+  "column|Date|Fiscal DayOfYearNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal DayOfYearNumber]"
+  },
+  "column|Date|Fiscal EndOfMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfMonth]"
+  },
+  "column|Date|Fiscal EndOfQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfQuarter]"
+  },
+  "column|Date|Fiscal EndOfYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal EndOfYear]"
+  },
+  "column|Date|Fiscal Month": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal MonthNumber",
+   "sourceColumn": "Date Ref[Fiscal Month]"
+  },
+  "column|Date|Fiscal Month Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearMonthNumber",
+   "sourceColumn": "Date Ref[Fiscal Month Year]"
+  },
+  "column|Date|Fiscal MonthDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal MonthDays]"
+  },
+  "column|Date|Fiscal MonthInQuarterNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal MonthInQuarterNumber]"
+  },
+  "column|Date|Fiscal MonthNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal MonthNumber]"
+  },
+  "column|Date|Fiscal Quarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal QuarterNumber",
+   "sourceColumn": "Date Ref[Fiscal Quarter]"
+  },
+  "column|Date|Fiscal Quarter Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearQuarterNumber",
+   "sourceColumn": "Date Ref[Fiscal Quarter Year]"
+  },
+  "column|Date|Fiscal QuarterDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal QuarterDays]"
+  },
+  "column|Date|Fiscal QuarterNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal QuarterNumber]"
+  },
+  "column|Date|Fiscal RelativeMonthPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeMonthPos]"
+  },
+  "column|Date|Fiscal RelativeQuarterPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeQuarterPos]"
+  },
+  "column|Date|Fiscal RelativeWeekPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeWeekPos]"
+  },
+  "column|Date|Fiscal RelativeYearPos": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal RelativeYearPos]"
+  },
+  "column|Date|Fiscal StartOfMonth": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfMonth]"
+  },
+  "column|Date|Fiscal StartOfQuarter": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfQuarter]"
+  },
+  "column|Date|Fiscal StartOfYear": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "Short Date",
+   "sourceColumn": "Date Ref[Fiscal StartOfYear]"
+  },
+  "column|Date|Fiscal Week": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal WeekNumber",
+   "sourceColumn": "Date Ref[Fiscal Week]"
+  },
+  "column|Date|Fiscal Week Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearWeekNumber",
+   "sourceColumn": "Date Ref[Fiscal Week Year]"
+  },
+  "column|Date|Fiscal WeekNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal WeekNumber]"
+  },
+  "column|Date|Fiscal WeekYearOrder": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal WeekYearOrder]"
+  },
+  "column|Date|Fiscal Year": {
+   "displayFolder": "_Fiscal Calendar",
+   "sortByColumn": "Fiscal YearNumber",
+   "sourceColumn": "Date Ref[Fiscal Year]"
+  },
+  "column|Date|Fiscal YearDays": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal YearDays]"
+  },
+  "column|Date|Fiscal YearMonthNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal YearMonthNumber]"
+  },
+  "column|Date|Fiscal YearNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal YearNumber]"
+  },
+  "column|Date|Fiscal YearQuarterNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "sourceColumn": "Date Ref[Fiscal YearQuarterNumber]"
+  },
+  "column|Date|Fiscal YearWeekNumber": {
+   "displayFolder": "_Fiscal Calendar",
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Fiscal YearWeekNumber]"
+  },
+  "column|Date|Holiday Name": {
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Holiday Name]"
+  },
+  "column|Date|Is Working Day": {
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Date Ref[IsWorkingDay]"
+  },
+  "column|Date|Relative Day": {
+   "formatString": "0",
+   "sourceColumn": "Date Ref[Relative Day]"
+  },
+  "column|Date|Sequential365DayNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[Sequential365DayNumber]"
+  },
+  "column|Date|Week Day": {
+   "sortByColumn": "WeekDayNumber",
+   "sourceColumn": "Date Ref[Week Day]"
+  },
+  "column|Date|WeekDayNumber": {
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Date Ref[WeekDayNumber]"
+  },
+  "column|Dimension Sets|Global Dimension 1": {
+   "dataType": "string",
+   "sourceColumn": "Global Dimension 1"
+  },
+  "column|Dimension Sets|Global Dimension 2": {
+   "dataType": "string",
+   "sourceColumn": "Global Dimension 2"
+  },
+  "column|Dimension Sets|Shortcut Dimension 3": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 3"
+  },
+  "column|Dimension Sets|Shortcut Dimension 4": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 4"
+  },
+  "column|Dimension Sets|Shortcut Dimension 5": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 5"
+  },
+  "column|Dimension Sets|Shortcut Dimension 6": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 6"
+  },
+  "column|Dimension Sets|Shortcut Dimension 7": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 7"
+  },
+  "column|Dimension Sets|Shortcut Dimension 8": {
+   "dataType": "string",
+   "sourceColumn": "Shortcut Dimension 8"
+  },
+  "column|Dimension Sets|dimension1ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension1ValueName"
+  },
+  "column|Dimension Sets|dimension2ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension2ValueName"
+  },
+  "column|Dimension Sets|dimension3ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension3ValueName"
+  },
+  "column|Dimension Sets|dimension4ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension4ValueName"
+  },
+  "column|Dimension Sets|dimension5ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension5ValueName"
+  },
+  "column|Dimension Sets|dimension6ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension6ValueName"
+  },
+  "column|Dimension Sets|dimension7ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension7ValueName"
+  },
+  "column|Dimension Sets|dimension8ValueName": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "dimension8ValueName"
+  },
+  "column|Dimension Sets|dimensionSetID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "dimensionSetID"
+  },
+  "column|Dimension Sets|id": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "id"
+  },
+  "column|Dimension Sets|valueCount": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "valueCount"
+  },
+  "column|ENVIRONMENT|ENVIRONMENT": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ENVIRONMENT"
+  },
+  "column|G/L Accounts|G/L Account Income/Balance": {
+   "dataType": "string",
+   "sourceColumn": "G/L Account Income/Balance"
+  },
+  "column|G/L Accounts|G/L Account Name": {
+   "dataType": "string",
+   "sourceColumn": "G/L Account Name"
+  },
+  "column|G/L Accounts|G/L Account No.": {
+   "dataType": "string",
+   "sourceColumn": "G/L Account No."
+  },
+  "column|G/L Accounts|G/L Account No. and Name": {
+   "dataType": "string",
+   "sourceColumn": "G/L Account No. and Name"
+  },
+  "column|G/L Accounts|G/L Account Type": {
+   "dataType": "string",
+   "sourceColumn": "G/L Account Type"
+  },
+  "column|G/L Accounts|Type Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Type Key"
+  },
+  "column|Items|Item Base Unit of Measure": {
+   "dataType": "string",
+   "sourceColumn": "Item Base Unit of Measure"
+  },
+  "column|Items|Item Category Code": {
+   "dataType": "string",
+   "sourceColumn": "Item Category Code"
+  },
+  "column|Items|Item Category Description": {
+   "dataType": "string",
+   "sourceColumn": "Item Category Description"
+  },
+  "column|Items|Item Description": {
+   "dataType": "string",
+   "sourceColumn": "Item Description"
+  },
+  "column|Items|Item Inventory Posting Group": {
+   "dataType": "string",
+   "sourceColumn": "Item Inventory Posting Group"
+  },
+  "column|Items|Item No.": {
+   "dataType": "string",
+   "sourceColumn": "Item No."
+  },
+  "column|Items|Item No. & Description": {
+   "dataType": "string",
+   "sourceColumn": "Item No. & Description"
+  },
+  "column|Items|Item Production BOM No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Item Production BOM No."
+  },
+  "column|Items|Item Replenishment System": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Item Replenishment System"
+  },
+  "column|Items|Item Rolled-up Cap. Overhead Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Rolled-up Cap. Overhead Cost"
+  },
+  "column|Items|Item Rolled-up Capacity Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Rolled-up Capacity Cost"
+  },
+  "column|Items|Item Rolled-up Mat. Non-Invt. Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Rolled-up Mat. Non-Invt. Cost"
+  },
+  "column|Items|Item Rolled-up Material Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Rolled-up Material Cost"
+  },
+  "column|Items|Item Rolled-up Mfg. Ovhd Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Rolled-up Mfg. Ovhd Cost"
+  },
+  "column|Items|Item Rolled-up Subcontracted Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Rolled-up Subcontracted Cost"
+  },
+  "column|Items|Item Routing No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Item Routing No."
+  },
+  "column|Items|Item Scrap %": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Scrap %"
+  },
+  "column|Items|Item Single-Level Cap. Ovhd Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Single-Level Cap. Ovhd Cost"
+  },
+  "column|Items|Item Single-Level Capacity Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Single-Level Capacity Cost"
+  },
+  "column|Items|Item Single-Level Material Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Single-Level Material Cost"
+  },
+  "column|Items|Item Single-Level Mfg. Ovhd Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Single-Level Mfg. Ovhd Cost"
+  },
+  "column|Items|Item Single-Level Subcontrd. Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Single-Level Subcontrd. Cost"
+  },
+  "column|Items|Item Single-Lvl Mat. Non-Invt. Cost": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Item Single-Lvl Mat. Non-Invt. Cost"
+  },
+  "column|Items|Item Unit Cost (LCY)": {
+   "dataType": "decimal",
+   "formatString": "\\$#,0.###############;-\\$#,0.###############;\\$#,0.###############",
+   "sourceColumn": "Item Unit Cost (LCY)"
+  },
+  "column|Items|Type Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Type Key"
+  },
+  "column|Localized Labels|unused": {
+   "displayFolder": "unused",
+   "isHidden": "true",
+   "sourceColumn": "[unused]"
+  },
+  "column|Project Ledger Entry|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Project Ledger Entry|Dimension Set ID.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Dimension Set ID."
+  },
+  "column|Project Ledger Entry|Entry Type": {
+   "dataType": "string",
+   "sourceColumn": "Entry Type"
+  },
+  "column|Project Ledger Entry|Location": {
+   "dataType": "string",
+   "sourceColumn": "Location"
+  },
+  "column|Project Ledger Entry|No.": {
+   "dataType": "string",
+   "sourceColumn": "No."
+  },
+  "column|Project Ledger Entry|No. & Description": {
+   "dataType": "string",
+   "sourceColumn": "No. & Description"
+  },
+  "column|Project Ledger Entry|Posting Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Posting Date"
+  },
+  "column|Project Ledger Entry|Project No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Project No."
+  },
+  "column|Project Ledger Entry|Project No. Task No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Project No. Task No."
+  },
+  "column|Project Ledger Entry|Task No.": {
+   "dataType": "string",
+   "sourceColumn": "Task No."
+  },
+  "column|Project Ledger Entry|Total Cost (LCY)": {
+   "dataType": "decimal",
+   "formatString": "#,0.00",
+   "isHidden": "true",
+   "sourceColumn": "Total Cost (LCY)"
+  },
+  "column|Project Ledger Entry|Total Price (LCY)": {
+   "dataType": "decimal",
+   "formatString": "#,0.00",
+   "isHidden": "true",
+   "sourceColumn": "Total Price (LCY)"
+  },
+  "column|Project Ledger Entry|Type": {
+   "dataType": "string",
+   "sourceColumn": "Type"
+  },
+  "column|Project Ledger Entry|Type Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Type Key"
+  },
+  "column|Project Ledger Entry|Unit Cost (LCY)": {
+   "dataType": "decimal",
+   "formatString": "#,0.00",
+   "sourceColumn": "Unit Cost (LCY)"
+  },
+  "column|Project Ledger Entry|Unit Price (LCY)": {
+   "dataType": "decimal",
+   "formatString": "#,0.00",
+   "sourceColumn": "Unit Price (LCY)"
+  },
+  "column|Project Ledger Entry|Unit of Measure Code": {
+   "dataType": "string",
+   "sourceColumn": "Unit of Measure Code"
+  },
+  "column|Project Ledger Entry|qty": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "qty"
+  },
+  "column|Project Planning Line|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Project Planning Line|ETag": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ETag"
+  },
+  "column|Project Planning Line|Line Amount (LCY)": {
+   "dataType": "decimal",
+   "formatString": "#,0.00",
+   "isHidden": "true",
+   "sourceColumn": "Line Amount (LCY)"
+  },
+  "column|Project Planning Line|Line No.": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "Line No."
+  },
+  "column|Project Planning Line|Line Type": {
+   "dataType": "string",
+   "sourceColumn": "Line Type"
+  },
+  "column|Project Planning Line|No.": {
+   "dataType": "string",
+   "sourceColumn": "No."
+  },
+  "column|Project Planning Line|Planning Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Planning Date"
+  },
+  "column|Project Planning Line|Project No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Project No."
+  },
+  "column|Project Planning Line|Project No. Task No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Project No. Task No."
+  },
+  "column|Project Planning Line|Task No.": {
+   "dataType": "string",
+   "sourceColumn": "Task No."
+  },
+  "column|Project Planning Line|Type": {
+   "dataType": "string",
+   "sourceColumn": "Type"
+  },
+  "column|Project Planning Line|Type Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Type Key"
+  },
+  "column|Project Planning Line|Unit Cost (LCY)": {
+   "dataType": "decimal",
+   "formatString": "#,0.00",
+   "sourceColumn": "Unit Cost (LCY)"
+  },
+  "column|Project Planning Line|Unit Price (LCY)": {
+   "dataType": "decimal",
+   "formatString": "#,0.00",
+   "sourceColumn": "Unit Price (LCY)"
+  },
+  "column|Project Planning Line|quantity": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "quantity"
+  },
+  "column|Project Planning Line|totalCostLCY": {
+   "dataType": "double",
+   "formatString": "#,0.00",
+   "isHidden": "true",
+   "sourceColumn": "totalCostLCY"
+  },
+  "column|Project Planning Line|totalPriceLCY": {
+   "dataType": "double",
+   "formatString": "#,0.00",
+   "isHidden": "true",
+   "sourceColumn": "totalPriceLCY"
+  },
+  "column|Project|Project Bill to Customer No.": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Project Bill to Customer No."
+  },
+  "column|Project|Project Blocked": {
+   "dataType": "string",
+   "sourceColumn": "Project Blocked"
+  },
+  "column|Project|Project Complete": {
+   "dataType": "boolean",
+   "formatString": "\"TRUE\";\"TRUE\";\"FALSE\"",
+   "sourceColumn": "Project Complete"
+  },
+  "column|Project|Project Creation Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Project Creation Date"
+  },
+  "column|Project|Project Description": {
+   "dataType": "string",
+   "sourceColumn": "Project Description"
+  },
+  "column|Project|Project Ending Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Project Ending Date"
+  },
+  "column|Project|Project No.": {
+   "dataType": "string",
+   "sourceColumn": "Project No."
+  },
+  "column|Project|Project No. & Description": {
+   "dataType": "string",
+   "sourceColumn": "Project No. & Description"
+  },
+  "column|Project|Project Posting Group": {
+   "dataType": "string",
+   "sourceColumn": "Project Posting Group"
+  },
+  "column|Project|Project Project Manager": {
+   "dataType": "string",
+   "sourceColumn": "Project Project Manager"
+  },
+  "column|Project|Project Starting Date": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "sourceColumn": "Project Starting Date"
+  },
+  "column|Project|Project Status": {
+   "dataType": "string",
+   "sourceColumn": "Project Status"
+  },
+  "column|Purchases|Amount (LCY)": {
+   "dataType": "decimal",
+   "formatString": "#,0.00",
+   "isHidden": "true",
+   "sourceColumn": "Amount (LCY)"
+  },
+  "column|Purchases|Description": {
+   "dataType": "string",
+   "sourceColumn": "Description"
+  },
+  "column|Purchases|Dimension Set ID": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Dimension Set ID"
+  },
+  "column|Purchases|Document No.": {
+   "dataType": "string",
+   "sourceColumn": "Document No."
+  },
+  "column|Purchases|Document Type": {
+   "dataType": "string",
+   "sourceColumn": "Document Type"
+  },
+  "column|Purchases|ETag": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "ETag"
+  },
+  "column|Purchases|Expected Receipt Date": {
+   "dataType": "dateTime",
+   "formatString": "d/mm/yyyy",
+   "isHidden": "true",
+   "sourceColumn": "Expected Receipt Date"
+  },
+  "column|Purchases|Line No.": {
+   "dataType": "string",
+   "sourceColumn": "Line No."
+  },
+  "column|Purchases|No.": {
+   "dataType": "string",
+   "sourceColumn": "No."
+  },
+  "column|Purchases|Project No": {
+   "dataType": "string",
+   "sourceColumn": "Project No"
+  },
+  "column|Purchases|Project No Task No": {
+   "dataType": "string",
+   "sourceColumn": "Project No Task No"
+  },
+  "column|Purchases|Quantity (Base)": {
+   "dataType": "double",
+   "isHidden": "true",
+   "sourceColumn": "Quantity (Base)"
+  },
+  "column|Purchases|Source Type": {
+   "dataType": "string",
+   "sourceColumn": "Source Type"
+  },
+  "column|Purchases|Task No": {
+   "dataType": "string",
+   "sourceColumn": "Task No"
+  },
+  "column|Purchases|Type": {
+   "dataType": "string",
+   "sourceColumn": "Type"
+  },
+  "column|Purchases|Type Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Type Key"
+  },
+  "column|Resources|Resource Base Unit of Measure": {
+   "dataType": "string",
+   "sourceColumn": "Resource Base Unit of Measure"
+  },
+  "column|Resources|Resource Name": {
+   "dataType": "string",
+   "sourceColumn": "Resource Name"
+  },
+  "column|Resources|Resource No.": {
+   "dataType": "string",
+   "sourceColumn": "Resource No."
+  },
+  "column|Resources|Resource No. and Name": {
+   "dataType": "string",
+   "sourceColumn": "Resource No. and Name"
+  },
+  "column|Resources|Resource Unit Cost": {
+   "dataType": "double",
+   "sourceColumn": "Resource Unit Cost"
+  },
+  "column|Resources|Resource Unit Price": {
+   "dataType": "double",
+   "sourceColumn": "Resource Unit Price"
+  },
+  "column|Resources|Type Key": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Type Key"
+  },
+  "column|Tasks|Project Task Ending Date": {
+   "description": "sha256:131:bfe94b27ce5325259edf671749146a8054826654c899ac638337c9a75322ea5a",
+   "expression": "sha256:104:3b4ab1b01c7173aa0a768af1a1a4e41ceb3e97e86183fbe33edd1c2f2dbbae44",
+   "formatString": "Short Date"
+  },
+  "column|Tasks|Project Task Starting Date": {
+   "description": "sha256:135:23391e3c12a7545cd7332b5053e4c02c256f70f8623fb49c1a292be117d54ca0",
+   "expression": "sha256:104:8a5de6740f9ec578fbd76da3045760cb4c9b483f89dbf0a5ec800451d0f7950b",
+   "formatString": "Short Date"
+  },
+  "column|Tasks|Task Description": {
+   "dataType": "string",
+   "sourceColumn": "Task Description"
+  },
+  "column|Tasks|Task Indentation": {
+   "dataType": "int64",
+   "formatString": "0",
+   "isHidden": "true",
+   "sourceColumn": "Task Indentation"
+  },
+  "column|Tasks|Task No.": {
+   "dataType": "string",
+   "sourceColumn": "Task No."
+  },
+  "column|Tasks|Task Project No.": {
+   "dataType": "string",
+   "sourceColumn": "Task Project No."
+  },
+  "column|Tasks|Task Project No. & Task No.": {
+   "dataType": "string",
+   "sourceColumn": "Task Project No. & Task No."
+  },
+  "column|Tasks|Task Project Task & Description": {
+   "dataType": "string",
+   "sourceColumn": "Task Project Task & Description"
+  },
+  "column|Tasks|Task Totaling": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Task Totaling"
+  },
+  "column|Tasks|Task Type": {
+   "dataType": "string",
+   "isHidden": "true",
+   "sourceColumn": "Task Type"
+  },
+  "column|Tasks|endingDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "endingDate"
+  },
+  "column|Tasks|startingDate": {
+   "dataType": "dateTime",
+   "formatString": "Long Date",
+   "isHidden": "true",
+   "sourceColumn": "startingDate"
+  },
+  "column|Translated Localized Labels|unused": {
+   "displayFolder": "unused",
+   "isHidden": "true",
+   "sourceColumn": "[unused]"
+  },
+  "column|Type|No.": {
+   "dataType": "string",
+   "sourceColumn": "No."
+  },
+  "column|Type|Type": {
+   "dataType": "string",
+   "sourceColumn": "Type"
+  },
+  "column|Type|Type Key": {
+   "dataType": "string",
+   "sourceColumn": "Type Key"
+  },
+  "column|Working Days|FSG_PBI_Day_Number": {
+   "dataType": "int64",
+   "formatString": "0",
+   "sourceColumn": "FSG_PBI_Day_Number"
+  },
+  "column|Working Days|id": {
+   "dataType": "string",
+   "sourceColumn": "id"
+  },
+  "culture|cs-CZ": {
+   "translations": "297"
+  },
+  "culture|da-DK": {
+   "translations": "297"
+  },
+  "culture|de-AT": {
+   "translations": "297"
+  },
+  "culture|de-CH": {
+   "translations": "297"
+  },
+  "culture|de-DE": {
+   "translations": "297"
+  },
+  "culture|en-AU": {
+   "translations": "297"
+  },
+  "culture|en-CA": {
+   "translations": "297"
+  },
+  "culture|en-GB": {
+   "translations": "297"
+  },
+  "culture|en-NZ": {
+   "translations": "297"
+  },
+  "culture|en-US": {
+   "translations": "68"
+  },
+  "culture|es-ES": {
+   "translations": "297"
+  },
+  "culture|es-MX": {
+   "translations": "297"
+  },
+  "culture|fi-FI": {
+   "translations": "297"
+  },
+  "culture|fr-BE": {
+   "translations": "297"
+  },
+  "culture|fr-CA": {
+   "translations": "297"
+  },
+  "culture|fr-CH": {
+   "translations": "297"
+  },
+  "culture|fr-FR": {
+   "translations": "297"
+  },
+  "culture|is-IS": {
+   "translations": "297"
+  },
+  "culture|it-CH": {
+   "translations": "297"
+  },
+  "culture|it-IT": {
+   "translations": "297"
+  },
+  "culture|nb-NO": {
+   "translations": "297"
+  },
+  "culture|nl-BE": {
+   "translations": "297"
+  },
+  "culture|nl-NL": {
+   "translations": "297"
+  },
+  "culture|sv-SE": {
+   "translations": "297"
+  },
+  "expression|API_ENDPOINT": {
+   "expression": "sha256:99:bbafa586f04cea6f4e175420dd1e0e0f808404481a38b0434f5ac5a7dde3e5d3"
+  },
+  "expression|ConvertUTC": {
+   "expression": "sha256:1662:f0731573bc9a0139620fd0dac3b7b4da117f9b2f834591c52550b6a52f7eade3"
+  },
+  "expression|DimensionSet_Blank": {
+   "expression": "sha256:1400:91ae5c0d0ba121dbdb779584c8db3ac13d6b1055e00e8f15ca637af7e55340f7"
+  },
+  "expression|DimensionSets_DataSource": {
+   "expression": "sha256:1397:315006230142fbe7aeac591b210b363ed369858f7f2a154ea4b312256d6f3f70"
+  },
+  "expression|Dimensions": {
+   "expression": "sha256:1279:3675a2d8ed7356fa8dd4f914e7ad0c14ebedadc8a395d1703c4b2b65e2d3ad9e"
+  },
+  "expression|Purchase Lines Outstanding": {
+   "expression": "sha256:1512:ef4d560553a1060ad03646a65bb19fbf1e7b804b351c9beecb916e59fb0ce428"
+  },
+  "expression|Purchase Lines Received Not Invoiced": {
+   "expression": "sha256:1518:ea82d0682032bb2970d00321123f8f40a6b21ffdf3dd8e5cffd592b76d3577d5"
+  },
+  "measure|COMPANY|Company Label": {
+   "expression": "VALUES(COMPANY[COMPANY])",
+   "isHidden": "true"
+  },
+  "measure|Date Table Setup|Last Refresh Label": {
+   "expression": "sha256:491:0ad3973d1334ec552854374bcfef0df6dbb2a1a51334ae8890b0f1c380c60df6",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|1. Download the Projects Connector for Power BI": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|2. Configure Dynamics 365 Business Central": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Actual Costs (Total Cost) vs. Budget (Total Cost)": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Actual Profit Margin % vs Budget Profit Margin %": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Actual Profit by Project": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Actual Profit vs. Initial Profit": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Actual Total Cost to Budget": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Actuals": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Billable (Invoiced Price) and Actual (Total Price) by Project No. & Description": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Billable (Invoiced Price) by Type": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Billable to Invoiced %": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Budgeted": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|CONNECT YOUR DATA": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Company Name": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|FINANCE": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|For help and support with your new report please visit the Analytics overview documentation.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|HELP AND SUPPORT": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|INVENTORY": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Invoiced Sales KPIs": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Last Refreshed": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|MANUFACTURING": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|My Button Caption": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|My Report Title": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|My Visual Title": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|OTHER POWER BI REPORTS": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|PURCHASE": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Performance KPIs": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Profit Margin vs Budget Profit Margin": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Invoiced Sales by Customer": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Invoiced Sales by Type": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project KPIs": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Ledger Entry Drill Through": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Performance to Budget": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Planning Line Drill Through": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Profitability": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Realization": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Task Details": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Tasks": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Tasks Duration": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Tasks by Project": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Project Timeline": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Projects": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Projects Overview": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Projects by Project Manager": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Projects includes a variety of pre-built reports to help you see your data immediately.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Purchase Order Drill Through": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Realization KPIs": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Realization by Project Manager": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Realization by Projects": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|SALES": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project invoiced sales by customer shows customer number and name, project number, type, number and description, quantity, unit price (local currency), and billable (invoiced price).": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project invoiced sales by type shows type, number and description, project number, unit of measure, quantity, unit price (local currency), and billable (invoiced price).": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project ledger entry drill through shows posting date, project number, task number, task entry type, type, number, description, unit of measure, quantity, unit cost, unit price, total cost, and total price.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project order drill through shows project number, task number, source type,entry type, type, number, description, document number, quantity (base), amount (local currency), expected receipt date, outstanding amount on purchase order, amount received not invoiced, and document type.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project performance to budget shows project number and description, status, budget (total cost), actual (total cost), total cost variance to budget, and total cost variance to budget percentage.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project planning drill through shows project number, task number, line number, type, number, description, line type, planning line quantity, unit cost, unit price, planning line total cost, and planning line total price.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project profitability shows project number, type, number and description, actual (total cost), billable (invoiced price), actual profit margin percentage, and actual profit.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project realization shows project number, type, number and description, billable (invoiced price), actual (total price), and realization percentage.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|The project tasks shows project number and description, budget (total cost), actual cost (total cost), billable (total price), billable (invoiced price), actual (total price), realization percentage, actual profit, and actual profit margin percentage.": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Budget Cost and Total Usage Cost by Type": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Invoiced Price by Customer": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Invoiced Price by Type": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Usage Cost to Budget": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Usage Cost to Total Budget Cost": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|Total Usage Price by Type": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|USE, EDIT AND BUILD YOUR OWN REPORTS": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|You are able to edit these reports or build your own report from scratch": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Localized Labels|for Business Central": {
+   "expression": "0",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Actual (Total Cost)": {
+   "description": "sha256:168:0de7189b6ed46887038491d42ffcc70631621c781226d10d4f7ef8e3774dbf1d",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "sha256:118:2c6fe1f279150e13b3e2455464a4feee2c61520e37a6b6b702609805231cf78a",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Actual (Total Price)": {
+   "description": "sha256:303:ef9496cef6f55d80c4cd18b27f0883155ab2b87051ed3a0f92fdf0f7fadf3eb9",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "sha256:128:9d387cd161bf445b8eba0ac00e8feb98041454b3f39de16bc36a656b6a7333a8",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Billable (Invoiced Price)": {
+   "description": "sha256:296:7f1f423d01c84521bfcfc1d791bb06a7972029a3b9432fb6608b3f4047bee427",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "sha256:117:8a6d1536dda075c63b53c702ae2ff44e1af139fc61f225af170484b99148b441",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|G/L Account Invoiced Cost": {
+   "displayFolder": "_Statistics\\_Invoiced Cost",
+   "expression": "sha256:149:f429532558a765d0b7a8916431b3e71a663e3570e3f187cdf25bf39df1574d5f",
+   "formatString": "\\$#,0.###############;-\\$#,0.###############;\\$#,0.###############"
+  },
+  "measure|Project Ledger Entry|G/L Account Invoiced Price": {
+   "displayFolder": "_Statistics\\_Invoiced Price",
+   "expression": "sha256:132:f4f50d20269f400f7b3a975eb1441de77faec3904223483dc90267f3522aa6f0"
+  },
+  "measure|Project Ledger Entry|G/L Account Invoiced Profit": {
+   "displayFolder": "_Statistics\\_Invoiced Profit",
+   "expression": "[G/L Account Invoiced Price] - [G/L Account Invoiced Cost]"
+  },
+  "measure|Project Ledger Entry|G/L Account Usage Cost": {
+   "displayFolder": "_Statistics\\_Usage Cost",
+   "expression": "sha256:150:15eeb27a0e5d0ba3f6cbb9b2c5d1cece33966f048682863d249fe0e36a9f8269",
+   "formatString": "\\$#,0.###############;-\\$#,0.###############;\\$#,0.###############"
+  },
+  "measure|Project Ledger Entry|G/L Account Usage Price": {
+   "displayFolder": "_Statistics\\_Usage Price",
+   "expression": "sha256:133:ef11ab26b6e6e555fd936d23d4a583d4d98c4d14ac967e5b1f4ed54d67819ac6"
+  },
+  "measure|Project Ledger Entry|G/L Account Usage Profit": {
+   "displayFolder": "_Statistics\\_Usage Profit",
+   "expression": "[G/L Account Usage Price] - [G/L Account Usage Cost]"
+  },
+  "measure|Project Ledger Entry|Gen. Journal Usage (Total Cost)": {
+   "description": "sha256:166:a4ab835854e4a2c08de6d074b4c7384925d363119fd62db8b97db89fb135e7fb",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "sha256:90:02ffd09ab79b25b90a934ef9a07085126a04dbe10afcc0bbb18f4aa3d8bd40be",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Invoiced (Total Cost)": {
+   "description": "sha256:155:124a166d7d18ece0396627e201545ed2e76e9b7488b389c82329944bde97a815",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "sha256:116:f19e6ec5527ce3db11b10c6e650e602a56a00afdfbfda88ed27a057e478b39b5",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Invoiced (Total Price)": {
+   "description": "sha256:157:902cdee585e257ebe4e7a6f2b0424f8fd5c35180a132082298c96d8f1423166c",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "sha256:103:01a48d8fae020ba5d7c34b39e159ec9f246a8688a029abbd508ed4bda893d5cf",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Item Invoiced Cost": {
+   "displayFolder": "_Statistics\\_Invoiced Cost",
+   "expression": "sha256:142:6efee95fc32c6875b959ff343016bbcf330e7877ffdc504a8a67bb553692c969",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Ledger Entry|Item Invoiced Price": {
+   "displayFolder": "_Statistics\\_Invoiced Price",
+   "expression": "sha256:125:9f068b84f53345bb3e8e69f03b8cc5249bb760f04a2fd2e0503df3df5663d3d2"
+  },
+  "measure|Project Ledger Entry|Item Invoiced Profit": {
+   "displayFolder": "_Statistics\\_Invoiced Profit",
+   "expression": "[Item Invoiced Price] - [Item Invoiced Cost]"
+  },
+  "measure|Project Ledger Entry|Item Usage Cost": {
+   "displayFolder": "_Statistics\\_Usage Cost",
+   "expression": "sha256:143:ddd164520bb6ca8a8efdc8c1c270e394d83b1d0557bff4240a7046dd511e40ff",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Ledger Entry|Item Usage Price": {
+   "displayFolder": "_Statistics\\_Usage Price",
+   "expression": "sha256:126:58d6623c8974b70f97c13a18937857df1888a18f654c59c9e9c65bc449025fc9"
+  },
+  "measure|Project Ledger Entry|Item Usage Profit": {
+   "displayFolder": "_Statistics\\_Usage Profit",
+   "expression": "[Item Usage Price] - [Item Usage Cost]"
+  },
+  "measure|Project Ledger Entry|Labour Usage (Total Cost)": {
+   "description": "sha256:157:2d7c1a1999f3764dc22eafdcfce1285e6d4ea5955c633fdd0e09eceb7e1c37ba",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "sha256:88:3deb160eac0b313c3af62f1cc94b07dfbaae03597cae091f844ffbbc12e9c880",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Material Usage (Total Cost)": {
+   "description": "sha256:155:4d48f9c8973657492f10b83d1eb7f1af770f8190521f7424a374b5373cb28c23",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "sha256:84:854e19ee33b87406f496b366a8e41487558eb4294e37a649ee7478f73eb04c12",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Project Ledger Entry Quantity": {
+   "description": "sha256:197:69dde93a7d8e74536a1f4dcc248dce20d327dcac41496192d3b6dbd999aed66c",
+   "displayFolder": "_Project Ledger Measures",
+   "expression": "\nSUM ( 'Project Ledger Entry'[qty] ) * -1",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Ledger Entry|Project Ledger Line Amount": {
+   "displayFolder": "_Project Ledger Measures",
+   "expression": "sha256:100:be4813fca59a8660d1efcc10628a9345d8410f753f37a6c480e6dc5f49f5f542",
+   "formatString": "\\$#,0.###############;-\\$#,0.###############;\\$#,0.###############"
+  },
+  "measure|Project Ledger Entry|Resource Invoiced Cost": {
+   "displayFolder": "_Statistics\\_Invoiced Cost",
+   "expression": "sha256:146:e1773e5c560de1192bbd9153e6c0a2c1d1faa25062fa5a36a1bf2824fc667824",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Ledger Entry|Resource Invoiced Price": {
+   "displayFolder": "_Statistics\\_Invoiced Price",
+   "expression": "sha256:129:048fafee6137e84bbe37290a4de3278477e929eaeb82caf44ffeaeaa063a6ba2"
+  },
+  "measure|Project Ledger Entry|Resource Invoiced Profit": {
+   "displayFolder": "_Statistics\\_Invoiced Profit",
+   "expression": "[Resource Invoiced Price] - [Resource Invoiced Cost]"
+  },
+  "measure|Project Ledger Entry|Resource Usage Cost": {
+   "displayFolder": "_Statistics\\_Usage Cost",
+   "expression": "sha256:147:f43cd1ea288ba23d071eae530c482e0e65b6263dce11cb2478100a2f802e3888",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Ledger Entry|Resource Usage Price": {
+   "displayFolder": "_Statistics\\_Usage Price",
+   "expression": "sha256:130:70321ad694456544860c88539f95d8ce94404da89a43a06a8cfa01d4ae2af669"
+  },
+  "measure|Project Ledger Entry|Resource Usage Profit": {
+   "displayFolder": "_Statistics\\_Usage Profit",
+   "expression": "[Resource Usage Price] - [Resource Usage Cost]"
+  },
+  "measure|Project Ledger Entry|Total Invoiced Costs": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "sha256:103:5f81775c59c8b6f1b1a4d21dfd118037a391e570a90232260b1a044c0af17308",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Ledger Entry|Total Invoiced Price": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "sha256:91:4674553b56aeffc4a8bd2f4218afaf85b50871874bc36837c1bf38da7a765a1d",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Ledger Entry|Total Invoiced Profit": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "[Total Invoiced Price] + [Total Invoiced Costs]"
+  },
+  "measure|Project Ledger Entry|Total Invoiced Profit Margin %": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "DIVIDE([Total Invoiced Profit], [Total Invoiced Price])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Project Ledger Entry|Total Price": {
+   "description": "sha256:344:0c9fdab5d3b372a046c46da1501d3f934d9d3c6a1318c563979ffa9ff19f91bd",
+   "displayFolder": "_Project Ledger Measures\\_Obsolete",
+   "expression": "SUM('Project Ledger Entry'[Total Price (LCY)])",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Ledger Entry|Total Usage Cost": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "sha256:104:c593c876441510c8a98ea2aaa43f25b660a267718cb254b3f6d6f8c3e5b32ab2",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Ledger Entry|Total Usage Price": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "sha256:87:62f7cf1fdb810d4287f66eaee8c1173b8da4ff68e611b0c557463d48ef80b7d9"
+  },
+  "measure|Project Ledger Entry|Total Usage Profit": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "[Total Usage Price] - [Total Usage Cost]"
+  },
+  "measure|Project Ledger Entry|Total Usage Profit Margin %": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "\nDIVIDE([Total Usage Profit], [Total Usage Price])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Project Planning Line|Billable (Total Cost)": {
+   "description": "sha256:209:1d119bd3eedc507d682830c86ac62f21a72af8c943e0a57530e67c1e6a2720bf",
+   "displayFolder": "_Planning Line Measures\\_Obsolete",
+   "expression": "sha256:209:c4d85bf2ed6cd0f646bd28d65e3365090a25a8c6dc805fbb955d0d103d8a26b0",
+   "isHidden": "true"
+  },
+  "measure|Project Planning Line|Billable (Total Price)": {
+   "description": "sha256:211:5a9eb9cda8a15cd870ff3f378f284085c50b568eda35492bb67e8a113e8e4040",
+   "displayFolder": "_Planning Line Measures\\_Obsolete",
+   "expression": "sha256:210:df509f8a6480d13ca18bc27f9f84fa08e8909568e5474fd833fde0c8ac980f84",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Planning Line|Budget (Total Cost)": {
+   "description": "sha256:273:7fe0f2bb4f6810f70eb177b8f1bf061cd4a7e96e2437e8d2b6308abdffdab68e",
+   "displayFolder": "_Planning Line Measures\\_Obsolete",
+   "expression": "sha256:208:a48aab7f2cf5b83aceb3c2de6053397d5022d72a0c6fb797b0ca1c8a62f9c1f6",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project Planning Line|Budget (Total Price)": {
+   "description": "sha256:276:0b72eb4baefb4ce2c734847b2024595b0cad4f324ced969c518d0b50e441b811",
+   "displayFolder": "_Planning Line Measures\\_Obsolete",
+   "expression": "sha256:149:360cc2adb59c21c79aa134c426fe3356244ca1151da940a910ea718674f9f313",
+   "isHidden": "true"
+  },
+  "measure|Project Planning Line|G/L Account Billable Costs": {
+   "displayFolder": "_Statistics\\_Billable Costs",
+   "expression": "sha256:183:06ed8f2e27c596ecc8ffb0a63250797a55dc4a5cd0710df00c8465b68fbc9ba7"
+  },
+  "measure|Project Planning Line|G/L Account Billable Price": {
+   "displayFolder": "_Statistics\\_Billable Price",
+   "expression": "sha256:188:70f1831afa1703b43fbd679ca4b2763b549e3432782c858db2797f55badc5764"
+  },
+  "measure|Project Planning Line|G/L Account Billable Profit": {
+   "displayFolder": "_Statistics\\_Billable Profit",
+   "expression": "[G/L Account Billable Price] - [G/L Account Billable Costs]"
+  },
+  "measure|Project Planning Line|G/L Account Budget Costs": {
+   "displayFolder": "_Statistics\\_Budget Costs",
+   "expression": "sha256:181:5eb02f2eb5a27aab8596303d0231376c5503587341de58e66f57b7fe359e864e"
+  },
+  "measure|Project Planning Line|G/L Account Budget Price": {
+   "displayFolder": "_Statistics\\_Budget Price",
+   "expression": "sha256:186:29e6e8298d3b4f3970664c1094f333ff0a041fd50a6b320a4e7326f012f3c930"
+  },
+  "measure|Project Planning Line|G/L Account Profit": {
+   "displayFolder": "_Statistics\\_Budget Profit",
+   "expression": "[G/L Account Budget Price] - [G/L Account Budget Costs]"
+  },
+  "measure|Project Planning Line|Item Billable Costs": {
+   "displayFolder": "_Statistics\\_Billable Costs",
+   "expression": "sha256:180:391ae83635be8677e7125dbf11ab69b78a474415e8c7282061046b0e3fb2df95"
+  },
+  "measure|Project Planning Line|Item Billable Price": {
+   "displayFolder": "_Statistics\\_Billable Price",
+   "expression": "sha256:185:16ad075a6e9c6fa7d6fd2d9e08d35326b9e000ca12be8ec4839e3fc17b79f2a5"
+  },
+  "measure|Project Planning Line|Item Billable Profit": {
+   "displayFolder": "_Statistics\\_Billable Profit",
+   "expression": "[Item Billable Price] - [Item Billable Costs]"
+  },
+  "measure|Project Planning Line|Item Budget Costs": {
+   "displayFolder": "_Statistics\\_Budget Costs",
+   "expression": "sha256:178:c6391f5d98bdd882e6114f45d1832adf783faef282762b3ba890ddf21db2306d"
+  },
+  "measure|Project Planning Line|Item Budget Price": {
+   "displayFolder": "_Statistics\\_Budget Price",
+   "expression": "sha256:183:dcb24c1fd5d830ae1006d237c0050594a4708a1dd9395d13dee77ff244c6e02e"
+  },
+  "measure|Project Planning Line|Item Profit": {
+   "displayFolder": "_Statistics\\_Budget Profit",
+   "expression": "[Item Budget Price] - [Item Budget Costs]"
+  },
+  "measure|Project Planning Line|Planning Line Quantity": {
+   "description": "sha256:112:13c06b428ba48c890192cbda43169cdf3501e484d0a8fe58d287acafd964f775",
+   "displayFolder": "_Planning Line Measures\\Planning Line",
+   "expression": "SUM('Project Planning Line'[quantity])",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Planning Line|Planning Line Total Cost (LCY)": {
+   "description": "sha256:361:f6973b5765d82acd8153da846ed57458fc73aa75cf778f0e8b0273b26393e642",
+   "displayFolder": "_Planning Line Measures\\Planning Line",
+   "expression": "sha256:120:0132f064391e8fd186a33a76d37dda800c3f97a1cd74b406f81afb7c644f647c",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Planning Line|Planning Line Total Price (LCY)": {
+   "description": "sha256:365:08141847e21e3e08c64cbaa0bc62c7151d262c8bd674cbde45f7a71c6adfb204",
+   "displayFolder": "_Planning Line Measures\\Planning Line",
+   "expression": "sha256:121:8d5e281aec01714183995e3eba7100c04eea6dd9c0c2f15151f96bf001a86b85",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Planning Line|Resource Billable Costs": {
+   "displayFolder": "_Statistics\\_Billable Costs",
+   "expression": "sha256:193:78c049bda772bee0fca740071f7a39f45c44490ebe1a0c1af752dfecf8ecb3b4"
+  },
+  "measure|Project Planning Line|Resource Billable Price": {
+   "displayFolder": "_Statistics\\_Billable Price",
+   "expression": "sha256:198:6010e4f3fa36cce83d78aae61d474be0b371488d4631a1dc59e6971f09c9f78a"
+  },
+  "measure|Project Planning Line|Resource Billable Profit": {
+   "displayFolder": "_Statistics\\_Billable Profit",
+   "expression": "[Resource Billable Price] - [Resource Billable Costs]"
+  },
+  "measure|Project Planning Line|Resource Budget Costs": {
+   "displayFolder": "_Statistics\\_Budget Costs",
+   "expression": "sha256:191:e333bc0f2b59cbb7f14619b3438a563a42e0eee072f8cec3f69cc4db1835a8fd"
+  },
+  "measure|Project Planning Line|Resource Budget Price": {
+   "displayFolder": "_Statistics\\_Budget Price",
+   "expression": "sha256:196:d441dffbd3e0b58a331e6ee5b0a6b09d65fbd7e21c9e2bf4ca588ef087229262"
+  },
+  "measure|Project Planning Line|Resource Profit": {
+   "displayFolder": "_Statistics\\_Budget Profit",
+   "expression": "[Resource Budget Price] - [Resource Budget Costs]"
+  },
+  "measure|Project Planning Line|Total Billable Cost": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "[G/L Account Billable Costs] + [Item Billable Costs] + [Resource Billable Costs]",
+   "formatString": "0.00"
+  },
+  "measure|Project Planning Line|Total Billable Price": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "[G/L Account Billable Price] + [Item Billable Price] + [Resource Billable Price]",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Planning Line|Total Billable Profit": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "[Billable (Total Price)] - [Billable (Total Cost)]"
+  },
+  "measure|Project Planning Line|Total Budget Cost": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "[G/L Account Budget Costs] + [Item Budget Costs] + [Resource Budget Costs]"
+  },
+  "measure|Project Planning Line|Total Budget Price": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "[G/L Account Budget Price] + [Item Budget Price] + [Resource Budget Price]",
+   "formatString": "\\$#,0.###############;-\\$#,0.###############;\\$#,0.###############"
+  },
+  "measure|Project Planning Line|Total Budget Profit": {
+   "displayFolder": "_Statistics\\Totals",
+   "expression": "[Total Budget Price] - [Total Budget Cost]"
+  },
+  "measure|Project Planning Line|Total Cost Variance to Budget": {
+   "description": "Total Cost Variance to Budget = Actual (Total Cost) - Budget (Total Cost)",
+   "displayFolder": "_Planning Line Measures\\Variance",
+   "expression": "[Total Usage Cost] - [Total Budget Cost]",
+   "formatString": "#,0.00"
+  },
+  "measure|Project Planning Line|Total Cost Variance to Budget %": {
+   "description": "sha256:87:82d4a8f0e65632dcbc2638f93aea8a52f8a223bb7fa2d986a4938473afbe7a59",
+   "displayFolder": "_Planning Line Measures\\Variance",
+   "expression": "DIVIDE([Total Cost Variance to Budget],[Total Budget Cost])",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Project|Actual Profit": {
+   "description": "Actual Profit = Billable (Invoiced Price) - Actual (Total Cost)",
+   "displayFolder": "_Project Measures\\Obsolete",
+   "expression": "[Total Invoiced Price] - [Total Usage Cost]",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project|Actual Profit Margin (%)": {
+   "description": "Actual Profit Margin % = Actual Profit Margin % / Billable (Invoiced Price)",
+   "displayFolder": "_Project Measures\\Obsolete",
+   "expression": "\nDIVIDE ( [Actual Profit], [Total Invoiced Price] )",
+   "formatString": "0.00%;-0.00%;0.00%",
+   "isHidden": "true"
+  },
+  "measure|Project|Base Link": {
+   "displayFolder": "_Project Measures\\Back Links",
+   "expression": "sha256:312:6e85a923622625244d7915c9db23066e3ea2fbaa2bc05d289160ea717a74a4d4",
+   "isHidden": "true"
+  },
+  "measure|Project|Budget Profit": {
+   "description": "Budget Profit = - Budget (Total Price) - Budget (Total Cost)",
+   "displayFolder": "_Project Measures\\Obsolete",
+   "expression": "[Total Budget Price] - [Total Budget Cost]",
+   "formatString": "#,0.00",
+   "isHidden": "true"
+  },
+  "measure|Project|Budget Profit Margin (%)": {
+   "description": "Budget Profit Margin % = Budget Profit / Budget (Total Price)",
+   "displayFolder": "_Project Measures\\Obsolete",
+   "expression": "\nDIVIDE ( [Total Budget Profit], [Total Budget Price] )",
+   "formatString": "0.00%;-0.00%;0.00%",
+   "isHidden": "true"
+  },
+  "measure|Project|Completed (%)": {
+   "displayFolder": "_Project Measures\\Percentage",
+   "expression": "\nDIVIDE ( [Total Usage Cost], [Total Budget Cost] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Project|Invoiced (%)": {
+   "displayFolder": "_Project Measures\\Percentage",
+   "expression": "\nDIVIDE ( [Total Invoiced Price], [Total Billable Price] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Project|No. of Completed Projects": {
+   "displayFolder": "_Project Measures\\Count",
+   "expression": "COUNTROWS(CALCULATETABLE( Project,  Project[Project Complete] = TRUE() ))\n    \n",
+   "formatString": "#,0"
+  },
+  "measure|Project|Project Count": {
+   "description": "sha256:83:9dbf58e835b47b0eefdbe9f67d0d5f63dc638bf096fd30fad77a678950ceffb4",
+   "displayFolder": "_Project Measures\\Count",
+   "expression": "COUNTROWS(Project)",
+   "formatString": "#,0"
+  },
+  "measure|Project|Project Duration (Days)": {
+   "description": "sha256:157:3b8468a61777a8ebedf0d73619804986c9f7dbef591b1a54f3f03bae7fa1375f",
+   "displayFolder": "_Project Measures\\Obsolete",
+   "expression": "sha256:109:cea7bd9ca94f2b8df5464349b1e675b175a8a54a406fb6ff6a871b940f944f2e",
+   "formatString": "0",
+   "isHidden": "true"
+  },
+  "measure|Project|Project Ledger Entries Back Link": {
+   "displayFolder": "_Project Measures\\Back Links",
+   "expression": "sha256:2568:c246b9d84915f22d189e45f86d9028841fba5b767c3b1d6aee330f0be83a8563",
+   "isHidden": "true"
+  },
+  "measure|Project|Project Planning Lines Back Link": {
+   "displayFolder": "_Project Measures\\Back Links",
+   "expression": "sha256:1691:8d81180a9142a6c9ad34c01a89869f855205d4f25765e4f5c5f69428148b31a5",
+   "isHidden": "true"
+  },
+  "measure|Project|Realization (%)": {
+   "description": "Realization % = Billable (Invoiced Price) / Actual (Total Price)",
+   "displayFolder": "_Project Measures\\Realization",
+   "expression": "DIVIDE ( [Total Billable Price], [Total Usage Price] )",
+   "formatString": "0.00%;-0.00%;0.00%"
+  },
+  "measure|Project|Realization Variance": {
+   "description": "Realization Variance = Billable (Invoiced Price) - Actual (Total Price)",
+   "displayFolder": "_Project Measures\\Realization",
+   "expression": "[Total Billable Price] - [Total Usage Price]",
+   "formatString": "#,0.00"
+  },
+  "measure|Project|Tasks Count": {
+   "description": "sha256:127:dd7ddb599dde5799bfedabd9875ef9f74bc27ace5847c1ea2a0ffd5add5b751e",
+   "displayFolder": "_Project Measures\\Count",
+   "expression": "\nCALCULATE ( COUNTROWS ( 'Tasks' ), 'Tasks'[Task Type] = \"Posting\" )",
+   "formatString": "#,0"
+  },
+  "measure|Purchases|Amount Rcvd. Not Invoiced": {
+   "description": "sha256:147:3c77c06fabfc7e1ef5741f1544d57eb81ffc0e322ebec1a7fe30b5f4af44101a",
+   "displayFolder": "_Purchase Measures\\Amount",
+   "expression": "sha256:108:e4448af6e3b5dce3657d75ab14fea84efa94878f72250b13383249a329902cae",
+   "formatString": "#,0.00"
+  },
+  "measure|Purchases|Amount on PO": {
+   "description": "sha256:108:8043ef0ac88b2f2ca1a963a01ce190abbc0e2aaadbdd53eb15c095f38f090b50",
+   "displayFolder": "_Purchase Measures\\Amount",
+   "expression": "SUM('Purchases'[Amount (LCY)])",
+   "formatString": "#,0.00"
+  },
+  "measure|Purchases|Outstanding Amt. on PO": {
+   "description": "sha256:117:1cad29860e1025d47d246d3aa9e0351b4d0677b57c4d595aa61d3d06ed45ad9e",
+   "displayFolder": "_Purchase Measures\\Amount",
+   "expression": "sha256:96:348d458768ef17a9271744b3000d7930514366ab6112aa4e0d4ab075d09e1279",
+   "formatString": "#,0.00"
+  },
+  "measure|Purchases|Purchase Order Count": {
+   "description": "sha256:237:b7b44be37be996225746028814b8458345c19f082f40828467a571a91079374a",
+   "displayFolder": "_Purchase Measures\\Other",
+   "expression": "sha256:98:715774ae3879cbb2b5a38b7926528601ca88f31b936c1a869f12500a05843d1d",
+   "formatString": "0"
+  },
+  "measure|Purchases|Quantity on PO": {
+   "description": "sha256:201:669e27efa8a9dfebce75d80a312451dafdf0e52218cc150d5d4e75ed4035ef0f",
+   "displayFolder": "_Purchase Measures\\Other",
+   "expression": "SUM(Purchases[Quantity (Base)]) ",
+   "formatString": "#,0.00"
+  },
+  "measure|Tasks|Project Task Duration Days": {
+   "displayFolder": "_Project Task Measures",
+   "expression": "sha256:291:43147b41cbcf4a7377f66dd2412eaeaf9b417821dbfbf341b2c791a7d172407a",
+   "formatString": "0"
+  },
+  "measure|Tasks|Project Task Duration Weeks": {
+   "displayFolder": "_Project Task Measures",
+   "expression": "sha256:292:e4a1cba9a7689cfd56e0e59d320924221fd286a542755a30a2269fda11405084",
+   "formatString": "0"
+  },
+  "measure|Translated Localized Labels|1. Download the Projects Connector for Power BI Label": {
+   "expression": "sha256:1542:64a7991caa3659d5cf30b3a67b1f8a9e6116bfb61dd9b5bcab34855cd86dcd01",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|2. Configure Dynamics 365 Business Central Label": {
+   "expression": "sha256:1444:2b8fd323d106f2f7e69dfe3a9574a3fadbe0fd0f5cb16916d87a393bd17422a4",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Actual Costs (Total Cost) vs. Budget (Total Cost) Label": {
+   "expression": "sha256:1922:403864c0a51ae25fa15b93138e3a6f2e5db5bb742b839c39e958a8879f178c13",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Actual Profit Margin % vs Budget Profit Margin % Label": {
+   "expression": "sha256:1968:69c449276b3f51e79588ab9687efdc0b6bb212b0983287260f892c07633b0182",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Actual Profit by Project Label": {
+   "expression": "sha256:1075:da94f55045533d930256f99ad038a04c56c9c9835ed69cc63487996b93cfcef0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Actual Profit vs. Initial Profit Label": {
+   "expression": "sha256:1426:a808abc529f9b697f88bbbc1f4bf63f905377e1858fa72e0eedf75ac3f8ed3ea",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Actual Total Cost to Budget Label": {
+   "expression": "sha256:1273:276253f8e163d1e5872477e3a3c5a798f229a1fe2a7f71d5b66d267e8868b580",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Actuals Label": {
+   "expression": "sha256:683:a93de965c59c7e6f2272e68861073b572d640a13b25897a41b46c992158d8179",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Billable (Invoiced Price) and Actual (Total Price) by Project No. & Description Label": {
+   "expression": "sha256:2493:7dcf861f71c95a109e4e087533dbdc0e1e8736743c23c9928d29a11a31ae98a4",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Billable (Invoiced Price) by Type Label": {
+   "expression": "sha256:1345:653b24c684c0e07b2a7fb55b7d61b80728e83345ce917ef671827c3dc04b9428",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Billable to Invoiced % Label": {
+   "expression": "\"Billable to Invoiced %\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Budgeted Label": {
+   "expression": "sha256:639:1f4f17bf86f74dcdc56f4aee4644b2820b073e918acb3442b35500404078bcc5",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|CONNECT YOUR DATA Label": {
+   "expression": "sha256:853:7b4a29c2445f89959d3739fe8494f8e771011c2c175177567c959f98bc74916e",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Company Name Label": {
+   "expression": "sha256:740:95cc9a34b6c452f7e0174a83e4f903df81215ecbf54fcd3ed57db03209d79ae7",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|FINANCE Label": {
+   "expression": "sha256:607:617d608dcefb7c361c48f82e4f2943d3a4ae85333f2d4ca6818d6d305184d33e",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|For help and support with your new report please visit the Analytics overview documentation. Label": {
+   "expression": "sha256:2896:8e8939df62fc71ee39b469f48f8df151db59de7afcd9ff7450479cda3b788176",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|HELP AND SUPPORT Label": {
+   "expression": "sha256:797:1a0c80ff3b432171b96de645c728c0f39c494ef08c42b1dfda6663ea2b61bed1",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|INVENTORY Label": {
+   "expression": "sha256:601:d3d6ccce12a6431daadaacc1ace041255138e745d5df21c713d3bdd7678b2d12",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Invoiced Sales KPIs Label": {
+   "expression": "sha256:1135:15333d69b6c466b818cd439b32fc51cb4f115f06dc58ba1ceed58541d0bf4c70",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Last Refreshed Label": {
+   "expression": "sha256:844:99bfd862130f0b7ecf6bd3793ab7f10d0b162841cd031567cdb4804b097bb6de",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|MANUFACTURING Label": {
+   "expression": "sha256:655:052b908c6cc6b28aae243879a24d6fe13af3779bc5babf8760bbeb39eef7fa2e",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|My Button Caption Label": {
+   "expression": "sha256:916:37483eb65f3bec4e3b4d876df1a5f53b589531a5ac47fe865b2f312f1d17bb6f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|My Report Title Label": {
+   "expression": "sha256:839:a6a5494114026672f7bc82d44d1d377217111074f2f6eb5e43a6cb73ccba4dbc",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|My Visual Title Label": {
+   "expression": "sha256:831:c6901fad3eadff018cf525b0d1b163bd15d9607897376fe9f868ad424525d08c",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|OTHER POWER BI REPORTS Label": {
+   "expression": "sha256:973:d137aa4c3686773f513e2b3297e4f4ed181d24f6f181de0ad9bcc705b4aa61d0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|PURCHASE Label": {
+   "expression": "sha256:550:69ed0dd0dec5be004bc22339e5cfb3e6c9eeaac79f98a59ecb7f6b3c7c1017db",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Performance KPIs Label": {
+   "expression": "sha256:957:e407d00d70a4dc5edb17ee3db8d6c3e9fe01d3d61bc2d27950746e6355312b5c",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Profit Margin vs Budget Profit Margin Label": {
+   "expression": "sha256:1600:ee83c77294389e6dd4717078f3c2429d7da602fb26d657f3afd97a6a20151f4a",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Invoiced Sales by Customer Label": {
+   "expression": "sha256:1339:58ebc6f2c4f23d12c6c0eedc086f8733a1ff67788b2c3098c8e1114141e745bd",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Invoiced Sales by Type Label": {
+   "expression": "sha256:1260:f18c05f9c978b3a785393ab41c1626ccec578a1112f5d33d65ba0e909450765b",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project KPIs Label": {
+   "expression": "sha256:853:0fb3f5b5717479b7cc4f56d8fde6ab55e496888d0dbc019b278f7cc6d16b98c4",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Ledger Entry Drill Through Label": {
+   "expression": "sha256:1226:29f93b8385b29f97859a3fbe5292fe927605150bf366acce6b80d89603e52806",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Performance to Budget Label": {
+   "expression": "sha256:1285:125c545279f1044a0d080bd87349eea1a06e1aeadd16a79512c8ca07316b7e54",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Planning Line Drill Through Label": {
+   "expression": "sha256:1366:bba280c1b5626e995cc9fff0913117acbbd55b8477ab82dd0145822c77710340",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Profitability Label": {
+   "expression": "sha256:905:ac1354cfa85b658f5ce85394ec75d813e62e2ced71b841b369905667820b22ce",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Realization Label": {
+   "expression": "sha256:871:bae6a130527441ae33e4ececea0ca50cc0e89f639389dcd04c3948c2fac0f83c",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Task Details Label": {
+   "expression": "sha256:969:0b51b3d09d39f164825328414acf55acb21622d7c37395aa7630a03a8ab04d41",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Tasks Duration Label": {
+   "expression": "sha256:975:7ec9d9b7ee10465f1693346db283715331f10c4f2a5c6db04eaddbaa23f3173f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Tasks Label": {
+   "expression": "sha256:760:b283fd941d2fd569ce601bb89c260dd3045d58c50ec56ffea2e9bcbe2d981424",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Tasks by Project Label": {
+   "expression": "sha256:1078:a54bea49bfd9fb9eb474093d83d097856879494a885355c9270833dbac67aa18",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Project Timeline Label": {
+   "expression": "sha256:863:d2f205c5773d0421a295862fe2bb788e82ca856da0c95faa5e73e4deeab6df58",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Projects Label": {
+   "expression": "sha256:592:e7cbe3f961c636dbc6614fe675656c2c60371663cc3545c06cc5dfbea7408895",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Projects Overview Label": {
+   "expression": "sha256:856:ebc32c11daaad39f8d88a2b14c52eabd97a12a0bfab74d8bd7ed772b2c0ce5e3",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Projects by Project Manager Label": {
+   "expression": "sha256:1079:baaa4feca898a4b54db34f302a20e7d8439df2b9af97067ec3ddb3169c2888f0",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Projects includes a variety of pre-built reports to help you see your data immediately. Label": {
+   "expression": "sha256:2859:15de704e7ea70583a0715bdcfa40ce22f7362435220c641971fd3a269ca2b3d3",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Purchase Order Drill Through Label": {
+   "expression": "sha256:1088:18ac99535c2787177ce7d56c4e3dd9ebff88e0f8d6067f768955ffb68637a441",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Realization KPIs Label": {
+   "expression": "sha256:961:362e93760abbf7f948e544e6c8a5642275aeaa0f3581014253ce018ae991a097",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Realization by Project Manager Label": {
+   "expression": "sha256:1152:e906d230bed0152476fe22830b2117aed423104da55089e7bae01596569227b6",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Realization by Projects Label": {
+   "expression": "sha256:980:6ebaf32c0790ab05e3765bac55f368f0878ad824f8cec0a7e7a22920a4693df9",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|SALES Label": {
+   "expression": "sha256:546:927cc945268fb724a20ed3f7aa2e64da09460c0d3830b6cf55d33bf776356a8f",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project invoiced sales by customer shows customer number and name, project number, type, number and description, quantity, unit price (local currency), and billable (invoiced price). Label": {
+   "expression": "sha256:5421:b05571690ff58ec80098a33dc93545d9f04e9becc5293e79b9ad9c3523b53f45",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project invoiced sales by type shows type, number and description, project number, unit of measure, quantity, unit price (local currency), and billable (invoiced price). Label": {
+   "expression": "sha256:5018:fbe960b683faa3248c60aba523ea44e488b77f3d2537df54d3c6594f90a03959",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project ledger entry drill through shows posting date, project number, task number, task entry type, type, number, description, unit of measure, quantity, unit cost, unit price, total cost, and total price. Label": {
+   "expression": "sha256:6187:4bbda58156dbaceb261ad9aaa1f96434e556a415203354c378e96b2a8afdbc83",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project order drill through shows project number, task number, source type,entry type, type, number, description, document number, quantity (base), amount (local currency), expected receipt date, outstanding amount on purchase order, amount received not invoiced, and document type. Label": {
+   "expression": "sha256:8317:990769ba2dd0e1200b1e0cf4265f0f33a1e01a97285cabe10e20bad9399e9d72",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project performance to budget shows project number and description, status, budget (total cost), actual (total cost), total cost variance to budget, and total cost variance to budget percentage. Label": {
+   "expression": "sha256:6409:994f4bb7288b5a24d424b46c709aa87ce3009398e93abe521af0ac22eeb2d0cb",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project planning drill through shows project number, task number, line number, type, number, description, line type, planning line quantity, unit cost, unit price, planning line total cost, and planning line total price. Label": {
+   "expression": "sha256:7161:8f2ae82f63e31c35f778d0dacdeb78f0a9af02240264cd02ed3808460dfaa71e",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project profitability shows project number, type, number and description, actual (total cost), billable (invoiced price), actual profit margin percentage, and actual profit. Label": {
+   "expression": "sha256:5336:8295093fd1114cd88f099834d65d348f2c1b136765181f0e9a74bae7686b4693",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project realization shows project number, type, number and description, billable (invoiced price), actual (total price), and realization percentage. Label": {
+   "expression": "sha256:4561:f45fc35d1852aecd884229da1b991d2ae2d84e7f7b7e8cbcdd38c4a5a0a1d90d",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|The project tasks shows project number and description, budget (total cost), actual cost (total cost), billable (total price), billable (invoiced price), actual (total price), realization percentage, actual profit, and actual profit margin percentage. Label": {
+   "expression": "sha256:7459:72106bb8eca200b9b439533ed780b8b42fd74d48d799c45fb9820db0aa618eb4",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Budget Cost and Total Usage Cost by Type Label": {
+   "expression": "\"Total Budget Cost and Total Usage Cost by Type\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Invoiced Price by Customer Label": {
+   "expression": "\"Total Invoiced Price by Customer\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Invoiced Price by Type Label": {
+   "expression": "\"Total Invoiced Price by Type\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Usage Cost to Budget Label": {
+   "expression": "\"Total Usage Cost to Budget\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Usage Cost to Total Budget Cost Label": {
+   "expression": "\"Total Usage Cost to Total Budget Cost\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|Total Usage Price by Type Label": {
+   "expression": "\"Total Usage Price by Type\"",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|USE, EDIT AND BUILD YOUR OWN REPORTS Label": {
+   "expression": "sha256:1424:6782e2ed9ca816c67676d20a045982c4504671310beb99ffc4d142358cd10f18",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|You are able to edit these reports or build your own report from scratch Label": {
+   "expression": "sha256:2216:7382b04b877dbd91ae4716d619de88e3cab40ee7440f37f6ad31569c356b44a6",
+   "isHidden": "true"
+  },
+  "measure|Translated Localized Labels|for Business Central Label": {
+   "expression": "sha256:891:556cfe03e83c7599583a537b6fb390fdf0c490e4b93bda7bbad79e4921cf5c37",
+   "isHidden": "true"
+  },
+  "order|tables": {
+   "value": "sha256:250:e3d373deb5ad2824ff8df0b8080d867c6abcdbe4b96987166c732b41167ffdec"
+  },
+  "partition|COMPANY|COMPANY": {
+   "expression": "sha256:81:62731eb78abe6098e422162e168be798a0f68bc763bf2ac6a06bbd9de7814415"
+  },
+  "partition|Company Encoding|Company Encoding": {
+   "expression": "sha256:235:424c25ad9c566822635be45d4384d47c052e8a1529fb09dd47344fb35d89ef1c"
+  },
+  "partition|Customer|Customer-cbf9a443-8a2b-4ba2-9372-2deae468d1d7": {
+   "expression": "sha256:1484:e706ae9a3255c71df987fb1101540e54205339e8933f08a4d47c4841a494a615"
+  },
+  "partition|Date Ref|Date Ref": {
+   "expression": "sha256:70489:b6eafabd922ed055ba592767b9701cac3489d26e6289393ad431c6d804148696"
+  },
+  "partition|Date Table Setup|Date Table Setup": {
+   "expression": "sha256:2739:1e66335544a50220a67afc3958997a05032ec4bdd2d947979217212082348107"
+  },
+  "partition|Date|Date-e81305e5-b82a-4db7-9b96-e29085c35f58": {
+   "expression": "'Date Ref'"
+  },
+  "partition|Dimension Sets|Dimension Sets-a2b7560b-7bb3-43b2-9a54-dabe5bd00e98": {
+   "expression": "sha256:1168:6d50ab9631454f4c2d6f1946fbbdeef7dbd9e247502ea2f908213c7ee99d1988"
+  },
+  "partition|ENVIRONMENT|ENVIRONMENT": {
+   "expression": "sha256:96:9b697ffa7cf41ea149cf6ed94535c3e0df3fa2ee71d6ffb0dfa8994f68eaef75"
+  },
+  "partition|G/L Accounts|G/L Accounts": {
+   "expression": "sha256:836:6d4739ecfe4bf2487902024fdb2519a69f20adf91b84a284d99fdaecaa40d185"
+  },
+  "partition|Items|Items": {
+   "expression": "sha256:2274:98f273c78a820226a44632d3599496d7ddea23af1210b242c90c6a5967fd5dc4"
+  },
+  "partition|Localized Labels|Partition": {
+   "expression": "sha256:98:807e42155cecc92950eee849aee95b52e99bd310e8d7ad218efd9c7b7b52371f"
+  },
+  "partition|Project Ledger Entry|Project Ledger Entry-911513fc-60d0-4e4c-9ef1-9b33644b630f": {
+   "expression": "sha256:1740:f2fe3562a88be7f724d9b524ce42111a03d2823e738aca8b2bba197ada47ad30"
+  },
+  "partition|Project Planning Line|Project Planning Line-1ba48b66-f21e-4c89-ad72-d6fdac000ada": {
+   "expression": "sha256:1256:5b66409864bcb9a0c6d7860b47f78463173e01f8814b5e6c64a2ca3c416cfc2f"
+  },
+  "partition|Project|Project-4ab446f3-f110-4f1b-a36f-ab505693da29": {
+   "expression": "sha256:1093:35e43e4acc530ae66917c7c8a070d759d539a6d4784b42f30b277b0ca4cd4d01"
+  },
+  "partition|Purchases|Purchases-217a9141-9fa4-492b-85ca-b1e910893ddb": {
+   "expression": "sha256:346:3c5b5e88d6a092c5a0b9be0bb9ac4eb613830c585ff81aca93abc21232314b1a"
+  },
+  "partition|Resources|Resources": {
+   "expression": "sha256:790:3811c2ee30478d3010075a8bc4798d612760fc21e136e9845184c77547758f6b"
+  },
+  "partition|Tasks|Tasks-0e50c7fd-5d99-4bc4-9ea2-ec449e6f4f4c": {
+   "expression": "sha256:1096:9fec90f7a19f72dd3bf0f44c3f54a92c446c7fed1120e7b79d356d135dc786c1"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "expression": "sha256:98:807e42155cecc92950eee849aee95b52e99bd310e8d7ad218efd9c7b7b52371f"
+  },
+  "partition|Type|Type": {
+   "expression": "sha256:1037:b5fc1c86d0b4bd83c0fc7a3adeecfd1182ae4aca38e03ce8235c5aecfbc4f7b6"
+  },
+  "partition|Working Days|Working Days": {
+   "expression": "sha256:388:4fde4b719bc28c8d397668765c2524ab3b21a9135d31d83d8c22ed2694be387e"
+  },
+  "relationship|05449e01-0dd1-b36f-78a2-4596ec0ca53d": {
+   "from": "Purchases|Project No Task No",
+   "to": "Tasks|Task Project No. & Task No."
+  },
+  "relationship|1876dbff-7bee-45bf-d59c-d290453fad3b": {
+   "from": "Project Ledger Entry|Project No. Task No.",
+   "to": "Tasks|Task Project No. & Task No."
+  },
+  "relationship|2b71f08f-4775-f1df-7b6b-7d132018085f": {
+   "from": "Project Planning Line|Type Key",
+   "to": "Items|Type Key"
+  },
+  "relationship|2eb3c652-bfee-4ca9-a749-d5d6f142ee5d": {
+   "from": "Project Ledger Entry|Dimension Set ID.",
+   "to": "Dimension Sets|dimensionSetID"
+  },
+  "relationship|34aca5a7-d793-1a8a-4c74-4567589573d0": {
+   "from": "Purchases|Type Key",
+   "to": "G/L Accounts|Type Key"
+  },
+  "relationship|35ea3178-fdf8-a575-4d98-ad9c9bc5fbf7": {
+   "from": "Project Planning Line|Type Key",
+   "to": "Resources|Type Key"
+  },
+  "relationship|4a2be7bd-342f-16f0-efbd-5dfe44215331": {
+   "from": "Project Planning Line|Planning Date",
+   "to": "Date|Date"
+  },
+  "relationship|6100015d-b1f0-77b5-f364-e3a058dc3abf": {
+   "from": "Purchases|Type Key",
+   "to": "Items|Type Key"
+  },
+  "relationship|7a1cc894-b232-ac8b-6042-691a70979e2a": {
+   "from": "Project Planning Line|Project No. Task No.",
+   "to": "Tasks|Task Project No. & Task No."
+  },
+  "relationship|972cbcf0-3c31-dff2-ac37-be35c3f2fb25": {
+   "from": "Project Ledger Entry|Type Key",
+   "to": "Resources|Type Key"
+  },
+  "relationship|AutoDetected_08d9d29b-74ca-4a56-bd84-bd1cd8ee1ec6": {
+   "from": "Project Ledger Entry|Type Key",
+   "to": "Type|Type Key"
+  },
+  "relationship|AutoDetected_14eabc34-65b9-42a0-a257-c5ddb2802157": {
+   "from": "Purchases|Type Key",
+   "to": "Type|Type Key"
+  },
+  "relationship|AutoDetected_a1056d1e-1b3c-4771-bea7-920a0a6e16a5": {
+   "from": "Project Planning Line|Type Key",
+   "to": "Type|Type Key"
+  },
+  "relationship|a2e86a21-2e37-45b0-8f62-1998b21792e6": {
+   "from": "Project|Project Bill to Customer No.",
+   "to": "Customer|Customer No."
+  },
+  "relationship|a59d2646-42dc-9388-a2f1-ce6dc57c04cc": {
+   "from": "Project Ledger Entry|Type Key",
+   "to": "G/L Accounts|Type Key"
+  },
+  "relationship|ce15e66e-a965-18b7-29e0-46e9a09e8c2d": {
+   "from": "Purchases|Type Key",
+   "to": "Resources|Type Key"
+  },
+  "relationship|d38f1875-803e-cae4-5711-e7a6328194b5": {
+   "from": "Purchases|Dimension Set ID",
+   "to": "Dimension Sets|dimensionSetID"
+  },
+  "relationship|dc614018-ebfa-ab6b-7d83-1565c87ec24d": {
+   "from": "Project Ledger Entry|Posting Date",
+   "to": "Date|Date"
+  },
+  "relationship|ec13398d-94c2-c9ec-8bb8-43800cdad969": {
+   "from": "Project Planning Line|Type Key",
+   "to": "G/L Accounts|Type Key"
+  },
+  "relationship|ecf5fd62-ed5c-42c8-a02b-c2054be39aba": {
+   "from": "Tasks|Task Project No.",
+   "to": "Project|Project No."
+  },
+  "relationship|fc38bcaf-2dd7-3913-6a68-fa4a4a7fec11": {
+   "from": "Project Ledger Entry|Type Key",
+   "to": "Items|Type Key"
+  },
+  "table|COMPANY": {
+   "isHidden": "true"
+  },
+  "table|Company Encoding": {
+   "isHidden": "true"
+  },
+  "table|Customer": {},
+  "table|Date": {},
+  "table|Date Ref": {
+   "isHidden": "true"
+  },
+  "table|Date Table Setup": {
+   "isHidden": "true"
+  },
+  "table|Dimension Sets": {},
+  "table|ENVIRONMENT": {
+   "isHidden": "true"
+  },
+  "table|G/L Accounts": {},
+  "table|Items": {},
+  "table|Localized Labels": {
+   "isHidden": "true"
+  },
+  "table|Project": {},
+  "table|Project Ledger Entry": {},
+  "table|Project Planning Line": {},
+  "table|Purchases": {},
+  "table|Resources": {},
+  "table|Tasks": {},
+  "table|Translated Localized Labels": {
+   "isHidden": "true"
+  },
+  "table|Type": {},
+  "table|Working Days": {
+   "isHidden": "true"
+  }
+ },
+ "ok": true
+}

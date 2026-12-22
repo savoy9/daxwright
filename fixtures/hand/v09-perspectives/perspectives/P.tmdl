@@ -1,0 +1,10 @@
+perspective 'My View'
+
+	perspectiveTable Sales
+
+		perspectiveMeasure Total
+
+		perspectiveColumn Amount
+
+		perspectiveHierarchy H
+
