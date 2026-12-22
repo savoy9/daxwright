@@ -17,6 +17,37 @@ pub struct CommandResult {
     pub outcome: Outcome,
     pub diagnostics: Vec<Diagnostic>,
     pub truncated: bool,
+    /// Present only for a successful model lookup, including an empty page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objects: Option<Vec<ModelObject>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum ObjectKind {
+    Table,
+    Column,
+    Measure,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ModelObject {
+    pub kind: ObjectKind,
+    pub name: String,
+    /// Home table, or the table's own name.
+    pub table: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub declaration: Option<SourceSpan>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_column: Option<String>,
+    /// DAX only, never the M or SQL partition source.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expression: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expression_span: Option<SourceSpan>,
 }
 
 /// Only engine commands include `engine`. Refusal precedes execution.

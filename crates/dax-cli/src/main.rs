@@ -6,10 +6,23 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, fs};
 
-const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|->]";
+mod mcp;
+
+const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|->]\n       daxwright mcp <TMDL folder>";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if let [command, folder] = args.as_slice()
+        && command == "mcp"
+    {
+        return match mcp::serve(Path::new(folder)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("MCP stdio: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if matches!(args.as_slice(), [flag] if flag == "--help" || flag == "-h") {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
@@ -24,6 +37,7 @@ fn refused(reason: String) -> CommandResult {
         outcome: Outcome::Refused { reason },
         diagnostics: Vec::new(),
         truncated: false,
+        objects: None,
     }
 }
 

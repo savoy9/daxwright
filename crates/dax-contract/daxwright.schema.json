@@ -101,6 +101,16 @@
             "$ref": "#/$defs/Diagnostic"
           }
         },
+        "objects": {
+          "description": "Present only for a successful model lookup, including an empty page.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ModelObject"
+          }
+        },
         "truncated": {
           "type": "boolean"
         }
@@ -249,9 +259,77 @@
         "replacement"
       ]
     },
+    "ModelObject": {
+      "type": "object",
+      "properties": {
+        "dataType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "declaration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceSpan"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expression": {
+          "description": "DAX only, never the M or SQL partition source.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expressionSpan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceSpan"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/ObjectKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sourceColumn": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "table": {
+          "description": "Home table, or the table's own name.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name",
+        "table"
+      ]
+    },
     "NodeId": {
       "description": "Opaque handle for a subexpression in one exact DAX source.",
       "type": "string"
+    },
+    "ObjectKind": {
+      "type": "string",
+      "enum": [
+        "table",
+        "column",
+        "measure"
+      ]
     },
     "QueryCell": {
       "description": "Original query and the cell to pick after running it, never a filter recipe.",

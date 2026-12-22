@@ -43,6 +43,8 @@ dependencies = [
  "dax-contract",
  "dax-model",
  "dax-semantics",
+ "schemars",
+ "serde",
  "serde_json",
 ]
 

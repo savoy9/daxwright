@@ -21,7 +21,7 @@ Early development. `check` works offline. It reads a TMDL folder, not a running 
 | `dax-contract` | Share results, diagnostics and cells between CLI and MCP | [JSON Schema](crates/dax-contract/daxwright.schema.json) and [wire conventions](docs/adr/0006-shared-json-formats.md) |
 | `dax-model` | Load a typed model for DAX binding, with file positions and diagnostics | TMDL folders. Live metadata and BIM come later. |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
-| `dax-cli` | Run `daxwright` | `check` |
+| `dax-cli` | Run `daxwright` | `check` and a local MCP server for checks and model lookup |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -41,6 +41,47 @@ daxwright check $model --query 'EVALUATE { [Billed] }'
 With no flag, check the model's DAX bodies and measure dependencies. Either flag checks **only** that input against the loaded model. Use `-` to read UTF-8 from stdin. A standalone expression has no home table or current row; use `DEFINE MEASURE` or `DEFINE COLUMN` in a query to supply that context. No query runs. `dax-interact check` answers a different question: whether a query supports interactions.
 
 Stdout is one compact [CommandResult](crates/dax-contract/daxwright.schema.json). `ok` (0) means no proven errors, not engine acceptance. `degraded` (1) reports a parser limitation as a warning and skips semantic checks for that body. `refused` (2) means errors or an input problem; read `reason` and `diagnostics`. A load error stops DAX checking, since declarations could be missing. Branch on `code`, not message text. Spans are half-open UTF-8 bytes in the original file (including BOM and CRLF) or supplied DAX. Suggestions are hints, never automatic replacements. See [coverage and missed errors](crates/dax-semantics/README.md#checking).
+
+## Register the MCP server
+
+Use the same installation. `daxwright mcp <TMDL folder>` speaks MCP over
+stdio (2025-11-25 or 2025-06-18). Let the agent launch it. For Copilot CLI,
+save this as `daxwright.json`, replacing the example folder with the absolute
+path to your model's `definition` folder:
+
+```json
+{
+  "mcpServers": {
+    "daxwright": {
+      "type": "local",
+      "command": "daxwright",
+      "args": ["mcp", "C:\\Reports\\Example.SemanticModel\\definition"],
+      "tools": ["check", "lookup"]
+    }
+  }
+}
+```
+
+Start `copilot --additional-mcp-config=@daxwright.json`. For another stdio
+client, register the same command and arguments. Use a trusted folder:
+the server reads it afresh on every call and returns definitions to the
+client. Tools cannot select another folder. No engine or sign-in is needed.
+
+| Tool | Example arguments | Result |
+|---|---|---|
+| `check` | `{}`, `{"expression":"[Billed]"}` or `{"query":"EVALUATE { [Billed] }"}` | Same result as the CLI. Omit both fields to check the whole model. |
+| `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | Matching `objects` with declarations, DAX and source spans where available. |
+
+All lookup filters are optional. `kind` is `table`, `column` or `measure`;
+`table` matches a whole name and `name` a substring, both case insensitive.
+An empty `objects` list means no matches. When `truncated` is true, add
+the number returned to `offset` (initially 0) for the next page of up to
+100. Physical columns can have a `sourceColumn` and `dataType` instead of
+DAX. Lookup does not return M or SQL partition expressions.
+
+Both tools return the shared `CommandResult` as `structuredContent` and as
+compact JSON text. `isError` marks a refusal. Protocol errors such as unknown
+tools or conflicting inputs are JSON-RPC errors, not DAX diagnostics.
 
 ## Related projects
 
