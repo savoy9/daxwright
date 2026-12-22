@@ -71,6 +71,33 @@ fn desktop_witnesses() {
 }
 
 #[test]
+fn window_clauses_and_results_keep_the_explicit_relation() {
+    let text = "EVALUATE VAR t = ADDCOLUMNS(Dispatch,\"@n\",[Units]+1) RETURN SELECTCOLUMNS(OFFSET(1,t,ORDERBY([Rate])),[@n])";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    assert!(matches!(refs(&b,text,"[Rate]")[0], Target::Column { name,.. } if name == "Rate"));
+    assert!(matches!(refs(&b, text, "[@n]")[0], Target::QueryColumn(_)));
+
+    let text = "EVALUATE SELECTCOLUMNS(INDEX(1,ORDERBY(Dispatch[Units])),[Maybe])";
+    let b = bind_query(&model(), text);
+    assert_eq!(refs(&b, text, "[Maybe]"), [&Target::Unresolved]);
+    assert!(b.diagnostics.is_empty());
+}
+
+#[test]
+fn treatas_exposes_target_columns_not_input_aliases() {
+    let text =
+        "EVALUATE SELECTCOLUMNS(TREATAS({(2,3)},Dispatch[Units],Dispatch[Fee]),[Units],[Fee])";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    for token in ["[Units]", "[Fee]"] {
+        assert!(
+            matches!(refs(&b, text, token)[0],Target::Column { table,.. } if table == "Dispatch")
+        );
+    }
+}
+
+#[test]
 fn precedence_and_dependencies() {
     let text = "DEFINE TABLE T = ROW(\"n\",2) MEASURE T[Units] = 11 MEASURE Dispatch[Test] = [Units]+SUM([Units]) EVALUATE { [Units], SUMX(Dispatch,[Units]), [Test], [BILLED], 'dispatch'[Billed] }";
     let b = bind_query(&model(), text);

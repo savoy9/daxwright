@@ -78,6 +78,10 @@ It checks every diagnostic against the inventory, not just the total:
   missing-table and bare-name controls on the synthetic model.
 - `pbir-store` uses `KMeansClustering`, outside this catalog (warning only).
 
+Of 87,217 references, 1,426 are unresolved (previously 1,437). An explicit
+`OFFSET` relation supplies two column references inside `ORDERBY` and nine
+projected aliases downstream. An implicit relation still has an open shape.
+
 ## Checking
 
 `check(&load, Input::Model)` checks model bodies and direct measure cycles.
@@ -91,9 +95,9 @@ type errors or dependency edges. A spelling suggestion is not a safe `fix`.
   pairs. It does not try to match every optional, skipped or repeating slot.
 - `argument-type` covers clear first-argument shape mismatches in selected
   column aggregations and table functions. It does not predict scalar conversions.
-- `no-row-context` requires a bound model column used as a value without a
-  possible current row. Calculated columns, filter arguments, column references,
-  iterators and calls without an iteration fact are not evidence of misuse.
+- `no-row-context` covers a bound model column used as a value or an
+  `EARLIER`/`EARLIEST` call in a definitely rowless context. A possible row
+  suppresses this check; it does not prove there are enough outer rows.
 - `circular-measure` points at a reference closing a cycle. Metadata references
   such as `NAMEOF([X])` do not evaluate `[X]`. Unresolved references, user
   functions and indirect dependencies can hide cycles.
@@ -109,14 +113,15 @@ limits on nesting, element count and token length still produce warnings.
 [65 independent queries](tests/check.dax) were run on a clean local
 [DispatchLab](../../benchmarks/agent-eval/) in Power BI Desktop. `ok` means
 accepted (22, zero false errors); all others were rejected (43). The code
-names the expected checker diagnostic, not an engine code. **38 caught, five
-missed** (`gap`): `EARLIER` without an outer row, a column inside `CALCULATE`
+names the expected checker diagnostic, not an engine code. **39 caught, four
+missed** (`gap`): a column inside `CALCULATE`
 under `SUMX` after context transition, a nonnumeric string in arithmetic,
 `COUNTROWS()` without a home table, and `DEFINE MEASURE bad = 1 EVALUATE {1}`
 (the parser still accepts a measure declaration without a table name).
 Unknown functions are warnings.
 
-The error counts are unchanged from v0.1.1. All 22 valid queries now
+The only new diagnostic is `no-row-context` for top-level `EARLIER`.
+All 22 valid queries still
 report `ok`, up from 18. The four with `VAR` after `+`, `&&`, `^` or `=`
 previously reported `degraded` and skipped semantic checks. They now
 parse and bind without diagnostics.
@@ -170,11 +175,17 @@ does not consult a model.
 `arguments` are **formal slots**, not indices into a particular call. Repeated
 slots next to each other with the same `repeat_group` form a unit: for
 `ADDCOLUMNS`, slot 1 is each new name and slot 2 is each expression.
-`iteration()` identifies the table slot and the slots evaluated for each row.
+`iteration()` distinguishes expressions evaluated for each input row (`Rows`),
+each group (`Groups`) and ordering over a partitioned relation (`Window`).
+`None` means no argument evaluated per input row, not that the engine does
+no scanning. A clause such as `ORDERBY` borrows its rows from its parent.
 `filter_effect()` describes this call, not its children. For example `FILTER`
 returns fewer rows without applying a filter to its caller; `CALCULATE`
 changes the context for its first argument. `volatility()` is intrinsic:
-`SUMX` being stable does not make `SUMX(t, RAND())` stable.
+`SUMX` being stable does not make `SUMX(t, RAND())` stable. Check
+`implicit_context()` separately for a required current, related or outer
+row, a selected measure or the session. Stability assumes fixed inputs and
+context, including the referenced measure and session language.
 
 `min_args()` and `max_args()` are bounds, not a grammar. An absent maximum
 means a repeating signature, not a guarantee of unlimited engine capacity.
@@ -216,6 +227,59 @@ measures, visual shapes, Desktop or every optional argument. These are
 original queries and factual classifications, not copied documentation or
 third-party implementations.
 
+### Desktop controls
+
+[Paired queries](tests/desktop.dax) and [numeric observations](tests/desktop.txt)
+on Desktop 17.0.103.16 distinguish cases the signatures alone cannot settle.
+The controls can falsify a classification, not prove determinism or validate
+every overload. They cover ordinary model DAX, not visual calculations.
+
+| Context | What changed in the controls |
+|---|---|
+| [Grouping](https://learn.microsoft.com/dax/summarize-function-dax) and [group filters](https://learn.microsoft.com/dax/summarizecolumns-function-dax) | Both summaries counted eight rows across groups, versus 24 without transition. Only `SUMMARIZE` supplied a grouping row to a nested `EARLIER`. `IGNORE` changed blank suppression, not the value's filters. `ADDMISSINGITEMS` restored two missing keys. |
+| [Selection](https://learn.microsoft.com/dax/allselected-function-dax) and [lineage](https://learn.microsoft.com/dax/treatas-function-dax) | Largest group 3, outer selection 5, all 8. `NONVISUAL` restricted the keys but left 8 in the visual total. `TREATAS` returned a table; applying two tuples kept 3 rows versus 4 for independent filters. |
+| [Related row](https://learn.microsoft.com/dax/related-function-dax), [lookup](https://learn.microsoft.com/dax/lookupvalue-function-dax) and [outer rows](https://learn.microsoft.com/dax/earlier-function-dax) | Related charges totaled 49, not the filtered 40. Lookup fallback saw eight rows each time, not a transitioned row. For nested charges 2, 5, 11, `EARLIER` read 5 and level 2 read 2. [EARLIEST](https://learn.microsoft.com/dax/earliest-function-dax) read the outer scalar 2, despite the reference's column return description. |
+| [Time intelligence](https://learn.microsoft.com/dax/time-intelligence-functions-dax) | Inside a single May 4 row, `DATESYTD` on the date column yielded 125 days; `VALUES` as input yielded 365. `DATESBETWEEN` and `DATESINPERIOD` evaluated explicit bounds in the caller. Totals and balances evaluated argument 0 under period filters. The opening month balance read April 30, not May 1. No tagged calendar was tested. |
+| [INDEX](https://learn.microsoft.com/dax/index-function-dax), [OFFSET](https://learn.microsoft.com/dax/offset-function-dax), [WINDOW](https://learn.microsoft.com/dax/window-function-dax) | Reversing order changed the previous row from 2 to 7 and prefix sum from 6 to 11. Dropping partitions changed the sum of first rows from 12 to 7. With no explicit relation the first selected charge was 5, not 2. A nonunique match key failed. Ordering, partitioning, matching and outer values must survive a replay. |
+| [Selected measure](https://learn.microsoft.com/dax/selectedmeasure-function-dax) and [language](https://learn.microsoft.com/dax/userculture-function-dax) | A calculation item doubled 21; switching measures changed identity, name and format tests. Changing only the connection language reversed the two locale flags. Neither is safe to ignore during comparison. |
+
+**Do not infer row counts from a rewritten query.** Projecting the bare
+two-key `ROLLUP` returned 10 rows. `COUNTROWS` of that same expression
+returned 3; with an aggregate extension it returned 10. This is an observed
+shape sensitivity, not a general cardinality rule.
+
+The remaining controls cover [table operations](https://learn.microsoft.com/dax/table-manipulation-functions-dax),
+[hierarchy paths](https://learn.microsoft.com/dax/parent-and-child-functions-dax),
+[CONTAINS](https://learn.microsoft.com/dax/contains-function-dax),
+[ISONORAFTER](https://learn.microsoft.com/dax/isonorafter-function-dax),
+[NAMEOF](https://learn.microsoft.com/dax/nameof-function-dax) and
+[ERROR](https://learn.microsoft.com/dax/error-function-dax).
+
+### Coverage and gaps
+
+**333 of 473** built-ins have reviewed behavior, up from 263. In the 48
+public folders, calls with unknown iteration, filter effect or volatility
+fell from **3,163 to 640 of 32,435** (9.75% to 1.97%). These are occurrences
+in all 7,034 recovered bodies, not evaluation frequencies. `USERCULTURE`
+(699), `SELECTEDMEASURE` (320), `LOOKUPVALUE` (178) and `DATEADD` (176)
+were the most frequent newly covered calls.
+
+Of the 140 unknowns, 73 are `INFO.*`. The public calls still unknown are:
+
+- `EXTERNALMEASURE` (357): the remote definition and execution context
+  are outside the local evidence.
+- `INFO.*` (272) and `COLUMNSTATISTICS` (3): metadata and storage state.
+- `CALENDARAUTO`, `GROUPBY`, `CURRENTGROUP` and `USERPRINCIPALNAME` (two
+  each): model-wide date discovery, a different grouping scope and identity.
+
+Other gaps include tagged-week calculations, `FIRSTNONBLANK` and its
+variants, `RANK`/`ROWNUMBER`, visual axes, sampling, `ROLLUPISSUBTOTAL`,
+`SUBSTITUTEWITHINDEX`, logging and serialization. They lack paired controls.
+For the exact list, filter `functions()` on `Iteration::Unknown` (the three
+behavior fields currently have the same coverage). To rank public calls
+after [fetching the folders](../../fixtures/README.md#public-models), run
+`cargo test --release --locked -p dax-semantics --test public -- --ignored --nocapture`.
+
 ## Regenerate
 
 Offline, from the repository root (Python 3.10+, standard library only):
@@ -224,6 +288,25 @@ Offline, from the repository root (Python 3.10+, standard library only):
 python tools/function-catalog/generate.py
 cargo test --locked -p dax-semantics
 ```
+
+To replay `desktop.dax`, extend only a **disposable** copy of
+[DispatchLab](../../benchmarks/agent-eval/). Keep its rows and measures,
+set `[Total Units]`'s format to `0.000` and leave `[Billed]` unformatted.
+
+1. Add `Tariff = DATATABLE("Sku", STRING, "Charge", INTEGER, {{"Kit",2},{"Box",5},{"Bag",11}})`.
+   Relate `Dispatch[Sku]` many-to-one to `Tariff[Sku]`, active, single direction.
+2. Add `Days = CALENDAR(DATE(2023,1,1),DATE(2025,12,31))`. Mark it as a
+   date table on `Days[Date]`; leave it disconnected.
+3. Add a calculation group `Adjustment` with column `Adjustment`, precedence
+   5, and four items: `Twice = SELECTEDMEASURE()*2`,
+   `Named = IF(ISSELECTEDMEASURE([Total Units]),1,0)`,
+   `Identity = LEN(SELECTEDMEASURENAME())` and
+   `Pattern = LEN(SELECTEDMEASUREFORMATSTRING())`.
+4. Run each non-comment line separately using ADOMD.NET with `Locale Identifier=1033`
+   on that instance only. Repeat the first with `1036` (second observation
+   line). `projectedRows` counts the directly returned rows. The four
+   commented queries at the end must be rejected. Compare before updating
+   observations. Do not replace the benchmark or the service capture.
 
 To update the engine facts, use an approved isolated model and a separate
 checkout of [xmla-rs](https://github.com/savoy9/xmla-rs) at

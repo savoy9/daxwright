@@ -1,6 +1,6 @@
 use crate::{
-    Bindings, Function, Iteration, Kind, MeasureId, NodeId, SourceKind, Target, bind, bind_model,
-    lookup,
+    Bindings, Function, ImplicitContext, Iteration, Kind, MeasureId, NodeId, SourceKind, Target,
+    bind, bind_model, lookup,
 };
 use dax_contract::{CommandResult, Diagnostic, Outcome, Severity, Source, SourceSpan};
 use dax_core::{DiagCode, NodeKind as N, TextSpan};
@@ -201,7 +201,7 @@ impl Report {
             }
             for (i, arg) in tree.argument_slots(call).enumerate() {
                 let Some(arg) = arg else { continue };
-                let role = crate::bind::formal(f, i).map(|j| f.arguments[j].kind);
+                let role = crate::bind::formal(f, i, count).map(|j| f.arguments[j].kind);
                 if role != Some(Kind::Scalar) || f.iteration() != Iteration::None {
                     skip_rows.insert(arg);
                 }
@@ -220,25 +220,42 @@ impl Report {
         for r in tree.references(text) {
             let id = r.node;
             let ancestors = || tree.ancestors_and_self(id);
+            let rowless = || {
+                matches!(
+                    kind,
+                    SourceKind::Expression
+                        | SourceKind::Measure
+                        | SourceKind::Query
+                        | SourceKind::CalculatedTable
+                ) && !ancestors().any(|a| {
+                    skip_rows.contains(&a)
+                        || matches!(
+                            tree.nodes[a.index()].kind,
+                            N::ColumnDefinition
+                                | N::VariationExpression
+                                | N::OrderByClause
+                                | N::LambdaExpression
+                                | N::VisualShapeClause
+                        )
+                })
+            };
             let target = match b.target(id) {
+                Some(Target::Builtin(name))
+                    if lookup(name)
+                        .is_some_and(|f| f.implicit_context() == ImplicitContext::OuterRow) =>
+                {
+                    if rowless() {
+                        let call = tree.nodes[id.index()].parent.unwrap();
+                        self.error(
+                            "no-row-context",
+                            span(tree.trimmed_span(call)),
+                            format!("{name} needs an outer row context."),
+                        );
+                    }
+                    continue;
+                }
                 Some(Target::Column { table, name }) => {
-                    if matches!(
-                        kind,
-                        SourceKind::Expression
-                            | SourceKind::Measure
-                            | SourceKind::Query
-                            | SourceKind::CalculatedTable
-                    ) && !ancestors().any(|a| {
-                        skip_rows.contains(&a)
-                            || matches!(
-                                tree.nodes[a.index()].kind,
-                                N::ColumnDefinition
-                                    | N::VariationExpression
-                                    | N::OrderByClause
-                                    | N::LambdaExpression
-                                    | N::VisualShapeClause
-                            )
-                    }) {
+                    if rowless() {
                         self.error(
                             "no-row-context",
                             span(tree.trimmed_span(id)),

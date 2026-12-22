@@ -390,6 +390,9 @@ impl Binder<'_> {
         };
         let mut row = Shape::default();
         let mut i = 0;
+        if let Iteration::Window { relation, .. } = f.iteration() {
+            return input(relation);
+        }
         match f.name {
             "FILTER" | "CALCULATETABLE" | "KEEPFILTERS" | "RELATEDTABLE" | "UNION" | "EXCEPT"
             | "INTERSECT" | "EVALUATEANDLOG" => return input(0),
@@ -438,7 +441,7 @@ impl Binder<'_> {
                 row = input(0);
                 i = 1
             }
-            "SELECTCOLUMNS" | "SUMMARIZE" | "GROUPBY" => i = 1,
+            "SELECTCOLUMNS" | "SUMMARIZE" | "GROUPBY" | "TREATAS" => i = 1,
             "ROW" | "SUMMARIZECOLUMNS" | "DATATABLE" => {}
             _ => return Shape::unknown(),
         }

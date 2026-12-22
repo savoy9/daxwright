@@ -205,6 +205,32 @@ fn edits_compare_all_affected_deployed_measures_not_just_the_leaf() {
 }
 
 #[test]
+fn replay_requires_known_volatility_and_preserved_context() {
+    let live = model();
+    for (left, expected) in [
+        (
+            "COUNTROWS(FILTER(Sales, RELATED(Dim[Area])=\"East\"))",
+            None,
+        ),
+        ("COUNTROWS(CALENDAR(DATE(2024,1,1),DATE(2024,1,2)))", None),
+        ("CALCULATE([M], ALLSELECTED(Sales[K]))", Some("query shape")),
+        ("COUNTROWS(INDEX(1,ORDERBY(Sales[K])))", Some("query shape")),
+        ("USERCULTURE()", Some("session")),
+        ("COUNTROWS(INFO.TABLES())", Some("Unverified volatility")),
+    ] {
+        let p = plan(&live, &Request { left, ..request() }).unwrap();
+        match expected {
+            None => assert!(p.cautions.is_empty(), "{left}: {:?}", p.cautions),
+            Some(reason) => assert!(
+                p.cautions.iter().any(|s| s.contains(reason)),
+                "{left}: {:?}",
+                p.cautions
+            ),
+        }
+    }
+}
+
+#[test]
 fn volatile_dependencies_and_selection_sensitive_contexts_fail_closed() {
     let mut live = model();
     for left in ["[Indirect]", "RAND()", "SELECTEDMEASURE()"] {

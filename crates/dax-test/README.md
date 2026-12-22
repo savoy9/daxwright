@@ -93,7 +93,8 @@ key columns, non-finite keys or a NaN value refuse comparison.
 * `degraded` (1), `equiv-inconclusive` means insufficient evidence when
   there is no counterexample: e.g. no matched rows, a pair blank throughout,
   no sampled singles, incomplete binding or metadata, uncertain volatility,
-  `ALLSELECTED`, external data that can change, or cut coverage. Warnings
+  `ALLSELECTED`, `INDEX`/`OFFSET`/`WINDOW` (query shape), `USERCULTURE`
+  (session language), external data that can change, or cut coverage. Warnings
   from `run` can also degrade a result. Read `reason`, `skipped` and
   `truncated`; gate a rewrite on **exit 0**.
 * `refused` (2) returns no values. Examples: known volatile or selected
@@ -128,12 +129,14 @@ uv run --no-project python crates\dax-test\tests\desktop.py $lab --port $port
 ```
 
 The synthetic copy adds a blank depot and a caller that filters a rate not
-in the leaf's sample. Close without saving. On Desktop, **8/8 correct**
-(seven benchmark alternatives and a folder edit) and **8/8 broken**
+in the leaf's sample. Close without saving. On Desktop, **9/9 correct**
+(seven benchmark alternatives, a two-key lookup and a folder edit) and **8/8 broken**
 (four benchmark value/blank mistakes, total-only, blank-only, pair-only
 and dependent-only) were judged correctly. The last edit changed zero
 sampled leaf cells but nine caller cells. The CLI also checks the original
-caller before and after, blank suppression, errors and budget cuts.
+caller before and after, blank suppression, errors and budget cuts. The
+`LOOKUPVALUE` comparison previously had unverified volatility; it now
+reports no difference found in 15 contexts on this model.
 
 MCP remains offline. Live `run` and `equiv` would need a server-configured
 approved target and edit root, credentials outside tool arguments, enforced

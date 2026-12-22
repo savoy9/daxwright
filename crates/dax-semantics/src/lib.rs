@@ -106,6 +106,7 @@ pub enum Kind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Iteration {
     Unknown,
+    /// No argument evaluated per input row. A lookup may still scan a table.
     None,
     /// Zero-based indices into `Function::arguments`, including every
     /// occurrence of repeated expressions. An expression can also run in
@@ -113,6 +114,21 @@ pub enum Iteration {
     Rows {
         table: usize,
         expressions: &'static [usize],
+    },
+    /// Repeated expression in group filter context, not per source row.
+    /// A table slot also supplies a grouping row; no table means filters only.
+    Groups {
+        table: Option<usize>,
+        expression: usize,
+    },
+    /// Order expressions run over the relation within partitions. Matching
+    /// can depend on outer values; an omitted relation uses ALLSELECTED.
+    /// Formal slots, not positions in a call with omitted arguments.
+    Window {
+        relation: usize,
+        order_by: usize,
+        partition_by: usize,
+        match_by: usize,
     },
 }
 
@@ -132,6 +148,36 @@ pub enum FilterEffect {
     RemoveCrossFilters,
     ActivateRelationship,
     ChangeDirection,
+    /// Restore the outer selection, including iterator/query context.
+    RestoreSelection,
+    /// Assign target column lineage to a table. A consumer applies the
+    /// rows as tuples, not independent column filters.
+    Rebind,
+    /// Evaluate extensions under group filters, including subtotal levels.
+    Group,
+    /// Restrict grouping keys, not measure evaluation.
+    GroupOnly,
+    /// Match using search filters. Search values and fallback are evaluated
+    /// before the lookup's internal transition, not per candidate row.
+    Lookup,
+    /// Produce a date set, not a filter on the caller. A bare date column
+    /// can transition row context; explicit bounds run in the caller.
+    DateSet,
+    /// Evaluate expression slot 0 under period and optional extra filters.
+    Period,
+}
+
+/// Additional required context beyond explicit arguments, iteration and
+/// filter effects. `None` does not imply independence of model or filters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImplicitContext {
+    Unknown,
+    None,
+    CurrentRow,
+    RelatedRow,
+    OuterRow,
+    SelectedMeasure,
+    Session,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -173,15 +219,42 @@ impl Function {
         self.behavior().2
     }
 
-    fn behavior(&self) -> (Iteration, FilterEffect, Volatility) {
+    pub fn implicit_context(&self) -> ImplicitContext {
+        self.behavior().3
+    }
+
+    fn behavior(&self) -> (Iteration, FilterEffect, Volatility, ImplicitContext) {
         use FilterEffect as F;
+        use ImplicitContext as C;
         use Iteration as I;
         use Volatility as V;
-        let ordinary = (I::None, F::Unchanged, V::Stable);
-        let rows = |table, expressions| (I::Rows { table, expressions }, F::Unchanged, V::Stable);
+        let effect = |f| (I::None, f, V::Stable, C::None);
+        let ordinary = effect(F::Unchanged);
+        let requires = |c| (I::None, F::Unchanged, V::Stable, c);
+        let rows = |table, expressions| {
+            (
+                I::Rows { table, expressions },
+                F::Unchanged,
+                V::Stable,
+                C::None,
+            )
+        };
+        let window = |relation, order_by, partition_by, match_by| {
+            (
+                I::Window {
+                    relation,
+                    order_by,
+                    partition_by,
+                    match_by,
+                },
+                F::Unchanged,
+                V::Stable,
+                C::None,
+            )
+        };
         match self.name {
             "RAND" | "RANDBETWEEN" | "NOW" | "UTCNOW" | "TODAY" | "UTCTODAY" => {
-                (I::None, F::Unchanged, V::Volatile)
+                (I::None, F::Unchanged, V::Volatile, C::None)
             }
             "AVERAGEX" | "COUNTAX" | "COUNTX" | "FILTER" | "GENERATE" | "GENERATEALL"
             | "GEOMEANX" | "MAXX" | "MEDIANX" | "MINX" | "PERCENTILEX.EXC" | "PERCENTILEX.INC"
@@ -192,13 +265,71 @@ impl Function {
             "CONCATENATEX" => rows(0, &[1, 3]),
             "LINESTX" | "XIRR" | "XNPV" => rows(0, &[1, 2]),
             "TOPN" => rows(1, &[2]),
-            "CALCULATE" | "CALCULATETABLE" | "RELATEDTABLE" => (I::None, F::Calculate, V::Stable),
-            "KEEPFILTERS" => (I::None, F::Intersect, V::Stable),
-            "ALL" | "ALLNOBLANKROW" | "REMOVEFILTERS" => (I::None, F::Remove, V::Stable),
-            "ALLEXCEPT" => (I::None, F::RemoveExcept, V::Stable),
-            "ALLCROSSFILTERED" => (I::None, F::RemoveCrossFilters, V::Stable),
-            "USERELATIONSHIP" => (I::None, F::ActivateRelationship, V::Stable),
-            "CROSSFILTER" => (I::None, F::ChangeDirection, V::Stable),
+            "CALCULATE" | "CALCULATETABLE" | "RELATEDTABLE" => effect(F::Calculate),
+            "KEEPFILTERS" => effect(F::Intersect),
+            "ALL" | "ALLNOBLANKROW" | "REMOVEFILTERS" => effect(F::Remove),
+            "ALLEXCEPT" => effect(F::RemoveExcept),
+            "ALLCROSSFILTERED" => effect(F::RemoveCrossFilters),
+            "USERELATIONSHIP" => effect(F::ActivateRelationship),
+            "CROSSFILTER" => effect(F::ChangeDirection),
+            "ALLSELECTED" => effect(F::RestoreSelection),
+            "TREATAS" => effect(F::Rebind),
+            "LOOKUPVALUE" => effect(F::Lookup),
+            "RELATED" => requires(C::RelatedRow),
+            "PATH" => requires(C::CurrentRow),
+            "EARLIER" | "EARLIEST" => requires(C::OuterRow),
+            "USERCULTURE" => requires(C::Session),
+            "SELECTEDMEASURE"
+            | "SELECTEDMEASURENAME"
+            | "SELECTEDMEASUREFORMATSTRING"
+            | "ISSELECTEDMEASURE" => requires(C::SelectedMeasure),
+            "SUMMARIZE" | "SUMMARIZECOLUMNS" => (
+                I::Groups {
+                    table: (self.name == "SUMMARIZE").then_some(0),
+                    expression: 3,
+                },
+                F::Group,
+                V::Stable,
+                C::None,
+            ),
+            "NONVISUAL" => effect(F::GroupOnly),
+            "ROLLUPADDISSUBTOTAL" => effect(F::Group),
+            "INDEX" | "OFFSET" => window(1, 2, 4, 5),
+            "WINDOW" => window(4, 5, 7, 8),
+            "DATEADD" | "DATESBETWEEN" | "DATESINPERIOD" | "DATESMTD" | "DATESQTD" | "DATESYTD"
+            | "ENDOFMONTH" | "ENDOFQUARTER" | "ENDOFYEAR" | "FIRSTDATE" | "LASTDATE"
+            | "NEXTDAY" | "NEXTMONTH" | "NEXTQUARTER" | "NEXTYEAR" | "PARALLELPERIOD"
+            | "PREVIOUSDAY" | "PREVIOUSMONTH" | "PREVIOUSQUARTER" | "PREVIOUSYEAR"
+            | "SAMEPERIODLASTYEAR" | "STARTOFMONTH" | "STARTOFQUARTER" | "STARTOFYEAR" => {
+                effect(F::DateSet)
+            }
+            "TOTALMTD"
+            | "TOTALQTD"
+            | "TOTALYTD"
+            | "OPENINGBALANCEMONTH"
+            | "OPENINGBALANCEQUARTER"
+            | "OPENINGBALANCEYEAR"
+            | "CLOSINGBALANCEMONTH"
+            | "CLOSINGBALANCEQUARTER"
+            | "CLOSINGBALANCEYEAR" => effect(F::Period),
+            "ADDMISSINGITEMS"
+            | "CALENDAR"
+            | "CONTAINS"
+            | "ERROR"
+            | "IGNORE"
+            | "ISONORAFTER"
+            | "MATCHBY"
+            | "NAMEOF"
+            | "NATURALINNERJOIN"
+            | "NATURALLEFTOUTERJOIN"
+            | "ORDERBY"
+            | "PARTITIONBY"
+            | "PATHCONTAINS"
+            | "PATHITEM"
+            | "PATHITEMREVERSE"
+            | "PATHLENGTH"
+            | "ROLLUP"
+            | "ROLLUPGROUP" => ordinary,
             "ACOS" | "ACOSH" | "ACOT" | "ACOTH" | "ASIN" | "ASINH" | "ATAN" | "ATANH"
             | "BITAND" | "BITLSHIFT" | "BITOR" | "BITRSHIFT" | "BITXOR" | "CEILING" | "COMBIN"
             | "COMBINA" | "COS" | "COSH" | "COT" | "COTH" | "CURRENCY" | "DEGREES" | "EVEN"
@@ -273,7 +404,7 @@ impl Function {
             "CROSSJOIN" | "DATATABLE" | "DISTINCT" | "EXCEPT" | "FILTERS" | "GENERATESERIES"
             | "HASONEFILTER" | "HASONEVALUE" | "INTERSECT" | "ISCROSSFILTERED" | "ISFILTERED"
             | "ISINSCOPE" | "ROW" | "SELECTEDVALUE" | "UNION" | "VALUES" => ordinary,
-            _ => (I::Unknown, F::Unknown, V::Unknown),
+            _ => (I::Unknown, F::Unknown, V::Unknown, C::Unknown),
         }
     }
 }
