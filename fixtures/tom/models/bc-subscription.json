@@ -5595,5 +5595,127 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "calcItem|Calc. Group - Tec. Transformations|Customer Contract by Analysis Date": {
+   "ordinal": "0"
+  },
+  "calcItem|Calc. Group - Tec. Transformations|Vendor Contract by Analysis Date": {
+   "ordinal": "1"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PY": {
+   "ordinal": "1"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|Periode": {
+   "ordinal": "0"
+  },
+  "calculationGroup|Calc. Group - Tec. Transformations": {
+   "precedence": "0"
+  },
+  "calculationGroup|Calc. Group - Time Intelligence for Calendar (Fiscal)": {
+   "precedence": "100"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Analysis Date|Analysis Date": {
+   "kind": "calculated"
+  },
+  "partition|Customer Billing Forecast|Customer Billing Forecast": {
+   "kind": "calculated"
+  },
+  "partition|Customer Contract Changes|Customer Contract Changes": {
+   "kind": "calculated"
+  },
+  "partition|Date Ref|Date Ref-d63d5669-3a74-4b2b-b49d-f504bd49d56d": {
+   "kind": "calculated"
+  },
+  "partition|Date|Date-fb762a96-1dbb-42f0-9ece-2145aa3ae786": {
+   "kind": "calculated"
+  },
+  "partition|Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "partition|Subscription Billing KPIs|Subscription Billing KPIs": {
+   "kind": "calculated"
+  },
+  "partition|Tec Dummy Values|Tec Dummy Values": {
+   "kind": "calculated"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "partition|Vendor Billing Forecast|Customer Cash Flow Forecast": {
+   "kind": "calculated"
+  },
+  "table|Analysis Date": {
+   "calculatedTableColumns": "Analysis Date|Is Current Version|Is Initial Version",
+   "keys": "Analysis Date"
+  },
+  "table|Customer Billing Forecast": {
+   "calculatedTableColumns": "sha256:81:09336d6831004e9092374759322a1c8369595eb3f2a3f98fb4441b8a82404d9b"
+  },
+  "table|Customer Contract": {
+   "keys": "Customer Contract No."
+  },
+  "table|Customer Contract Changes": {
+   "calculatedTableColumns": "Change Type|Customer Contract Line Key|Date|MRR Delta"
+  },
+  "table|Customer Contract Line": {
+   "keys": "Customer Contract Line Key"
+  },
+  "table|Customers": {
+   "keys": "Customer No."
+  },
+  "table|Date": {
+   "calculatedTableColumns": "sha256:2288:a0237b3949f4264f9c8decf3947761bc9845555bae1c863d637ce2f98be64798",
+   "keys": "Date"
+  },
+  "table|Date Ref": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645",
+   "keys": "Date"
+  },
+  "table|Dimension Sets": {
+   "keys": "dimensionSetID"
+  },
+  "table|Is Released": {
+   "keys": "Is Released Key"
+  },
+  "table|Item": {
+   "keys": "Item No."
+  },
+  "table|Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Salesperson": {
+   "keys": "Salesperson Code"
+  },
+  "table|Subscription": {
+   "keys": "Subscription Package Key"
+  },
+  "table|Subscription Billing KPIs": {
+   "calculatedTableColumns": "Value"
+  },
+  "table|Tec Dummy Values": {
+   "calculatedTableColumns": "Filter dummy|Total"
+  },
+  "table|Translated Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Vendor Billing Forecast": {
+   "calculatedTableColumns": "Billing Amount LCY|Billing Amount UBB LCY|Billing Date|Vendor Contract Line Key"
+  },
+  "table|Vendor Contract": {
+   "keys": "Vendor Contract No."
+  },
+  "table|Vendor Contract Line": {
+   "keys": "Vendor Contract Line Key"
+  },
+  "table|Vendors": {
+   "keys": "Vendor No."
+  }
+ },
  "ok": true
 }

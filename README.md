@@ -19,6 +19,7 @@ Early development. There is no usable command yet.
 |---|---|---|
 | `dax-tmdl` | Read TMDL files with exact source positions and recover from errors | Syntax layer works. Edits come later. |
 | `dax-contract` | Share results, diagnostics and cells between CLI and MCP | [JSON Schema](crates/dax-contract/daxwright.schema.json) and [wire conventions](docs/adr/0006-shared-json-formats.md) |
+| `dax-model` | Load a typed model for DAX binding, with file positions and diagnostics | TMDL folders. Live metadata and BIM come later. |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -34,7 +35,7 @@ You need stable Rust.
 
 ```sh
 cargo test --workspace
-cargo build -p dax-tmdl --target wasm32-unknown-unknown
+cargo build -p dax-tmdl -p dax-model --target wasm32-unknown-unknown
 ```
 
 Some tests need public models that are not in the repo. [fixtures/README.md](fixtures/README.md) explains how to fetch and run them.

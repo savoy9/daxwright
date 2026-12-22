@@ -1302,5 +1302,129 @@
   "table|applicationsFirst": {},
   "table|applicationsSecond": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-GB",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|CPUsage_|CPUsage_": {
+   "mode": "directQuery"
+  },
+  "partition|DistinctJobsFirst|DistinctJobsFirst": {
+   "mode": "directQuery"
+  },
+  "partition|DistinctJobsSecond|DistinctJobsSecond": {
+   "mode": "directQuery"
+  },
+  "partition|DistinctStageFirst|DistinctStageFirst": {
+   "mode": "directQuery"
+  },
+  "partition|DistinctStageSecond|DistinctStageSecond": {
+   "mode": "directQuery"
+  },
+  "partition|DistinctStages_|DistinctStages_": {
+   "mode": "directQuery"
+  },
+  "partition|ExecutorsFailureFirst|ExecutorsFailureFirst": {
+   "mode": "directQuery"
+  },
+  "partition|ExecutorsFailureSecond|ExecutorsFailureSecond": {
+   "mode": "directQuery"
+  },
+  "partition|ExecutorsFailure_|ExecutorsFailure_": {
+   "mode": "directQuery"
+  },
+  "partition|GCTimeImport_|GCTimeImport_": {
+   "mode": "directQuery"
+  },
+  "partition|JobComparerProperties|JobComparerProperties": {
+   "mode": "directQuery"
+  },
+  "partition|MemoryJvmUsageExecSizeFirst|MemoryJvmUsageExecSizeFirst": {
+   "mode": "directQuery"
+  },
+  "partition|MemoryJvmUsageExecSizeSecond|MemoryJvmUsageExecSizeSecond": {
+   "mode": "directQuery"
+  },
+  "partition|MemoryJvmUsageOutsideTableImportFirstDriver|MemoryJvmUsageOutsideTableImportFirstDriver": {
+   "mode": "directQuery"
+  },
+  "partition|MemoryJvmUsageOutsideTableImportSecondDriver|MemoryJvmUsageOutsideTableImportSecondDriver": {
+   "mode": "directQuery"
+  },
+  "partition|MemoryJvmUsageOutsideTableImport_|MemoryJvmUsageOutsideTableImport_": {
+   "mode": "directQuery"
+  },
+  "partition|MemoryJvmUsagePercentFirstExecs|MemoryJvmUsagePercentFirstExecs": {
+   "mode": "directQuery"
+  },
+  "partition|MemoryJvmUsagePercentSecondExecs|MemoryJvmUsagePercentSecondExecs": {
+   "mode": "directQuery"
+  },
+  "partition|NEE|NEE": {
+   "mode": "directQuery"
+  },
+  "partition|NumExecutorsFirst|NumExecutorsFirst": {
+   "mode": "directQuery"
+  },
+  "partition|NumExecutorsSecond|NumExecutorsSecond": {
+   "mode": "directQuery"
+  },
+  "partition|RecordsRead_First|RecordsRead_First": {
+   "mode": "directQuery"
+  },
+  "partition|RecordsRead_Second|RecordsRead_Second": {
+   "mode": "directQuery"
+  },
+  "partition|RecordsRead_|RecordsRead_": {
+   "mode": "directQuery"
+  },
+  "partition|ShuffleRead_|ShuffleRead_": {
+   "mode": "directQuery"
+  },
+  "partition|SparkLensMetrics|SparkLensMetrics": {
+   "mode": "directQuery"
+  },
+  "partition|SparkLensRecommendation|SparkLensRecommendation": {
+   "mode": "directQuery"
+  },
+  "partition|SparkVersionFirst|SparkVersionFirst": {
+   "mode": "directQuery"
+  },
+  "partition|SparkVersionSecond|SparkVersionSecond": {
+   "mode": "directQuery"
+  },
+  "partition|SpillToDiskImport_|SpillToDiskImport_": {
+   "mode": "directQuery"
+  },
+  "partition|StageComparer|StageComparer": {
+   "mode": "directQuery"
+  },
+  "partition|Stages|Stages": {
+   "mode": "directQuery"
+  },
+  "partition|TaskEndFailures_First|TaskEndFailures_First": {
+   "mode": "directQuery"
+  },
+  "partition|TaskEndFailures_Second|TaskEndFailures_Second": {
+   "mode": "directQuery"
+  },
+  "partition|TaskEndFailures_|TaskEndFailures_": {
+   "mode": "directQuery"
+  },
+  "partition|TaskFailures_|TaskFailures_": {
+   "mode": "directQuery"
+  },
+  "partition|applicationsFirst|applicationsFirst": {
+   "mode": "directQuery"
+  },
+  "partition|applicationsSecond|applicationsSecond": {
+   "mode": "directQuery"
+  },
+  "partition|applications|applications": {
+   "mode": "directQuery"
+  }
+ },
  "ok": true
 }

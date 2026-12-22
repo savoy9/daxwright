@@ -977,5 +977,83 @@
    "description": "sha256:105:c03bcde847616091130f20633de61da38905af11349adae93531a509717d4fa1"
   }
  },
+ "model": {
+  "calcItem|Time Calc|Current": {
+   "ordinal": "0"
+  },
+  "calcItem|Time Calc|PY": {
+   "ordinal": "2"
+  },
+  "calcItem|Time Calc|YTD": {
+   "ordinal": "1"
+  },
+  "calcItem|Time Calc|YoY %": {
+   "ordinal": "3"
+  },
+  "calculationGroup|Time Calc": {
+   "precedence": "10"
+  },
+  "columnPermission|Customer Privacy|Customers|Email": {
+   "metadata": "none"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Date|Date": {
+   "kind": "calculated"
+  },
+  "partition|Products Never Sold|Products Never Sold": {
+   "kind": "calculated"
+  },
+  "relationship|561c8d0e-e2ca-5ea0-b1cc-2954869daedc": {
+   "fromCardinality": "one",
+   "security": "bothDirections"
+  },
+  "relationship|8f93a1dc-7185-5ba7-a262-fc82bdaf7ddf": {
+   "toCardinality": "many"
+  },
+  "role|Customer Privacy": {
+   "permission": "read"
+  },
+  "role|Region West": {
+   "permission": "read"
+  },
+  "role|Store Manager": {
+   "permission": "read"
+  },
+  "tablePermission|Customer Privacy|Customers": {
+   "metadata": "default"
+  },
+  "tablePermission|Region West|Stores": {
+   "metadata": "default"
+  },
+  "tablePermission|Store Manager|Stores": {
+   "metadata": "default"
+  },
+  "table|Customers": {
+   "keys": "Customer ID"
+  },
+  "table|Date": {
+   "calculatedTableColumns": "Date|Month|Month Number|Month Start|Quarter|Year|Year Month",
+   "keys": "Date"
+  },
+  "table|Orders": {
+   "keys": "Order ID"
+  },
+  "table|Products": {
+   "keys": "Product ID"
+  },
+  "table|Products Never Sold": {
+   "calculatedTableColumns": "Category|List Price|Product|Product ID"
+  },
+  "table|Returns": {
+   "keys": "Order ID"
+  },
+  "table|Stores": {
+   "keys": "Store ID"
+  }
+ },
  "ok": true
 }

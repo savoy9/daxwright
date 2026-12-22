@@ -112,5 +112,56 @@
   },
   "table|U": {}
  },
+ "model": {
+  "calcItem|CG|I": {
+   "ordinal": "0"
+  },
+  "calculationGroup|CG": {
+   "multipleOrEmpty": "BLANK()",
+   "multipleOrEmptyFormat": "\"0\"",
+   "noSelection": "BLANK()",
+   "precedence": "3"
+  },
+  "function|F": {
+   "isHidden": "true"
+  },
+  "hierarchy|T|H": {
+   "isHidden": "true"
+  },
+  "measure|T|M": {
+   "kpiTrend": "v47TrendExpression"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "directQuery",
+   "name": "Model"
+  },
+  "partition|CT|CT": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "partition|T|P": {
+   "coverage": "TRUE()",
+   "mode": "directQuery"
+  },
+  "partition|U|U": {
+   "mode": "default"
+  },
+  "relationship|R": {
+   "dateOnly": "true",
+   "fromCardinality": "one",
+   "security": "bothDirections",
+   "toCardinality": "many"
+  },
+  "table|CT": {
+   "calculatedTableColumns": "X|Y",
+   "keys": "X"
+  },
+  "table|T": {
+   "defaultDetailRows": "T",
+   "isPrivate": "true",
+   "keys": "C|CC"
+  }
+ },
  "ok": true
 }

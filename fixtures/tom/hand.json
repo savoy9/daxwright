@@ -12,6 +12,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "i02-over-indent": {
@@ -102,6 +109,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "i13-duplicate-measure": {
@@ -135,6 +149,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "i17-missing-ref-target": {
@@ -154,6 +175,13 @@
     "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
    },
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -214,6 +242,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v02-names": {
@@ -267,6 +302,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v03-descriptions": {
@@ -299,6 +341,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v04-calc-group": {
@@ -329,6 +378,26 @@
    },
    "table|Time": {}
   },
+  "model": {
+   "calcItem|Time|Current": {
+    "ordinal": "0"
+   },
+   "calcItem|Time|PY": {
+    "ordinal": "2"
+   },
+   "calcItem|Time|Y T D": {
+    "ordinal": "1"
+   },
+   "calculationGroup|Time": {
+    "noSelection": "SELECTEDMEASURE()",
+    "precedence": "10"
+   },
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v05-udf": {
@@ -344,6 +413,13 @@
     "expression": "(a : NUMERIC VAL, b) => a + b"
    },
    "order|tables": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -369,6 +445,13 @@
     "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
    },
    "table|Dates": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -398,6 +481,28 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "columnPermission|Multi Line|Sales|Amount": {
+    "metadata": "none"
+   },
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   },
+   "role|Multi Line": {
+    "permission": "read"
+   },
+   "role|Reader": {
+    "permission": "read"
+   },
+   "tablePermission|Multi Line|Sales": {
+    "metadata": "default"
+   },
+   "tablePermission|Reader|Sales": {
+    "metadata": "default"
+   }
+  },
   "ok": true
  },
  "v08-cultures": {
@@ -423,6 +528,13 @@
     "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
    },
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -452,6 +564,13 @@
     "tables": "Sales"
    },
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -497,6 +616,13 @@
    "table|Beta": {},
    "table|Gamma": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v11-partial-decl": {
@@ -519,6 +645,13 @@
     "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
    },
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -561,6 +694,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v13-crlf-bom": {
@@ -602,6 +742,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v14-extras": {
@@ -637,6 +784,13 @@
    },
    "table|Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v15-keyword-case": {
@@ -661,6 +815,13 @@
     "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
    },
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -696,6 +857,19 @@
    },
    "table|Calc": {},
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   },
+   "partition|Calc|Calc": {
+    "kind": "calculated"
+   },
+   "table|Calc": {
+    "calculatedTableColumns": "Value"
+   }
   },
   "ok": true
  },
@@ -739,6 +913,13 @@
    "table|Dim": {},
    "table|Fact Sales": {}
   },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
   "ok": true
  },
  "v18-shared-expr": {
@@ -764,6 +945,13 @@
     "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
    },
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -793,6 +981,13 @@
     "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
    },
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  },
@@ -834,6 +1029,13 @@
     "expression": "let\n    Source = #table({\"Id\"}, {})\nin\n    Source"
    },
    "table|Sales": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
   },
   "ok": true
  }

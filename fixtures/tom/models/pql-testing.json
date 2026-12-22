@@ -1637,5 +1637,97 @@
   },
   "table|_Measures": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee": {
+   "kind": "calculated"
+  },
+  "partition|LargeTable-Dimension|LargeTable-Dimension": {
+   "kind": "calculated"
+  },
+  "partition|LargeTableOneMillionOne-2|LargeTableOneMillionOne-2": {
+   "kind": "calculated"
+  },
+  "partition|LargeTableOneMillionOne|LargeTableOneMillionOne": {
+   "kind": "calculated"
+  },
+  "partition|LargeTableOneMillion|LargeTableOneMillion": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0": {
+   "kind": "calculated"
+  },
+  "relationship|059c25e1-8c3b-48ef-ba86-ceda4b644a32": {
+   "dateOnly": "true"
+  },
+  "relationship|0e93a9b3-ebd0-4101-82b7-9af2065edd8a": {
+   "dateOnly": "true"
+  },
+  "relationship|555ba403-1d55-49e2-a968-3611498e67de": {
+   "dateOnly": "true"
+  },
+  "relationship|59bab79f-3df9-425c-1bed-30a057f05c1d": {
+   "fromCardinality": "one"
+  },
+  "relationship|a77af4e4-2c97-60cb-8da6-c8c8abf59535": {
+   "fromCardinality": "one"
+  },
+  "relationship|ccd2cce7-cbf3-0b73-4c1b-b6768c561482": {
+   "fromCardinality": "one"
+  },
+  "relationship|d326d42b-5fa1-c584-714c-afaed92ca792": {
+   "fromCardinality": "one"
+  },
+  "role|Dynamic": {
+   "permission": "read"
+  },
+  "role|West": {
+   "permission": "read"
+  },
+  "tablePermission|Dynamic|Groups": {
+   "metadata": "default"
+  },
+  "tablePermission|Dynamic|Users": {
+   "metadata": "default"
+  },
+  "tablePermission|West|Groups": {
+   "metadata": "default"
+  },
+  "table|DateTableTemplate_dd134a0d-dab9-4a75-9226-590cf5a9a1ee": {
+   "calculatedTableColumns": "Date",
+   "isPrivate": "true"
+  },
+  "table|LargeTable-Dimension": {
+   "calculatedTableColumns": "ID"
+  },
+  "table|LargeTableOneMillion": {
+   "calculatedTableColumns": "ID"
+  },
+  "table|LargeTableOneMillionOne": {
+   "calculatedTableColumns": "ID"
+  },
+  "table|LargeTableOneMillionOne-2": {
+   "calculatedTableColumns": "ID"
+  },
+  "table|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0": {
+   "calculatedTableColumns": "Date"
+  }
+ },
  "ok": true
 }

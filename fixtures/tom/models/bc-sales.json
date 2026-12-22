@@ -11401,5 +11401,71 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Date Ref|Date Ref-17d7e050-69ce-412b-b68e-30ef7cdc8fcf": {
+   "kind": "calculated"
+  },
+  "partition|Date|Date-2fb40e10-b116-4d1c-997e-63a626713e6e": {
+   "kind": "calculated"
+  },
+  "partition|Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "partition|Lost Customer Month Range|Lost Customer Month Range": {
+   "kind": "calculated"
+  },
+  "partition|Pareto Scale|Pareto Scale": {
+   "kind": "calculated"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "table|Customer": {
+   "keys": "Customer No."
+  },
+  "table|Date": {
+   "calculatedTableColumns": "sha256:2261:a9f7e07a3523e6a7fb73b4522ea6e12359aa75c58184b2a8004c733b2252bfc4",
+   "keys": "Date"
+  },
+  "table|Date Ref": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645"
+  },
+  "table|Dimension Sets": {
+   "keys": "dimensionSetID"
+  },
+  "table|Item": {
+   "keys": "Item No."
+  },
+  "table|Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Location": {
+   "keys": "Location Code"
+  },
+  "table|Lost Customer Month Range": {
+   "calculatedTableColumns": "Lost Customer Month Range"
+  },
+  "table|Pareto Scale": {
+   "calculatedTableColumns": "Value"
+  },
+  "table|Sales Budget": {
+   "keys": "Entry No."
+  },
+  "table|Salesperson": {
+   "keys": "Salesperson Code"
+  },
+  "table|Translated Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Type": {
+   "keys": "Type Key"
+  }
+ },
  "ok": true
 }

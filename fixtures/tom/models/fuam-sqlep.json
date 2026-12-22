@@ -465,5 +465,30 @@
   "table|Time Units": {},
   "table|queryinsights exec_requests_history": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Dim Dates|Dim Dates": {
+   "kind": "calculated"
+  },
+  "partition|Dim Hours|Dim Hours": {
+   "kind": "calculated"
+  },
+  "partition|Metrics|Metrics": {
+   "kind": "calculated"
+  },
+  "table|Dim Dates": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|Dim Hours": {
+   "calculatedTableColumns": "Hour"
+  },
+  "table|Metrics": {
+   "calculatedTableColumns": "Value"
+  }
+ },
  "ok": true
 }

@@ -104,5 +104,54 @@
   },
   "table|Time Calc": {}
  },
+ "model": {
+  "calcItem|Time Calc|Current": {
+   "ordinal": "0"
+  },
+  "calcItem|Time Calc|Double": {
+   "ordinal": "1"
+  },
+  "calculationGroup|Time Calc": {
+   "multipleOrEmpty": "SELECTEDMEASURE()",
+   "multipleOrEmptyFormat": "\"#\"",
+   "noSelection": "SELECTEDMEASURE() + 0",
+   "precedence": "10"
+  },
+  "columnPermission|Reader|Sales|City": {
+   "metadata": "none"
+  },
+  "measure|Sales|Total": {
+   "kpiTrend": "1"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Param|Param": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "partition|Sales|Sales": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "role|Reader": {
+   "permission": "read"
+  },
+  "tablePermission|Reader|Param": {
+   "metadata": "none"
+  },
+  "tablePermission|Reader|Sales": {
+   "metadata": "default"
+  },
+  "table|Param": {
+   "calculatedTableColumns": "Param|Param Fields|Param Order"
+  },
+  "table|Sales": {
+   "calculatedTableColumns": "Amount|City|Id|Region",
+   "defaultDetailRows": "SELECTCOLUMNS(Sales, \"Id\", Sales[Id])"
+  }
+ },
  "ok": true
 }

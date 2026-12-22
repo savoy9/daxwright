@@ -5065,5 +5065,56 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Date Ref|Date Ref": {
+   "kind": "calculated"
+  },
+  "partition|Date|Date-e81305e5-b82a-4db7-9b96-e29085c35f58": {
+   "kind": "calculated"
+  },
+  "partition|Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "table|Customer": {
+   "keys": "Customer No."
+  },
+  "table|Date": {
+   "calculatedTableColumns": "sha256:2249:3c9d270ceade16760cbac5e2a9f47518d6b91994eff9a66b959e03bc67fcf51e",
+   "keys": "Date"
+  },
+  "table|Date Ref": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645"
+  },
+  "table|G/L Accounts": {
+   "keys": "Type Key"
+  },
+  "table|Items": {
+   "keys": "Type Key"
+  },
+  "table|Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Project": {
+   "keys": "Project No."
+  },
+  "table|Resources": {
+   "keys": "Type Key"
+  },
+  "table|Translated Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Type": {
+   "keys": "Type Key"
+  }
+ },
  "ok": true
 }

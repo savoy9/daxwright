@@ -44,10 +44,10 @@ else
 object Load(string id, string folder)
 {
     var result = new SortedDictionary<string, object>(StringComparer.Ordinal);
+    Model model;
     try
     {
-        result["facts"] = new Facts(digest).Of(TmdlSerializer.DeserializeDatabaseFromFolder(folder).Model);
-        result["ok"] = true;
+        model = TmdlSerializer.DeserializeDatabaseFromFolder(folder).Model;
     }
     catch (Exception e)
     {
@@ -56,7 +56,11 @@ object Load(string id, string folder)
         if (e is TmdlFormatException f) { result["document"] = f.Document; result["line"] = f.Line; }
         if (e is TmdlSerializationException s) { result["document"] = s.Document; result["line"] = s.Line; }
         Console.WriteLine($"{id}: {e.Message.ReplaceLineEndings(" ")}");
+        return result;
     }
+    result["facts"] = new Facts(digest).Of(model);
+    result["model"] = new Facts(digest).ModelFields(model);
+    result["ok"] = true;
     return result;
 }
 
@@ -89,6 +93,54 @@ class Facts(bool digest)
     void Annotations(string key, IEnumerable<Annotation> annotations)
     {
         foreach (var a in annotations) Add($"annotation|{key}|{a.Name}", ("value", a.Value));
+    }
+
+    // Additional facts for dax-model. Omit common defaults so that the public fixtures stay small.
+    public object ModelFields(Model m)
+    {
+        Add("model", ("name", m.Name), ("culture", m.Culture), ("defaultMode", m.DefaultMode));
+        foreach (var t in m.Tables)
+        {
+            string Names(Func<Column, bool> filter) => string.Join("|", t.Columns.Where(c => c.Type != ColumnType.RowNumber && filter(c))
+                .Select(c => c.Name).Order(StringComparer.Ordinal));
+            Add($"table|{t.Name}", ("isPrivate", t.IsPrivate), ("defaultDetailRows", t.DefaultDetailRowsDefinition?.Expression),
+                ("keys", Names(c => c.IsKey)), ("calculatedTableColumns", Names(c => c.Type == ColumnType.CalculatedTableColumn)));
+            foreach (var x in t.Measures)
+                Add($"measure|{t.Name}|{x.Name}", ("kpiTrend", x.KPI?.TrendExpression),
+                    ("dataType", x.DataType is DataType.Automatic or DataType.Unknown ? null : x.DataType));
+            foreach (var h in t.Hierarchies)
+                Add($"hierarchy|{t.Name}|{h.Name}", ("isHidden", h.IsHidden));
+            foreach (var p in t.Partitions.Where(p => p.SourceType != PartitionSourceType.CalculationGroup))
+                Add($"partition|{t.Name}|{p.Name}", ("kind", p.SourceType == PartitionSourceType.M ? null : p.SourceType),
+                    ("mode", p.Mode == ModeType.Import ? null : p.Mode), ("coverage", p.DataCoverageDefinition?.Expression));
+            if (t.CalculationGroup is { } g)
+            {
+                Add($"calculationGroup|{t.Name}", ("precedence", g.Precedence),
+                    ("noSelection", g.NoSelectionExpression?.Expression), ("noSelectionFormat", g.NoSelectionExpression?.FormatStringDefinition?.Expression),
+                    ("multipleOrEmpty", g.MultipleOrEmptySelectionExpression?.Expression),
+                    ("multipleOrEmptyFormat", g.MultipleOrEmptySelectionExpression?.FormatStringDefinition?.Expression));
+                foreach (var i in g.CalculationItems)
+                    Add($"calcItem|{t.Name}|{i.Name}", ("ordinal", i.Ordinal));
+            }
+        }
+        foreach (var r in m.Relationships.OfType<SingleColumnRelationship>())
+            Add($"relationship|{r.Name}", ("fromCardinality", r.FromCardinality == RelationshipEndCardinality.Many ? null : r.FromCardinality),
+                ("toCardinality", r.ToCardinality == RelationshipEndCardinality.One ? null : r.ToCardinality),
+                ("automatic", r.CrossFilteringBehavior == CrossFilteringBehavior.Automatic),
+                ("security", r.SecurityFilteringBehavior == SecurityFilteringBehavior.OneDirection ? null : r.SecurityFilteringBehavior),
+                ("dateOnly", r.JoinOnDateBehavior == DateTimeRelationshipBehavior.DatePartOnly));
+        foreach (var f in m.Functions) Add($"function|{f.Name}", ("isHidden", f.IsHidden));
+        foreach (var r in m.Roles)
+        {
+            Add($"role|{r.Name}", ("permission", r.ModelPermission));
+            foreach (var p in r.TablePermissions)
+            {
+                Add($"tablePermission|{r.Name}|{p.Table?.Name}", ("metadata", p.MetadataPermission));
+                foreach (var c in p.ColumnPermissions)
+                    Add($"columnPermission|{r.Name}|{p.Table?.Name}|{c.Column?.Name}", ("metadata", c.MetadataPermission));
+            }
+        }
+        return facts.Where(kv => kv.Value.Count != 0).ToDictionary();
     }
 
     public object Of(Model m)

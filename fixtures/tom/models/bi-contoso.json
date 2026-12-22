@@ -220,5 +220,62 @@
   "table|Sales.Archive": {},
   "table|Time Intelligence": {}
  },
+ "model": {
+  "calcItem|Time Intelligence|Current": {
+   "ordinal": "0"
+  },
+  "calcItem|Time Intelligence|YTD": {
+   "ordinal": "1"
+  },
+  "calculationGroup|Time Intelligence": {
+   "precedence": "10"
+  },
+  "hierarchy|Product|Product Hierarchy": {
+   "isHidden": "true"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|2024 Targets|2024 Targets": {
+   "kind": "calculated"
+  },
+  "partition|Calendar|Calendar": {
+   "kind": "calculated"
+  },
+  "partition|Sales.Archive|Sales.Archive": {
+   "mode": "directQuery"
+  },
+  "relationship|3f1c0b2e-0000-4000-8000-00000000000b": {
+   "security": "bothDirections"
+  },
+  "relationship|3f1c0b2e-0000-4000-8000-00000000000c": {
+   "dateOnly": "true",
+   "toCardinality": "many"
+  },
+  "role|Admins": {
+   "permission": "readRefresh"
+  },
+  "role|Sales Reader": {
+   "permission": "read"
+  },
+  "tablePermission|Sales Reader|Order Lines": {
+   "metadata": "default"
+  },
+  "tablePermission|Sales Reader|Product": {
+   "metadata": "default"
+  },
+  "table|2024 Targets": {
+   "calculatedTableColumns": "Month|Target"
+  },
+  "table|Calendar": {
+   "calculatedTableColumns": "Date",
+   "keys": "Date"
+  },
+  "table|Product": {
+   "keys": "Product Key"
+  }
+ },
  "ok": true
 }

@@ -1508,5 +1508,42 @@
   "table|SystemCounterAggregationReport": {},
   "table|Time Units": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|CPU Cores Helper|CPU Cores Helper": {
+   "kind": "calculated"
+  },
+  "partition|Dim Date|Dim Date": {
+   "kind": "calculated"
+  },
+  "partition|Metrics|Metrics": {
+   "kind": "calculated"
+  },
+  "relationship|5fb60fd2-4b46-2350-5939-99cf18819e05": {
+   "fromCardinality": "one"
+  },
+  "relationship|70717623-8517-4ee2-1a87-ad19dc70c55a": {
+   "fromCardinality": "one"
+  },
+  "relationship|91eb96d6-cc45-3f0e-f49b-3474e015c601": {
+   "fromCardinality": "one"
+  },
+  "relationship|a1ab3df0-86c6-7d31-fd86-19e3f26fbb75": {
+   "fromCardinality": "one"
+  },
+  "table|CPU Cores Helper": {
+   "calculatedTableColumns": "CPU Cores Helper"
+  },
+  "table|Dim Date": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|Metrics": {
+   "calculatedTableColumns": "Value"
+  }
+ },
  "ok": true
 }

@@ -1292,5 +1292,64 @@
   "table|Query Execution": {},
   "table|System Counters": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2": {
+   "kind": "calculated"
+  },
+  "partition|Gateway Node Info|Gateway Node Info": {
+   "mode": "directQuery"
+  },
+  "partition|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2": {
+   "kind": "calculated"
+  },
+  "partition|Param - Counters Measure|Param - Counters Measure": {
+   "kind": "calculated"
+  },
+  "partition|Query Connections|Query Connections": {
+   "mode": "directQuery"
+  },
+  "partition|Query Execution|Query Execution": {
+   "mode": "directQuery"
+  },
+  "partition|System Counters|System Counters": {
+   "mode": "directQuery"
+  },
+  "relationship|25763145-c4b0-4f83-864e-4204e7bf2ac6": {
+   "dateOnly": "true"
+  },
+  "relationship|4c22e8d7-66a4-46be-ac81-69af3eaa6e95": {
+   "dateOnly": "true"
+  },
+  "relationship|e92960a5-6de4-41b0-bd15-0b6795cd59f7": {
+   "dateOnly": "true"
+  },
+  "table|DateTableTemplate_1248dd8b-d642-4c21-8f3c-638ea14b43a2": {
+   "calculatedTableColumns": "Date",
+   "isPrivate": "true"
+  },
+  "table|LocalDateTable_21295484-02b4-41dc-a118-481a9522f4e8": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_758ae1f6-73ea-4834-a83d-5f63daa0003d": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_806bfee6-7282-4e7c-bc5c-1f501d4227f2": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|Param - Counters Measure": {
+   "calculatedTableColumns": "sha256:83:4b4037a9fc1b09a41ec7dfc57860a272b018b3b7263afaea620e1f5748196c18"
+  }
+ },
  "ok": true
 }

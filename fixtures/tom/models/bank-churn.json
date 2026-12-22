@@ -146,5 +146,16 @@
   "partition|churn|churn": {},
   "table|churn": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|churn|churn": {
+   "kind": "entity",
+   "mode": "directLake"
+  }
+ },
  "ok": true
 }

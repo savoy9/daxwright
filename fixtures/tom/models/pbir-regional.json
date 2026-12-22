@@ -851,5 +851,24 @@
   "table|Products": {},
   "table|Territories": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Opportunity Calendar|Opportunity Calendar-e59f2a98-a17b-43c5-9430-3661e3b638f8": {
+   "kind": "calculated"
+  },
+  "partition|Opportunity Forecast Adjustment|Opportunity Forecast Adjustment-9797fe06-d1a1-4be5-b759-4144a437eb58": {
+   "kind": "calculated"
+  },
+  "table|Opportunity Calendar": {
+   "calculatedTableColumns": "sha256:171:18b4dd9378f6a53d0f94a420cee189c12e6455618a92ef414d4fd69791a7b7d1"
+  },
+  "table|Opportunity Forecast Adjustment": {
+   "calculatedTableColumns": "Forecast Adjustment"
+  }
+ },
  "ok": true
 }

@@ -1244,5 +1244,95 @@
   },
   "table|_Measures": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Calendar|Calendar": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|Group Fact|Group Fact": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|Groups|Groups": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|LargeTable-Dimension|LargeTable-Dimension": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|LargeTableOneMillionOne-2|LargeTableOneMillionOne-2": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|LargeTableOneMillionOne|LargeTableOneMillionOne": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|LargeTableOneMillion|LargeTableOneMillion": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223|LocalDateTable_17ce7050-4f98-45da-a82b-200d19f39223": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39|LocalDateTable_7bc6f273-e8e4-4cb5-b3b7-85cdcead9c39": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0|LocalDateTable_a54a7c29-b72a-43ab-91d9-98883b3951c0": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|Mock-Fact|Mock-Fact": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|PieData|PieData": {
+   "mode": "directQuery"
+  },
+  "partition|Test Import 1 & 3|Test Import 1 & 3": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|TestData-Fact|TestData-Fact": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|TestData|TestData": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|Users_To_Group_Bridge|Users_To_Group_Bridge": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|Users|Users": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "partition|_Measures|_Measures": {
+   "kind": "entity",
+   "mode": "directQuery"
+  },
+  "relationship|1a3fb9f2-0187-4556-b359-573f7c321d40": {
+   "fromCardinality": "one"
+  },
+  "relationship|2d818446-a94a-4087-8ac2-07368cf6b3d6": {
+   "fromCardinality": "one"
+  },
+  "relationship|aba1c87b-c987-4de0-8880-4820766089b9": {
+   "fromCardinality": "one"
+  },
+  "relationship|b38db2ae-22b2-4a6d-b1f1-c35aa278007a": {
+   "fromCardinality": "one"
+  }
+ },
  "ok": true
 }

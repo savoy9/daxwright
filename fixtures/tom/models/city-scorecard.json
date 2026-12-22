@@ -1038,5 +1038,36 @@
   },
   "table|_Measures": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|City Slicer|City Slicer": {
+   "kind": "calculated"
+  },
+  "partition|Page Parameter|Page Parameter": {
+   "kind": "calculated"
+  },
+  "partition|Parameter|Parameter": {
+   "kind": "calculated"
+  },
+  "partition|_Measures|_Measures": {
+   "kind": "calculated"
+  },
+  "table|City Slicer": {
+   "calculatedTableColumns": "City"
+  },
+  "table|Page Parameter": {
+   "calculatedTableColumns": "Page|Page Label"
+  },
+  "table|Parameter": {
+   "calculatedTableColumns": "Parameter|Parameter Fields|Parameter Order"
+  },
+  "table|_Measures": {
+   "calculatedTableColumns": "Column"
+  }
+ },
  "ok": true
 }

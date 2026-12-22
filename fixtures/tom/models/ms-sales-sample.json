@@ -1207,5 +1207,99 @@
   },
   "table|Time Intelligence": {}
  },
+ "model": {
+  "calcItem|Smart Calcs|Dynamic Measure - Apply Format": {
+   "ordinal": "3"
+  },
+  "calcItem|Smart Calcs|Label - ▲ LM": {
+   "ordinal": "4"
+  },
+  "calcItem|Smart Calcs|Label - ▲ LY": {
+   "ordinal": "2"
+  },
+  "calcItem|Smart Calcs|Normalize": {
+   "ordinal": "0"
+  },
+  "calcItem|Smart Calcs|Randomize": {
+   "ordinal": "1"
+  },
+  "calcItem|Time Intelligence|Current": {
+   "ordinal": "6"
+  },
+  "calcItem|Time Intelligence|MTD": {
+   "ordinal": "2"
+  },
+  "calcItem|Time Intelligence|PY": {
+   "ordinal": "3"
+  },
+  "calcItem|Time Intelligence|QTD": {
+   "ordinal": "1"
+  },
+  "calcItem|Time Intelligence|YOY": {
+   "ordinal": "5"
+  },
+  "calcItem|Time Intelligence|YOY%": {
+   "ordinal": "4"
+  },
+  "calcItem|Time Intelligence|YTD": {
+   "ordinal": "0"
+  },
+  "calculationGroup|Smart Calcs": {
+   "precedence": "0"
+  },
+  "calculationGroup|Time Intelligence": {
+   "precedence": "1"
+  },
+  "measure|Sales|Margin": {
+   "kpiTrend": "sha256:429:cf5b320c89eec96cf1cc72896f976a7ae22ebe882bad27220197cfdf550d1b5a"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Dynamic Measure|Dynamic Measure-e40351ed-a523-4ff4-9185-7834b3fbb8e8": {
+   "kind": "calculated"
+  },
+  "partition|Parameter - Dimension|Parameter - Dimension": {
+   "kind": "calculated"
+  },
+  "partition|Parameter - Measure|Parameter - Measure": {
+   "kind": "calculated"
+  },
+  "role|Stores Cluster 1": {
+   "permission": "read"
+  },
+  "role|Stores Cluster 2": {
+   "permission": "read"
+  },
+  "tablePermission|Stores Cluster 1|Store": {
+   "metadata": "default"
+  },
+  "tablePermission|Stores Cluster 2|Store": {
+   "metadata": "default"
+  },
+  "table|Calendar": {
+   "keys": "Date"
+  },
+  "table|Customer": {
+   "keys": "CustomerKey"
+  },
+  "table|Dynamic Measure": {
+   "calculatedTableColumns": "Area|Code|Format|Measure|Order"
+  },
+  "table|Parameter - Dimension": {
+   "calculatedTableColumns": "Parameter - Dimension|Parameter - Dimension Fields|Parameter - Dimension Order"
+  },
+  "table|Parameter - Measure": {
+   "calculatedTableColumns": "Parameter - Measure|Parameter - Measure Fields|Parameter - Measure Order"
+  },
+  "table|Product": {
+   "keys": "ProductKey"
+  },
+  "table|Store": {
+   "keys": "StoreKey"
+  }
+ },
  "ok": true
 }

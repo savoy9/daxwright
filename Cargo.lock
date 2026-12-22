@@ -47,6 +47,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dax-model"
+version = "0.1.0"
+dependencies = [
+ "dax-tmdl",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "dax-tmdl"
 version = "0.1.0"
 dependencies = [

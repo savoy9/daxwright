@@ -49,5 +49,34 @@
   "table|T": {},
   "table|U": {}
  },
+ "model": {
+  "calcItem|G|I": {
+   "ordinal": "0"
+  },
+  "calculationGroup|G": {
+   "precedence": "0"
+  },
+  "model": {
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|T|T": {
+   "mode": "default"
+  },
+  "partition|U|U": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "role|R": {
+   "permission": "none"
+  },
+  "tablePermission|R|T": {
+   "metadata": "default"
+  },
+  "table|U": {
+   "calculatedTableColumns": "K",
+   "keys": "K"
+  }
+ },
  "ok": true
 }

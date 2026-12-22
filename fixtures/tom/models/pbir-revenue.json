@@ -1059,5 +1059,55 @@
   "table|Product": {},
   "table|SalesStage": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6-d22408ae-23d2-4de2-b97c-6c3e443a8464": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034-a3e55dc7-300a-402f-9be1-dd5e3de213e9": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df-4a40334f-f23a-4cb8-abde-3cefcda8257b": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb-eab7bc82-3704-4f4b-98b0-a2042ba1c058": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2-cd3a9c09-19db-46ac-803b-cfb9774e3568": {
+   "kind": "calculated"
+  },
+  "relationship|2579f52c-554f-4c13-9358-126ec4638b92": {
+   "dateOnly": "true"
+  },
+  "relationship|341a33cb-e805-4319-829c-b108e7b8af05": {
+   "dateOnly": "true"
+  },
+  "relationship|937ae6cc-bd19-4ead-b604-812a3de03590": {
+   "dateOnly": "true"
+  },
+  "relationship|e375b616-f257-445d-849d-2816fea8a9c2": {
+   "dateOnly": "true"
+  },
+  "table|DateTableTemplate_14c69260-1f33-480c-8bcb-55fc0d841ef6": {
+   "calculatedTableColumns": "Date",
+   "isPrivate": "true"
+  },
+  "table|LocalDateTable_ad3f2c0b-480c-4140-9904-73219d446034": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_bc09b291-d8af-4cf9-8bcf-958f7918b4df": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_c32bf3a5-df11-4d77-ad29-82d5ac852ceb": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_f924a660-aa7d-462e-82a7-7d743c9506a2": {
+   "calculatedTableColumns": "Date"
+  }
+ },
  "ok": true
 }

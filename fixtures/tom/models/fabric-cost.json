@@ -1677,5 +1677,65 @@
   "table|resources": {},
   "table|subscriptions": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|audit_latest_available_fca_version|audit_latest_available_fca_version": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|azuretags|azuretags": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|calendar|calendar": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|capacity_regions|capacity_regions": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|fca|fca": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|meter_view|meter_view": {
+   "kind": "calculated"
+  },
+  "partition|meters|meters": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|quota_fabric|quota_fabric": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|reservation_usage|reservation_usage": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|reservations|reservations": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|resources|resources": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|subscriptions|subscriptions": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "table|calendar": {
+   "keys": "Date"
+  },
+  "table|meter_view": {
+   "calculatedTableColumns": "Meter View|View Order"
+  }
+ },
  "ok": true
 }

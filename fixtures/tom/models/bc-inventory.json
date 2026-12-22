@@ -6728,5 +6728,74 @@
   },
   "table|Zone": {}
  },
+ "model": {
+  "calcItem|Item Availability Filter|Balance at Date": {
+   "ordinal": "1"
+  },
+  "calcItem|Item Availability Filter|Net Change": {
+   "ordinal": "0"
+  },
+  "calculationGroup|Item Availability Filter": {
+   "precedence": "0"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|ABC Classification|ABC Classification": {
+   "kind": "calculated"
+  },
+  "partition|Date Ref|Date Ref": {
+   "kind": "calculated"
+  },
+  "partition|Date|Date-58c2c858-1a57-41f9-b94a-5c1389ef0f3b": {
+   "kind": "calculated"
+  },
+  "partition|Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "table|ABC Classification": {
+   "calculatedTableColumns": "ABC Class|Lower Boundary|Upper Boundary"
+  },
+  "table|Customer": {
+   "keys": "Customer No."
+  },
+  "table|Date": {
+   "calculatedTableColumns": "sha256:2269:84ed51b73ef0c882d69d1dde0d8795c64710a0dbe8624b24b30577a4ebac73ad",
+   "keys": "Date"
+  },
+  "table|Date Ref": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645"
+  },
+  "table|Dimension Sets": {
+   "keys": "dimensionSetID"
+  },
+  "table|Item": {
+   "keys": "Item No."
+  },
+  "table|Item Ledger Entries": {
+   "keys": "Entry No."
+  },
+  "table|Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Location": {
+   "keys": "Location Code"
+  },
+  "table|Translated Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Vendor": {
+   "keys": "Vendor No."
+  },
+  "table|Zone": {
+   "keys": "Zone Key"
+  }
+ },
  "ok": true
 }

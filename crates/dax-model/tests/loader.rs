@@ -1,0 +1,111 @@
+use dax_model::{Expression, Severity, load_tmdl};
+
+#[test]
+fn partial_declarations_keep_the_expression_file_and_original_bytes() {
+    let first = "table T\n\tmeasure 'Net Sales'\n\t\tisHidden\n";
+    let second = "\u{feff}table T\r\n\tmeasure 'Net Sales' =\r\n\t\t\t1 +\r\n\t\t\t  [売上]\r\n";
+    let load = load_tmdl([("table", first), ("measures", second)]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    let m = &load.model.tables[0].measures[0];
+    assert!(m.is_hidden);
+    let name = m.source.as_ref().unwrap();
+    assert_eq!(&*name.file, "table");
+    assert_eq!(&first[name.bytes.clone()], "'Net Sales'");
+    let body = m.expression.as_ref().unwrap();
+    assert_eq!(body.text(), "1 +\n  [売上]");
+    assert_eq!(body.file_offset(6), second.find('['));
+    let at = body.file_span(6..body.text().len()).unwrap();
+    assert_eq!(&*at.file, "measures");
+    assert_eq!(&second[at.bytes], "[売上]");
+    assert_eq!(&second[body.file_span(3..4).unwrap().bytes], "\r\n");
+    assert!(Expression::from("1").file_span(0..1).is_none());
+}
+
+#[test]
+fn quoted_expression_property_maps_doubled_quotes() {
+    let input = "table T\n\tmeasure X\n\t\texpression: \"\"\"x\"\" & 1\"\n";
+    let load = load_tmdl([("f", input)]);
+    let body = load.model.tables[0].measures[0]
+        .expression
+        .as_ref()
+        .unwrap();
+    assert_eq!(&input[body.file_span(0..3).unwrap().bytes], "\"\"x\"\"");
+    assert_eq!(&input[body.file_span(6..7).unwrap().bytes], "1");
+}
+
+#[test]
+fn reports_independent_errors_and_keeps_first_values_and_later_objects() {
+    let input = "\
+table T
+\tmeasure : 2
+\tmeasure A = 1
+\t\tformatString: 0
+\t\tFORMATSTRING: 00
+\t\tisHidden: maybe
+\tmeasure A = 3
+\tmeasure B = 4
+\t\tunknown: 5
+\t\tformatString a
+\tmeasure C = 6
+";
+    let load = load_tmdl([("broken", input), ("later", "table U\n\tcolumn Id\n")]);
+    let errors: Vec<_> = load
+        .diagnostics
+        .iter()
+        .map(|d| {
+            assert_eq!(d.severity, Severity::Error);
+            assert_eq!(&*d.source.file, "broken");
+            (d.code, &input[d.source.bytes.clone()])
+        })
+        .collect();
+    assert_eq!(
+        errors,
+        [
+            ("missing-name", "measure"),
+            ("duplicate-property", "FORMATSTRING"),
+            ("invalid-value", "maybe"),
+            ("duplicate-object", "A"),
+            ("unknown-keyword", "unknown"),
+            ("invalid-property", "a"),
+        ]
+    );
+    let measures = &load.model.tables[0].measures;
+    assert_eq!(
+        measures.iter().map(|m| m.name.as_str()).collect::<Vec<_>>(),
+        ["A", "B", "C"]
+    );
+    assert_eq!(measures[0].expression.as_ref().unwrap().text(), "1");
+    assert_eq!(measures[0].format_string.as_deref(), Some("0"));
+    assert_eq!(load.model.tables[1].columns[0].name, "Id");
+}
+
+#[test]
+fn resolves_quoted_paths_after_loading_all_files_and_points_to_bad_endpoint() {
+    let relationships = "relationship R\n\tfromColumn: 't.a'.'it''s'\n\ttoColumn: U.Missing\n";
+    let tables = "table 'T.A'\n\tcolumn 'It''s'\ntable U\n\tcolumn Id\n";
+    let load = load_tmdl([("relationships", relationships), ("tables", tables)]);
+    assert_eq!(load.diagnostics.len(), 1);
+    let error = &load.diagnostics[0];
+    assert_eq!(error.code, "invalid-relationship-target");
+    assert_eq!(&*error.source.file, "relationships");
+    assert_eq!(&relationships[error.source.bytes.clone()], "U.Missing");
+    let r = &load.model.relationships[0];
+    let from = r.from.as_ref().unwrap();
+    assert_eq!(from.table, "T.A");
+    assert_eq!(from.column, "It's");
+    assert!(r.to.is_none());
+}
+
+#[test]
+fn compatibility_check_is_independent_of_file_order() {
+    let input = "table T\n\tcolumn C\n\t\tdataType: string\n\t\tstringIndexingBehavior: full\n";
+    for (level, rejected) in [(1706, true), (1707, false)] {
+        let db = format!("database DB\n\tcompatibilityLevel: {level}\n");
+        let load = load_tmdl([("columns", input), ("database", &db)]);
+        assert_eq!(load.has_errors(), rejected);
+        if rejected {
+            assert_eq!(load.diagnostics[0].code, "compatibility-level");
+            assert_eq!(&*load.diagnostics[0].source.file, "columns");
+        }
+    }
+}

@@ -1,16 +1,19 @@
 # Fixtures
 
-The TMDL that `dax-tmdl` is tested on, and what Microsoft's TOM library reads from it. The tests in `crates/dax-tmdl/tests/suite` compare the two. They need no .NET.
+The TMDL that `dax-tmdl` and `dax-model` are tested on, and what Microsoft's TOM library reads from it. The Rust tests need no .NET.
 
 | Path | Content |
 |---|---|
 | `hand/` | Hand-written models. `v*` are meant to be valid and `i*` contain a mistake. |
 | `edge-cases.json` | Single table files, each testing one rule |
+| `model-cases.json` | Cases specific to model loading, including partial declarations and malformed properties |
 | `models.json` | Public models: repository, commit, path and license. `independent` is false for models a TMDL parser's author wrote as tests. |
 | `corpus/` | The files of those models. Fetched, not committed. |
 | `tom/` | Generated. What TOM reads from each of the above, or that it rejects it. |
 
-The cases where `dax-tmdl` and TOM differ are listed with the reason in `crates/dax-tmdl/tests/suite/tom.rs`. A test fails if a case differs without being listed, and also if a listed case stops differing.
+`facts` records the syntax comparison. `model` adds fields only the typed model needs, including defaults, calculation group settings and permissions. The model tests compare the combined facts, leaving out objects outside the binding model (annotations, shared M expressions, cultures and perspectives). They compare named collections by name, table order by `ref`, and hierarchy levels and calculation items by ordinal. Source positions have no TOM equivalent and are tested directly.
+
+The cases where the crates and TOM differ are listed with reasons in `crates/dax-tmdl/tests/suite/tom.rs` and `crates/dax-model/tests/tom/main.rs`. A test fails if a case differs without being listed, and also if a listed case stops differing.
 
 ## Public models
 
@@ -18,7 +21,7 @@ Fetch them once, then include the tests that need them. Use a release build, bec
 
 ```sh
 python fixtures/fetch.py
-cargo test --release -p dax-tmdl -- --include-ignored
+cargo test --release -p dax-tmdl -p dax-model -- --include-ignored
 ```
 
 ## Regenerate the TOM facts
@@ -28,6 +31,7 @@ Needed after changing a fixture or `oracle/`. It takes the .NET 9 SDK, and resto
 ```sh
 dotnet run --project oracle -- fixtures/hand fixtures/tom/hand.json
 dotnet run --project oracle -- fixtures/edge-cases.json fixtures/tom/edge-cases.json
+dotnet run --project oracle -- fixtures/model-cases.json fixtures/tom/model-cases.json
 dotnet run --project oracle -- fixtures/corpus fixtures/tom/models --digest
 ```
 

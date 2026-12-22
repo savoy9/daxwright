@@ -666,5 +666,36 @@
    "description": "Central measures table organized by page/visual"
   }
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Page 1 - Metrics Slicer|Page 1 - Metrics Slicer": {
+   "kind": "calculated"
+  },
+  "partition|Page 2 - Production Slicer|Page 2 - Production Slicer": {
+   "kind": "calculated"
+  },
+  "partition|Page 2 - View Mode Slicer|Page 2 - View Mode Slicer": {
+   "kind": "calculated"
+  },
+  "partition|_Measures|_Measures": {
+   "kind": "calculated"
+  },
+  "table|Page 1 - Metrics Slicer": {
+   "calculatedTableColumns": "Metric|Sort"
+  },
+  "table|Page 2 - Production Slicer": {
+   "calculatedTableColumns": "Metric|Sort"
+  },
+  "table|Page 2 - View Mode Slicer": {
+   "calculatedTableColumns": "Icon|Sort|View"
+  },
+  "table|_Measures": {
+   "calculatedTableColumns": "x"
+  }
+ },
  "ok": true
 }
