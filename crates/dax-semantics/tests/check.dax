@@ -1,0 +1,66 @@
+-- DispatchLab. Expected diagnostic (or ok / gap), then one complete query.
+ok EVALUATE { [Billed] + SUM(Dispatch[Units]) }
+unknown-member EVALUATE { SUM(Dispatch[Unit]) }
+unknown-table EVALUATE { SUM(Dispatc[Units]) }
+unknown-name EVALUATE { missing }
+ambiguous-name EVALUATE { SUMX(CROSSJOIN(ROW("X[A]",1),ROW("Y[A]",2)),[A]) }
+ok EVALUATE { SUMX(CROSSJOIN(ROW("X[A]",1),ROW("Y[A]",2)),X[A]) }
+DAXP1001 EVALUATE { 1 + }
+ok EVALUATE { 1 + 2 }
+argument-count EVALUATE { SUM(Dispatch[Units],Dispatch[Fee]) }
+argument-count EVALUATE { SUMX(Dispatch) }
+argument-count EVALUATE { DIVIDE(2) }
+argument-count EVALUATE ROW("X",1,"Y")
+argument-count EVALUATE ADDCOLUMNS(Dispatch,"x",1,"y")
+ok EVALUATE ROW("X",1,"Y",DIVIDE(3,2,0))
+ok EVALUATE SELECTCOLUMNS(Dispatch,Dispatch[Units],"Y",[Rate])
+ok EVALUATE { MAX(1,2), MAX(Dispatch[Units]), "3"+1 }
+argument-type EVALUATE { SUM(1) }
+argument-type EVALUATE { SUM([Billed]) }
+argument-type EVALUATE { SUM(Dispatch) }
+argument-type EVALUATE { SUM({1}) }
+argument-type EVALUATE { COUNT(1) }
+argument-type EVALUATE { AVERAGE(1) }
+argument-type EVALUATE { COUNTA(1) }
+argument-type EVALUATE { DISTINCTCOUNT(1) }
+argument-type EVALUATE { COUNTBLANK(1) }
+argument-type EVALUATE { SUM(Dispatch[Units]+1) }
+argument-type EVALUATE { COUNTROWS(1) }
+argument-type EVALUATE { SUMX(1,2) }
+argument-type EVALUATE FILTER(1,TRUE())
+argument-type EVALUATE { AVERAGEX(1,2) }
+argument-type EVALUATE ADDCOLUMNS(1,"a",1)
+argument-type EVALUATE SELECTCOLUMNS(1,"a",1)
+ok EVALUATE { COUNTROWS({1}), SUMX({1,2},[Value]) }
+no-row-context EVALUATE { Dispatch[Units] }
+no-row-context DEFINE MEASURE Dispatch[Test] = Dispatch[Rate]*Dispatch[Units] EVALUATE { [Test] }
+no-row-context EVALUATE ROW("n",ABS(Dispatch[Units]))
+ok DEFINE COLUMN Dispatch[Test] = [Units]*Dispatch[Rate] EVALUATE { SUM(Dispatch[Test]) }
+ok EVALUATE { SUMX(Dispatch, Dispatch[Units]*Dispatch[Rate]) }
+ok EVALUATE { SUMX(Dispatch,COUNTROWS(FILTER(Dispatch,Dispatch[Rate]>EARLIER(Dispatch[Rate])))) }
+ok EVALUATE { SUMX(Dispatch,CALCULATE(SUM(Dispatch[Units])) + [Billed]) }
+ok EVALUATE { CALCULATE([Billed], Dispatch[Units] > 1) }
+no-row-context EVALUATE { CALCULATE(Dispatch[Units], Dispatch[Units]=2) }
+gap EVALUATE { SUMX(Dispatch, CALCULATE(Dispatch[Units])) }
+ok EVALUATE TOPNSKIP(2,0,Dispatch,Dispatch[Rate],DESC)
+ok EVALUATE { SELECTEDVALUE(Dispatch[Units]),ISINSCOPE(Dispatch[Rate]),COUNTROWS(VALUES(Dispatch[Fee])) }
+ok EVALUATE Dispatch ORDER BY Dispatch[Units]
+circular-measure DEFINE MEASURE Dispatch[X] = [X]+1 EVALUATE { [X] }
+circular-measure DEFINE MEASURE Dispatch[X] = [Y] MEASURE Dispatch[Y] = [X] EVALUATE { [X] }
+ok DEFINE MEASURE Dispatch[X] = [Y] MEASURE Dispatch[Y] = [Billed] EVALUATE { [X] }
+ok DEFINE MEASURE Dispatch[X] = NAMEOF([X]) EVALUATE { [X] }
+ok EVALUATE { VAR v=3 RETURN v + VAR x=4 RETURN x }
+ok EVALUATE { TRUE() && VAR x=4 RETURN x }
+ok EVALUATE { 2 ^ VAR x=4 RETURN x }
+ok EVALUATE { 1 = VAR x=4 RETURN x }
+ok DEFINE MEASURE Dispatch[X] = COUNTROWS() EVALUATE { [X] }
+gap DEFINE MEASURE bad = 1 EVALUATE {1}
+gap EVALUATE { COUNTROWS() }
+argument-type EVALUATE { COUNTROWS(Dispatch[Units]) }
+argument-type EVALUATE { SUMX(Dispatch[Units],1) }
+argument-type EVALUATE FILTER(Dispatch[Units],TRUE())
+argument-type EVALUATE { AVERAGEX(Dispatch[Units],1) }
+argument-type EVALUATE ADDCOLUMNS(Dispatch[Units],"X",1)
+argument-type EVALUATE SELECTCOLUMNS(Dispatch[Units],"X",1)
+gap EVALUATE { EARLIER(Dispatch[Units]) }
+gap EVALUATE { "not a number" + 1 }

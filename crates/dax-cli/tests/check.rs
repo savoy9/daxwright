@@ -1,0 +1,95 @@
+use dax_contract::{CommandResult, Severity, Source};
+use std::process::Command;
+
+const LAB: &str = "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition";
+
+fn check(args: &[&str]) -> CommandResult {
+    let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .arg("check")
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(out.stderr.is_empty(), "{:?}", out.stderr);
+    let result: CommandResult = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(result.outcome.exit_code().into()));
+    assert_eq!(
+        out.stdout,
+        format!("{}\n", serde_json::to_string(&result).unwrap()).as_bytes()
+    );
+    result
+}
+
+#[test]
+fn check_modes_and_failures() {
+    for args in [&[LAB][..], &[LAB, "--query", "EVALUATE { [Billed] }"]] {
+        assert_eq!(check(args).outcome.exit_code(), 0);
+    }
+    let bad = check(&[LAB, "--expression", "SUM(Dispatch[Unit])"]);
+    assert_eq!(bad.outcome.exit_code(), 2);
+    assert_eq!(bad.diagnostics[0].code, "unknown-member");
+    assert_eq!(bad.diagnostics[0].span.source, Source::Dax);
+    assert_eq!(
+        check(&[LAB, "--expression", "1 + VAR x=4 RETURN x"])
+            .outcome
+            .exit_code(),
+        1
+    );
+    let broken = check(&[
+        "../../fixtures/hand/i01-unterminated-fence",
+        "--expression",
+        "[Absent]",
+    ]);
+    assert_eq!(broken.outcome.exit_code(), 2);
+    assert!(
+        broken
+            .diagnostics
+            .iter()
+            .any(|d| d.severity == Severity::Error)
+    );
+    assert!(
+        broken
+            .diagnostics
+            .iter()
+            .all(|d| matches!(d.span.source, Source::Tmdl { .. }))
+    );
+    for args in [&["missing-folder"][..], &[LAB, "--query"], &["src"]] {
+        assert_eq!(check(args).outcome.exit_code(), 2);
+    }
+}
+
+#[test]
+#[ignore = "run python fixtures/fetch.py first"]
+fn public_models() {
+    let mut count = 0;
+    let mut inventory = std::collections::BTreeMap::new();
+    for entry in std::fs::read_dir("../../fixtures/corpus").unwrap() {
+        let path = entry.unwrap().path();
+        let id = path.file_name().unwrap().to_str().unwrap();
+        let result = check(&[path.to_str().unwrap()]);
+        count += 1;
+        assert!(
+            result.outcome.exit_code() == 0 || !result.diagnostics.is_empty(),
+            "{result:?}"
+        );
+        for d in result.diagnostics {
+            *inventory
+                .entry(format!("{id}: {:?} {}", d.severity, d.code))
+                .or_insert(0) += 1;
+        }
+    }
+    assert_eq!(count, 48);
+    assert_eq!(
+        inventory,
+        std::collections::BTreeMap::from([
+            ("bi-edge: Error invalid-name".into(), 1),
+            ("bi-tom: Error compatibility-level".into(), 1),
+            ("bi-tom-props: Error unknown-name".into(), 3),
+            ("fuam-core: Error unknown-table".into(), 2),
+            ("pbir-revenue: Warning DAXP1006".into(), 1),
+            ("pbir-store: Warning unknown-function".into(), 1),
+            ("query-capacity: Error empty-expression".into(), 2),
+            ("query-capacity: Error unreadable-line".into(), 2),
+            ("smv-contoso: Error unquoted-name".into(), 2),
+        ])
+    );
+}

@@ -1,0 +1,380 @@
+use crate::{
+    Bindings, Function, Iteration, Kind, MeasureId, NodeId, SourceKind, Target, bind, bind_model,
+    lookup,
+};
+use dax_contract::{CommandResult, Diagnostic, Outcome, Severity, Source, SourceSpan};
+use dax_core::{DiagCode, NodeKind as N, TextSpan, TokenKind as T};
+use dax_model::{Expression, Load};
+use std::collections::{HashMap, HashSet};
+
+pub enum Input<'a> {
+    Model,
+    Query(&'a str),
+    Expression(&'a str),
+}
+
+fn severity(level: dax_model::Severity) -> Severity {
+    match level {
+        dax_model::Severity::Warning => Severity::Warning,
+        dax_model::Severity::Error => Severity::Error,
+    }
+}
+
+fn file_span(at: &dax_model::Source) -> SourceSpan {
+    SourceSpan {
+        source: Source::Tmdl {
+            path: at.file.to_string(),
+        },
+        start: at.bytes.start.try_into().expect("file must fit in u32"),
+        end: at.bytes.end.try_into().expect("file must fit in u32"),
+    }
+}
+
+pub fn load_diagnostics(load: &Load) -> Vec<Diagnostic> {
+    load.diagnostics
+        .iter()
+        .map(|d| Diagnostic {
+            code: d.code.into(),
+            severity: severity(d.severity),
+            span: file_span(&d.source),
+            message: d.message.clone(),
+            fix: None,
+        })
+        .collect()
+}
+
+/// Check a TMDL load or just the supplied DAX against it. A partial load
+/// cannot establish that a declaration is missing.
+pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
+    let mut report = Report {
+        diagnostics: load_diagnostics(load),
+        ..Default::default()
+    };
+    if !load.has_errors() {
+        match input {
+            Input::Model => {
+                for body in bind_model(&load.model) {
+                    report.body(
+                        &body.bindings,
+                        body.expression.text(),
+                        Some(body.expression),
+                        body.kind,
+                        body.measure,
+                    );
+                }
+            }
+            Input::Query(text) | Input::Expression(text) => {
+                let kind = if matches!(input, Input::Query(_)) {
+                    SourceKind::Query
+                } else {
+                    SourceKind::Expression
+                };
+                report.body(&bind(&load.model, text, kind, None), text, None, kind, None);
+            }
+        }
+        report.cycles();
+    }
+    let outcome = if load.has_errors() {
+        Outcome::Refused {
+            reason: "Cannot check DAX against an incomplete model.".into(),
+        }
+    } else if report
+        .diagnostics
+        .iter()
+        .any(|d| d.severity == Severity::Error)
+    {
+        Outcome::Refused {
+            reason: "DAX check found errors.".into(),
+        }
+    } else if report.incomplete {
+        Outcome::Degraded {
+            engine: None,
+            reason: "Parser limitation: skipped semantic checks for affected DAX.".into(),
+        }
+    } else {
+        Outcome::Ok { engine: None }
+    };
+    CommandResult {
+        outcome,
+        diagnostics: report.diagnostics,
+        truncated: false,
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Measure {
+    Model(MeasureId),
+    Query(NodeId),
+}
+
+#[derive(Default)]
+struct Report {
+    diagnostics: Vec<Diagnostic>,
+    incomplete: bool,
+    edges: HashMap<Measure, Vec<(Measure, SourceSpan)>>,
+    order: Vec<Measure>,
+}
+
+impl Report {
+    fn body(
+        &mut self,
+        b: &Bindings,
+        text: &str,
+        body: Option<&Expression>,
+        kind: SourceKind,
+        owner: Option<MeasureId>,
+    ) {
+        let tree = &b.syntax;
+        let span = |s: TextSpan| {
+            let bytes = s.start as usize..s.end() as usize;
+            body.and_then(|expr| expr.file_span(bytes)).map_or(
+                SourceSpan {
+                    source: Source::Dax,
+                    start: s.start,
+                    end: s.end(),
+                },
+                |at| file_span(&at),
+            )
+        };
+        if !tree.diagnostics.is_empty() {
+            let gaps = parser_gaps(b);
+            for d in tree.diagnostics() {
+                let gap = match d.code {
+                    DiagCode::MaximumNestingDepthExceeded
+                    | DiagCode::ElementCountExceeded
+                    | DiagCode::CandidateLengthExceeded => true,
+                    DiagCode::UnexpectedContentAfterExpression
+                    | DiagCode::UnexpectedTokensSkipped
+                    | DiagCode::ExpressionExpected => gaps.contains(&d.span.start),
+                    _ => false,
+                };
+                self.incomplete |= gap;
+                self.diagnostics.push(Diagnostic {
+                    code: d.code.as_str().into(),
+                    severity: if !gap && d.severity == dax_core::Severity::Error {
+                        Severity::Error
+                    } else {
+                        Severity::Warning
+                    },
+                    span: span(d.span),
+                    message: d.code.default_message().into(),
+                    fix: None,
+                });
+            }
+            return;
+        }
+        for d in &b.diagnostics {
+            self.diagnostics.push(Diagnostic {
+                code: d.code.into(),
+                severity: severity(d.severity),
+                span: span(TextSpan {
+                    start: d.span.start as u32,
+                    length: d.span.len() as u32,
+                }),
+                message: d.message.clone(),
+                fix: None,
+            });
+        }
+
+        // Only scalar uses in a definitely rowless context need a diagnostic.
+        // A reference argument, possible iterator or filter is not such a use.
+        let mut skip_rows = HashSet::new();
+        let mut skip_edges = HashSet::new();
+        for (i, node) in tree.nodes.iter().enumerate() {
+            if node.kind != N::CallExpression {
+                continue;
+            }
+            let call = NodeId::new(i as u32).unwrap();
+            let Some(Target::Builtin(name)) = b.target(call) else {
+                skip_rows.insert(call);
+                skip_edges.insert(call);
+                continue;
+            };
+            let f = lookup(name).unwrap();
+            let count = tree.argument_slots(call).count();
+            if let Some(message) = bad_count(f, count) {
+                self.error("argument-count", span(tree.trimmed_span(call)), message);
+                skip_rows.insert(call);
+                continue;
+            }
+            for (i, arg) in tree.argument_slots(call).enumerate() {
+                let Some(arg) = arg else { continue };
+                let role = crate::bind::formal(f, i).map(|j| f.arguments[j].kind);
+                if role != Some(Kind::Scalar) || f.iteration() != Iteration::None {
+                    skip_rows.insert(arg);
+                }
+                if matches!(role, Some(Kind::Reference | Kind::Measure)) {
+                    skip_edges.insert(arg);
+                }
+                if let Some(expected) = wrong_type(b, f, i, arg) {
+                    self.error(
+                        "argument-type",
+                        span(tree.trimmed_span(arg)),
+                        format!("{} expects {expected} at argument {}.", f.name, i + 1),
+                    );
+                }
+            }
+        }
+        for r in tree.references(text) {
+            let id = r.node;
+            let ancestors = || tree.ancestors_and_self(id);
+            let target = match b.target(id) {
+                Some(Target::Column { table, name }) => {
+                    if matches!(
+                        kind,
+                        SourceKind::Expression
+                            | SourceKind::Measure
+                            | SourceKind::Query
+                            | SourceKind::CalculatedTable
+                    ) && !ancestors().any(|a| {
+                        skip_rows.contains(&a)
+                            || matches!(
+                                tree.nodes[a.index()].kind,
+                                N::ColumnDefinition
+                                    | N::OrderByClause
+                                    | N::LambdaExpression
+                                    | N::VisualShapeClause
+                            )
+                    }) {
+                        self.error(
+                            "no-row-context",
+                            span(tree.trimmed_span(id)),
+                            format!("'{table}'[{name}] needs a current row or an aggregation."),
+                        );
+                    }
+                    continue;
+                }
+                Some(Target::Measure(m)) => Measure::Model(m.clone()),
+                Some(Target::QueryMeasure(m)) => Measure::Query(*m),
+                _ => continue,
+            };
+            let from = if let Some(m) = &owner {
+                Measure::Model(m.clone())
+            } else if let Some(m) =
+                ancestors().find(|a| tree.nodes[a.index()].kind == N::MeasureDefinition)
+            {
+                if tree.declaration(m).unwrap().name.node() == Some(id) {
+                    continue;
+                }
+                Measure::Query(m)
+            } else {
+                continue;
+            };
+            if ancestors().any(|a| skip_edges.contains(&a)) {
+                continue;
+            }
+            let edges = self.edges.entry(from.clone()).or_default();
+            if edges.is_empty() {
+                self.order.push(from);
+            }
+            edges.push((target, span(tree.trimmed_span(id))));
+        }
+    }
+
+    fn error(&mut self, code: &str, span: SourceSpan, message: String) {
+        self.diagnostics.push(Diagnostic {
+            code: code.into(),
+            severity: Severity::Error,
+            span,
+            message,
+            fix: None,
+        });
+    }
+
+    // Iterative DFS: a long dependency chain must not consume the native stack.
+    fn cycles(&mut self) {
+        let mut seen = HashSet::new();
+        let mut active = HashSet::new();
+        for start in &self.order {
+            if !seen.insert(start) {
+                continue;
+            }
+            active.insert(start);
+            let mut stack = vec![(start, self.edges[start].iter())];
+            while let Some((node, edges)) = stack.last_mut() {
+                let Some((next, span)) = edges.next() else {
+                    active.remove(*node);
+                    stack.pop();
+                    continue;
+                };
+                if active.contains(next) {
+                    self.diagnostics.push(Diagnostic {
+                        code: "circular-measure".into(),
+                        severity: Severity::Error,
+                        span: span.clone(),
+                        message: "This reference closes a circular measure dependency.".into(),
+                        fix: None,
+                    });
+                } else if seen.insert(next)
+                    && let Some(outgoing) = self.edges.get(next)
+                {
+                    active.insert(next);
+                    stack.push((next, outgoing.iter()));
+                }
+            }
+        }
+    }
+}
+
+fn bad_count(f: &Function, count: usize) -> Option<String> {
+    let min = f.min_args();
+    let expected = if count < min {
+        format!("at least {min} arguments")
+    } else if let Some(max) = f.max_args()
+        && count > max
+    {
+        format!("at most {max} arguments")
+    } else if (f.name == "ROW" && !count.is_multiple_of(2))
+        || (f.name == "ADDCOLUMNS" && count.is_multiple_of(2))
+    {
+        "complete name/expression pairs".into()
+    } else {
+        return None;
+    };
+    Some(format!("{} expects {expected}; got {count}.", f.name))
+}
+
+fn wrong_type(b: &Bindings, f: &Function, index: usize, arg: NodeId) -> Option<&'static str> {
+    // Do not infer types from scalar values or assume a table can't coerce
+    // to a scalar. Only reject unambiguous shape mismatches.
+    if index != 0 {
+        return None;
+    }
+    let node = b.syntax.nodes[arg.index()].kind;
+    match f.name {
+        "SUM" | "AVERAGE" | "COUNT" | "DISTINCTCOUNT" | "COUNTBLANK" | "COUNTA"
+            if matches!(
+                node,
+                N::LiteralExpression | N::BinaryExpression | N::TableConstructorExpression
+            ) || matches!(
+                b.target(arg),
+                Some(Target::Measure(_) | Target::QueryMeasure(_) | Target::Table(_))
+            ) =>
+        {
+            Some("a column reference")
+        }
+        "COUNTROWS" | "SUMX" | "AVERAGEX" | "FILTER" | "ADDCOLUMNS" | "SELECTCOLUMNS"
+            if node == N::LiteralExpression
+                || matches!(b.target(arg), Some(Target::Column { .. })) =>
+        {
+            Some("a table")
+        }
+        _ => None,
+    }
+}
+
+// dax-core v0.1.1 recovers at the VAR or dot. Don't downgrade unrelated
+// diagnostics in the same source, or match text inside comments and strings.
+fn parser_gaps(b: &Bindings) -> HashSet<u32> {
+    b.syntax
+        .tokens
+        .windows(3)
+        .filter_map(|w| match (w[0].kind, w[1].kind, w[2].kind) {
+            (T::BracketedIdentifierToken, T::DotToken, T::BracketedIdentifierToken) => {
+                Some(w[1].span.start)
+            }
+            (T::VarKeyword, T::IdentifierToken, T::EqualsToken) => Some(w[0].span.start),
+            _ => None,
+        })
+        .collect()
+}

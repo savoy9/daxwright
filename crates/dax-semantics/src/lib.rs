@@ -1,4 +1,4 @@
-//! Offline name binding and facts about DAX built-ins, not a type checker or evaluator.
+//! Offline binding, conservative checks and facts about DAX built-ins.
 //! Missing names and unknown facts are not evidence of invalid DAX or safe probing.
 //!
 //! ```
@@ -11,8 +11,10 @@
 
 mod bind;
 mod catalog;
+mod check;
 
 pub use bind::*;
+pub use check::{Input, check, load_diagnostics};
 
 /// Iterate in canonical (uppercase, ASCII) name order.
 pub fn functions() -> &'static [Function] {
