@@ -1,0 +1,598 @@
+//! Bind the names in one syntax tree. Node IDs are local to that tree.
+
+use crate::{Function, Iteration, Kind, functions, lookup};
+use dax_core::{NodeKind as N, ParseOptions, Reference, ReferenceKind as R, TokenKind, parse};
+use dax_model::Model;
+use std::collections::HashMap;
+use std::ops::Range;
+
+mod diagnostic;
+mod model;
+mod shape;
+use diagnostic::closest;
+use shape::{SHAPE_BUDGET, Shape};
+
+pub use dax_core::{NodeId, ParseArena, SourceKind};
+pub use dax_model::Severity;
+pub use model::{BoundExpression, bind_model};
+
+/// Canonical model spelling. A query override has a separate declaration ID.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct MeasureId {
+    pub table: String,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Target {
+    Table(String),
+    Column {
+        table: String,
+        name: String,
+    },
+    Measure(MeasureId),
+    /// Engine-generated `[_<measure> Goal]` backed by the KPI target expression.
+    KpiGoal(MeasureId),
+    Function(String),
+    Builtin(&'static str),
+    Variable(NodeId),
+    Parameter(NodeId),
+    QueryTable(NodeId),
+    QueryMeasure(NodeId),
+    QueryFunction(NodeId),
+    /// DEFINE COLUMN, the name literal introducing the column, or its producer
+    /// for implicit names (e.g. the Value column of a table constructor).
+    QueryColumn(NodeId),
+    Keyword,
+    /// Insufficient evidence, e.g. unknown row shape or external parameter.
+    Unresolved,
+    /// No match in the applicable namespace (for functions, only a warning).
+    Unknown,
+    Ambiguous,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub code: &'static str,
+    pub severity: Severity,
+    /// Half-open UTF-8 bytes in the input, suitable for `Expression::file_span`.
+    pub span: Range<usize>,
+    pub message: String,
+    /// A candidate name, not an automatic edit.
+    pub suggestion: Option<String>,
+}
+
+pub struct Bindings {
+    /// Includes dax-core's syntax diagnostics, separate from binding diagnostics.
+    pub syntax: ParseArena,
+    pub diagnostics: Vec<Diagnostic>,
+    targets: HashMap<NodeId, Target>,
+}
+
+impl Bindings {
+    /// Accepts a reference, either part of a qualified name, or a call.
+    pub fn target(&self, node: NodeId) -> Option<&Target> {
+        self.targets.get(&node)
+    }
+
+    /// Direct references to model measures, once per occurrence, in source order.
+    /// Query-defined measures instead bind to `Target::QueryMeasure`.
+    pub fn measures(&self) -> impl Iterator<Item = &MeasureId> {
+        self.syntax
+            .nodes
+            .iter()
+            .enumerate()
+            .filter_map(|(i, node)| {
+                if !matches!(node.kind, N::QualifiedName | N::BracketedName)
+                    || node
+                        .parent
+                        .is_some_and(|p| self.syntax.nodes[p.index()].kind == N::QualifiedName)
+                {
+                    return None;
+                }
+                match self.target(NodeId::new(i as u32)?)? {
+                    Target::Measure(id) => Some(id),
+                    _ => None,
+                }
+            })
+    }
+}
+
+/// A standalone expression without an enclosing table or row.
+pub fn bind_expression(model: &Model, text: &str) -> Bindings {
+    bind(model, text, SourceKind::Expression, None)
+}
+
+pub fn bind_query(model: &Model, text: &str) -> Bindings {
+    bind(model, text, SourceKind::Query, None)
+}
+
+/// Bind edited text in its original context. `table` is the home table, if any.
+pub fn bind(model: &Model, text: &str, kind: SourceKind, table: Option<&str>) -> Bindings {
+    let syntax = parse(
+        text,
+        ParseOptions {
+            source_kind: kind,
+            ..Default::default()
+        },
+    );
+    let references: Vec<_> = syntax.references(text).collect();
+    let mut binder = Binder {
+        model,
+        text,
+        tree: &syntax,
+        refs: references.iter().map(|r| (r.node, r)).collect(),
+        definitions: Vec::new(),
+        rows: HashMap::new(),
+        homes: HashMap::new(),
+        roles: HashMap::new(),
+        targets: HashMap::new(),
+        diagnostics: Vec::new(),
+    };
+    binder.collect(kind, table);
+    for reference in &references {
+        let target = binder.resolve(reference);
+        binder.record(reference.node, target);
+    }
+    let Binder {
+        targets,
+        mut diagnostics,
+        ..
+    } = binder;
+    diagnostics.sort_by_key(|d| d.span.start);
+    Bindings {
+        syntax,
+        diagnostics,
+        targets,
+    }
+}
+
+struct Definition {
+    id: NodeId,
+    name: String,
+    table: Option<String>,
+    target: Target,
+}
+
+struct Binder<'a> {
+    model: &'a Model,
+    text: &'a str,
+    tree: &'a ParseArena,
+    refs: HashMap<NodeId, &'a Reference<'a>>,
+    definitions: Vec<Definition>,
+    rows: HashMap<NodeId, Shape>,
+    homes: HashMap<NodeId, String>,
+    roles: HashMap<NodeId, Kind>,
+    targets: HashMap<NodeId, Target>,
+    diagnostics: Vec<Diagnostic>,
+}
+
+fn same(a: &str, b: &str) -> bool {
+    a.eq_ignore_ascii_case(b)
+        || (!a.is_ascii() || !b.is_ascii()) && a.to_lowercase() == b.to_lowercase()
+}
+
+fn unique(mut matches: impl Iterator<Item = Target>) -> Option<Target> {
+    let first = matches.next()?;
+    Some(if matches.next().is_some() {
+        Target::Ambiguous
+    } else {
+        first
+    })
+}
+
+impl Binder<'_> {
+    fn kind(&self, id: NodeId) -> N {
+        self.tree.nodes[id.index()].kind
+    }
+
+    fn value(&self, node: NodeId) -> String {
+        if self.kind(node) == N::DottedName {
+            return self
+                .tree
+                .children(node)
+                .iter()
+                .filter_map(|c| c.node())
+                .map(|n| self.value(n))
+                .collect::<Vec<_>>()
+                .join(".");
+        }
+        self.tree
+            .children(node)
+            .first()
+            .and_then(|c| c.token())
+            .map(|t| {
+                self.tree.tokens[t.index()]
+                    .value_text(self.text)
+                    .into_owned()
+            })
+            .unwrap_or_default()
+    }
+
+    fn record(&mut self, id: NodeId, target: Target) {
+        if let Some((_, member)) = self.tree.qualified_name(id) {
+            self.targets.insert(member, target.clone());
+        }
+        if let Some(parent) = self.tree.nodes[id.index()].parent
+            && self.tree.callee(parent) == Some(id)
+        {
+            self.targets.insert(parent, target.clone());
+        }
+        self.targets.insert(id, target);
+    }
+
+    fn collect(&mut self, kind: SourceKind, table: Option<&str>) {
+        let Some(root) = self.tree.root() else { return };
+        let tree = self.tree;
+        let children = |id| tree.children(id).iter().filter_map(|c| c.node());
+        for section in children(root).filter(|&id| tree.nodes[id.index()].kind == N::DefineSection)
+        {
+            for id in tree.declarations(section) {
+                let decl = tree.declaration(id).unwrap();
+                let target = match self.kind(id) {
+                    N::TableDefinition => Target::QueryTable(id),
+                    N::ColumnDefinition => Target::QueryColumn(id),
+                    N::MeasureDefinition => Target::QueryMeasure(id),
+                    N::FunctionDefinition => Target::QueryFunction(id),
+                    N::QueryVariableDefinition => Target::Variable(id),
+                    _ => continue,
+                };
+                let (table, name) = if let Some(node) = decl.name.node() {
+                    let (table, name) = match tree.qualified_name(node) {
+                        Some((q, m)) => (Some(self.value(q)), self.value(m)),
+                        None => (None, self.value(node)),
+                    };
+                    self.record(node, target.clone());
+                    (table, name)
+                } else if let Some(token) = decl.name.token() {
+                    (
+                        None,
+                        tree.tokens[token.index()]
+                            .value_text(self.text)
+                            .into_owned(),
+                    )
+                } else {
+                    continue;
+                };
+                self.definitions.push(Definition {
+                    id,
+                    name,
+                    table,
+                    target,
+                });
+            }
+        }
+        if let Some(table) = table {
+            self.homes.insert(root, table.into());
+            if matches!(
+                kind,
+                SourceKind::CalculatedColumn
+                    | SourceKind::RowLevelSecurity
+                    | SourceKind::DataCoverage
+            ) {
+                self.rows
+                    .insert(root, self.table_shape(table, SHAPE_BUDGET));
+            }
+        }
+        for i in 0..self.definitions.len() {
+            let def = &self.definitions[i];
+            if let Some(table) = def.table.clone() {
+                let id = def.id;
+                self.homes.insert(id, table.clone());
+                if self.kind(id) == N::ColumnDefinition {
+                    self.rows.insert(id, self.table_shape(&table, SHAPE_BUDGET));
+                }
+                let name = tree.declaration(id).unwrap().name.node().unwrap();
+                let (q, _) = tree.qualified_name(name).unwrap();
+                let target = self.resolve_table(q, &table);
+                self.record(q, target);
+            }
+        }
+        for (i, node) in tree.nodes.iter().enumerate() {
+            let id = NodeId::new(i as u32).unwrap();
+            match node.kind {
+                N::CallExpression => self.call_scopes(id),
+                N::EvaluateStatement => {
+                    if let Some(expr) = tree.expression(id) {
+                        for clause in
+                            children(id).filter(|&n| tree.nodes[n.index()].kind == N::OrderByClause)
+                        {
+                            self.rows.insert(clause, self.shape(expr, SHAPE_BUDGET));
+                        }
+                    }
+                }
+                N::VariableExpression | N::DefineSection | N::ParameterList => {
+                    let mut names = HashMap::new();
+                    for decl in tree.declarations(id) {
+                        let Some(token) = tree.declaration(decl).unwrap().name.token() else {
+                            continue;
+                        };
+                        let span = tree.tokens[token.index()].span;
+                        let name = span.text(self.text);
+                        if !name.is_empty() && names.insert(name.to_lowercase(), decl).is_some() {
+                            self.diagnostics.push(Diagnostic {
+                                code: "duplicate-variable",
+                                severity: Severity::Error,
+                                span: span.start as usize..span.end() as usize,
+                                message: format!("'{name}' is already declared in this scope."),
+                                suggestion: None,
+                            });
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn call_scopes(&mut self, call: NodeId) {
+        let Some(callee) = self.tree.callee(call) else {
+            return;
+        };
+        let args: Vec<_> = self.tree.argument_slots(call).collect();
+        let f = self.builtin(callee);
+        let mut grouping = matches!(f.map(|f| f.name), Some("SUMMARIZE" | "GROUPBY"));
+        let mut possible_input = false;
+        for (index, &arg) in args.iter().enumerate() {
+            let Some(arg) = arg else { continue };
+            if self.kind(arg) == N::LiteralExpression {
+                grouping = false;
+            }
+            let slot = f.and_then(|f| match f.name {
+                "DATATABLE" if index + 1 < args.len() => Some(index % 2),
+                "SELECTCOLUMNS" if index > 0 && self.kind(arg) != N::LiteralExpression => Some(2),
+                _ => formal(f, index),
+            });
+            let role = slot
+                .zip(f)
+                .map_or(Kind::Unknown, |(i, f)| f.arguments[i].kind);
+            self.roles.insert(arg, role);
+            if index > 0 && (grouping || f.is_some_and(|f| f.name == "CONTAINS") && index % 2 == 1)
+            {
+                if let Some(input) = args[0] {
+                    self.rows.insert(arg, self.shape(input, SHAPE_BUDGET));
+                }
+                continue;
+            }
+            match f.map(Function::iteration) {
+                Some(Iteration::Rows { table, expressions })
+                    if slot.is_some_and(|i| expressions.contains(&i)) =>
+                {
+                    if let Some(&Some(input)) = args.get(table) {
+                        self.rows.insert(arg, self.shape(input, SHAPE_BUDGET));
+                    }
+                }
+                Some(Iteration::Unknown) | None => {
+                    // A missing iteration fact cannot prove a name invalid. In
+                    // particular an earlier table argument may introduce columns.
+                    if possible_input
+                        && !matches!(
+                            f.map(|f| f.name),
+                            Some("SUMMARIZECOLUMNS" | "SUMMARIZE" | "GROUPBY")
+                        )
+                    {
+                        self.rows.insert(arg, Shape::unknown());
+                    }
+                    possible_input |= self.may_be_table(arg);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn definition(&self, name: &str, kind: N) -> Option<Target> {
+        unique(
+            self.definitions
+                .iter()
+                .filter(|d| self.kind(d.id) == kind && same(name, &d.name))
+                .map(|d| d.target.clone()),
+        )
+    }
+
+    fn function(&self, name: &str) -> Option<Target> {
+        self.definition(name, N::FunctionDefinition)
+            .or_else(|| {
+                unique(
+                    self.model
+                        .functions
+                        .iter()
+                        .filter(|f| same(&f.name, name))
+                        .map(|f| Target::Function(f.name.clone())),
+                )
+            })
+            .or_else(|| lookup(name).map(|f| Target::Builtin(f.name)))
+    }
+
+    fn builtin(&self, callee: NodeId) -> Option<&'static Function> {
+        match self.function(&self.refs.get(&callee)?.name)? {
+            Target::Builtin(name) => lookup(name),
+            _ => None,
+        }
+    }
+
+    fn variable(&self, r: &Reference<'_>) -> Option<Target> {
+        if let Some(id) = r.declaration {
+            return Some(if self.kind(id) == N::Parameter {
+                Target::Parameter(id)
+            } else {
+                Target::Variable(id)
+            });
+        }
+        // dax-core binds unquoted ASCII references. Desktop also accepts
+        // quoted VAR names and forward references between DEFINE declarations.
+        if self.kind(r.node) == N::QuotedName || !r.name.is_ascii() {
+            for scope in self.tree.ancestors(r.node) {
+                if !matches!(
+                    self.kind(scope),
+                    N::VariableExpression | N::LambdaExpression
+                ) {
+                    continue;
+                }
+                let list = if self.kind(scope) == N::LambdaExpression {
+                    self.tree.children(scope).iter().find_map(|c| c.node())?
+                } else {
+                    scope
+                };
+                for id in self.tree.declarations(list) {
+                    let token = self.tree.declaration(id)?.name.token()?;
+                    if self.tree.trimmed_span(id).end() <= self.tree.trimmed_span(r.node).start
+                        && same(
+                            self.tree.tokens[token.index()].span.text(self.text),
+                            &r.name,
+                        )
+                    {
+                        return Some(if self.kind(id) == N::Parameter {
+                            Target::Parameter(id)
+                        } else {
+                            Target::Variable(id)
+                        });
+                    }
+                }
+            }
+        }
+        self.definition(&r.name, N::QueryVariableDefinition)
+    }
+
+    fn table(&self, name: &str) -> Option<Target> {
+        self.definition(name, N::TableDefinition).or_else(|| {
+            unique(
+                self.model
+                    .tables
+                    .iter()
+                    .filter(|t| same(&t.name, name))
+                    .map(|t| Target::Table(t.name.clone())),
+            )
+        })
+    }
+
+    fn resolve_table(&mut self, id: NodeId, name: &str) -> Target {
+        let target = self.table(name).unwrap_or(Target::Unknown);
+        let suggestion = (target == Target::Unknown)
+            .then(|| closest(name, self.table_names()))
+            .flatten();
+        self.diagnose(id, name, target, "unknown-table", suggestion)
+    }
+
+    fn table_names(&self) -> Vec<&str> {
+        self.model
+            .tables
+            .iter()
+            .map(|t| t.name.as_str())
+            .chain(
+                self.definitions
+                    .iter()
+                    .filter(|d| self.kind(d.id) == N::TableDefinition)
+                    .map(|d| d.name.as_str()),
+            )
+            .collect()
+    }
+
+    fn resolve(&mut self, r: &Reference<'_>) -> Target {
+        let name = r.name.as_ref();
+        let id = r.node;
+        match r.kind {
+            R::Parameter => Target::Unresolved,
+            R::Function => {
+                let target = self.function(name).unwrap_or(Target::Unknown);
+                if target != Target::Unknown && target != Target::Ambiguous {
+                    return target;
+                }
+                let candidates = functions()
+                    .iter()
+                    .map(|f| f.name)
+                    .chain(self.model.functions.iter().map(|f| f.name.as_str()))
+                    .chain(
+                        self.definitions
+                            .iter()
+                            .filter(|d| self.kind(d.id) == N::FunctionDefinition)
+                            .map(|d| d.name.as_str()),
+                    );
+                self.diagnose(
+                    id,
+                    name,
+                    target,
+                    "unknown-function",
+                    closest(name, candidates),
+                )
+            }
+            R::Variable | R::Table => {
+                if let Some(var) = self.variable(r) {
+                    return var;
+                }
+                let role = self.roles.get(&id);
+                if self.kind(id) == N::IdentifierName
+                    && (matches!(role, Some(Kind::Keyword | Kind::Axis))
+                        || matches!(role, Some(Kind::ScalarOrKeyword))
+                            && matches!(
+                                name.to_ascii_uppercase().as_str(),
+                                "ASC"
+                                    | "DESC"
+                                    | "INTEGER"
+                                    | "TEXT"
+                                    | "BOTH"
+                                    | "NONE"
+                                    | "ONEWAY"
+                                    | "ONEWAY_LEFTFILTERSRIGHT"
+                                    | "ONEWAY_RIGHTFILTERSLEFT"
+                            )
+                        || matches!(name.to_ascii_uppercase().as_str(), "TRUE" | "FALSE"))
+                {
+                    return Target::Keyword;
+                }
+                if let Some(target) = self.table(name) {
+                    return self.diagnose(id, name, target, "unknown-table", None);
+                }
+                if self.kind(id) == N::IdentifierName
+                    && matches!(
+                        role,
+                        Some(
+                            Kind::ScalarOrKeyword
+                                | Kind::Unknown
+                                | Kind::DateSet
+                                | Kind::Calendar
+                                | Kind::TableOrAxis
+                        )
+                    )
+                {
+                    return Target::Unresolved;
+                }
+                let table = self.kind(id) == N::QuotedName
+                    || matches!(role, Some(Kind::Table | Kind::TableRef));
+                let mut candidates = self.table_names();
+                if !table {
+                    for scope in self.tree.ancestors(id) {
+                        for d in self.tree.declarations(scope) {
+                            if let Some(t) = self.tree.declaration(d).unwrap().name.token() {
+                                candidates.push(self.tree.tokens[t.index()].span.text(self.text));
+                            }
+                        }
+                    }
+                }
+                self.diagnose(
+                    id,
+                    name,
+                    Target::Unknown,
+                    if table {
+                        "unknown-table"
+                    } else {
+                        "unknown-name"
+                    },
+                    closest(name, candidates),
+                )
+            }
+            R::Column | R::Measure => self.member(r),
+        }
+    }
+}
+
+// Fold repeated slots only for a single trailing group. A signature with
+// several groups (e.g. SUMMARIZECOLUMNS) needs its own shape rule.
+fn formal(f: &Function, index: usize) -> Option<usize> {
+    let args = f.arguments;
+    if index < args.len() {
+        return Some(index);
+    }
+    let group = args.last()?.repeat_group?;
+    let first = args.iter().position(|a| a.repeat_group == Some(group))?;
+    Some(first + (index - first) % (args.len() - first))
+}

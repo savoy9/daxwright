@@ -21,8 +21,12 @@ Fetch them once, then include the tests that need them. Use a release build, bec
 
 ```sh
 python fixtures/fetch.py
-cargo test --release -p dax-tmdl -p dax-model -- --include-ignored
+cargo test --release -p dax-tmdl -p dax-model -p dax-semantics -- --include-ignored
 ```
+
+The [binding tests](../crates/dax-semantics/README.md#binding-evidence) also use
+the recovered parts of the four rejected folders. They compare name diagnostics,
+not TOM acceptance: TOM does not check DAX.
 
 ## Regenerate the TOM facts
 

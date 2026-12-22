@@ -1,8 +1,87 @@
-# DAX function catalog
+# DAX semantics
+
+## Binding
+
+`bind_model(&model)` visits the model's DAX expressions, including calculated
+partitions (not M), calculation items, format strings, KPI expressions, role
+filters and function bodies. It parses one body at a time. Check the loader's
+diagnostics first: a partial model can be missing declarations.
+
+```rust
+for body in dax_semantics::bind_model(&model) {
+    if let Some(measure) = &body.measure {
+        for dependency in body.bindings.measures() {
+            // One direct edge per occurrence, in model spelling.
+            // Reverse these edges to find dependents of an edit.
+            println!("{measure:?} uses {dependency:?}");
+        }
+    }
+    for d in &body.bindings.diagnostics {
+        let location = body.expression.file_span(d.span.clone());
+        println!("{location:?}: {}", d.message);
+    }
+}
+```
+
+Use `bind_expression(&model, text)` for standalone DAX, `bind_query(&model,
+text)` for a whole query, or `bind(&model, text, kind, table)` for an edit
+in the same `SourceKind` and home table as a model body. The result owns the
+`dax-core` tree. Walk `bindings.syntax.references(text)` with the **same text**
+and call `bindings.target(reference.node)`. A qualified name, its member
+and its qualifier are individually addressable. Local targets point into
+that tree, not another parse. A `DEFINE` measure overrides the model measure
+in the query, not in the separately bound model bodies. Query targets carry
+declaration IDs and are not model edges.
+
+Binding diagnostics have half-open UTF-8 byte ranges. `unknown-table`,
+`unknown-member` (column or measure), `unknown-name` (bare name),
+`ambiguous-name` and `duplicate-variable` are errors. `unknown-function`
+is a warning: a function outside the model and catalog may be newer.
+A suggestion is a spelling, not a safe automatic edit. Syntax diagnostics
+remain on `bindings.syntax.diagnostics()`.
+
+`Target::Unresolved` means insufficient evidence, **not** a diagnostic.
+For example `INFO.VIEW.COLUMNS()` has no known output schema here. In
+`ADDCOLUMNS` over that input, named additions are known but other names
+can still come from the input. Unknown iteration, external parameters,
+some optional/repeated arguments, and deep or cyclic table definitions
+can also leave names unresolved. Do not assume the dependency list is
+complete in the presence of unresolved names or syntax recovery. Binding
+does not check types, argument counts, row-context legality or cycles.
+
+### Binding evidence
+
+[Synthetic queries](tests/binding.dax) record local Power BI Desktop results
+on the [DispatchLab model](../../benchmarks/agent-eval/). Run each line separately
+on a clean copy. They distinguish nearest-row columns from measures, column
+arguments in a measure's home table, case, variable shadowing, `DEFINE`
+visibility and alias scope. Matching uses Unicode lowercase, not a full
+emulation of engine collations.
+
+The [public test](tests/public.rs) binds the recovered model from **all 48**
+[pinned folders](../../fixtures/README.md), including the four TOM rejects.
+It checks every diagnostic against the inventory, not just the total:
+
+- `bi-edge` and `bi-tom` test whitespace and fences with bare `x`, `a`,
+  `lead`, `trail` or `both`, not declared variables or tables (17 errors).
+  `bi-tom-props` uses three undeclared property markers as KPI expressions.
+- `fuam-core` uses `workspace_monitoring_reports` in `COUNTROWS` and as a
+  qualifier in `Workspace Monitoring URL` but never declares that table.
+  The test verifies its absence in a clean load. Desktop rejected equivalent
+  missing-table and bare-name controls on the synthetic model.
+- `pbir-store` uses `KMeansClustering`, outside this catalog (warning only).
+
+Two syntax gaps belong upstream in `dax-core` v0.1.1: `pbir-revenue` uses
+the date variation suffix in `'Fact'[EstimatedCloseDate].[Date]` (the suffix
+is skipped), and Desktop accepts `VAR v=3 RETURN v + VAR x=4 RETURN x`
+(7) where the parser needs parentheses around the inner `VAR`. These are
+not handled with a second parser here.
+
+## Function catalog
 
 `dax_semantics::lookup("SumX")` returns a `Function` by ASCII case-insensitive
-name, or `None`. `functions()` lists all the built-ins. There is no I/O,
-model binding, type checking or evaluation.
+name, or `None`. `functions()` lists all the built-ins. Catalog lookup itself
+does not consult a model.
 
 `arguments` are **formal slots**, not indices into a particular call. Repeated
 slots next to each other with the same `repeat_group` form a unit: for
