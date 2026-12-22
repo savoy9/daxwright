@@ -49,18 +49,25 @@ fn session(requests: &[Value]) -> Vec<Value> {
 #[test]
 fn check_is_the_cli_result_in_both_mcp_encodings() {
     let cases = [
-        (json!({}), vec![]),
+        (json!({}), vec![], "ok"),
         (
             json!({"query":"EVALUATE { [Billed] }"}),
             vec!["--query", "EVALUATE { [Billed] }"],
+            "ok",
+        ),
+        (
+            json!({"expression":"1 + VAR x=4 RETURN x"}),
+            vec!["--expression", "1 + VAR x=4 RETURN x"],
+            "degraded",
         ),
         (
             json!({"expression":"Dispatch[Rate]"}),
             vec!["--expression", "Dispatch[Rate]"],
+            "refused",
         ),
     ];
     let mut requests = vec![request(1, "tools/list", json!({}))];
-    for (i, (args, _)) in cases.iter().enumerate() {
+    for (i, (args, _, _)) in cases.iter().enumerate() {
         requests.push(request(
             i as u32 + 2,
             "tools/call",
@@ -76,14 +83,15 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
             json!(schemars::schema_for!(CommandResult))
         );
     }
-    for (reply, (_, args)) in replies[1..].iter().zip(cases) {
+    for (reply, (_, args, status)) in replies[1..].iter().zip(cases) {
         let cli = Command::new(env!("CARGO_BIN_EXE_daxwright"))
             .args(["check", LAB])
             .args(args)
             .output()
             .unwrap();
         let result = &reply["result"];
-        assert_eq!(result["isError"], !cli.status.success());
+        assert_eq!(result["structuredContent"]["status"], status);
+        assert_eq!(result["isError"], status == "refused");
         assert_eq!(
             result["content"][0]["text"],
             String::from_utf8(cli.stdout.clone()).unwrap().trim_end()
