@@ -1,0 +1,1 @@
+function 'Lab.Twice' = (n : NUMERIC VAL) => n * 2

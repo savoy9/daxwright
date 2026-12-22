@@ -1,0 +1,4 @@
+relationship LabRelationship
+	fromColumn: Dispatch.Units
+	toColumn: Dates.Number
+	isActive: false

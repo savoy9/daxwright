@@ -1,7 +1,7 @@
 [package]
 name = "dax-cli"
 version = "0.1.0"
-description = "Offline DAX checks against TMDL models"
+description = "DAX checks against TMDL folders and live models"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -13,6 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 dax-contract = { path = "../dax-contract" }
+dax-live = { path = "../dax-live" }
 dax-model = { path = "../dax-model" }
 dax-semantics = { path = "../dax-semantics" }
 schemars = "1"

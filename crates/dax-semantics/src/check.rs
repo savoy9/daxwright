@@ -43,7 +43,7 @@ pub(crate) fn load_diagnostics(load: &Load) -> Vec<Diagnostic> {
         .collect()
 }
 
-/// Check a TMDL load or just the supplied DAX against it. A partial load
+/// Check a model load or just the supplied DAX against it. A partial load
 /// cannot establish that a declaration is missing.
 pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
     let mut report = Report {

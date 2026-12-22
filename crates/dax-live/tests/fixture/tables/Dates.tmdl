@@ -1,0 +1,39 @@
+table Dates
+
+	measure Days = COUNTROWS(Dates)
+		displayFolder: Counts
+		detailRowsDefinition = Dates
+		formatStringDefinition = "0"
+
+		kpi
+			targetExpression = 2
+			statusGraphic: Three Circles Colored
+			statusExpression = SIGN([Days] - 2)
+
+	column Day
+		dataType: dateTime
+		isNameInferred
+		sourceColumn: [Day]
+
+	column Number
+		dataType: int64
+		isNameInferred
+		sourceColumn: [Number]
+
+	column 'Day label' = FORMAT(Dates[Day], "dddd")
+		sortByColumn: Number
+
+	hierarchy 'Day hierarchy'
+		level Number
+			column: Number
+
+		level Day
+			column: Day
+
+	calendar 'Lab Calendar'
+		calendarColumnGroup = date
+			primaryColumn: Day
+
+	partition Dates = calculated
+		mode: import
+		source = SELECTCOLUMNS(CALENDAR(DATE(2025,1,1), DATE(2025,1,2)), "Day", [Date], "Number", DAY([Date]))

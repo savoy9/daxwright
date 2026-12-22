@@ -1,0 +1,484 @@
+{
+  "models": [
+    {
+      "name": "Model",
+      "culture": "en-US",
+      "default_mode": 0
+    }
+  ],
+  "tables": [
+    {
+      "id": 10,
+      "name": "Dispatch",
+      "description": null,
+      "is_hidden": false,
+      "is_private": false,
+      "default_detail_rows_definition_id": null,
+      "calculation_group_id": null
+    },
+    {
+      "id": 13,
+      "name": "Dates",
+      "description": null,
+      "is_hidden": false,
+      "is_private": false,
+      "default_detail_rows_definition_id": null,
+      "calculation_group_id": null
+    },
+    {
+      "id": 16,
+      "name": "Scale",
+      "description": null,
+      "is_hidden": false,
+      "is_private": false,
+      "default_detail_rows_definition_id": null,
+      "calculation_group_id": 40
+    }
+  ],
+  "columns": [
+    {
+      "id": 11,
+      "table_id": 10,
+      "type_": 3,
+      "explicit_name": "RowNumber-2662979B-1795-4F74-8F37-6A1BA8059B61",
+      "inferred_name": null,
+      "explicit_data_type": 6,
+      "inferred_data_type": 19,
+      "description": null,
+      "is_hidden": true,
+      "is_key": true,
+      "source_column": null,
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 22,
+      "table_id": 10,
+      "type_": 4,
+      "explicit_name": null,
+      "inferred_name": "Depot",
+      "explicit_data_type": 2,
+      "inferred_data_type": 2,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": "[Depot]",
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 23,
+      "table_id": 10,
+      "type_": 4,
+      "explicit_name": null,
+      "inferred_name": "Sku",
+      "explicit_data_type": 2,
+      "inferred_data_type": 2,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": "[Sku]",
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 24,
+      "table_id": 10,
+      "type_": 4,
+      "explicit_name": null,
+      "inferred_name": "Units",
+      "explicit_data_type": 6,
+      "inferred_data_type": 6,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": "[Units]",
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 25,
+      "table_id": 10,
+      "type_": 4,
+      "explicit_name": null,
+      "inferred_name": "Rate",
+      "explicit_data_type": 6,
+      "inferred_data_type": 6,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": "[Rate]",
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 26,
+      "table_id": 10,
+      "type_": 4,
+      "explicit_name": null,
+      "inferred_name": "Fee",
+      "explicit_data_type": 6,
+      "inferred_data_type": 6,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": "[Fee]",
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 14,
+      "table_id": 13,
+      "type_": 3,
+      "explicit_name": "RowNumber-2662979B-1795-4F74-8F37-6A1BA8059B61",
+      "inferred_name": null,
+      "explicit_data_type": 6,
+      "inferred_data_type": 19,
+      "description": null,
+      "is_hidden": true,
+      "is_key": true,
+      "source_column": null,
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 27,
+      "table_id": 13,
+      "type_": 4,
+      "explicit_name": null,
+      "inferred_name": "Day",
+      "explicit_data_type": 9,
+      "inferred_data_type": 9,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": "[Day]",
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 28,
+      "table_id": 13,
+      "type_": 4,
+      "explicit_name": null,
+      "inferred_name": "Number",
+      "explicit_data_type": 6,
+      "inferred_data_type": 6,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": "[Number]",
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 29,
+      "table_id": 13,
+      "type_": 2,
+      "explicit_name": "Day label",
+      "inferred_name": null,
+      "explicit_data_type": 1,
+      "inferred_data_type": 2,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": null,
+      "expression": "FORMAT(Dates[Day], \"dddd\")",
+      "sort_by_column_id": 28,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 17,
+      "table_id": 16,
+      "type_": 3,
+      "explicit_name": "RowNumber-2662979B-1795-4F74-8F37-6A1BA8059B61",
+      "inferred_name": null,
+      "explicit_data_type": 6,
+      "inferred_data_type": 19,
+      "description": null,
+      "is_hidden": true,
+      "is_key": true,
+      "source_column": null,
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 30,
+      "table_id": 16,
+      "type_": 1,
+      "explicit_name": "Scale",
+      "inferred_name": null,
+      "explicit_data_type": 2,
+      "inferred_data_type": 19,
+      "description": null,
+      "is_hidden": false,
+      "is_key": false,
+      "source_column": "Name",
+      "expression": null,
+      "sort_by_column_id": 31,
+      "format_string": null,
+      "display_folder": null
+    },
+    {
+      "id": 31,
+      "table_id": 16,
+      "type_": 1,
+      "explicit_name": "Ordinal",
+      "inferred_name": null,
+      "explicit_data_type": 6,
+      "inferred_data_type": 19,
+      "description": null,
+      "is_hidden": true,
+      "is_key": false,
+      "source_column": "Ordinal",
+      "expression": null,
+      "sort_by_column_id": null,
+      "format_string": null,
+      "display_folder": null
+    }
+  ],
+  "measures": [
+    {
+      "id": 35,
+      "table_id": 10,
+      "name": "Total Units",
+      "description": null,
+      "is_hidden": false,
+      "data_type": 20,
+      "expression": "SUM ( Dispatch[Units] )",
+      "format_string": null,
+      "display_folder": null,
+      "format_string_definition_id": null,
+      "detail_rows_definition_id": null,
+      "kpi_id": null
+    },
+    {
+      "id": 36,
+      "table_id": 10,
+      "name": "Billed",
+      "description": null,
+      "is_hidden": false,
+      "data_type": 20,
+      "expression": "SUMX ( Dispatch, Dispatch[Units] * Dispatch[Rate] + Dispatch[Fee] )",
+      "format_string": null,
+      "display_folder": null,
+      "format_string_definition_id": null,
+      "detail_rows_definition_id": null,
+      "kpi_id": null
+    },
+    {
+      "id": 37,
+      "table_id": 13,
+      "name": "Days",
+      "description": null,
+      "is_hidden": false,
+      "data_type": 20,
+      "expression": "COUNTROWS(Dates)",
+      "format_string": null,
+      "display_folder": "Counts",
+      "format_string_definition_id": 53,
+      "detail_rows_definition_id": 39,
+      "kpi_id": 43
+    }
+  ],
+  "relationships": [
+    {
+      "name": "LabRelationship",
+      "type_": 1,
+      "from_table_id": 10,
+      "from_column_id": 24,
+      "to_table_id": 13,
+      "to_column_id": 28,
+      "from_cardinality": 2,
+      "to_cardinality": 1,
+      "is_active": false,
+      "cross_filtering_behavior": 1,
+      "security_filtering_behavior": 1,
+      "join_on_date_behavior": 1
+    }
+  ],
+  "partitions": [
+    {
+      "id": 32,
+      "table_id": 10,
+      "name": "Dispatch",
+      "type_": 2,
+      "mode": 0,
+      "query_definition": "DATATABLE (\n    \"Depot\", STRING, \"Sku\", STRING, \"Units\", INTEGER, \"Rate\", INTEGER, \"Fee\", INTEGER,\n    {\n        { \"East\", \"Kit\", 4, 12, 2 },\n        { \"East\", \"Kit\", 2, 15, 1 },\n        { \"East\", \"Box\", 7, 5, 0 },\n        { \"West\", \"Box\", 3, 9, 4 },\n        { \"West\", \"Bag\", 0, 6, 3 },\n        { \"North\", \"Kit\", 1, 10, 1 },\n        { \"North\", \"Bag\", 2, 8, 2 },\n        { \"North\", \"Bag\", 2, 8, 2 }\n    }\n)",
+      "data_coverage_definition_id": null
+    },
+    {
+      "id": 33,
+      "table_id": 13,
+      "name": "Dates",
+      "type_": 2,
+      "mode": 0,
+      "query_definition": "SELECTCOLUMNS(CALENDAR(DATE(2025,1,1), DATE(2025,1,2)), \"Day\", [Date], \"Number\", DAY([Date]))",
+      "data_coverage_definition_id": null
+    },
+    {
+      "id": 34,
+      "table_id": 16,
+      "name": "Partition",
+      "type_": 7,
+      "mode": 0,
+      "query_definition": null,
+      "data_coverage_definition_id": null
+    }
+  ],
+  "hierarchies": [
+    {
+      "id": 38,
+      "table_id": 13,
+      "name": "Day hierarchy",
+      "is_hidden": false
+    }
+  ],
+  "levels": [
+    {
+      "hierarchy_id": 38,
+      "name": "Number",
+      "column_id": 28,
+      "ordinal": 0
+    },
+    {
+      "hierarchy_id": 38,
+      "name": "Day",
+      "column_id": 27,
+      "ordinal": 1
+    }
+  ],
+  "groups": [
+    {
+      "id": 40,
+      "table_id": 16,
+      "precedence": 5
+    }
+  ],
+  "items": [
+    {
+      "id": 46,
+      "calculation_group_id": 40,
+      "name": "Original",
+      "ordinal": 0,
+      "description": null,
+      "expression": "SELECTEDMEASURE()",
+      "format_string_definition_id": null
+    },
+    {
+      "id": 47,
+      "calculation_group_id": 40,
+      "name": "Twice",
+      "ordinal": 1,
+      "description": null,
+      "expression": "SELECTEDMEASURE() * 2",
+      "format_string_definition_id": 54
+    }
+  ],
+  "selections": [
+    {
+      "id": 48,
+      "calculation_group_id": 40,
+      "selection_mode": 2,
+      "expression": "SELECTEDMEASURE()",
+      "format_string_definition_id": null
+    },
+    {
+      "id": 49,
+      "calculation_group_id": 40,
+      "selection_mode": 1,
+      "expression": "BLANK()",
+      "format_string_definition_id": null
+    }
+  ],
+  "formats": [
+    {
+      "id": 53,
+      "object_id": 37,
+      "object_type": 8,
+      "expression": "\"0\""
+    },
+    {
+      "id": 54,
+      "object_id": 47,
+      "object_type": 47,
+      "expression": "\"0.00\""
+    }
+  ],
+  "details": [
+    {
+      "id": 39,
+      "object_id": 37,
+      "object_type": 8,
+      "expression": "Dates"
+    }
+  ],
+  "kpis": [
+    {
+      "id": 43,
+      "measure_id": 37,
+      "target_expression": "2",
+      "status_expression": "SIGN([Days] - 2)",
+      "trend_expression": null
+    }
+  ],
+  "roles": [
+    {
+      "id": 20,
+      "name": "Reader",
+      "model_permission": 2
+    }
+  ],
+  "table_permissions": [
+    {
+      "id": 42,
+      "role_id": 20,
+      "table_id": 10,
+      "filter_expression": "Dispatch[Units] > 0",
+      "metadata_permission": 0
+    }
+  ],
+  "column_permissions": [
+    {
+      "table_permission_id": 42,
+      "column_id": 26,
+      "metadata_permission": 1
+    }
+  ],
+  "functions": [
+    {
+      "name": "Lab.Twice",
+      "description": null,
+      "is_hidden": false,
+      "expression": "(n : NUMERIC VAL) => n * 2"
+    }
+  ],
+  "calendars": [
+    {
+      "table_id": 13,
+      "name": "Lab Calendar"
+    }
+  ],
+  "coverage": []
+}

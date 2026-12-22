@@ -1,4 +1,5 @@
 use dax_contract::{CommandResult, Outcome};
+use dax_live::Target;
 use dax_model::{Load, load_tmdl};
 use dax_semantics::{Input, check};
 use std::io::{self, Read};
@@ -8,7 +9,7 @@ use std::{env, fs};
 
 mod mcp;
 
-const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|->]\n       daxwright mcp <TMDL folder>";
+const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]\n       daxwright mcp <TMDL folder>";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -42,12 +43,27 @@ fn refused(reason: String) -> CommandResult {
 }
 
 fn run(args: &[String]) -> Result<CommandResult, String> {
-    let [command, folder, rest @ ..] = args else {
+    let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
     if command != "check" {
         return Err(USAGE.into());
     }
+    let (target, rest) = match (source.as_str(), args) {
+        ("--desktop", [port, rest @ ..]) => {
+            let port = port
+                .parse::<std::num::NonZeroU16>()
+                .map_err(|_| "Expected a Desktop port from 1 to 65535.")?;
+            (Some(Target::Desktop(port.get())), rest)
+        }
+        ("--service", [workspace, model, rest @ ..])
+            if !workspace.is_empty() && !model.is_empty() && !model.starts_with("--") =>
+        {
+            (Some(Target::Service { workspace, model }), rest)
+        }
+        (flag, _) if flag.starts_with("--") => return Err(USAGE.into()),
+        _ => (None, args),
+    };
     let mut stdin = String::new();
     let input = match rest {
         [] => Input::Model,
@@ -68,7 +84,39 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         }
         _ => return Err(USAGE.into()),
     };
-    Ok(check(&load(Path::new(folder))?, input))
+    let (loaded, unavailable) = match target {
+        None => (load(Path::new(source))?, Vec::new()),
+        Some(target) => {
+            let live = target.load()?;
+            (
+                Load {
+                    model: live.model,
+                    diagnostics: Vec::new(),
+                },
+                live.unavailable,
+            )
+        }
+    };
+    let mut result = check(&loaded, input);
+    if !unavailable.is_empty() {
+        let note = format!(
+            "Unavailable at this compatibility level or edition: {}.",
+            unavailable.join(", ")
+        );
+        match &mut result.outcome {
+            Outcome::Ok { .. } => {
+                result.outcome = Outcome::Degraded {
+                    reason: note,
+                    engine: None,
+                }
+            }
+            Outcome::Degraded { reason, .. } | Outcome::Refused { reason } => {
+                reason.push(' ');
+                reason.push_str(&note);
+            }
+        }
+    }
+    Ok(result)
 }
 
 fn load(folder: &Path) -> Result<Load, String> {

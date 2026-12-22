@@ -20,6 +20,24 @@ fn check(args: &[&str]) -> CommandResult {
 }
 
 #[test]
+fn live_source_errors_are_json_and_precede_connection() {
+    for args in [
+        &["--desktop", "0"][..],
+        &["--desktop", "65536"],
+        &["--service", "workspace"],
+        &["--desktop", "1", "--query", "1", "--expression", "2"],
+        &["--service", "workspace", "model", "--desktop", "1"],
+    ] {
+        let result = check(args);
+        assert!(
+            matches!(result.outcome, dax_contract::Outcome::Refused { reason }
+            if reason.starts_with("Usage:") || reason.starts_with("Expected a Desktop port"))
+        );
+        assert!(result.diagnostics.is_empty());
+    }
+}
+
+#[test]
 fn check_modes_and_failures() {
     for args in [&[LAB][..], &[LAB, "--query", "EVALUATE { [Billed] }"]] {
         assert_eq!(check(args).outcome.exit_code(), 0);

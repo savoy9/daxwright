@@ -13,13 +13,14 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline. It reads a TMDL folder, not a running Power BI model.
+Early development. `check` works offline from a TMDL folder or reads metadata from a running Power BI model. MCP is offline only.
 
 | Crate | Purpose | State |
 |---|---|---|
 | `dax-tmdl` | Read TMDL files with exact source positions and recover from errors | Syntax layer works. Edits come later. |
 | `dax-contract` | Share results, diagnostics and cells between CLI and MCP | [JSON Schema](crates/dax-contract/daxwright.schema.json) and [wire conventions](docs/adr/0006-shared-json-formats.md) |
-| `dax-model` | Load a typed model for DAX binding, with file positions and diagnostics | TMDL folders. Live metadata and BIM come later. |
+| `dax-model` | Typed model for DAX binding, with file positions and diagnostics | TMDL folders |
+| [`dax-live`](crates/dax-live/) | Load that model over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
 | `dax-cli` | Run `daxwright` | `check` and a local MCP server for checks and model lookup |
 
@@ -39,6 +40,15 @@ daxwright check $model --query 'EVALUATE { [Billed] }'
 ```
 
 With no flag, check the model's DAX bodies and measure dependencies. Either flag checks **only** that input against the loaded model. Use `-` to read UTF-8 from stdin. A standalone expression has no home table or current row; use `DEFINE MEASURE` or `DEFINE COLUMN` in a query to supply that context. No query runs. `dax-interact check` answers a different question: whether a query supports interactions.
+
+Replace the folder with one live source. Use the local Desktop instance's port and your Windows sign-in, or a full XMLA workspace URL and model name with your existing `az login`. The service needs XMLA capacity and permission to read model definitions. `check` only reads metadata; it never executes the supplied DAX, changes or refreshes the model.
+
+```powershell
+daxwright check --desktop 12345 --expression 'SUM(Dispatch[Units])'
+daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --query 'EVALUATE { [Billed] }'
+```
+
+Live model spans refer to bytes within the individual DAX body, not a file. A versioned rowset unavailable at the model's compatibility level or engine edition is named in `reason` and makes an otherwise successful check `degraded`. See [coverage and comparison](crates/dax-live/README.md).
 
 Stdout is one compact [CommandResult](crates/dax-contract/daxwright.schema.json). `ok` (0) means no proven errors, not engine acceptance. `degraded` (1) reports a parser limitation as a warning and skips semantic checks for that body. `refused` (2) means errors or an input problem; read `reason` and `diagnostics`. A load error stops DAX checking, since declarations could be missing. Branch on `code`, not message text. Spans are half-open UTF-8 bytes in the original file (including BOM and CRLF) or supplied DAX. Suggestions are hints, never automatic replacements. See [coverage and missed errors](crates/dax-semantics/README.md#checking).
 
@@ -86,12 +96,12 @@ tools or conflicting inputs are JSON-RPC errors, not DAX diagnostics.
 ## Related projects
 
 - [DaxParse-RS](https://github.com/savoy9/DaxParse-RS): DAX lexing, syntax tree and syntax diagnostics
-- `xmla-rs`: the Rust XMLA driver that daxwright will use to reach a model
+- [xmla-rs](https://github.com/savoy9/xmla-rs): the Rust XMLA driver
 - [dax-interact](https://github.com/savoy9/dax-interact): rewrites visual queries for slicers and cross-filtering
 
 ## Build
 
-You need stable Rust.
+You need stable Rust and read access to the private `xmla-rs` release. If Git handles your GitHub sign-in, set `CARGO_NET_GIT_FETCH_WITH_CLI=true` when fetching dependencies. After building, offline checks need no sign-in.
 
 ```sh
 cargo test --workspace
