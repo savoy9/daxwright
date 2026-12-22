@@ -1,0 +1,334 @@
+# Daxwright and xmla-rs: roadmap and plan
+
+Status: revised 2026-12-21 after the phase 0 experiments. **`daxwright`** is the DAX toolchain. **`xmla-rs`** is the Rust XMLA driver it runs on. Both start as private repos.
+
+## Goal
+
+Give coding agents a reliable way to change DAX in a Power BI semantic model: edit a measure, check it against the model, test it, find out why a value is wrong, and see what it costs to run. People use the same tools through the same CLI.
+
+The loop we are building for:
+
+**edit → check → test → debug → profile**
+
+Testing matters most. Without it, an agent cannot show that a rewrite kept the results the same.
+
+Two principles shape everything else:
+
+- **The Power BI engine produces every value.** We parse, bind and generate queries. We do not evaluate DAX ourselves.
+- **Refuse rather than guess.** If a subexpression can't be probed faithfully, the tool says so and says why.
+
+## What the experiments decided
+
+| Question | Answer | Effect on the plan |
+|---|---|---|
+| Can a generated query return a subexpression's true value? | **Yes, with conditions.** 25,181 random checks against values logged by a local engine, none wrong under the final rules. On the service only indirect checks were possible, and they passed. | The debugger goes ahead, with refusal rules decided before probing |
+| XMLA or REST? | **XMLA for everything that touches a model.** Speed is about equal, and XMLA also gives metadata, traces and local Desktop. | REST is only a helper for finding workspaces and models |
+| Is a Rust XMLA driver practical? | **Yes.** The prototype matched Microsoft's client on about 247,000 values, apart from date rounding on Microsoft's side. | We build our own driver |
+| Can Rust do traces? | **Yes, on the service.** Events arrive while the trace runs, and every one was matched to its query. | Profiling needs no .NET |
+| Can we reproduce DAX Studio's timings? | **Yes.** Identical on all 59 recorded runs where `dscmd` kept its timings. | We write our own profiler and use `dscmd` only as a cross-check |
+| Which TMDL parser? | **Port DashCraft's syntax layer.** It matched Microsoft's library on all 37 independent public models that library accepts, and gives exact source positions. | No parser from scratch, and no dependency on a young project |
+
+Two assumptions in the first draft were wrong:
+
+- **"The whole measure still matches" is not a safety check for the debugger.** It passed in every case where a part was wrong.
+- **Cost per DAX subexpression is not realistic.** The engine reports time per query and per storage engine scan, not per expression.
+
+## Where it sits
+
+| Repo | Owns | Does not own |
+|---|---|---|
+| **DaxParse-RS** | Lexing, lossless syntax tree, syntax diagnostics, references, text rewriting | Models, evaluation |
+| **xmla-rs** (new) | Connecting to a model: sign-in, queries, cancel, raw metadata, traces | DAX meaning, models, anything that interprets results |
+| **daxwright** (new) | Model loading, binding, context analysis, tests, debugger, profiler | Syntax features, the XMLA protocol, interaction rewriting |
+| **dax-interact** | Rewriting visual queries for slicers and cross-filtering | General semantics, running queries |
+
+Syntax-only requests go to DaxParse-RS. Its open issues already cover several things this project wants: [#3 dependency and complexity analysis](https://github.com/savoy9/DaxParse-RS/issues/3), [#4 actionable diagnostics](https://github.com/savoy9/DaxParse-RS/issues/4), [#7 a syntax CLI](https://github.com/savoy9/DaxParse-RS/issues/7) and [#9 editor primitives and safe rename](https://github.com/savoy9/DaxParse-RS/issues/9). A formatter would belong there too.
+
+`dax-interact` stays independent. It can adopt the shared semantics crate once that crate is stable, and nothing here depends on it doing so.
+
+## Repo layout
+
+### `xmla-rs`
+
+One library crate plus a small command-line example for trying connections. The crate has the same name as the repo, and is unclaimed on crates.io.
+
+It returns typed rows, metadata rowsets and trace events, and leaves their meaning to the caller. That boundary keeps it useful to other Rust projects.
+
+### `daxwright`
+
+A Rust workspace:
+
+| Crate | Purpose |
+|---|---|
+| `dax-tmdl` | TMDL reading and editing, ported from DashCraft with attribution. |
+| `dax-model` | Typed model: tables, columns, measures, relationships, calculation groups, functions. Built from TMDL, BIM or live metadata. |
+| `dax-semantics` | Function catalog, name binding, types, row and filter context at each expression. |
+| `dax-test` | Measure tests, snapshots, equivalence comparison. |
+| `dax-debug` | Probe generation and refusal rules, `probe`, `explain`, `diverge`, `why_blank`. |
+| `dax-profile` | Timings, scans and cache use, worked out from trace events. |
+| `dax-cli` | The `daxwright` binary with every command, the MCP server over the same operations, and the REST helper. |
+
+`dax-tmdl`, `dax-model` and `dax-semantics` do no I/O, so `dax-interact` could later use them in WASM.
+
+### How the repos fit together
+
+- `daxwright` pins release tags of `xmla-rs` and of `dax-core` from DaxParse-RS.
+- A change that spans both new repos lands in `xmla-rs` first, gets a tag, and then `daxwright` updates its pin. For local work, a Cargo path override avoids waiting for a tag.
+- While `xmla-rs` is private, `daxwright`'s CI needs a read-only deploy key to fetch it.
+- `daxwright` reaches the engine through its own small interface, so the .NET helper or recorded responses can stand in for the driver.
+
+**Optional .NET helper.** A small separate program in the `daxwright` repo for two jobs that need Microsoft's libraries: exporting TMDL from a live model, and VertiPaq storage statistics through the MIT-licensed VertiPaq Analyzer library. It can also be the fallback if a service change breaks the Rust driver. Everything else works without it.
+
+## Engine access
+
+| Route | Works with | Use |
+|---|---|---|
+| **XMLA from Rust, service** | Premium, Fabric and Embedded capacity | Queries, metadata, traces |
+| **XMLA from Rust, local** | Power BI Desktop on Windows, using your Windows sign-in | Queries and metadata. Local traces are untested |
+| **REST helper** | The service | Finding workspaces and models, nothing else |
+| **.NET helper** (optional) | Both | TMDL export, storage statistics, fallback |
+
+- **Plain Pro workspaces are out of scope** for engine commands, because Microsoft's documentation says XMLA needs a capacity. `check` still works on their TMDL files. PPU is untested.
+- **Finding the service address is the driver's main risk.** It takes three calls that we did not find in Microsoft's protocol specification. They are isolated in one module, covered by a scheduled live test, and backed by the .NET helper.
+- **Sign-in** starts with your existing `az` login. Tokens stay in memory.
+- **Encoding** starts with plain and compressed XML. Binary XML waits, because the available decoder loses digits on very large currency values.
+
+Query results contain real business data. Row caps are on by default and results are never logged.
+
+### Batching rules
+
+Twenty probes take about 0.2 seconds in one request, against 4 to 10 seconds sent separately. But a syntax or binding error fails the whole batch, and a runtime error loses that probe and every later one. So:
+
+1. Bind every probe against the model before sending it.
+2. If a probe fails at runtime, record its error and resend the ones after it.
+
+## Command contract
+
+Every command is stateless and returns compact JSON. The CLI and MCP server share one schema.
+
+| Command | Answers |
+|---|---|
+| `find` | Which workspaces and models can I reach? |
+| `check` | Is this DAX valid against this model? |
+| `run` | What does this query return? |
+| `test` | Do these measures still give the expected values? |
+| `equiv a b` | Do two measures agree across a set of filter contexts? |
+| `probe` | What is this subexpression's value in this cell? |
+| `explain` | What is the value at each step of this measure? |
+| `diverge a b` | Which subexpression is the first to differ? |
+| `why_blank` | Where does the blank start? |
+| `profile` | How expensive is this query, and which scans cost the most? |
+| `stats` | Which tables and columns use the most storage? (needs the .NET helper) |
+
+Shared rules:
+
+- **Outcomes:** `ok`, `degraded` or `refused`, matching `dax-interact`. Exit codes are 0, 1 and 2.
+- **Diagnostics:** a stable code, a source span, a message, and a fix where one is safe.
+- **Node IDs:** stable for the same source text, so an agent can call `explain` and then `probe` one node.
+- **Budgets:** every engine command has limits on queries, rows and time, and reports what it used. Truncated output says so.
+- **Replay:** every engine-derived value comes with the exact DAX query that produced it.
+
+`dax-interact` also has a `check` command, which tests whether a query supports interactions. The docs need to keep the two apart.
+
+### How a probe works
+
+The debugger starts from the original query and a cell in its result. It keeps the whole query and changes only the measure.
+
+Suppose `[Margin %]` looks wrong for Bikes in 2026, and the agent wants the value of `Cost` inside it:
+
+```dax
+DEFINE
+    MEASURE Sales[__probe] =
+        VAR Rev = [Revenue]
+        VAR Cost = SUM ( Sales[Cost] )
+        RETURN Cost
+EVALUATE
+SUMMARIZECOLUMNS (
+    Product[Category],
+    'Date'[Year],
+    "value", [__probe]
+)
+```
+
+The debugger then picks the Bikes, 2026 row from the result. It does not rebuild the cell as a list of filters, because that changes some values. One `ALLSELECTED` ratio was 0.79 in the visual and 1 with explicit filters.
+
+If the agent has no query, the tool builds one from the filters it gives and says that this is the context it used.
+
+Inside iterators, the probe returns one row per iteration and keeps the original iterator body.
+
+### What the debugger refuses
+
+This is decided by analysing the query and measure before anything is sent:
+
+| Refuse when | Why |
+|---|---|
+| The expression is inside an iterator, and a multi-column filter is only partly grouped by the query at any level, including subtotals | The engine can use rows from other cells, so the breakdown looks right but is incomplete |
+| An active calculation item changes the measure's value or tests which measure is selected | The probe is changed too, or no longer matches |
+| The measure uses a volatile function such as `RAND` | Every run gives a different value |
+| The construct is untested or not recognised | This includes row-level security, DirectQuery and composite models, visual calculations and most window functions |
+
+As a second line of defence, every `explain` also checks that the whole measure matches, that parts add back up to their parents, and that a constant probe comes back unchanged.
+
+## Phases
+
+Phase 1 has two tracks that can run side by side. After that, phases are in dependency order, except that profiling needs only the driver and could move earlier.
+
+### Phase 0: settle the risky unknowns (done)
+
+Five experiments settled the questions in "What the experiments decided". See "Sources" for what they covered.
+
+### Phase 1: foundations
+
+**Track A, the driver (`xmla-rs`)**
+
+- Connect to the service and to local Desktop
+- Queries with typed results, several results per request, errors with positions, cancel
+- Metadata readers
+- Long-running behaviour the prototype skipped: token renewal, throttling, retries, streaming large results
+
+**Move on when:** values match Microsoft's ADOMD.NET client on a fixed query set, on both the service and Desktop, and a session outlives its first token. `xmla-rs` then gets its first tag. Traces follow in a later tag, before phase 5.
+
+**Track B, model and binder**
+
+- `dax-tmdl`: port the lexer, syntax tree and expression code. Write error recovery ourselves, because DashCraft drops the whole file on some syntax errors.
+- `dax-model`, loading from TMDL and from live metadata. BIM follows.
+- A function catalog covering argument types, whether each function iterates, and how it changes filters
+- Binding of tables, columns, measures, variables, functions and columns created inside a query
+
+**Move on when:** `dax-tmdl` matches Microsoft's library on the 37 public models, every measure in the test models binds with no false errors, and a model loaded from TMDL equals the same model loaded live.
+
+### Phase 2: `check`
+
+The first release an agent can use. On TMDL files it needs no engine access.
+
+- Unknown or ambiguous names, with suggestions
+- Wrong argument counts and clear type errors
+- Column used without a row context
+- Circular measure dependencies
+- MCP server with `check` and model lookup
+
+**Move on when:** on a set of valid and deliberately broken expressions, `check` agrees with the engine. False errors block the release. Missed errors are recorded as known gaps.
+
+### Phase 3: `run`, `test` and `equiv`
+
+- Batching, budgets, and support for testing as a role or user
+- `find`, the REST helper
+- Test files kept beside the model: measure, filter context, expected value, tolerance
+- Snapshots: record values before a change and compare after
+- `equiv`: compare two versions over a generated set of contexts, always including totals, blanks and single-value filters
+- JUnit output and an example CI workflow
+
+`equiv` can only report "no difference found in N contexts". That is strong evidence, not proof, and the output must say so.
+
+**Move on when:** an agent can rewrite a measure, catch a deliberately introduced regression, and pass a correct rewrite, using only the CLI.
+
+### Phase 4: the debugger
+
+**Start by measuring refusals.** Run the refusal rules over queries that real Power BI visuals generate. This needs only the analysis, not a finished debugger. If most ordinary visuals are refused, we find a better method for the multi-column filter case before building more.
+
+Then ship in this order:
+
+1. **Context analysis and refusal rules**
+2. **`probe`** for scalars, then tables with a row cap
+3. **`explain`**, one batched query for the whole tree. In the experiment, 23 to 41 nodes took 0.3 to 0.5 seconds.
+4. **`diverge`**, which combines `equiv` with `explain` to find the first difference
+5. **`why_blank`**
+
+**Move on when:** random comparison against values logged by a local engine finds no wrong value and no incomplete breakdown that wasn't refused, and `diverge` finds the planted difference in a set of broken rewrites.
+
+### Phase 5: `profile` and optimization hints
+
+- Total, formula engine, storage engine and CPU time, scans and cache hits, with every run and the median
+- The most expensive scans, with the columns they read. Query plans are summarised, never returned whole: one was 658,000 characters.
+- Direct warnings, starting with row-by-row callbacks, which were never answered from the cache
+- Comparison of two versions of a query, or a query with one measure removed
+- `stats`, through the .NET helper
+
+The profiler must never report a lost measurement as a zero. `dscmd` did that in 15 of 110 runs. A run with missing events counts as failed.
+
+An optimization hint suggests a rewrite only when `equiv` finds no difference and `profile` shows an improvement.
+
+**Move on when:** timings match an independent recording of the same runs, a killed run leaves a trace that `cleanup` can find and remove, and missing events always fail the run.
+
+### Later
+
+Language server, best-practice linting beyond correctness, model-wide safe rename, model-level semantic diff, our own TMDL export without .NET, local Desktop traces, binary XML.
+
+### Not planned
+
+Our own DAX engine, a full IDE, model authoring or deployment, and a general Power BI MCP server.
+
+## Still unknown
+
+| Question | Why it matters | When to answer it |
+|---|---|---|
+| What can a user with only Build permission do? | The documentation says they can query but not read model metadata. If so, live `check` and `debug` won't work for them without the TMDL files. | Early in phase 1 |
+| How often do real visuals hit the main refusal rule? | It decides how useful the debugger is on reports | Start of phase 4 |
+| What is the minimum permission for traces? | All testing was as a workspace admin | Before phase 5 |
+| What does the first load of Direct Lake columns cost? | Our "cold" runs only cleared cached results. The columns were already in memory. | Phase 5 |
+
+## Testing the toolchain
+
+- **Both repos** run their own offline and live tests. The driver's compare with ADOMD.NET; daxwright's check the commands.
+- **Offline:** recorded engine responses from a synthetic model, so ordinary CI needs no tenant. Nothing recorded from a work tenant goes in the repo.
+- **Live service:** a scheduled or manual run against one Fabric model.
+- **Live Desktop:** a manual run on Windows. This is the debugger's strongest test, because a local engine can log the true value of each subexpression and the service didn't return those logs.
+- **TMDL:** public models, compared with Microsoft's library. That library is proprietary, so we use it only in tests.
+- **Test models:** a small synthetic model for tricky semantics, starting from the one built for the probe experiment, plus SpaceParts for realistic size.
+- **Agent evaluation:** a fixed set of broken-measure tasks, run with and without the tools. This shows whether the output helps agents, not just whether it is correct.
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| Context analysis misses a case, so values mislead | Refuse anything unrecognised, and keep running random comparisons against a local engine |
+| The debugger refuses too many real visuals | Measure this at the start of phase 4, before building the rest |
+| Microsoft changes the undocumented service calls | One isolated module, a scheduled live test, and the .NET helper as fallback |
+| Microsoft supports only its own client libraries | Accept it, and compare against ADOMD.NET in tests |
+| The driver's scope grows | Hold it to what daxwright needs. No MDX, model writes or remote Analysis Services at first. |
+| Two repos slow down changes that touch both | Path overrides for local work, small frequent tags, and a narrow driver interface |
+| BIcraft or DashCraft adds the same features | Focus on real-engine values; they use their own engines, which can differ from Power BI |
+| License contamination | Only reuse MIT or Apache-2.0 code. Don't copy from DAX Studio (Ms-RL), `streamline-studio` (MS-PL), `xmla-ssas-rs` (MPL-2.0), `dax-rs` (AGPL-3.0), Semanticus (Elastic License 2.0) or anything based on decompiled code. |
+
+## Decisions
+
+**Settled**
+
+- XMLA for engine access, with REST only for finding Power BI objects
+- A new Rust XMLA driver
+- Port DashCraft's TMDL syntax layer
+- Names: `daxwright` for the toolchain and `xmla-rs` for the driver, each in its own repo
+- Both private for now, with the MIT license in place for when they open
+
+**Before either repo goes public:** check the names for trademark conflicts, and check the history for anything recorded from a work tenant.
+
+## First work items
+
+| # | Repo | Work | Depends on |
+|---|---|---|---|
+| 1 | Both | Create the repos: CI, license, `README`, `AGENTS.md`, and decision records for the choices above. `daxwright` also gets a `GLOSSARY.md`. | |
+| 2 | `xmla-rs` | Turn the prototype into the driver, starting with connect and query. Test a Build-only user as soon as it connects. | 1 |
+| 3 | `daxwright` | Port the TMDL syntax layer and set up the comparison with Microsoft's library. | 1 |
+| 4 | `daxwright` | Define the shared JSON formats for results, diagnostics, and a query plus a cell. | 1 |
+| 5 | `daxwright` | Build the `dax-model` types and the TMDL loader, then the live loader. | 3; the live loader also needs 2 |
+| 6 | `daxwright` | Build the function catalog and binder. | 5, TMDL loader only |
+| 7 | `daxwright` | Ship `check` in the CLI, then over MCP. | 4, 6 |
+
+The driver never blocks `check`, because `check` works from TMDL files.
+
+## Sources
+
+**Experiments.** The measurements above come from five experiments. Their full reports are kept outside this repo, because some describe private environments. What this project relies on is restated here and in the [decision records](adr/). They covered:
+
+- Whether a generated query can return the true value of a subexpression
+- XMLA or REST for engine access
+- A Rust XMLA driver, including traces
+- DAX Studio traces, benchmarking and VertiPaq
+- Reusing, porting or writing a TMDL parser
+
+**Projects and documentation:**
+
+- [DaxParse-RS](https://github.com/savoy9/DaxParse-RS), [dax-interact](https://github.com/savoy9/dax-interact)
+- [DashCraft](https://github.com/Jxck-S/dashcraft), [BIcraft](https://github.com/digorpeptra/BIcraft), [pbi_scanner](https://github.com/crazy-treyn/pbi_scanner), [DAX Studio](https://github.com/DaxStudio/DaxStudio)
+- [Tabular Editor 3 DAX debugger](https://docs.tabulareditor.com/en/features/dax-debugger.html)
+- [XMLA protocol specification (MS-SSAS)](https://learn.microsoft.com/openspecs/sql_server_protocols/ms-ssas/) and [XMLA endpoint documentation](https://learn.microsoft.com/power-bi/enterprise/service-premium-connect-tools)

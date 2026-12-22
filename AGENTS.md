@@ -1,0 +1,26 @@
+# AGENTS.md
+
+Daxwright is a DAX toolchain for coding agents. Read `docs/roadmap.md` before starting a new crate or command: it sets the scope, the phase order and each phase's exit test.
+
+## Boundaries
+
+- **Values come from the engine.** Parse, bind and generate queries here; leave evaluation to Power BI.
+- **Syntax belongs in DaxParse-RS**, the XMLA protocol in `xmla-rs`, and interaction rewriting in `dax-interact`. Raise missing features there.
+- **`dax-tmdl`, `dax-model` and `dax-semantics` do no I/O.** Take text in and return data, so `dax-interact` can run them in WASM. CI builds `dax-tmdl` for WASM.
+- **Add a crate when its first code lands**, so the workspace holds only working crates.
+
+## Reusing code and data
+
+This repo is private today and written as if it were public.
+
+- **Code:** reuse only MIT or Apache-2.0 code, and add its notice to the crate. `docs/adr/0004-reuse-only-permissive-code.md` lists projects whose source stays unread or uncopied; check it before opening another DAX or TMDL project's source.
+- **Fixtures:** use synthetic models, or public models whose license allows redistribution, recorded with repository, commit and license. Data from a work tenant or a user's own model stays out, including query results, names and IDs.
+- **Microsoft's client libraries** are proprietary. Test oracles restore them from a package feed; commit only the facts they produce.
+- **Package sources** in manifests and lockfiles stay public. Private mirrors go in user-level settings.
+
+## Conventions
+
+- Use the terms in `GLOSSARY.md`.
+- When a choice is hard to reverse and would surprise a later reader, record it in `docs/adr/`.
+- A false error on valid input is worse than a missed one, and blocks a release.
+- Before committing, run the commands in `.github/workflows/ci.yml`.

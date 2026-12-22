@@ -1,0 +1,18 @@
+[workspace]
+members = ["crates/dax-tmdl"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/savoy9/daxwright"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
