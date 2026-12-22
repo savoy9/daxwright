@@ -226,10 +226,12 @@ source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.2.0#52352594875ed8841
 name = "dax-live"
 version = "0.1.0"
 dependencies = [
+ "dax-contract",
+ "dax-core",
  "dax-model",
+ "dax-semantics",
  "serde",
  "serde_json",
- "sha2",
  "xmla-rs",
 ]
 

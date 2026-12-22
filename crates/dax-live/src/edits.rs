@@ -1,0 +1,254 @@
+use crate::{LiveModel, availability_note};
+use dax_model::{Expression, Load, Model, facts};
+use dax_semantics::{SourceKind, Target, bind_model};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::fmt;
+
+fn comparable(model: &Model) -> Result<facts::Facts, String> {
+    let mut facts = facts::extract(model)?;
+    facts.remove("order|tables");
+    for text in facts.values_mut().flat_map(|fields| fields.values_mut()) {
+        if text.contains("\r\n") {
+            *text = text.replace("\r\n", "\n");
+        }
+    }
+    Ok(facts)
+}
+
+pub(crate) enum Difference {
+    Live(String),
+    New(String),
+    Field(String, String),
+}
+
+impl fmt::Display for Difference {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Live(key) => write!(f, "{key}: live only"),
+            Self::New(key) => write!(f, "{key}: TMDL only"),
+            Self::Field(key, field) => write!(f, "{key}.{field}"),
+        }
+    }
+}
+
+pub(crate) fn differences(expected: &Model, actual: &Model) -> Result<Vec<Difference>, String> {
+    let expected = comparable(expected)?;
+    let mut actual = comparable(actual)?;
+    let mut changes = Vec::new();
+    for (key, a) in expected {
+        let Some(mut b) = actual.remove(&key) else {
+            changes.push(Difference::New(key));
+            continue;
+        };
+        if (key.starts_with("measure|") || key.starts_with("column|"))
+            && a.contains_key("expression")
+            && !a.contains_key("dataType")
+        {
+            b.remove("dataType");
+        }
+        for field in a.keys().chain(b.keys()).collect::<BTreeSet<_>>() {
+            if a.get(field) != b.get(field) {
+                changes.push(Difference::Field(key.clone(), field.clone()));
+            }
+        }
+    }
+    changes.extend(actual.into_keys().map(Difference::Live));
+    Ok(changes)
+}
+
+pub(crate) struct Definition<'a> {
+    pub table: Option<&'a str>,
+    pub name: &'a str,
+    pub body: &'a Expression,
+}
+
+/// Query-scoped replacements reusable across queries on the same live model.
+#[derive(Default)]
+pub struct Edits<'a> {
+    pub(crate) definitions: Vec<Definition<'a>>,
+    pub(crate) warning: Option<String>,
+    pub(crate) model_names: HashSet<String>,
+}
+
+impl<'a> Edits<'a> {
+    pub fn between(live: &LiveModel, folder: &'a Load) -> Result<Self, String> {
+        if folder.has_errors() {
+            return Err("Cannot apply edits from an incomplete TMDL model.".into());
+        }
+        if !folder.unprojected.is_empty() {
+            return Err(format!(
+                "Cannot compare structural metadata ({}). Deploy the changes first.",
+                folder.unprojected.join(", ")
+            ));
+        }
+        let mut edits = Self::default();
+        let model = &folder.model;
+        let mut changed = HashSet::new();
+        let mut added = HashSet::new();
+        for diff in differences(model, &live.model)? {
+            match &diff {
+                Difference::Field(_, field)
+                    if matches!(field.as_str(), "description" | "displayFolder") =>
+                {
+                    edits.warning = Some("Descriptions and display folders differ; using live presentation metadata.".into());
+                }
+                Difference::New(key) if redefinable(key) => {
+                    added.insert(key.clone());
+                    changed.insert(key.clone());
+                }
+                Difference::Field(key, field) if redefinable(key) && field == "expression" => {
+                    changed.insert(key.clone());
+                }
+                _ => {
+                    return Err(format!(
+                        "Cannot redefine {diff} in a query. Deploy the change first."
+                    ));
+                }
+            }
+        }
+        if let Some(note) = availability_note(&live.unavailable) {
+            return Err(format!(
+                "Cannot verify all dependents. {note} Deploy the changes first."
+            ));
+        }
+        if changed.is_empty() {
+            return Ok(edits);
+        }
+        edits.expand(model, changed, &added)?;
+        Ok(edits)
+    }
+
+    fn expand(
+        &mut self,
+        model: &'a Model,
+        mut changed: HashSet<String>,
+        added: &HashSet<String>,
+    ) -> Result<(), String> {
+        let mut callers = HashMap::<String, Vec<String>>::new();
+        let mut definitions = Vec::new();
+        let mut fixed = HashSet::new();
+        for body in bind_model(model) {
+            let owner = if let Some(m) = &body.measure {
+                format!("measure|{}|{}", m.table, m.name)
+            } else if body.kind == SourceKind::UdfBody {
+                format!("function|{}", body.object)
+            } else {
+                let key = format!(
+                    "{}|{}|{}",
+                    body.property,
+                    body.table.unwrap_or_default(),
+                    body.object
+                );
+                fixed.insert(key.clone());
+                key
+            };
+            let bindings = &body.bindings;
+            if !bindings.syntax.diagnostics.is_empty() {
+                return Err(format!(
+                    "Cannot establish dependencies: syntax recovery in {owner}. Check the TMDL first."
+                ));
+            }
+            for r in bindings.syntax.references(body.expression.text()) {
+                let dependency = match bindings.target(r.node) {
+                    Some(Target::Measure(m)) => format!("measure|{}|{}", m.table, m.name),
+                    Some(Target::Function(name)) => format!("function|{name}"),
+                    None | Some(Target::Unresolved | Target::Unknown | Target::Ambiguous) => {
+                        return Err(format!(
+                            "Unresolved name '{}' in {owner} could hide a dependent. Resolve it or deploy the changes first.",
+                            r.name
+                        ));
+                    }
+                    _ => continue,
+                };
+                callers.entry(dependency).or_default().push(owner.clone());
+            }
+            if !fixed.contains(&owner) {
+                definitions.push((
+                    owner,
+                    Definition {
+                        table: body.table,
+                        name: body.object,
+                        body: body.expression,
+                    },
+                ));
+            }
+        }
+
+        let mut queue: VecDeque<_> = changed.iter().cloned().collect();
+        while let Some(key) = queue.pop_front() {
+            for caller in callers.remove(&key).unwrap_or_default() {
+                if fixed.contains(&caller) {
+                    return Err(format!(
+                        "{caller} depends on {key} and cannot be redefined. Deploy the changes first."
+                    ));
+                }
+                if changed.insert(caller.clone()) {
+                    queue.push_back(caller);
+                }
+            }
+        }
+        for table in &model.tables {
+            self.model_names.insert(table.name.to_lowercase());
+            self.model_names
+                .extend(table.columns.iter().map(|c| c.name.to_lowercase()));
+            for m in &table.measures {
+                self.model_names.insert(m.name.to_lowercase());
+                let key = format!("measure|{}|{}", table.name, m.name);
+                if added.contains(&key)
+                    && (m.is_hidden || m.data_type.is_some() || m.format_string.is_some())
+                {
+                    return Err(format!(
+                        "Cannot define visibility, data type or format string for new measure [{}]. Deploy the change first.",
+                        m.name
+                    ));
+                }
+                if changed.contains(&key)
+                    && (m.format_string_definition.is_some()
+                        || m.detail_rows.is_some()
+                        || m.kpi_target.is_some()
+                        || m.kpi_status.is_some()
+                        || m.kpi_trend.is_some())
+                {
+                    return Err(format!(
+                        "Cannot preserve dynamic format, detail rows or KPI properties of [{}]. Deploy the changes first.",
+                        m.name
+                    ));
+                }
+            }
+        }
+        for f in &model.functions {
+            self.model_names.insert(f.name.to_lowercase());
+            if f.is_hidden && added.contains(&format!("function|{}", f.name)) {
+                return Err(format!(
+                    "Cannot define visibility for new function {}. Deploy the change first.",
+                    f.name
+                ));
+            }
+        }
+        for (key, definition) in definitions {
+            if changed.remove(&key) {
+                if definition.table.is_none()
+                    && !definition
+                        .name
+                        .split('.')
+                        .all(dax_core::is_valid_bare_identifier)
+                {
+                    return Err(format!(
+                        "Cannot safely emit function name '{}'. Deploy the change first.",
+                        definition.name
+                    ));
+                }
+                self.definitions.push(definition);
+            }
+        }
+        if !changed.is_empty() {
+            return Err("Missing measure or function expression. Deploy the changes first.".into());
+        }
+        self.definitions.sort_by_key(|d| d.table.is_some());
+        Ok(())
+    }
+}
+
+fn redefinable(key: &str) -> bool {
+    key.starts_with("measure|") || key.starts_with("function|")
+}

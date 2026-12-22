@@ -168,6 +168,16 @@
         {
           "type": "object",
           "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "reason": {
               "type": "string"
             },
@@ -488,6 +498,23 @@
         "source",
         "start",
         "end"
+      ]
+    },
+    "Usage": {
+      "description": "A rejected or interrupted request can consume budget without producing an answer.",
+      "type": "object",
+      "properties": {
+        "budget": {
+          "$ref": "#/$defs/Budget"
+        },
+        "used": {
+          "$ref": "#/$defs/Budget"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "budget",
+        "used"
       ]
     },
     "Value": {

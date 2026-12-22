@@ -30,13 +30,18 @@ macro_rules! projection {
 
         impl Rows {
             pub fn read(c: &mut Connection) -> Result<(Self, Vec<&'static str>), String> {
+                Self::read_checked(c, || Ok(()))
+            }
+
+            pub fn read_checked(c: &mut Connection, check: impl Fn() -> Result<(), String>) -> Result<(Self, Vec<&'static str>), String> {
                 let mut unavailable = Vec::new();
                 let mut rows = Self {
-                    $($field: read::<tm::$name>(c, &mut unavailable)?
-                        .into_iter().map(|row| $name { $($key: row.$key,)+ }).collect(),)+
+                    $($field: { check()?; read::<tm::$name>(c, &mut unavailable)?
+                        .into_iter().map(|row| $name { $($key: row.$key,)+ }).collect() },)+
                     coverage: Vec::new(),
                 };
                 if rows.partitions.iter().any(|p| p.data_coverage_definition_id.unwrap_or(0) != 0) {
+                    check()?;
                     rows.coverage = coverage(c)?;
                 }
                 Ok((rows, unavailable))

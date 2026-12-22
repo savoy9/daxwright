@@ -1,4 +1,4 @@
-# Live binding model
+# Live models and DAX execution
 
 `Target::Desktop(port).load()` and `Target::Service { workspace, model }.load()`
 open and close one session. `dax_live::load(&mut connection)` borrows an
@@ -43,7 +43,7 @@ stable model.
 
 ## Equality test
 
-The [test](src/tests.rs) compares the existing [TOM facts](../dax-model/tests/tom/facts.rs)
+The [test](src/tests.rs) compares the existing [TOM facts](../dax-model/src/facts.rs)
 without digesting text. It reports differing objects and fields, not their
 values. It compares the binding model, not every engine property. Normalizations:
 
@@ -92,3 +92,85 @@ cargo test --locked -p dax-live --features live-tests compare_engine -- --ignore
 ```
 
 CI does not enable `live-tests`, even when running ignored public-model tests.
+
+## Previewing edits
+
+`run` without `--edits` needs no metadata reads. With `--edits`, use a
+stable model, full metadata permissions and its complete TMDL definition.
+All detected expression changes are intentional, even unrelated ones.
+The comparison is the binding projection above, **not** a deployment diff.
+Don't mix in changes to objects outside that projection. For example, a
+removed shared M expression can't be detected from the live binding model.
+Annotations, translations, lineage and perspectives are not previewed.
+
+- `Edits::between` accepts new measures on existing tables, new functions
+  and changed bodies. It binds the edited model, follows reverse measure
+  **and** function edges until no new callers remain, and includes those
+  bodies. Defining only the leaf leaves deployed callers using the old leaf.
+- Deploy first for deletions, renames, moves, explicit type, visibility or
+  format changes, calculated columns or tables, relationships, calculation
+  groups, role changes or other structural drift. A new definition can't
+  set a type, format or hidden flag. Affected measures with dynamic formats,
+  detail rows or KPIs, and callers like calculation items and role filters,
+  cannot be reproduced by `DEFINE`. Description and display-folder drift
+  uses live presentation metadata and reports `degraded`.
+- Refuse incomplete metadata, syntax recovery and unresolved or ambiguous
+  names: a missing edge could silently return a deployed value. Also refuse
+  structural settings the loader flags as uncomparable, even if unchanged
+  (e.g. shared expressions, variations, calendar groups and refresh policies).
+- `Query::prepare` preserves the user's `DEFINE`, adding definitions before
+  theirs. With injected bodies it refuses shadowing model names or adding
+  query tables or columns. Functions use bare, optionally dotted identifiers.
+  Diagnostics map inclusive engine locations to half-open input bytes,
+  including indented TMDL bodies. A `dax` span of `0..0` means no original
+  range was available.
+
+`Runner` shares a budget across prepared queries. A query is one DAX Execute
+with 1–16 `EVALUATE` statements. `run` allows one Execute; Discover calls
+consume time, not DAX queries or result rows. Time starts before preparation
+and connection, after reading local input. On deadline, stop issuing work
+and request cancellation. Connection, cancellation and cleanup can take
+longer than the budget; elapsed time includes them. Never retry on a lost
+session or combine plans across sessions.
+
+Rows stream in result order. `used.rows` counts rows accepted against the
+cap, excluding one lookahead. If another row exists, mark `truncated`, ask
+the engine to cancel and return only the prefix, including columns of any
+started result. Later errors or sets beyond that prefix are unknown. This
+is not a limit on engine computation or bytes per row. Unsupported types,
+inexact currency conversions or errors before truncation discard all values.
+Warnings and cleanup failures with usable results are `degraded`.
+
+### Reproduce the dependent test
+
+Outside git, make two copies of the three benchmark `DispatchLab*` entries.
+In both, add these measures to `definition/tables/Dispatch.tmdl`:
+
+```tmdl
+	measure 'Run Base' = 4
+	measure 'Run Mid' = [Run Base] + 1
+	measure 'Run Final' = [Run Mid] * 3
+	measure 'Run Via Function' = Lab.Adjust( [Run Final] )
+```
+
+Add `definition/functions.tmdl` in both:
+
+```tmdl
+function 'Lab.Twice' = (n : NUMERIC VAL) => n * 2
+function 'Lab.Adjust' = (n : NUMERIC VAL) => Lab.Twice(n) + 1
+```
+
+Only in the second copy change `Run Base` to `9` and `n * 2` to `n * 4`.
+Open the two PBIPs in separate fresh Desktop instances. Set `DAX_PORT` to
+the original port, `DAX_DEPLOYED_PORT` to the second and `DAX_TMDL` to the
+second definition folder. The test checks the original (15, 31), the preview
+(30, 121), identical deployed results and the unchanged original.
+
+```sh
+cargo test --locked -p dax-live --features live-tests run_dependent -- --ignored
+```
+
+`run_service_literal` is a separate opt-in test for `DAX_WORKSPACE` and
+`DAX_MODEL` on an approved capacity. It requests a single literal, no edits.
+Offline CI replays projected events for a literal-only Desktop query in
+[run.rs](src/run.rs), plus the synthetic metadata recording above.

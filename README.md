@@ -13,16 +13,16 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline from a TMDL folder or reads metadata from a running Power BI model. MCP is offline only.
+Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX on Desktop or the service, optionally previewing TMDL edits. MCP is offline only.
 
 | Crate | Purpose | State |
 |---|---|---|
 | `dax-tmdl` | Read TMDL files with exact source positions and recover from errors | Syntax layer works. Edits come later. |
 | `dax-contract` | Share results, diagnostics and cells between CLI and MCP | [JSON Schema](crates/dax-contract/daxwright.schema.json) and [wire conventions](docs/adr/0006-shared-json-formats.md) |
 | `dax-model` | Typed model for DAX binding, with file positions and diagnostics | TMDL folders |
-| [`dax-live`](crates/dax-live/) | Load that model over XMLA | Power BI Desktop on Windows and the service |
+| [`dax-live`](crates/dax-live/) | Load models and execute bounded DAX over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
-| `dax-cli` | Run `daxwright` | `check` and a local MCP server for checks and model lookup |
+| `dax-cli` | Run `daxwright` | `check`, `run` and a local MCP server for checks and model lookup |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -51,6 +51,32 @@ daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'Dispat
 Live model spans identify the `object`, `property` and, where applicable, `table` in `source` (`kind: model`). Offsets are bytes within that DAX body, not a file. A versioned rowset unavailable at the model's compatibility level or engine edition is named in `reason` and makes an otherwise successful check `degraded`. See [coverage and comparison](crates/dax-live/README.md).
 
 Stdout is one compact [CommandResult](crates/dax-contract/daxwright.schema.json). `ok` (0) means no proven errors, not engine acceptance. `degraded` (1) reports a parser limitation as a warning and skips semantic checks for that body. `refused` (2) means errors or an input problem; read `reason` and `diagnostics`. A load error stops DAX checking, since declarations could be missing. Branch on `code`, not message text. Spans are half-open UTF-8 bytes in the original file (including BOM and CRLF) or supplied DAX. Suggestions are hints, never automatic replacements. See [coverage and missed errors](crates/dax-semantics/README.md#checking).
+
+## Run DAX
+
+Use the same live target as `check` and supply one query or scalar expression.
+For a table expression use `--query 'EVALUATE ...'`. `-` reads UTF-8 stdin.
+
+```powershell
+daxwright run --desktop 12345 --expression '[Billed]'
+daxwright run --desktop 12345 --edits $model --query 'EVALUATE { [Billed] }'
+'EVALUATE Dispatch' | daxwright run --desktop 12345 --query - --max-rows 5
+daxwright run --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --expression '[Billed]' --timeout-ms 5000
+```
+
+`--edits` takes the **whole matching definition folder**, not a patch.
+It applies all measure and function expression differences and their transitive
+callers for this query only. It never writes or refreshes a model. Deploy
+structural changes first. See [edit coverage and refusals](crates/dax-live/README.md#previewing-edits).
+
+Stdout contains **business data and replay DAX**. Don't log it. Read
+`engine.queries[0].dax` and `resultSets` together. Each row is an array
+of [typed values](docs/adr/0006-shared-json-formats.md#cells-and-values)
+in column order. `--expression` produces one `[value]` column.
+Defaults: one request, 100 rows total (`--max-rows`), 30 seconds
+(`--timeout-ms 30000`). `engine.budget` and `engine.used` report those
+units. Check `truncated` even on `ok` (0). `degraded` (1) has values
+and a reason. `refused` (2) has no values, even after a late engine error.
 
 ## Register the MCP server
 

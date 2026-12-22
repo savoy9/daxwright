@@ -75,6 +75,7 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
     }
     let outcome = if load.has_errors() {
         Outcome::Refused {
+            engine: None,
             reason: "Cannot check DAX against an incomplete model.".into(),
         }
     } else if report
@@ -83,6 +84,7 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
         .any(|d| d.severity == Severity::Error)
     {
         Outcome::Refused {
+            engine: None,
             reason: "DAX check found errors.".into(),
         }
     } else if report.incomplete {

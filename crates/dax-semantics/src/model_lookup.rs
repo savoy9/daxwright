@@ -14,6 +14,7 @@ pub fn lookup_model(
     if load.has_errors() {
         return CommandResult {
             outcome: Outcome::Refused {
+                engine: None,
                 reason: "Cannot look up objects in an incomplete model.".into(),
             },
             diagnostics: load_diagnostics(load),

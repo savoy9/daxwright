@@ -50,7 +50,7 @@ pub struct ModelObject {
     pub expression_span: Option<SourceSpan>,
 }
 
-/// Only engine commands include `engine`. Refusal precedes execution.
+/// Only engine commands include `engine`. A refusal never carries values.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Outcome {
@@ -66,6 +66,8 @@ pub enum Outcome {
     },
     Refused {
         reason: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        engine: Option<Usage>,
     },
 }
 
@@ -171,6 +173,14 @@ pub struct EngineReport {
     pub budget: Budget,
     pub used: Budget,
     pub queries: Vec<QueryResult>,
+}
+
+/// A rejected or interrupted request can consume budget without producing an answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Usage {
+    pub budget: Budget,
+    pub used: Budget,
 }
 
 /// Limits or actual consumption across the invocation, including retries.

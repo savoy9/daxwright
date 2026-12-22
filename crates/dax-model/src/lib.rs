@@ -22,6 +22,7 @@ use alloc::vec::Vec;
 use core::ops::Range;
 
 mod expression;
+pub mod facts;
 mod tmdl;
 
 pub use expression::Expression;
