@@ -163,6 +163,10 @@ impl Binder<'_> {
         let id = r.node;
         let qualified = self.tree.qualified_name(id);
         let member = qualified.map_or(id, |(_, m)| m);
+        // Only the base is a reference, and it must be a column, not a measure.
+        let variation = self.tree.nodes[id.index()]
+            .parent
+            .is_some_and(|p| self.kind(p) == N::VariationExpression);
         let mut open = false;
         let mut candidates = Vec::new();
         let mut home = None;
@@ -206,8 +210,14 @@ impl Binder<'_> {
                 return target;
             }
             self.targets.insert(q, qualifier);
-            self.column(table, name)
-                .or_else(|| self.measure(name, Some(table)))
+            let column = self.column(table, name);
+            if variation {
+                column
+            } else {
+                column.or_else(|| self.measure(name, Some(table)))
+            }
+        } else if variation {
+            home.and_then(|t| self.column(t, name))
         } else {
             let column = || home.and_then(|t| self.column(t, name));
             let measure = || self.measure(name, None);
@@ -225,7 +235,9 @@ impl Binder<'_> {
         }
         for t in &self.model.tables {
             if table.is_none_or(|q| same(q, &t.name)) {
-                candidates.extend(t.measures.iter().map(|m| m.name.as_str()));
+                if !variation {
+                    candidates.extend(t.measures.iter().map(|m| m.name.as_str()));
+                }
                 if table.or(home).is_some_and(|q| same(q, &t.name)) {
                     candidates.extend(t.columns.iter().map(|c| c.name.as_str()));
                 }
@@ -234,7 +246,10 @@ impl Binder<'_> {
         candidates.extend(
             self.definitions
                 .iter()
-                .filter(|d| matches!(d.target, Target::QueryMeasure(_) | Target::QueryColumn(_)))
+                .filter(|d| {
+                    matches!(d.target, Target::QueryColumn(_))
+                        || !variation && matches!(d.target, Target::QueryMeasure(_))
+                })
                 .map(|d| d.name.as_str()),
         );
         self.diagnose(
@@ -259,6 +274,7 @@ impl Binder<'_> {
             | N::QuotedName
             | N::TableConstructorExpression
             | N::VariableExpression
+            | N::VariationExpression
             | N::ParenthesizedExpression => true,
             _ => false,
         }

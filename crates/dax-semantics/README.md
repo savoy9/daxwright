@@ -33,6 +33,13 @@ that tree, not another parse. A `DEFINE` measure overrides the model measure
 in the query, not in the separately bound model bodies. Query targets carry
 declaration IDs and are not model edges.
 
+In `'Table'[Column].[Name]`, only `'Table'[Column]` is a reference. It
+must bind to a column. `dax-model` does not retain column variations, so
+the binder neither checks `[Name]` nor treats it as a measure dependency.
+We have not evaluated this syntax on a model with a configured date
+variation. The checker assumes neither a result type nor that the base
+column is being read as a scalar.
+
 Binding diagnostics have half-open UTF-8 byte ranges. `unknown-table`,
 `unknown-member` (column or measure), `unknown-name` (bare name),
 `ambiguous-name` and `duplicate-variable` are errors. `unknown-function`
@@ -91,14 +98,11 @@ type errors or dependency edges. A spelling suggestion is not a safe `fix`.
   such as `NAMEOF([X])` do not evaluate `[X]`. Unresolved references, user
   functions and indirect dependencies can hide cycles.
 
-Two known or likely false errors in
-[dax-core v0.1.1](https://github.com/savoy9/DaxParse-RS/issues/11) are
-warnings here. Desktop accepts `VAR v=3 RETURN v + VAR x=4 RETURN x`
-where the parser needs parentheses around the inner `VAR`. The date
-variation `'Fact'[EstimatedCloseDate].[Date]` in `pbir-revenue` reports
-`DAXP1006` at the suffix (`DAXP1005` inside a call). We recognize recovery
-at the tokens, not a second grammar. This does not establish that a
-variation exists on the target model.
+[dax-core v0.2.0](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.2.0)
+parses column variations and `VAR` as an operand. `RETURN` takes the full
+expression: Desktop returns 15 for `3 * VAR x = 4 RETURN x + 1`. Syntax
+errors near these constructs are no longer downgraded to warnings. Parser
+limits on nesting, element count and token length still produce warnings.
 
 ### Desktop comparison
 
@@ -109,7 +113,13 @@ names the expected checker diagnostic, not an engine code. **38 caught, five
 missed** (`gap`): `EARLIER` without an outer row, a column inside `CALCULATE`
 under `SUMX` after context transition, a nonnumeric string in arithmetic,
 `COUNTROWS()` without a home table, and `DEFINE MEASURE bad = 1 EVALUATE {1}`
-(the parser accepts an unqualified declaration). Unknown functions are warnings.
+(the parser still accepts a measure declaration without a table name).
+Unknown functions are warnings.
+
+The error counts are unchanged from v0.1.1. All 22 valid queries now
+report `ok`, up from 18. The four with `VAR` after `+`, `&&`, `^` or `=`
+previously reported `degraded` and skipped semantic checks. They now
+parse and bind without diagnostics.
 
 To refresh from the repo root, open a disposable copy as described in the
 benchmark, set `$port` to that instance's local port and run in PowerShell:
@@ -133,8 +143,9 @@ try {
 ### Public folders
 
 The [CLI test](../dax-cli/tests/check.rs) fixes the diagnostic inventory for
-all 48 [pinned folders](../../fixtures/README.md). 42 have no errors. The
-four TOM rejects stop before binding (eight load errors):
+all 48 [pinned folders](../../fixtures/README.md): **13 errors and one
+warning**, down from 13 errors and two warnings. The same 42 folders have
+no errors. The four TOM rejects stop before binding (eight load errors):
 
 | Folder | Explanation |
 |---|---|
@@ -145,8 +156,10 @@ four TOM rejects stop before binding (eight load errors):
 
 Of the 44 clean loads, only `bi-tom-props` (three KPI markers) and
 `fuam-core` (two absent table references) have errors, explained in
-[binding evidence](#binding-evidence). `pbir-revenue` and `pbir-store`
-each have one warning: date variation and unknown function respectively.
+[binding evidence](#binding-evidence). `pbir-revenue` lost its `DAXP1006`
+warning because `'Fact'[EstimatedCloseDate].[Date]` now parses and the
+base column binds. The remaining warning is `KMeansClustering` in
+`pbir-store`, still outside the function catalog.
 
 ## Function catalog
 

@@ -56,8 +56,7 @@ fn public_models() {
                 .map_or("non-measure", |m| m.name.as_str());
             if let Some(d) = b.syntax.diagnostics().next() {
                 assert!(
-                    matches!(id, "bi-edge" | "bi-tom")
-                        || (id == "pbir-revenue" && text == "'Fact'[EstimatedCloseDate].[Date]"),
+                    matches!(id, "bi-edge" | "bi-tom"),
                     "{id}: {owner}: unexpected syntax recovery {d:?}"
                 );
             }

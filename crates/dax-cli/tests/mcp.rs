@@ -48,6 +48,7 @@ fn session(requests: &[Value]) -> Vec<Value> {
 
 #[test]
 fn check_is_the_cli_result_in_both_mcp_encodings() {
+    let deep = format!("{}1", "+".repeat(300));
     let cases = [
         (json!({}), vec![], "ok"),
         (
@@ -58,7 +59,22 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         (
             json!({"expression":"1 + VAR x=4 RETURN x"}),
             vec!["--expression", "1 + VAR x=4 RETURN x"],
+            "ok",
+        ),
+        (
+            json!({"expression":"Dispatch[Units].[Billed]"}),
+            vec!["--expression", "Dispatch[Units].[Billed]"],
+            "ok",
+        ),
+        (
+            json!({"expression":deep}),
+            vec!["--expression", &deep],
             "degraded",
+        ),
+        (
+            json!({"expression":"1 VAR x=4 RETURN x"}),
+            vec!["--expression", "1 VAR x=4 RETURN x"],
+            "refused",
         ),
         (
             json!({"expression":"Dispatch[Rate]"}),
