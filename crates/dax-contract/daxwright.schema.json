@@ -1,0 +1,512 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Daxwright",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/CommandResult"
+    },
+    {
+      "$ref": "#/$defs/Diagnostic"
+    },
+    {
+      "$ref": "#/$defs/QueryCell"
+    }
+  ],
+  "$defs": {
+    "Budget": {
+      "description": "Limits or actual consumption across the invocation, including retries.",
+      "type": "object",
+      "properties": {
+        "queries": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "rows": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "timeMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "queries",
+        "rows",
+        "timeMs"
+      ]
+    },
+    "Cell": {
+      "type": "object",
+      "properties": {
+        "column": {
+          "description": "Output label of the measure, not part of the row key.",
+          "type": "string"
+        },
+        "resultSet": {
+          "description": "Zero-based EVALUATE index in the original query.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "row": {
+          "description": "Output labels and values identifying exactly one row, including subtotal flags.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "resultSet",
+        "row",
+        "column"
+      ]
+    },
+    "Column": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "nodeId": {
+          "description": "Present for columns reporting a subexpression.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "CommandResult": {
+      "description": "One command invocation. Truncation is independent of a fallback.",
+      "type": "object",
+      "properties": {
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "diagnostics",
+        "truncated"
+      ],
+      "unevaluatedProperties": false
+    },
+    "Diagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "description": "Stable machine identifier, independent of the message.",
+          "type": "string"
+        },
+        "fix": {
+          "description": "Safe replacement for exactly `span`; an empty replacement deletes it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fix"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "severity",
+        "span",
+        "message"
+      ]
+    },
+    "EngineReport": {
+      "type": "object",
+      "properties": {
+        "budget": {
+          "$ref": "#/$defs/Budget"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueryResult"
+          }
+        },
+        "used": {
+          "$ref": "#/$defs/Budget"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "budget",
+        "used",
+        "queries"
+      ]
+    },
+    "Fix": {
+      "type": "object",
+      "properties": {
+        "replacement": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "replacement"
+      ]
+    },
+    "NodeId": {
+      "description": "Opaque handle for a subexpression in one exact DAX source.",
+      "type": "string"
+    },
+    "QueryCell": {
+      "description": "Original query and the cell to pick after running it, never a filter recipe.",
+      "type": "object",
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/Cell"
+        },
+        "dax": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "dax",
+        "cell"
+      ]
+    },
+    "QueryResult": {
+      "type": "object",
+      "properties": {
+        "dax": {
+          "description": "Exact DAX sent to the engine, including all overrides and probe definitions.",
+          "type": "string"
+        },
+        "resultSets": {
+          "description": "In EVALUATE order. All values share the enclosing replay query.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResultSet"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "dax",
+        "resultSets"
+      ]
+    },
+    "ResultSet": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Column"
+          }
+        },
+        "rows": {
+          "description": "Each row has one value per column in column order.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Value"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ]
+    },
+    "Severity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ]
+    },
+    "Source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "tmdl"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "dax"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "SourceSpan": {
+      "description": "Zero-based, half-open UTF-8 byte range in the original text, counting any BOM.",
+      "type": "object",
+      "properties": {
+        "end": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "start": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "start",
+        "end"
+      ]
+    },
+    "Value": {
+      "description": "An engine scalar, also used to identify rows in the original query.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "blank"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "boolean"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "integer"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "description": "Signed ten-thousandths, not a floating point amount.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "currency"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "double"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "description": "Original ISO date/time text, preserving fractional seconds and no implied zone.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "dateTime"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ]
+        }
+      ]
+    }
+  }
+}

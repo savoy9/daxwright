@@ -61,6 +61,7 @@ A Rust workspace:
 | Crate | Purpose |
 |---|---|
 | `dax-tmdl` | TMDL reading and editing, ported from DashCraft with attribution. |
+| `dax-contract` | Rust types and [JSON Schema](../crates/dax-contract/daxwright.schema.json) shared by the CLI and MCP server. |
 | `dax-model` | Typed model: tables, columns, measures, relationships, calculation groups, functions. Built from TMDL, BIM or live metadata. |
 | `dax-semantics` | Function catalog, name binding, types, row and filter context at each expression. |
 | `dax-test` | Measure tests, snapshots, equivalence comparison. |

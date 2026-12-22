@@ -1,0 +1,19 @@
+[package]
+name = "dax-contract"
+version = "0.1.0"
+description = "Shared JSON formats for the daxwright CLI and MCP server"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+
+[dev-dependencies]
+serde_json = "1"
