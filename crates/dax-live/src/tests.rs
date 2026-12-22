@@ -139,6 +139,40 @@ fn comparison_keeps_explicit_types_and_expression_text() {
 }
 
 #[test]
+fn blank_optional_bodies_are_absent_but_required_bodies_fail() {
+    let mut rows = replay();
+    rows.kpis[0].target_expression = Some(" ".into());
+    rows.kpis[0].trend_expression = Some(String::new());
+    rows.table_permissions[0].filter_expression = Some("\r\n".into());
+    let model = rows.build().unwrap();
+    let days = model
+        .tables
+        .iter()
+        .flat_map(|t| &t.measures)
+        .find(|m| m.name == "Days")
+        .unwrap();
+    assert!(days.kpi_target.is_none() && days.kpi_trend.is_none());
+    assert!(days.kpi_status.is_some());
+    assert!(model.roles[0].tables[0].filter.is_none());
+    let mut rows = replay();
+    rows.measures[0].expression = Some(" ".into());
+    assert!(rows.build().unwrap_err().contains("measure expression"));
+}
+
+#[test]
+fn item_order_accepts_defaults_and_sparse_ordinals() {
+    for (first, second) in [(-1, -1), (1, 5)] {
+        let mut rows = replay();
+        rows.items[0].ordinal = Some(first);
+        rows.items[1].ordinal = Some(second);
+        if first != second {
+            rows.items.reverse();
+        }
+        assert!(differences(&fixture(), &rows.build().unwrap()).is_empty());
+    }
+}
+
+#[test]
 fn incomplete_metadata_does_not_reach_the_binder() {
     let mut rows = replay();
     rows.measures[0].expression = None;
@@ -151,7 +185,11 @@ fn incomplete_metadata_does_not_reach_the_binder() {
     assert!(rows.build().unwrap_err().contains("partition kind"));
     let mut rows = replay();
     rows.formats.clear();
-    assert!(rows.build().unwrap_err().contains("referenced definition"));
+    let Err(reason) = super::assemble(rows, vec!["TMSCHEMA_FORMAT_STRING_DEFINITIONS"]) else {
+        panic!("missing definition accepted");
+    };
+    assert!(reason.contains("referenced definition"));
+    assert!(reason.contains("TMSCHEMA_FORMAT_STRING_DEFINITIONS"));
 }
 
 #[cfg(feature = "live-tests")]

@@ -98,11 +98,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         }
     };
     let mut result = check(&loaded, input);
-    if !unavailable.is_empty() {
-        let note = format!(
-            "Unavailable at this compatibility level or edition: {}.",
-            unavailable.join(", ")
-        );
+    if let Some(note) = dax_live::availability_note(&unavailable) {
         match &mut result.outcome {
             Outcome::Ok { .. } => {
                 result.outcome = Outcome::Degraded {

@@ -48,7 +48,7 @@ daxwright check --desktop 12345 --expression 'SUM(Dispatch[Units])'
 daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --query 'EVALUATE { [Billed] }'
 ```
 
-Live model spans refer to bytes within the individual DAX body, not a file. A versioned rowset unavailable at the model's compatibility level or engine edition is named in `reason` and makes an otherwise successful check `degraded`. See [coverage and comparison](crates/dax-live/README.md).
+Live model spans identify the `object`, `property` and, where applicable, `table` in `source` (`kind: model`). Offsets are bytes within that DAX body, not a file. A versioned rowset unavailable at the model's compatibility level or engine edition is named in `reason` and makes an otherwise successful check `degraded`. See [coverage and comparison](crates/dax-live/README.md).
 
 Stdout is one compact [CommandResult](crates/dax-contract/daxwright.schema.json). `ok` (0) means no proven errors, not engine acceptance. `degraded` (1) reports a parser limitation as a warning and skips semantic checks for that body. `refused` (2) means errors or an input problem; read `reason` and `diagnostics`. A load error stops DAX checking, since declarations could be missing. Branch on `code`, not message text. Spans are half-open UTF-8 bytes in the original file (including BOM and CRLF) or supplied DAX. Suggestions are hints, never automatic replacements. See [coverage and missed errors](crates/dax-semantics/README.md#checking).
 

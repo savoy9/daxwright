@@ -4,7 +4,7 @@ use crate::{
 };
 use dax_contract::{CommandResult, Diagnostic, Outcome, Severity, Source, SourceSpan};
 use dax_core::{DiagCode, NodeKind as N, TextSpan};
-use dax_model::{Expression, Load};
+use dax_model::Load;
 use std::collections::{HashMap, HashSet};
 
 pub enum Input<'a> {
@@ -57,9 +57,8 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
                     report.body(
                         &body.bindings,
                         body.expression.text(),
-                        Some(body.expression),
+                        Some(&body),
                         body.kind,
-                        body.measure,
                     );
                 }
             }
@@ -69,7 +68,7 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
                 } else {
                     SourceKind::Expression
                 };
-                report.body(&bind(&load.model, text, kind, None), text, None, kind, None);
+                report.body(&bind(&load.model, text, kind, None), text, None, kind);
             }
         }
         report.cycles();
@@ -121,21 +120,25 @@ impl Report {
         &mut self,
         b: &Bindings,
         text: &str,
-        body: Option<&Expression>,
+        body: Option<&crate::BoundExpression<'_>>,
         kind: SourceKind,
-        owner: Option<MeasureId>,
     ) {
+        let owner = body.and_then(|b| b.measure.as_ref());
         let tree = &b.syntax;
         let span = |s: TextSpan| {
             let bytes = s.start as usize..s.end() as usize;
-            body.and_then(|expr| expr.file_span(bytes)).map_or(
-                SourceSpan {
-                    source: Source::Dax,
-                    start: s.start,
-                    end: s.end(),
-                },
-                |at| file_span(&at),
-            )
+            if let Some(at) = body.and_then(|b| b.expression.file_span(bytes)) {
+                return file_span(&at);
+            }
+            SourceSpan {
+                source: body.map_or(Source::Dax, |b| Source::Model {
+                    table: b.table.map(Into::into),
+                    object: b.object.into(),
+                    property: b.property.into(),
+                }),
+                start: s.start,
+                end: s.end(),
+            }
         };
         if !tree.diagnostics.is_empty() {
             for d in tree.diagnostics() {
@@ -246,7 +249,7 @@ impl Report {
                 Some(Target::QueryMeasure(m)) => Measure::Query(*m),
                 _ => continue,
             };
-            let from = if let Some(m) = &owner {
+            let from = if let Some(m) = owner {
                 Measure::Model(m.clone())
             } else if let Some(m) =
                 ancestors().find(|a| tree.nodes[a.index()].kind == N::MeasureDefinition)

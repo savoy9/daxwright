@@ -24,7 +24,11 @@ fn data_type(value: Option<i64>) -> Result<Option<DataType>> {
 }
 
 fn body(text: Option<String>, field: &str) -> Result<Expression> {
-    Ok(required(text.filter(|s| !s.trim().is_empty()), field)?.into())
+    required(optional_body(text), field)
+}
+
+fn optional_body(text: Option<String>) -> Option<Expression> {
+    text.filter(|s| !s.trim().is_empty()).map(Into::into)
 }
 
 fn insert<T>(index: &mut Index<T>, id: i64, value: T, kind: &str) -> Result<()> {
@@ -162,9 +166,9 @@ impl rows::Rows {
                 if k.measure_id != m.id {
                     return Err("Mismatched KPI owner".into());
                 }
-                measure.kpi_target = k.target_expression.map(Into::into);
-                measure.kpi_status = k.status_expression.map(Into::into);
-                measure.kpi_trend = k.trend_expression.map(Into::into);
+                measure.kpi_target = optional_body(k.target_expression);
+                measure.kpi_status = optional_body(k.status_expression);
+                measure.kpi_trend = optional_body(k.trend_expression);
             }
             parent(&mut tables, m.table_id)?.measures.push(measure);
         }
@@ -366,11 +370,12 @@ fn calculation_groups(
         };
         insert(&mut index, g.id, (g.table_id, group), "calculation group")?;
     }
-    items.sort_by_key(|i| i.ordinal);
+    // -1 is unspecified. Preserve row order for ties; explicit ordinals can have gaps.
+    items.sort_by_key(|i| i.ordinal.unwrap_or(-1));
     for i in items {
         let (_, group) = parent(&mut index, i.calculation_group_id)?;
-        if i.ordinal != Some(group.items.len() as i64) {
-            return Err("Missing or invalid calculation item ordinal".into());
+        if i.ordinal.is_some_and(|ordinal| ordinal < -1) {
+            return Err("Invalid calculation item ordinal".into());
         }
         group.items.push(CalculationItem {
             name: i.name,
@@ -428,7 +433,7 @@ fn roles(
             table: required(tables.get(&t.table_id), "permission table")?
                 .name
                 .clone(),
-            filter: t.filter_expression.map(Into::into),
+            filter: optional_body(t.filter_expression),
             metadata: decode(t.metadata_permission, "table metadata permission")?,
             ..TablePermission::default()
         };

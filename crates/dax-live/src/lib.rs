@@ -21,9 +21,26 @@ pub struct LiveModel {
 
 pub fn load(connection: &mut Connection) -> Result<LiveModel, String> {
     let (rows, unavailable) = rows::Rows::read(connection)?;
-    Ok(LiveModel {
-        model: rows.build()?,
-        unavailable,
+    assemble(rows, unavailable)
+}
+
+fn assemble(rows: rows::Rows, unavailable: Vec<&'static str>) -> Result<LiveModel, String> {
+    let model = rows.build().map_err(|mut reason| {
+        if let Some(note) = availability_note(&unavailable) {
+            reason.push(' ');
+            reason.push_str(&note);
+        }
+        reason
+    })?;
+    Ok(LiveModel { model, unavailable })
+}
+
+pub fn availability_note(unavailable: &[&str]) -> Option<String> {
+    (!unavailable.is_empty()).then(|| {
+        format!(
+            "Unavailable at this compatibility level or edition: {}.",
+            unavailable.join(", ")
+        )
     })
 }
 

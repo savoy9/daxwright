@@ -118,8 +118,17 @@ pub struct SourceSpan {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Source {
-    Tmdl { path: String },
+    Tmdl {
+        path: String,
+    },
     Dax,
+    /// A body without a source file. Property includes the object kind.
+    Model {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        table: Option<String>,
+        object: String,
+        property: String,
+    },
 }
 
 /// Opaque handle for a subexpression in one exact DAX source.

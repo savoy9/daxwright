@@ -14,6 +14,8 @@ in `xmla-rs` v0.1.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
 Discover reads ID, PartitionID and Expression only when referenced. Object IDs
 join the rowsets, not names or row positions. Numeric enum decoding shares
 the TOM values used by `dax-model`. Levels and calculation items use ordinals.
+Item ordinals may have gaps; unspecified ordinals (-1) retain their relative
+row order. Blank optional KPI bodies and permission filters mean no expression.
 
 The boundary is the [binding model](../dax-model/src/lib.rs), not a backup:
 

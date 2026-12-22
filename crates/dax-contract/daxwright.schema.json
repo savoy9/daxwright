@@ -434,6 +434,34 @@
           "required": [
             "kind"
           ]
+        },
+        {
+          "description": "A body without a source file. Property includes the object kind.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "model"
+            },
+            "object": {
+              "type": "string"
+            },
+            "property": {
+              "type": "string"
+            },
+            "table": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "object",
+            "property"
+          ]
         }
       ]
     },

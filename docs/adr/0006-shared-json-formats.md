@@ -12,7 +12,7 @@ Engine commands report `engine.budget` and `engine.used` across the whole invoca
 
 ## Diagnostics
 
-Branch on `code`, not `message`. A `span` addresses either input DAX or a named TMDL file. Both parsers use half-open UTF-8 byte offsets, so count any BOM and keep the original line endings. For DAX embedded in TMDL, map back to file offsets. Unlike a hint, `fix.replacement` replaces exactly those bytes in the unchanged input. Omit it unless that edit is safe.
+Branch on `code`, not `message`. A `span` addresses input DAX, a named TMDL file or one live model body. Both parsers use half-open UTF-8 byte offsets, so count any BOM and keep the original line endings. For DAX embedded in TMDL, map back to file offsets. Without a file, identify the model `object`, `property` (such as `measure.expression`) and `table` where applicable, and use offsets within that body. Unlike a hint, `fix.replacement` replaces exactly those bytes in the unchanged input. Omit it unless that edit is safe.
 
 ## Cells and values
 
