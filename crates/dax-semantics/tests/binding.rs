@@ -140,8 +140,68 @@ fn lexical_scopes_and_functions() {
 }
 
 #[test]
+fn variation_binds_only_the_base_column() {
+    let text = "'dispatch'[units].[Billed]";
+    let b = bind_expression(&model(), text);
+    clean(&b, text);
+    let mut references = b.syntax.references(text);
+    let base = references.next().unwrap().node;
+    assert!(references.next().is_none());
+    let parent = b.syntax.nodes[base.index()].parent.unwrap();
+    let (column, suffix) = b.syntax.variation(parent).unwrap();
+    assert_eq!(column, base);
+    assert!(
+        matches!(b.target(base), Some(Target::Column { table, name })
+        if table == "Dispatch" && name == "Units")
+    );
+    assert_eq!(b.target(suffix), None);
+    assert_eq!(b.measures().count(), 0);
+
+    let b = bind_expression(&model(), "Dispatch[Billed].[Date]");
+    assert_eq!(b.measures().count(), 0);
+    assert_eq!(b.diagnostics.len(), 1);
+    assert_eq!(b.diagnostics[0].code, "unknown-member");
+    assert_eq!(b.diagnostics[0].suggestion, None);
+}
+
+#[test]
+fn operand_variables_shadow_only_inside_their_return_expression() {
+    let text = "EVALUATE VAR x=1 RETURN { x + VAR x=x+[Billed] RETURN x * VAR y=x RETURN y+x+[Total Units], x }";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    let xs = refs(&b, text, "x");
+    let outer = xs[0];
+    let inner = xs[2];
+    assert!(matches!((outer, inner), (Target::Variable(a), Target::Variable(b)) if a != b));
+    assert_eq!(xs, [outer, outer, inner, inner, inner, outer]);
+    assert!(matches!(refs(&b, text, "y")[..], [Target::Variable(_)]));
+    assert_eq!(
+        b.measures().map(|m| m.name.as_str()).collect::<Vec<_>>(),
+        ["Billed", "Total Units"]
+    );
+}
+
+#[test]
 fn precise_diagnostics_after_multibyte_text() {
     for (expr, token, code, suggestion) in [
+        (
+            "3 * VAR x=4 RETURN x + missing",
+            "missing",
+            "unknown-name",
+            None,
+        ),
+        (
+            "'Dispatch'[Unts].[Date]",
+            "[Unts]",
+            "unknown-member",
+            Some("Units"),
+        ),
+        (
+            "'Disptch'[Units].[Date]",
+            "'Disptch'",
+            "unknown-table",
+            Some("Dispatch"),
+        ),
         (
             "SUM('Disptch'[Units])",
             "'Disptch'",

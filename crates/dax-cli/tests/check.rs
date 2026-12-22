@@ -39,7 +39,11 @@ fn live_source_errors_are_json_and_precede_connection() {
 
 #[test]
 fn check_modes_and_failures() {
-    for args in [&[LAB][..], &[LAB, "--query", "EVALUATE { [Billed] }"]] {
+    for args in [
+        &[LAB][..],
+        &[LAB, "--query", "EVALUATE { [Billed] }"],
+        &[LAB, "--expression", "1 + VAR x=4 RETURN x"],
+    ] {
         assert_eq!(check(args).outcome.exit_code(), 0);
     }
     let bad = check(&[LAB, "--expression", "SUM(Dispatch[Unit])"]);
@@ -47,7 +51,7 @@ fn check_modes_and_failures() {
     assert_eq!(bad.diagnostics[0].code, "unknown-member");
     assert_eq!(bad.diagnostics[0].span.source, Source::Dax);
     assert_eq!(
-        check(&[LAB, "--expression", "1 + VAR x=4 RETURN x"])
+        check(&[LAB, "--expression", &format!("{}1", "+".repeat(300))])
             .outcome
             .exit_code(),
         1
@@ -103,7 +107,6 @@ fn public_models() {
             ("bi-tom: Error compatibility-level".into(), 1),
             ("bi-tom-props: Error unknown-name".into(), 3),
             ("fuam-core: Error unknown-table".into(), 2),
-            ("pbir-revenue: Warning DAXP1006".into(), 1),
             ("pbir-store: Warning unknown-function".into(), 1),
             ("query-capacity: Error empty-expression".into(), 2),
             ("query-capacity: Error unreadable-line".into(), 2),

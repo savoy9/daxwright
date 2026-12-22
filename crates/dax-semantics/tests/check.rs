@@ -23,7 +23,8 @@ fn desktop_verdicts() {
             .map(|d| d.code.as_str())
             .collect();
         let matches = match verdict {
-            "ok" | "gap" => errors.is_empty(),
+            "ok" => matches!(result.outcome, Outcome::Ok { .. }) && result.diagnostics.is_empty(),
+            "gap" => errors.is_empty(),
             code => !errors.is_empty() && errors.iter().all(|&e| e == code),
         };
         if !matches {
@@ -56,25 +57,41 @@ fn source_positions_and_dependencies_survive_partial_declarations() {
 }
 
 #[test]
-fn recovery_and_unknown_facts_are_not_evidence() {
+fn operand_vars_and_variations_do_not_hide_errors() {
     let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
     for text in [
-        "VAR v=3 RETURN v + VAR x=4 RETURN x",
-        "'Fact'[D].[Date]",
-        "SUM('Fact'[D].[Date])",
+        "3 * VAR x=4 RETURN x + 1",
+        "'Dispatch'[Units].[Date]",
+        "SUM('Dispatch'[Units].[Date])",
     ] {
         let result = check(&load, Input::Expression(text));
         assert!(
-            matches!(result.outcome, Outcome::Degraded { .. }),
+            matches!(result.outcome, Outcome::Ok { .. }),
             "{text} {result:?}"
         );
-        assert!(
-            result
-                .diagnostics
-                .iter()
-                .all(|d| d.severity == Severity::Warning)
-        );
+        assert!(result.diagnostics.is_empty(), "{text} {result:?}");
     }
+    for (text, code) in [
+        ("1 VAR x=4 RETURN x", "DAXP1006"),
+        ("[Billed].[Date]", "DAXP1006"),
+        ("SUM([Billed].[Date])", "DAXP1005"),
+        ("1 + VAR x=4 RETURN x +", "DAXP1001"),
+        ("1 + VAR x=[Missing] RETURN x", "unknown-member"),
+    ] {
+        let result = check(&load, Input::Expression(text));
+        assert!(
+            matches!(result.outcome, Outcome::Refused { .. }),
+            "{text} {result:?}"
+        );
+        assert_eq!(result.diagnostics.len(), 1, "{text} {result:?}");
+        assert_eq!(result.diagnostics[0].code, code);
+        assert_eq!(result.diagnostics[0].severity, Severity::Error);
+    }
+}
+
+#[test]
+fn recovery_and_unknown_facts_are_not_evidence() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
     for (text, code) in [
         ("Newest(Dispatch,Dispatch[Units])", "unknown-function"),
         ("SUM(Dispatch[Unit])", "unknown-member"),
