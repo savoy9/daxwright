@@ -202,6 +202,7 @@ dependencies = [
  "dax-live",
  "dax-model",
  "dax-semantics",
+ "dax-test",
  "schemars",
  "serde",
  "serde_json",
@@ -252,6 +253,18 @@ dependencies = [
  "dax-contract",
  "dax-core",
  "dax-model",
+]
+
+[[package]]
+name = "dax-test"
+version = "0.1.0"
+dependencies = [
+ "dax-contract",
+ "dax-core",
+ "dax-live",
+ "dax-model",
+ "dax-semantics",
+ "serde_json",
 ]
 
 [[package]]

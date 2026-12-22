@@ -71,6 +71,13 @@ pub struct Edits<'a> {
 }
 
 impl<'a> Edits<'a> {
+    /// All query-scoped measure definitions, including transitive callers.
+    pub fn measures(&self) -> impl Iterator<Item = (&'a str, &'a str)> + '_ {
+        self.definitions
+            .iter()
+            .filter_map(|d| Some((d.table?, d.name)))
+    }
+
     pub fn between(live: &LiveModel, folder: &'a Load) -> Result<Self, String> {
         if folder.has_errors() {
             return Err("Cannot apply edits from an incomplete TMDL model.".into());

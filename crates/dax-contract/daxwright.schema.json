@@ -198,6 +198,78 @@
       ],
       "unevaluatedProperties": false
     },
+    "Comparison": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueryPair"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "string"
+        },
+        "tolerance": {
+          "type": "number",
+          "format": "double"
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "summary",
+        "tolerance",
+        "columns",
+        "skipped",
+        "pairs"
+      ]
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "bothBlank": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "context": {
+          "type": "string"
+        },
+        "matched": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "tolerated": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "context",
+        "matched",
+        "bothBlank",
+        "tolerated"
+      ]
+    },
     "Diagnostic": {
       "type": "object",
       "properties": {
@@ -234,11 +306,68 @@
         "message"
       ]
     },
+    "Difference": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/DifferenceKind"
+        },
+        "leftRow": {
+          "description": "Row indices in the two replays; absent for a missing row.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "resultSet": {
+          "description": "A rejected Execute has no reliable EVALUATE index.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "rightRow": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ]
+    },
+    "DifferenceKind": {
+      "type": "string",
+      "enum": [
+        "missingRow",
+        "type",
+        "value",
+        "engineError"
+      ]
+    },
     "EngineReport": {
       "type": "object",
       "properties": {
         "budget": {
           "$ref": "#/$defs/Budget"
+        },
+        "comparison": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Comparison"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "queries": {
           "type": "array",
@@ -356,6 +485,52 @@
       "required": [
         "dax",
         "cell"
+      ]
+    },
+    "QueryPair": {
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "description": "One entry per paired EVALUATE, in replay order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Coverage"
+          }
+        },
+        "differences": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "firstDifferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Difference"
+          }
+        },
+        "left": {
+          "description": "Indices into engine.queries. An engine rejection has no result sets.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "right": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "subject",
+        "left",
+        "right",
+        "coverage",
+        "differences",
+        "firstDifferences"
       ]
     },
     "QueryResult": {
@@ -639,6 +814,14 @@
             "value"
           ]
         }
+      ]
+    },
+    "Verdict": {
+      "type": "string",
+      "enum": [
+        "noDifferenceFound",
+        "different",
+        "inconclusive"
       ]
     }
   }
