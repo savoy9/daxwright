@@ -4588,5 +4588,62 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Date Ref|Date Ref-d63d5669-3a74-4b2b-b49d-f504bd49d56d": {
+   "kind": "calculated"
+  },
+  "partition|Date|Date-fb762a96-1dbb-42f0-9ece-2145aa3ae786": {
+   "kind": "calculated"
+  },
+  "partition|Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "table|Country/Region": {
+   "keys": "Country Region Code"
+  },
+  "table|Date": {
+   "calculatedTableColumns": "sha256:2269:84ed51b73ef0c882d69d1dde0d8795c64710a0dbe8624b24b30577a4ebac73ad",
+   "keys": "Date"
+  },
+  "table|Date Ref": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645",
+   "keys": "Date"
+  },
+  "table|Dimension Sets": {
+   "keys": "dimensionSetID"
+  },
+  "table|Employee Ledger Entries": {
+   "keys": "Entry No."
+  },
+  "table|Employees": {
+   "keys": "Employee No."
+  },
+  "table|Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Responsibility Centre": {
+   "keys": "Responsibility Centre Code"
+  },
+  "table|Sustainability Account Category": {
+   "keys": "Sustainability Account Category Code"
+  },
+  "table|Sustainability Accounts": {
+   "keys": "Sustainability Account No."
+  },
+  "table|Sustainability Ledger Entries": {
+   "keys": "Entry No."
+  },
+  "table|Translated Localized Labels": {
+   "calculatedTableColumns": "unused"
+  }
+ },
  "ok": true
 }

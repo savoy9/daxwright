@@ -7728,5 +7728,441 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|AVG 1Y": {
+   "ordinal": "12"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|AVG 30D": {
+   "ordinal": "13"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|AVG 3M": {
+   "ordinal": "14"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MAT": {
+   "ordinal": "15"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MATG": {
+   "ordinal": "16"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MATG %": {
+   "ordinal": "39"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MOM": {
+   "ordinal": "33"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MOM %": {
+   "ordinal": "34"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MOMTD": {
+   "ordinal": "24"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MOMTD %": {
+   "ordinal": "25"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MTD": {
+   "ordinal": "0"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MTDOPM": {
+   "ordinal": "4"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|MTDOPM %": {
+   "ordinal": "5"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PM": {
+   "ordinal": "32"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PMC": {
+   "ordinal": "3"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PMTD": {
+   "ordinal": "23"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|POP": {
+   "ordinal": "1"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|POP %": {
+   "ordinal": "2"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PP": {
+   "ordinal": "8"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PQ": {
+   "ordinal": "35"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PQC": {
+   "ordinal": "6"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PQTD": {
+   "ordinal": "26"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PY": {
+   "ordinal": "20"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PYC": {
+   "ordinal": "17"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PYMAT": {
+   "ordinal": "38"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|PYTD": {
+   "ordinal": "29"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|QOQ": {
+   "ordinal": "36"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|QOQ %": {
+   "ordinal": "37"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|QOQTD": {
+   "ordinal": "27"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|QOQTD %": {
+   "ordinal": "28"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|QTD": {
+   "ordinal": "21"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|QTDOPQ": {
+   "ordinal": "7"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|QTDOPQ %": {
+   "ordinal": "9"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|YOY": {
+   "ordinal": "19"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|YOY %": {
+   "ordinal": "18"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|YOYTD": {
+   "ordinal": "30"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|YOYTD %": {
+   "ordinal": "31"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|YTD": {
+   "ordinal": "22"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|YTDOPY": {
+   "ordinal": "10"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Fiscal)|YTDOPY %": {
+   "ordinal": "11"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|AVG 1Y": {
+   "ordinal": "12"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|AVG 30D": {
+   "ordinal": "13"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|AVG 3M": {
+   "ordinal": "14"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MAT": {
+   "ordinal": "15"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MATG": {
+   "ordinal": "38"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MATG %": {
+   "ordinal": "39"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MOM": {
+   "ordinal": "33"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MOM %": {
+   "ordinal": "34"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MOMTD": {
+   "ordinal": "1"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MOMTD %": {
+   "ordinal": "2"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MTD": {
+   "ordinal": "23"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MTDOPM": {
+   "ordinal": "10"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|MTDOPM %": {
+   "ordinal": "11"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PM": {
+   "ordinal": "32"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PMC": {
+   "ordinal": "17"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PMTD": {
+   "ordinal": "8"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|POP": {
+   "ordinal": "36"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|POP %": {
+   "ordinal": "37"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PP": {
+   "ordinal": "35"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PQ": {
+   "ordinal": "29"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PQC": {
+   "ordinal": "6"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PQTD": {
+   "ordinal": "26"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PY": {
+   "ordinal": "0"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PYC": {
+   "ordinal": "3"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PYMAT": {
+   "ordinal": "16"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|PYTD": {
+   "ordinal": "20"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|QOQ": {
+   "ordinal": "30"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|QOQ %": {
+   "ordinal": "31"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|QOQTD": {
+   "ordinal": "27"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|QOQTD %": {
+   "ordinal": "28"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|QTD": {
+   "ordinal": "22"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|QTDOPQ": {
+   "ordinal": "7"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|QTDOPQ %": {
+   "ordinal": "9"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|YOY": {
+   "ordinal": "24"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|YOY %": {
+   "ordinal": "25"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|YOYTD": {
+   "ordinal": "19"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|YOYTD %": {
+   "ordinal": "18"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|YTD": {
+   "ordinal": "21"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|YTDOPY": {
+   "ordinal": "4"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calendar (Standard)|YTDOPY %": {
+   "ordinal": "5"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|AVG 1Q": {
+   "ordinal": "4"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|AVG 1Y": {
+   "ordinal": "5"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|AVG 4W": {
+   "ordinal": "6"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|MAT": {
+   "ordinal": "7"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|MATG": {
+   "ordinal": "9"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|MATG %": {
+   "ordinal": "10"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|MTD": {
+   "ordinal": "22"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|POP": {
+   "ordinal": "2"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|POP %": {
+   "ordinal": "3"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PP": {
+   "ordinal": "1"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PQ": {
+   "ordinal": "39"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PQC": {
+   "ordinal": "14"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PQTD": {
+   "ordinal": "31"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PW": {
+   "ordinal": "37"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PWC": {
+   "ordinal": "17"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PWTD": {
+   "ordinal": "28"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PY": {
+   "ordinal": "34"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PYC": {
+   "ordinal": "11"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PYMAT": {
+   "ordinal": "8"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|PYTD": {
+   "ordinal": "25"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|QOQ": {
+   "ordinal": "20"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|QOQ %": {
+   "ordinal": "18"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|QOQTD": {
+   "ordinal": "32"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|QOQTD %": {
+   "ordinal": "33"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|QTD": {
+   "ordinal": "23"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|QTDOPQ": {
+   "ordinal": "15"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|QTDOPQ %": {
+   "ordinal": "16"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|WOW": {
+   "ordinal": "38"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|WOW %": {
+   "ordinal": "21"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|WOWTD": {
+   "ordinal": "29"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|WOWTD %": {
+   "ordinal": "30"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|WTD": {
+   "ordinal": "0"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|WTDOPW": {
+   "ordinal": "19"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|WTDOPW %": {
+   "ordinal": "40"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|YOY": {
+   "ordinal": "35"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|YOY %": {
+   "ordinal": "36"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|YOYTD": {
+   "ordinal": "26"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|YOYTD %": {
+   "ordinal": "27"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|YTD": {
+   "ordinal": "24"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|YTDOPY": {
+   "ordinal": "12"
+  },
+  "calcItem|Calc. Group - Time Intelligence for Calenday (Weekly)|YTDOPY %": {
+   "ordinal": "13"
+  },
+  "calculationGroup|Calc. Group - Time Intelligence for Calendar (Fiscal)": {
+   "precedence": "3"
+  },
+  "calculationGroup|Calc. Group - Time Intelligence for Calendar (Standard)": {
+   "precedence": "1"
+  },
+  "calculationGroup|Calc. Group - Time Intelligence for Calenday (Weekly)": {
+   "precedence": "4"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Aging Bucket Period|Aging Bucket Period-f7e7c849-9522-4468-83d2-38211d7e6038": {
+   "kind": "calculated"
+  },
+  "partition|Aging Date Parameter|Aging Date Parameter-1221f2cf-7d77-4d92-a4db-5ae804783d67": {
+   "kind": "calculated"
+  },
+  "partition|Date Ref|Date Ref-d63d5669-3a74-4b2b-b49d-f504bd49d56d": {
+   "kind": "calculated"
+  },
+  "partition|Date|Date-fb762a96-1dbb-42f0-9ece-2145aa3ae786": {
+   "kind": "calculated"
+  },
+  "partition|Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "table|Aging Bucket Period": {
+   "calculatedTableColumns": "Aging Bucket Period"
+  },
+  "table|Aging Date Parameter": {
+   "calculatedTableColumns": "AGING PARAMETER|AGING PARAMETER Fields|AGING PARAMETER Order"
+  },
+  "table|Customers": {
+   "keys": "Customer No."
+  },
+  "table|Date": {
+   "calculatedTableColumns": "sha256:2269:84ed51b73ef0c882d69d1dde0d8795c64710a0dbe8624b24b30577a4ebac73ad",
+   "keys": "Date"
+  },
+  "table|Date Ref": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645",
+   "keys": "Date"
+  },
+  "table|Dimension Sets": {
+   "keys": "dimensionSetID"
+  },
+  "table|G/L Account": {
+   "keys": "G/L Account No."
+  },
+  "table|G/L Budget Entries": {
+   "keys": "Entry No."
+  },
+  "table|G/L Entries": {
+   "keys": "Entry No."
+  },
+  "table|Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Translated Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Vendors": {
+   "keys": "Vendor No."
+  }
+ },
  "ok": true
 }

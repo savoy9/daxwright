@@ -939,5 +939,31 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|DateTableTemplate_65abda87-791b-47b1-be17-c5cc39d52815|DateTableTemplate_65abda87-791b-47b1-be17-c5cc39d52815-83d5a285-dc85-4678-94fc-1e0883135196": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_a1cd3d03-2df1-466a-bea5-79b9463a9397|LocalDateTable_a1cd3d03-2df1-466a-bea5-79b9463a9397-1b5db9bc-2a81-4a1a-9a6a-295606bcf94f": {
+   "kind": "calculated"
+  },
+  "relationship|4c582681-9ba7-432b-bfd4-adea4053f849": {
+   "dateOnly": "true"
+  },
+  "table|Date": {
+   "keys": "Date"
+  },
+  "table|DateTableTemplate_65abda87-791b-47b1-be17-c5cc39d52815": {
+   "calculatedTableColumns": "Date",
+   "isPrivate": "true"
+  },
+  "table|LocalDateTable_a1cd3d03-2df1-466a-bea5-79b9463a9397": {
+   "calculatedTableColumns": "Date"
+  }
+ },
  "ok": true
 }

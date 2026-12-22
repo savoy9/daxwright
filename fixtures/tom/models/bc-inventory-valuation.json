@@ -3806,5 +3806,52 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Date Ref|Date Ref": {
+   "kind": "calculated"
+  },
+  "partition|Date|Date": {
+   "kind": "calculated"
+  },
+  "partition|Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "table|Date": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645",
+   "keys": "Date"
+  },
+  "table|Date Ref": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645"
+  },
+  "table|Dimension Sets": {
+   "keys": "dimensionSetID"
+  },
+  "table|Item": {
+   "keys": "Item No."
+  },
+  "table|Item Category": {
+   "keys": "Item Category Code"
+  },
+  "table|Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Location": {
+   "keys": "Location Code"
+  },
+  "table|Translated Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Value Entries": {
+   "keys": "Entry No."
+  }
+ },
  "ok": true
 }

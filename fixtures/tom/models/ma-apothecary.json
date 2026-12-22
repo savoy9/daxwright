@@ -368,5 +368,42 @@
    "description": "Calculation group: applies a time comparison to any measure."
   }
  },
+ "model": {
+  "calcItem|Time Intelligence|Current": {
+   "ordinal": "0"
+  },
+  "calcItem|Time Intelligence|PY": {
+   "ordinal": "2"
+  },
+  "calcItem|Time Intelligence|YTD": {
+   "ordinal": "1"
+  },
+  "calcItem|Time Intelligence|YoY %": {
+   "ordinal": "3"
+  },
+  "calculationGroup|Time Intelligence": {
+   "precedence": "10"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Apothecary"
+  },
+  "role|Regional Manager": {
+   "permission": "read"
+  },
+  "tablePermission|Regional Manager|Store": {
+   "metadata": "default"
+  },
+  "table|Date": {
+   "keys": "Date"
+  },
+  "table|Product": {
+   "keys": "Product Key"
+  },
+  "table|Store": {
+   "keys": "Store Key"
+  }
+ },
  "ok": true
 }

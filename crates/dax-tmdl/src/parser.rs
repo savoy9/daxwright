@@ -301,6 +301,18 @@ impl<'a> Parser<'a> {
             if let Some((code, span)) = name_error {
                 self.report(code, span);
             }
+            // `expression` declares a named model object, but inside a measure
+            // (and other expression owners) `expression = ...` sets a property.
+            let expression_property = keyword.text.eq_ignore_ascii_case("expression")
+                && header.has_operator(Operator::Equals)
+                && parent.is_some_and(|(p, _)| !p.eq_ignore_ascii_case("model"));
+            if header.name.is_none()
+                && !header.has_operator(Operator::Colon)
+                && !expression_property
+                && is_any(keyword.text, NAMED)
+            {
+                self.report(Code::MissingName, keyword.span);
+            }
             // An outdented object still holds only what is indented further than its siblings, unless
             // it has a name and the lines right below it moved with it.
             let below = self.skip_while(next + 1, Line::is_blank);
@@ -338,12 +350,6 @@ impl<'a> Parser<'a> {
     ) -> Node<'a> {
         self.pos += 1;
         let keyword = header.keyword;
-        if header.name.is_none()
-            && !header.has_operator(Operator::Colon)
-            && is_any(keyword.text, NAMED)
-        {
-            self.report(Code::MissingName, keyword.span);
-        }
         let mut block = None;
         let takes_children = depth < MAX_DEPTH && !header.is_plain_property();
         if let (Some((operator, operator_span)), Some(value)) = (header.operator, header.value) {

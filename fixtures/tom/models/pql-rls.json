@@ -643,5 +643,45 @@
   "table|Groups": {},
   "table|Hidden Column Table": {}
  },
+ "model": {
+  "columnPermission|East|Hidden Column Table|Hidden Column": {
+   "metadata": "none"
+  },
+  "columnPermission|West|Hidden Column Table|Hidden Column": {
+   "metadata": "none"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "role|Admin": {
+   "permission": "read"
+  },
+  "role|East": {
+   "permission": "read"
+  },
+  "role|West": {
+   "permission": "read"
+  },
+  "tablePermission|East|Admin Table": {
+   "metadata": "none"
+  },
+  "tablePermission|East|Groups": {
+   "metadata": "default"
+  },
+  "tablePermission|East|Hidden Column Table": {
+   "metadata": "default"
+  },
+  "tablePermission|West|Admin Table": {
+   "metadata": "none"
+  },
+  "tablePermission|West|Groups": {
+   "metadata": "default"
+  },
+  "tablePermission|West|Hidden Column Table": {
+   "metadata": "default"
+  }
+ },
  "ok": true
 }

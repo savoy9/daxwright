@@ -806,5 +806,18 @@
   },
   "table|Sales Territory": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "relationship|ddc90e12-74d0-451e-87b6-3bc8d773bf07": {
+   "fromCardinality": "one"
+  },
+  "table|Date": {
+   "keys": "Date"
+  }
+ },
  "ok": true
 }

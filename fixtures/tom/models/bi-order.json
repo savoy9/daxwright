@@ -65,5 +65,38 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "calcItem|T|A": {
+   "ordinal": "0"
+  },
+  "calcItem|T|B": {
+   "ordinal": "1"
+  },
+  "calcItem|T|C": {
+   "ordinal": "2"
+  },
+  "calculationGroup|T": {
+   "multipleOrEmpty": "1",
+   "noSelection": "2",
+   "precedence": "3"
+  },
+  "measure|T|M": {
+   "kpiTrend": "1"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "directQuery",
+   "name": "Model"
+  },
+  "partition|T|P": {
+   "mode": "default"
+  },
+  "role|R": {
+   "permission": "read"
+  },
+  "table|T": {
+   "defaultDetailRows": "T"
+  }
+ },
  "ok": true
 }

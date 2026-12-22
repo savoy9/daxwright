@@ -6584,5 +6584,42 @@
   "table|VirtualMachines": {},
   "table|VirtualMachinesDisks": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Compliance calculation|Compliance calculation": {
+   "kind": "calculated"
+  },
+  "relationship|2d0a2bef-ef33-9e59-b9b6-714b0796ce66": {
+   "toCardinality": "many"
+  },
+  "relationship|6d712dbc-9af3-fda3-1038-e362f5e56ab5": {
+   "toCardinality": "many"
+  },
+  "relationship|6fd3a8f2-806c-c31c-48fc-fd3779d51a20": {
+   "toCardinality": "many"
+  },
+  "relationship|7938f383-ec64-86d6-dce0-ea5ae181eacc": {
+   "fromCardinality": "one"
+  },
+  "relationship|9c200e9e-608c-4f03-c37f-3e66ce337f82": {
+   "toCardinality": "many"
+  },
+  "relationship|afee555d-1ede-a014-e6ba-9e35673a6629": {
+   "fromCardinality": "one"
+  },
+  "relationship|b4df7db2-17c9-dcef-7d32-4d6aaf3b4f3c": {
+   "toCardinality": "many"
+  },
+  "relationship|ff6ac972-2c35-c20d-b9d4-84c273cc9b5f": {
+   "toCardinality": "many"
+  },
+  "table|Compliance calculation": {
+   "calculatedTableColumns": "id"
+  }
+ },
  "ok": true
 }

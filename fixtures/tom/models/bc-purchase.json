@@ -8797,5 +8797,65 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Date Ref|Date Ref-ca4c35be-83d9-4bd8-b688-7afe0becadd8": {
+   "kind": "calculated"
+  },
+  "partition|Date|Date-4688844e-452e-4019-b447-bf16af7771e6": {
+   "kind": "calculated"
+  },
+  "partition|Localized Labels|Partition": {
+   "kind": "calculated"
+  },
+  "partition|Pareto Scale|Pareto Scale": {
+   "kind": "calculated"
+  },
+  "partition|Translated Localized Labels|Partition": {
+   "kind": "calculated",
+   "mode": "default"
+  },
+  "table|Date": {
+   "calculatedTableColumns": "sha256:2265:bdd5a0cc734cb945204fc01ebcb940487495655febd9874ac7a4b1e437366b9b",
+   "keys": "Date"
+  },
+  "table|Date Ref": {
+   "calculatedTableColumns": "sha256:2247:2c26626b6122466f20307cda40e2cc7c342c05246bffd08ecf4219d2a3eaa645"
+  },
+  "table|Dimension Sets": {
+   "keys": "dimensionSetID"
+  },
+  "table|Item": {
+   "keys": "Item No."
+  },
+  "table|Item Category": {
+   "keys": "Item Category Code"
+  },
+  "table|Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Location": {
+   "keys": "Location Code"
+  },
+  "table|Pareto Scale": {
+   "calculatedTableColumns": "Value"
+  },
+  "table|Purchase Budget": {
+   "keys": "Entry No."
+  },
+  "table|Purchaser": {
+   "keys": "Purchaser Code"
+  },
+  "table|Translated Localized Labels": {
+   "calculatedTableColumns": "unused"
+  },
+  "table|Vendor": {
+   "keys": "Vendor No."
+  }
+ },
  "ok": true
 }

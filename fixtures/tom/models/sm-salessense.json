@@ -1103,5 +1103,81 @@
    "description": "fff"
   }
  },
+ "model": {
+  "calcItem|Smart Calcs|Label - ▲ LM": {
+   "ordinal": "3"
+  },
+  "calcItem|Smart Calcs|Label - ▲ LY": {
+   "ordinal": "2"
+  },
+  "calcItem|Smart Calcs|Normalize": {
+   "ordinal": "0"
+  },
+  "calcItem|Smart Calcs|Randomize": {
+   "ordinal": "1"
+  },
+  "calcItem|Time Intelligence|Current": {
+   "ordinal": "6"
+  },
+  "calcItem|Time Intelligence|MTD": {
+   "ordinal": "2"
+  },
+  "calcItem|Time Intelligence|PY": {
+   "ordinal": "3"
+  },
+  "calcItem|Time Intelligence|QTD": {
+   "ordinal": "1"
+  },
+  "calcItem|Time Intelligence|YOY": {
+   "ordinal": "5"
+  },
+  "calcItem|Time Intelligence|YOY%": {
+   "ordinal": "4"
+  },
+  "calcItem|Time Intelligence|YTD": {
+   "ordinal": "0"
+  },
+  "calculationGroup|Smart Calcs": {
+   "precedence": "0"
+  },
+  "calculationGroup|Time Intelligence": {
+   "precedence": "1"
+  },
+  "measure|Sales|Margin": {
+   "kpiTrend": "sha256:429:cf5b320c89eec96cf1cc72896f976a7ae22ebe882bad27220197cfdf550d1b5a"
+  },
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Field Parameter|Field Parameter": {
+   "kind": "calculated"
+  },
+  "role|Store - Canada": {
+   "permission": "read"
+  },
+  "role|Store - United States": {
+   "permission": "read"
+  },
+  "tablePermission|Store - Canada|Store": {
+   "metadata": "default"
+  },
+  "tablePermission|Store - United States|Store": {
+   "metadata": "default"
+  },
+  "table|Customer": {
+   "keys": "CustomerKey"
+  },
+  "table|Field Parameter": {
+   "calculatedTableColumns": "Field Parameter|Field Parameter Fields|Field Parameter Order"
+  },
+  "table|Product": {
+   "keys": "ProductKey"
+  },
+  "table|Store": {
+   "keys": "StoreKey"
+  }
+ },
  "ok": true
 }

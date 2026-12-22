@@ -81,6 +81,12 @@ fn hand_cases_keep_everything_around_the_mistake() {
 }
 
 #[test]
+fn expression_as_a_property_does_not_need_an_object_name() {
+    assert!(errors("table T\n\tmeasure A\n\t\texpression = 1\n").is_empty());
+    assert_eq!(errors("expression = 1\n"), ["1 missing-name"]);
+}
+
+#[test]
 fn every_mistake_in_a_file_is_reported() {
     let source = "\
 table Sales

@@ -1555,5 +1555,75 @@
   "table|Theme": {},
   "table|_Measures": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Avatar image|Avatar image": {
+   "kind": "calculated"
+  },
+  "partition|Fleet picker|Fleet picker": {
+   "kind": "calculated"
+  },
+  "partition|Flight picker|Flight picker": {
+   "kind": "calculated"
+  },
+  "partition|Flight status|Flight status": {
+   "kind": "calculated"
+  },
+  "partition|Gauge mode|Gauge mode": {
+   "kind": "calculated"
+  },
+  "partition|Jet image|Jet image": {
+   "kind": "calculated"
+  },
+  "partition|Map mode|Map mode": {
+   "kind": "calculated"
+  },
+  "partition|Period|Period": {
+   "kind": "calculated"
+  },
+  "partition|Theme|Theme": {
+   "kind": "calculated"
+  },
+  "partition|_Measures|_Measures": {
+   "kind": "calculated"
+  },
+  "table|Avatar image": {
+   "calculatedTableColumns": "AvatarID|Chunk|Gender|Rank"
+  },
+  "table|DimDate": {
+   "keys": "Date"
+  },
+  "table|Fleet picker": {
+   "calculatedTableColumns": "Code|ModelID"
+  },
+  "table|Flight picker": {
+   "calculatedTableColumns": "FlightID|FlightNo|Ordre"
+  },
+  "table|Flight status": {
+   "calculatedTableColumns": "Ordre|Status"
+  },
+  "table|Gauge mode": {
+   "calculatedTableColumns": "Mode|Ordre"
+  },
+  "table|Jet image": {
+   "calculatedTableColumns": "Chunk|ModelID|Part|Theme"
+  },
+  "table|Map mode": {
+   "calculatedTableColumns": "Mode|Ordre"
+  },
+  "table|Period": {
+   "calculatedTableColumns": "Ordre|Period"
+  },
+  "table|Theme": {
+   "calculatedTableColumns": "Ordre|Theme"
+  },
+  "table|_Measures": {
+   "calculatedTableColumns": "Value"
+  }
+ },
  "ok": true
 }

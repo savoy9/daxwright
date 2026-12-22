@@ -964,5 +964,53 @@
   "table|Store": {},
   "table|Time": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|ClusterMappingTable 2|ClusterMappingTable 2-9e456a84-98b0-4e52-b4a4-90843dd9458d": {
+   "kind": "calculated"
+  },
+  "partition|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7-f50d4e29-d68e-4eea-9003-c26d181178d7": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4-55cf8299-46c2-4857-bfd2-5f2d006bbe39": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8-210ecb21-c7a5-4359-8424-60d4683ea40c": {
+   "kind": "calculated"
+  },
+  "relationship|74e52eb9-ac73-4b07-bb52-1b4cca072b32": {
+   "dateOnly": "true"
+  },
+  "relationship|ffdea654-6956-479d-9b81-f720c4647966": {
+   "dateOnly": "true"
+  },
+  "table|ClusterMappingTable 2": {
+   "calculatedTableColumns": "Category|ClusterId",
+   "isPrivate": "true"
+  },
+  "table|DateTableTemplate_ca45d427-b349-4299-a604-253b0d3519f7": {
+   "calculatedTableColumns": "Date",
+   "isPrivate": "true"
+  },
+  "table|District": {
+   "keys": "DM"
+  },
+  "table|LocalDateTable_0eafa36c-5fc2-4b6f-84df-278a77695bc4": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_2403841f-d1ed-4123-bf26-4ba8066f16d8": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|Store": {
+   "keys": "LocationID"
+  },
+  "table|Time": {
+   "keys": "Month"
+  }
+ },
  "ok": true
 }

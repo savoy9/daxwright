@@ -1,0 +1,19 @@
+[package]
+name = "dax-model"
+version = "0.1.0"
+description = "Typed Power BI model and source-aware TMDL loader"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+dax-tmdl = { path = "../dax-tmdl" }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

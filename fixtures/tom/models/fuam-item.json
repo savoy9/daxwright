@@ -3620,5 +3620,112 @@
   "table|workspaces": {},
   "table|workspaces_scanned_users": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Metrics|New Calculated Table": {
+   "kind": "calculated"
+  },
+  "partition|active_items|active_items": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|activities|activities": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|aggregated_activities_last_30days|aggregated_activities_last_30days": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|calendar|calendar": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|capacities|capacities": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|capacity_metrics_by_item_by_operation_by_day|capacity_metrics_by_item_by_operation_by_day": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|capacity_refreshable_days|capacity_refreshable_days": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|capacity_refreshable_details|capacity_refreshable_details": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|capacity_refreshable_summaries|capacity_refreshable_summaries": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|capacity_refreshable_times|capacity_refreshable_times": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|capacity_refreshables|capacity_refreshables": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|datasource_instances|datasource_instances": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|reports|reports": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|semantic_model_analyzer_runs|semantic_model_analyzer_runs": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|semantic_model_bpa_results|semantic_model_bpa_results": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|semantic_model_bpa_rule_catalog|semantic_model_bpa_rule_catalog": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|semantic_model_content_types|semantic_model_content_types": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|semantic_model_vertipaq_relationships|semantic_model_vertipaq_relationships": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|semantic_model_vertipaq_tables|semantic_model_vertipaq_tables": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|semantic_models|semantic_models": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|size_units|New Calculated Table": {
+   "kind": "calculated"
+  },
+  "partition|workspaces_scanned_users|workspaces_scanned_users": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "partition|workspaces|workspaces": {
+   "kind": "entity",
+   "mode": "directLake"
+  },
+  "table|Metrics": {
+   "calculatedTableColumns": "Value"
+  },
+  "table|size_units": {
+   "calculatedTableColumns": "Unit|UnitKey|UnitValue"
+  }
+ },
  "ok": true
 }

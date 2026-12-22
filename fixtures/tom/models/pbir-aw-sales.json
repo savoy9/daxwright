@@ -947,5 +947,49 @@
   "table|Sales Territory": {},
   "table|Table": {}
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|DateTableTemplate_788642c5-9a9d-4431-b350-9f47f7e53393|DateTableTemplate_788642c5-9a9d-4431-b350-9f47f7e53393-977a554f-92bb-430a-b0da-b3eded0c4fd1": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_1635aca9-f5cf-4673-8bd0-6cbe59eca959|LocalDateTable_1635aca9-f5cf-4673-8bd0-6cbe59eca959-ffbf7a54-e86f-41d0-b66c-cb269a115a06": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_d1146ef7-6f90-4647-b97e-2ffae90ba854|LocalDateTable_d1146ef7-6f90-4647-b97e-2ffae90ba854-4cceb39e-3b19-4f72-8322-3c4e7e9c5868": {
+   "kind": "calculated"
+  },
+  "partition|LocalDateTable_dc06deb5-c3da-486c-acde-3111d75ed696|LocalDateTable_dc06deb5-c3da-486c-acde-3111d75ed696-8c0a664a-c520-4ebc-867a-357a61e9ede3": {
+   "kind": "calculated"
+  },
+  "relationship|29b21f6a-77ef-4b3b-a0c0-e4111f87627b": {
+   "fromCardinality": "one"
+  },
+  "relationship|401217e9-9553-4835-a527-fd574f68046d": {
+   "dateOnly": "true"
+  },
+  "relationship|586c9eeb-fe2f-431d-a8c4-9723ce217f20": {
+   "dateOnly": "true"
+  },
+  "relationship|88371ba8-2389-41b4-a22f-bcb756732d3b": {
+   "dateOnly": "true"
+  },
+  "table|DateTableTemplate_788642c5-9a9d-4431-b350-9f47f7e53393": {
+   "calculatedTableColumns": "Date",
+   "isPrivate": "true"
+  },
+  "table|LocalDateTable_1635aca9-f5cf-4673-8bd0-6cbe59eca959": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_d1146ef7-6f90-4647-b97e-2ffae90ba854": {
+   "calculatedTableColumns": "Date"
+  },
+  "table|LocalDateTable_dc06deb5-c3da-486c-acde-3111d75ed696": {
+   "calculatedTableColumns": "Date"
+  }
+ },
  "ok": true
 }

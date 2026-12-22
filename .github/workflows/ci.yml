@@ -38,4 +38,4 @@ jobs:
       - name: Test
         run: cargo test --workspace --locked --release -- --include-ignored
       - name: Build portable crates for WASM
-        run: cargo build --locked -p dax-tmdl -p dax-semantics --target wasm32-unknown-unknown
+        run: cargo build --locked -p dax-tmdl -p dax-model -p dax-semantics --target wasm32-unknown-unknown

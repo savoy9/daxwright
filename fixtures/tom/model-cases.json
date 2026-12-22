@@ -1,0 +1,396 @@
+{
+ "case-insensitive-endpoints": {
+  "facts": {
+   "column|T|A": {},
+   "column|T|B": {},
+   "order|tables": {
+    "value": "T"
+   },
+   "relationship|r": {
+    "from": "T|A",
+    "to": "T|B"
+   },
+   "table|T": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "conflicting-model-name": {
+  "error": "TomInternalException",
+  "ok": false
+ },
+ "duplicate-case": {
+  "document": "./case",
+  "error": "TmdlSerializationException",
+  "line": 3,
+  "ok": false
+ },
+ "duplicate-column": {
+  "document": "./case",
+  "error": "TmdlSerializationException",
+  "line": 5,
+  "ok": false
+ },
+ "duplicate-empty-name": {
+  "document": "./case",
+  "error": "TmdlSerializationException",
+  "line": 3,
+  "ok": false
+ },
+ "empty-partition": {
+  "facts": {
+   "order|tables": {
+    "value": "T"
+   },
+   "partition|T|P": {},
+   "table|T": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   },
+   "partition|T|P": {
+    "kind": "none",
+    "mode": "default"
+   }
+  },
+  "ok": true
+ },
+ "empty-quoted-flag": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 2,
+  "ok": false
+ },
+ "empty-relationship": {
+  "facts": {
+   "order|tables": {},
+   "relationship|r": {
+    "from": "|",
+    "to": "|"
+   }
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "format-bare": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "format-missing-colon": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "generated-names": {
+  "facts": {
+   "column|Table|Column": {
+    "dataType": "int64"
+   },
+   "measure|Table|Measure": {
+    "expression": "1"
+   },
+   "measure|Table|Measure 1": {
+    "expression": "2"
+   },
+   "order|tables": {
+    "value": "Table"
+   },
+   "table|Table": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "implicit-item-order": {
+  "facts": {
+   "calcItem|T|X": {
+    "expression": "1"
+   },
+   "calcItem|T|Y": {
+    "expression": "2"
+   },
+   "order|tables": {
+    "value": "T"
+   },
+   "table|T": {}
+  },
+  "model": {
+   "calcItem|T|X": {
+    "ordinal": "0"
+   },
+   "calcItem|T|Y": {
+    "ordinal": "1"
+   },
+   "calculationGroup|T": {
+    "precedence": "0"
+   },
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "invalid-cardinality": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 2,
+  "ok": false
+ },
+ "invalid-column-kind": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "invalid-partition": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 2,
+  "ok": false
+ },
+ "invalid-precedence": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "invalid-property-context": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "invalid-ref": {
+  "error": "TomInternalException",
+  "ok": false
+ },
+ "invalid-type": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "measure-colon": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 2,
+  "ok": false
+ },
+ "missing-column": {
+  "document": null,
+  "error": "TmdlDeserializationWithReferenceErrorsException",
+  "line": 0,
+  "ok": false
+ },
+ "missing-ref": {
+  "facts": {
+   "order|tables": {
+    "value": "T"
+   },
+   "table|T": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "nested-ref": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 2,
+  "ok": false
+ },
+ "ordinal": {
+  "facts": {
+   "calcItem|T|A": {
+    "expression": "2"
+   },
+   "calcItem|T|B": {
+    "expression": "1"
+   },
+   "order|tables": {
+    "value": "T"
+   },
+   "table|T": {}
+  },
+  "model": {
+   "calcItem|T|A": {
+    "ordinal": "1"
+   },
+   "calcItem|T|B": {
+    "ordinal": "0"
+   },
+   "calculationGroup|T": {
+    "precedence": "0"
+   },
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "partial-measure": {
+  "facts": {
+   "measure|T|A": {
+    "expression": "1",
+    "isHidden": "true"
+   },
+   "order|tables": {
+    "value": "T"
+   },
+   "table|T": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "property-expression": {
+  "facts": {
+   "measure|T|A": {
+    "expression": "1"
+   },
+   "order|tables": {
+    "value": "T"
+   },
+   "table|T": {}
+  },
+  "model": {
+   "measure|T|A": {
+    "dataType": "double"
+   },
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "quoted-expression": {
+  "facts": {
+   "measure|T|A": {
+    "expression": "\"x\" & 1"
+   },
+   "order|tables": {
+    "value": "T"
+   },
+   "table|T": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "quoted-ref": {
+  "facts": {
+   "order|tables": {
+    "value": "x.y|T"
+   },
+   "table|T": {},
+   "table|x.y": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "ref-casing": {
+  "facts": {
+   "order|tables": {
+    "value": "A|T"
+   },
+   "table|A": {},
+   "table|T": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   }
+  },
+  "ok": true
+ },
+ "ref-value": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 1,
+  "ok": false
+ },
+ "role-defaults": {
+  "facts": {
+   "order|tables": {
+    "value": "T"
+   },
+   "role|Mine": {},
+   "tablePermission|Mine|T": {
+    "expression": "TRUE()"
+   },
+   "table|T": {}
+  },
+  "model": {
+   "model": {
+    "culture": "en-US",
+    "defaultMode": "import",
+    "name": "Model"
+   },
+   "role|Mine": {
+    "permission": "none"
+   },
+   "tablePermission|Mine|T": {
+    "metadata": "default"
+   }
+  },
+  "ok": true
+ },
+ "top-level-property": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 1,
+  "ok": false
+ }
+}

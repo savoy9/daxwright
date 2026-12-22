@@ -5818,5 +5818,96 @@
    "isHidden": "true"
   }
  },
+ "model": {
+  "model": {
+   "culture": "en-US",
+   "defaultMode": "import",
+   "name": "Model"
+  },
+  "partition|Column Encoding ENUM|Column Encoding ENUM": {
+   "kind": "calculated"
+  },
+  "partition|From Table Statistic|From Table Statistic": {
+   "kind": "calculated"
+  },
+  "partition|Insights|Insights": {
+   "kind": "calculated"
+  },
+  "partition|Partition Simulation Helper|Partition Simulation Helper": {
+   "kind": "calculated"
+  },
+  "partition|Queries PQ|Queries PQ": {
+   "kind": "calculated"
+  },
+  "partition|Simulation Series|Simulation Series": {
+   "kind": "calculated"
+  },
+  "partition|State Column ENUM|State Column ENUM": {
+   "kind": "calculated"
+  },
+  "partition|Storage Table Segments TM|Storage Table Segments TM": {
+   "kind": "calculated"
+  },
+  "partition|To Table Statistic|To Table Statistic": {
+   "kind": "calculated"
+  },
+  "relationship|0a68c6eb-e3fe-482d-8d98-fa235eb92ddf": {
+   "fromCardinality": "one"
+  },
+  "relationship|1632cbe1-1802-4c3f-af55-5dd04e51919f": {
+   "toCardinality": "many"
+  },
+  "relationship|1b58864f-7faf-45c3-8457-7ea0cb5e977e": {
+   "fromCardinality": "one"
+  },
+  "relationship|1da0f8aa-7ddb-43d6-b113-79acb216fb0c": {
+   "fromCardinality": "one"
+  },
+  "relationship|566628b5-86a9-43e4-a677-c3f469b64652": {
+   "toCardinality": "many"
+  },
+  "relationship|712907f0-805f-4066-8f33-bf33a308664b": {
+   "fromCardinality": "one"
+  },
+  "relationship|8796655f-30ce-4e15-b067-4165badbdf61": {
+   "fromCardinality": "one"
+  },
+  "relationship|a4e0bbf1-ed3f-41bd-bbc3-9364ada9a6df": {
+   "toCardinality": "many"
+  },
+  "relationship|f097c0d8-ebfc-4443-9b85-527d56e086d9": {
+   "toCardinality": "many"
+  },
+  "relationship|f8f605b1-311a-4895-88b4-6affa2fb18a1": {
+   "fromCardinality": "one"
+  },
+  "table|Column Encoding ENUM": {
+   "calculatedTableColumns": "Description|Encoding|Enum"
+  },
+  "table|From Table Statistic": {
+   "calculatedTableColumns": "sha256:180:373d111cf0122baa40d68bb098048cbf60ba55003a6b81de88320e7092a382f2"
+  },
+  "table|Insights": {
+   "calculatedTableColumns": "Value"
+  },
+  "table|Partition Simulation Helper": {
+   "calculatedTableColumns": "Avg|ID|SizeInBytes|Table Name|Value"
+  },
+  "table|Queries PQ": {
+   "calculatedTableColumns": "Expression|Name|OriginalName|QueryGroupId|Type"
+  },
+  "table|Simulation Series": {
+   "calculatedTableColumns": "Simulation Series Parameter"
+  },
+  "table|State Column ENUM": {
+   "calculatedTableColumns": "Description|Enum|State"
+  },
+  "table|Storage Table Segments TM": {
+   "calculatedTableColumns": "sha256:297:280fb85ea850f2e4443e77b1e88e84123dbb9f54f2287dce54f1c6dc9ff664d1"
+  },
+  "table|To Table Statistic": {
+   "calculatedTableColumns": "sha256:143:d5917124ab9239825d0af4c937de637eddb44a5af1e56c627c6b70312c710e6e"
+  }
+ },
  "ok": true
 }
