@@ -1,0 +1,45 @@
+-- Local Desktop, clean benchmarks/agent-eval/DispatchLab.pbip.
+-- Each line is an independent query. Dispatch has 8 rows, SUM(Units)=21, [Billed]=197.
+-- Bare names (even quoted) see the local variable, but qualifiers still see the table: 3, 3, 21.
+EVALUATE VAR Dispatch = 3 RETURN {Dispatch}
+EVALUATE VAR Dispatch = 3 RETURN {'Dispatch'}
+EVALUATE VAR Dispatch = 3 RETURN {SUM(Dispatch[Units])}
+-- Case-insensitive references: 221. Duplicate variables in one scope rejected; nested shadow returns 2.
+EVALUATE { VAR foo = 3 RETURN fOo + [BILLED] + SUM(dispatch[uNits]) }
+EVALUATE { VAR foo = 3 VAR FOO = 9 RETURN Foo }
+EVALUATE VAR foo=1 RETURN { VAR foo=2 RETURN foo }
+-- Forward DEFINE variable and measure references: 3, 7. Forward local VAR rejected.
+DEFINE VAR a = b VAR b = 3 EVALUATE {a}
+DEFINE MEASURE Dispatch[Foo] = [Bar] MEASURE Dispatch[Bar] = 7 EVALUATE {[Foo]}
+EVALUATE VAR a = b VAR b = 3 RETURN {a}
+-- Outside a row [Units] is the measure; inside it is the column: 11, 21.
+DEFINE TABLE T = ROW("n",2) MEASURE T[Units] = 11 EVALUATE { [Units], SUMX(Dispatch,[Units]) }
+-- In a measure on Dispatch: scalar 11 vs column argument 21. Calculated column: 21.
+DEFINE TABLE T = ROW("n",2) MEASURE T[Units] = 11 MEASURE Dispatch[Test] = [Units] EVALUATE { [Test] }
+DEFINE TABLE T = ROW("n",2) MEASURE T[Units] = 11 MEASURE Dispatch[Test] = SUM([Units]) EVALUATE { [Test] }
+DEFINE TABLE T = ROW("n",2) MEASURE T[Units] = 11 COLUMN Dispatch[Test] = [Units] EVALUATE { SUM(Dispatch[Test]) }
+-- Query overrides both spellings: 13, 13. Dotted function: 4.
+DEFINE MEASURE Dispatch[Billed] = 13 EVALUATE { [BILLED], Dispatch[Billed] }
+DEFINE FUNCTION M.Test = (a) => a+1 EVALUATE { m.test(3) }
+-- Each returns 2, not the model measure. Qualified Dispatch[Billed] still returns 197.
+EVALUATE {SUMX(ADDCOLUMNS({1},"Billed",2),[Billed])}
+EVALUATE {SUMX(SELECTCOLUMNS({1},"Billed",2),[Billed])}
+EVALUATE {SUMX(SUMMARIZECOLUMNS("Billed",2),[Billed])}
+EVALUATE {SUMX(ROW("Billed",2),Dispatch[Billed])}
+-- No sibling visibility or qualification through a table variable (both rejected).
+EVALUATE ADDCOLUMNS({1},"A",2,"B",[A])
+EVALUATE VAR t=ROW("a",2) RETURN {SUMX(t,t[a])}
+-- Unqualified variable column: 2. Named table and calculated column: 3.
+EVALUATE VAR t=ROW("a",2) RETURN {SUMX(t,[a])}
+DEFINE TABLE T = ROW("n",2) COLUMN T[c] = [n]+1 EVALUATE {SUMX(T,[c])}
+-- Nearest matching row wins: 2, 1. Qualified alias: 4. Ambiguous alias rejected.
+EVALUATE {SUMX(ROW("a",1),SUMX(ROW("a",2),[a]))}
+EVALUATE {SUMX(ROW("a",1),SUMX(ROW("b",2),[a]))}
+EVALUATE {SUMX(ADDCOLUMNS({1},"X[A]",2),X[A]+[A])}
+EVALUATE {SUMX(CROSSJOIN(ROW("X[A]",1),ROW("Y[A]",2)),[A])}
+-- Empty qualifier uses the row: 2 and 21. Natural join exposes the key once: 1.
+EVALUATE {MAXX({1,2}, ''[Value])}
+EVALUATE {SUMX(Dispatch,''[Units])}
+EVALUATE {SUMX(NATURALLEFTOUTERJOIN(ROW("N",1),ROW("N",1)),[N])}
+-- Omitted projection name, and an extension after it: 73.
+EVALUATE { SUMX(SELECTCOLUMNS(Dispatch, Dispatch[Units], "X",[Rate]),[X]) }

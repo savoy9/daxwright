@@ -1,0 +1,289 @@
+use dax_model::{Model, load_tmdl};
+use dax_semantics::{
+    Bindings, Severity, SourceKind, Target, bind, bind_expression, bind_model, bind_query,
+};
+
+fn model() -> Model {
+    let load = load_tmdl([
+        (
+            "Dispatch.tmdl",
+            include_str!(
+                "../../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition/tables/Dispatch.tmdl"
+            ),
+        ),
+        (
+            "functions.tmdl",
+            "function 'Math.Net' = (amount : SCALAR) => amount + [Billed]\n",
+        ),
+    ]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    load.model
+}
+
+fn refs<'a>(b: &'a Bindings, text: &str, token: &str) -> Vec<&'a Target> {
+    b.syntax
+        .references(text)
+        .filter(|r| b.syntax.trimmed_span(r.node).text(text) == token)
+        .map(|r| b.target(r.node).unwrap())
+        .collect()
+}
+
+fn clean(b: &Bindings, text: &str) {
+    assert_eq!(
+        b.syntax.diagnostics().len(),
+        0,
+        "{text}: {:?}",
+        b.syntax.diagnostics().collect::<Vec<_>>()
+    );
+    assert!(b.diagnostics.is_empty(), "{text}: {:?}", b.diagnostics);
+    for r in b.syntax.references(text) {
+        assert!(
+            !matches!(b.target(r.node), None | Some(Target::Unresolved)),
+            "{text}: {r:?}"
+        );
+    }
+}
+
+#[test]
+fn desktop_witnesses() {
+    let model = model();
+    for text in include_str!("binding.dax")
+        .lines()
+        .filter(|l| !l.starts_with("--") && !l.is_empty())
+    {
+        let b = bind_query(&model, text);
+        let rejected = match text {
+            s if s.contains("VAR FOO") => Some(("duplicate-variable", "FOO")),
+            s if s.starts_with("EVALUATE VAR a = b") => Some(("unknown-name", "b")),
+            s if s.starts_with("EVALUATE ADDCOLUMNS") => Some(("unknown-member", "[A]")),
+            s if s.contains("t[a]") => Some(("unknown-table", "t")),
+            s if s.contains("CROSSJOIN") => Some(("ambiguous-name", "[A]")),
+            _ => None,
+        };
+        if let Some((code, token)) = rejected {
+            assert_eq!(b.diagnostics.len(), 1, "{text}: {:?}", b.diagnostics);
+            let d = &b.diagnostics[0];
+            assert_eq!((d.code, &text[d.span.clone()]), (code, token), "{text}");
+        } else {
+            clean(&b, text);
+        }
+    }
+}
+
+#[test]
+fn precedence_and_dependencies() {
+    let text = "DEFINE TABLE T = ROW(\"n\",2) MEASURE T[Units] = 11 MEASURE Dispatch[Test] = [Units]+SUM([Units]) EVALUATE { [Units], SUMX(Dispatch,[Units]), [Test], [BILLED], 'dispatch'[Billed] }";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    assert!(matches!(&refs(&b,text,"[Units]")[..],
+        [Target::QueryMeasure(a),Target::Column{..},Target::QueryMeasure(b),Target::Column{..}] if a==b));
+    assert_eq!(
+        b.measures()
+            .map(|m| (m.table.as_str(), m.name.as_str()))
+            .collect::<Vec<_>>(),
+        [("Dispatch", "Billed"); 2]
+    );
+    let text =
+        "DEFINE MEASURE Dispatch[Billed] = [Total Units] EVALUATE { [Billed], Dispatch[Billed] }";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    assert_eq!(
+        b.measures().map(|m| m.name.as_str()).collect::<Vec<_>>(),
+        ["Total Units"]
+    );
+    assert!(matches!(
+        refs(&b, text, "Dispatch[Billed]")[0],
+        Target::QueryMeasure(_)
+    ));
+}
+
+#[test]
+fn query_columns_shadow_measures_only_in_their_row() {
+    for source in [
+        "ADDCOLUMNS({1},\"Billed\",2)",
+        "SELECTCOLUMNS(Dispatch,\"Billed\",[Units])",
+        "SUMMARIZECOLUMNS(Dispatch[Sku],\"Billed\",2)",
+    ] {
+        let text = format!(
+            "EVALUATE VAR v = {source} RETURN FILTER(v,[Billed]>1) ORDER BY [Billed] EVALUATE {{[Billed]}}"
+        );
+        let b = bind_query(&model(), &text);
+        clean(&b, &text);
+        assert!(matches!(&refs(&b,&text,"[Billed]")[..],
+            [Target::QueryColumn(a),Target::QueryColumn(b),Target::Measure(_)] if a==b));
+        assert_eq!(b.measures().count(), 1);
+    }
+}
+
+#[test]
+fn lexical_scopes_and_functions() {
+    let text = "VAR Dispatch=1 RETURN Math.Net(Dispatch)+SUM(Dispatch[Units])+(VAR Dispatch=2 RETURN 'Dispatch')";
+    let b = bind_expression(&model(), text);
+    clean(&b, text);
+    assert!(matches!(refs(&b,text,"Math.Net")[0],Target::Function(n) if n=="Math.Net"));
+    assert!(matches!(refs(&b, text, "SUM")[0], Target::Builtin("SUM")));
+    assert!(matches!(
+        refs(&b, text, "Dispatch[Units]")[0],
+        Target::Column { .. }
+    ));
+    let outer = refs(&b, text, "Dispatch")[0];
+    let inner = refs(&b, text, "'Dispatch'")[0];
+    assert!(matches!((outer,inner),(Target::Variable(a),Target::Variable(b)) if a!=b));
+    let text = "DEFINE FUNCTION M.Test = (a) => a + [Billed] EVALUATE {m.test(1)}";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    assert!(matches!(refs(&b, text, "a")[0], Target::Parameter(_)));
+    assert!(matches!(
+        refs(&b, text, "m.test")[0],
+        Target::QueryFunction(_)
+    ));
+}
+
+#[test]
+fn precise_diagnostics_after_multibyte_text() {
+    for (expr, token, code, suggestion) in [
+        (
+            "SUM('Disptch'[Units])",
+            "'Disptch'",
+            "unknown-table",
+            Some("Dispatch"),
+        ),
+        (
+            "SUM(Dispatch[Unts])",
+            "[Unts]",
+            "unknown-member",
+            Some("Units"),
+        ),
+        ("[Billd]", "[Billd]", "unknown-member", Some("Billed")),
+        (
+            "VAR amount=1 RETURN amont",
+            "amont",
+            "unknown-name",
+            Some("amount"),
+        ),
+        (
+            "Math.Nett(1)",
+            "Math.Nett",
+            "unknown-function",
+            Some("Math.Net"),
+        ),
+        (
+            "SUMXX(Dispatch,1)",
+            "SUMXX",
+            "unknown-function",
+            Some("SUMX"),
+        ),
+        (
+            "SUMX(ROW(\"Gross\",1),[Gros])",
+            "[Gros]",
+            "unknown-member",
+            Some("Gross"),
+        ),
+        (
+            "SUMX(CROSSJOIN(ROW(\"X[A]\",1),ROW(\"Y[A]\",2)),[A])",
+            "[A]",
+            "ambiguous-name",
+            None,
+        ),
+    ] {
+        let text = format!("/* 🦀 é */ {expr}");
+        let b = bind_expression(&model(), &text);
+        assert_eq!(b.diagnostics.len(), 1, "{text}: {:?}", b.diagnostics);
+        let d = &b.diagnostics[0];
+        let start = text.rfind(token).unwrap();
+        assert_eq!(d.span, start..start + token.len(), "{text}");
+        assert_eq!(d.code, code, "{text}");
+        assert_eq!(d.suggestion.as_deref(), suggestion, "{text}");
+        assert_eq!(
+            d.severity,
+            if code == "unknown-function" {
+                Severity::Warning
+            } else {
+                Severity::Error
+            }
+        );
+    }
+}
+
+#[test]
+fn open_shapes_and_catalog_gaps_are_not_errors() {
+    let text =
+        "SUMX(ADDCOLUMNS(INFO.VIEW.COLUMNS(),\"Extra\",1),[Name]+[Extra])+NewerThanCatalog()";
+    let b = bind_expression(&model(), text);
+    assert_eq!(b.diagnostics.len(), 1);
+    assert_eq!(b.diagnostics[0].severity, Severity::Warning);
+    assert_eq!(refs(&b, text, "[Name]"), [&Target::Unresolved]);
+    assert!(matches!(
+        refs(&b, text, "[Extra]")[0],
+        Target::QueryColumn(_)
+    ));
+    let text = "DEFINE TABLE T = INFO.VIEW.COLUMNS() EVALUATE {SUMX(T,T[Name])}";
+    let b = bind_query(&model(), text);
+    assert!(b.diagnostics.is_empty());
+    assert_eq!(refs(&b, text, "T[Name]"), [&Target::Unresolved]);
+    let text = "DEFINE TABLE T = CROSSJOIN(T,T) EVALUATE T ORDER BY [Possible]";
+    let b = bind_query(&model(), text);
+    assert!(b.diagnostics.is_empty());
+    assert_eq!(refs(&b, text, "[Possible]"), [&Target::Unresolved]);
+    let load = load_tmdl([(
+        "T.tmdl",
+        "table T\n\tpartition T = calculated\n\t\tsource = INFO.VIEW.COLUMNS()\n",
+    )]);
+    assert!(!load.has_errors());
+    let b = bind_expression(&load.model, "T[Name]");
+    assert!(b.diagnostics.is_empty());
+    assert_eq!(refs(&b, "T[Name]", "T[Name]"), [&Target::Unresolved]);
+}
+
+#[test]
+fn ambiguous_declarations_are_not_selected_by_order() {
+    let mut m = model();
+    m.tables.push(dax_model::Table {
+        name: "Other".into(),
+        measures: vec![dax_model::Measure {
+            name: "BILLED".into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    let text = "[Billed] + Other[Billed]";
+    let b = bind_expression(&m, text);
+    assert_eq!(b.diagnostics.len(), 1);
+    assert_eq!(b.diagnostics[0].code, "ambiguous-name");
+    assert_eq!(b.diagnostics[0].span, 0..8);
+    assert_eq!(refs(&b, text, "[Billed]"), [&Target::Ambiguous]);
+    assert_eq!(b.measures().next().unwrap().table, "Other");
+}
+
+#[test]
+fn model_bodies_and_file_offsets() {
+    let mut m = model();
+    let function = bind_model(&m)
+        .find(|b| b.kind == SourceKind::UdfBody)
+        .unwrap();
+    clean(&function.bindings, function.expression.text());
+    assert!(matches!(
+        refs(&function.bindings, function.expression.text(), "amount")[0],
+        Target::Parameter(_)
+    ));
+    assert_eq!(function.bindings.measures().next().unwrap().name, "Billed");
+    let text = "table T\r\n\tmeasure M =\r\n\t\t\t/* é */\r\n\t\t\t[Badd]\r\n";
+    let load = load_tmdl([("model.tmdl", text)]);
+    let m_body = bind_model(&load.model).next().unwrap();
+    let at = m_body
+        .expression
+        .file_span(m_body.bindings.diagnostics[0].span.clone())
+        .unwrap();
+    assert_eq!(&text[at.bytes], "[Badd]");
+    m.tables[0].measures.push(dax_model::Measure {
+        name: "Units".into(),
+        ..Default::default()
+    });
+    for kind in [SourceKind::CalculatedColumn, SourceKind::RowLevelSecurity] {
+        let b = bind(&m, "[Units]", kind, Some("Dispatch"));
+        assert!(matches!(
+            refs(&b, "[Units]", "[Units]")[0],
+            Target::Column { .. }
+        ));
+    }
+}

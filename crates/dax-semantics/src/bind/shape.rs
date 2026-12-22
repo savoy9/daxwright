@@ -1,0 +1,476 @@
+use super::*;
+use crate::Return;
+
+// DEFINE can refer forward, including cycles. Split the remaining work
+// between join inputs so branching recursion is bounded too.
+pub(super) const SHAPE_BUDGET: usize = 64;
+
+fn inferred_columns(t: &dax_model::Table) -> bool {
+    t.columns.is_empty()
+        && t.partitions
+            .iter()
+            .any(|p| p.kind == dax_model::PartitionKind::Calculated)
+}
+
+#[derive(Default)]
+pub(super) struct Shape {
+    columns: Vec<Field>,
+    open: bool,
+}
+
+struct Field {
+    name: String,
+    table: Option<String>,
+    target: Target,
+}
+
+impl Shape {
+    pub(super) fn unknown() -> Self {
+        Self {
+            open: true,
+            ..Self::default()
+        }
+    }
+
+    fn named(&self, name: &str, table: Option<&str>) -> Option<Target> {
+        unique(
+            self.columns
+                .iter()
+                .filter(|c| {
+                    same(&c.name, name)
+                        && table.is_none_or(|t| c.table.as_ref().is_some_and(|q| same(q, t)))
+                })
+                .map(|c| c.target.clone()),
+        )
+    }
+
+    fn alias(&mut self, name: String, id: NodeId) {
+        // DAX permits a qualified column name inside a string, e.g. "X[A]".
+        let (table, name) = if name.ends_with(']') {
+            let tree = parse(&name, ParseOptions::default());
+            let qualified = tree.references(&name).next().and_then(|r| {
+                if tree.diagnostics().len() != 0 {
+                    return None;
+                }
+                Some((Some(r.qualifier?.into_owned()), r.name.into_owned()))
+            });
+            qualified.unwrap_or((None, name))
+        } else {
+            (None, name)
+        };
+        self.columns.push(Field {
+            name,
+            table,
+            target: Target::QueryColumn(id),
+        });
+    }
+}
+
+impl Binder<'_> {
+    fn measure(&self, name: &str, table: Option<&str>) -> Option<Target> {
+        if let Some(target) = self.definition(name, N::MeasureDefinition) {
+            return table
+                .is_none_or(|t| {
+                    self.definitions
+                        .iter()
+                        .any(|d| d.target == target && d.table.as_ref().is_some_and(|q| same(q, t)))
+                })
+                .then_some(target);
+        }
+        let matched = unique(
+            self.model
+                .tables
+                .iter()
+                .filter(|t| table.is_none_or(|q| same(q, &t.name)))
+                .flat_map(|t| {
+                    t.measures.iter().filter(|m| same(&m.name, name)).map(|m| {
+                        Target::Measure(MeasureId {
+                            table: t.name.clone(),
+                            name: m.name.clone(),
+                        })
+                    })
+                }),
+        );
+        if matched.is_some()
+            || !name.starts_with('_')
+            || !name.to_ascii_lowercase().ends_with(" goal")
+        {
+            return matched;
+        }
+        unique(
+            self.model
+                .tables
+                .iter()
+                .filter(|t| table.is_none_or(|q| same(q, &t.name)))
+                .flat_map(|t| {
+                    t.measures
+                        .iter()
+                        .filter(|m| {
+                            m.kpi_target.is_some() && same(name, &format!("_{} Goal", m.name))
+                        })
+                        .map(|m| {
+                            Target::KpiGoal(MeasureId {
+                                table: t.name.clone(),
+                                name: m.name.clone(),
+                            })
+                        })
+                }),
+        )
+    }
+
+    fn column(&self, table: &str, name: &str) -> Option<Target> {
+        if let Some(target) = unique(
+            self.definitions
+                .iter()
+                .filter(|d| {
+                    self.kind(d.id) == N::ColumnDefinition
+                        && same(name, &d.name)
+                        && d.table.as_ref().is_some_and(|t| same(t, table))
+                })
+                .map(|d| d.target.clone()),
+        ) {
+            return Some(target);
+        }
+        if self.definition(table, N::TableDefinition).is_some() {
+            let shape = self.table_shape(table, SHAPE_BUDGET);
+            return shape
+                .named(name, None)
+                .or(shape.open.then_some(Target::Unresolved));
+        }
+        self.model
+            .tables
+            .iter()
+            .find(|t| same(&t.name, table))
+            .and_then(|t| {
+                if inferred_columns(t) {
+                    return Some(Target::Unresolved);
+                }
+                unique(
+                    t.columns
+                        .iter()
+                        .filter(|c| same(&c.name, name))
+                        .map(|c| Target::Column {
+                            table: t.name.clone(),
+                            name: c.name.clone(),
+                        }),
+                )
+            })
+    }
+
+    pub(super) fn member(&mut self, r: &Reference<'_>) -> Target {
+        let name = r.name.as_ref();
+        let table = r.qualifier.as_deref().filter(|q| !q.is_empty());
+        let id = r.node;
+        let qualified = self.tree.qualified_name(id);
+        let member = qualified.map_or(id, |(_, m)| m);
+        let mut open = false;
+        let mut candidates = Vec::new();
+        let mut home = None;
+        for scope in self.tree.ancestors_and_self(id) {
+            if let Some(row) = self.rows.get(&scope) {
+                if let Some(target) = row.named(name, table) {
+                    if let Some((q, _)) = qualified {
+                        self.record(
+                            q,
+                            table
+                                .and_then(|t| self.table(t))
+                                .unwrap_or(Target::QueryTable(scope)),
+                        );
+                    }
+                    return self.diagnose(member, name, target, "unknown-member", None);
+                }
+                candidates.extend(row.columns.iter().map(|c| c.name.as_str()));
+                open |= row.open;
+                if open && table.is_none() {
+                    return Target::Unresolved;
+                }
+            }
+            if let Some(t) = self.homes.get(&scope) {
+                home = Some(t.as_str());
+            }
+        }
+        let target = if let (Some((q, _)), Some(table)) = (qualified, table) {
+            let qualifier = self.table(table).unwrap_or(if open {
+                Target::Unresolved
+            } else {
+                Target::Unknown
+            });
+            let bad = matches!(
+                qualifier,
+                Target::Unknown | Target::Ambiguous | Target::Unresolved
+            );
+            if bad {
+                let suggestion = closest(table, self.table_names());
+                let target = self.diagnose(q, table, qualifier, "unknown-table", suggestion);
+                self.record(q, target.clone());
+                return target;
+            }
+            self.targets.insert(q, qualifier);
+            self.column(table, name)
+                .or_else(|| self.measure(name, Some(table)))
+        } else {
+            let column = || home.and_then(|t| self.column(t, name));
+            let measure = || self.measure(name, None);
+            if matches!(self.roles.get(&id), Some(Kind::Column | Kind::GroupBy)) {
+                column().or_else(measure)
+            } else {
+                measure().or_else(column)
+            }
+        };
+        if let Some(target) = target {
+            return self.diagnose(member, name, target, "unknown-member", None);
+        }
+        if open {
+            return Target::Unresolved;
+        }
+        for t in &self.model.tables {
+            if table.is_none_or(|q| same(q, &t.name)) {
+                candidates.extend(t.measures.iter().map(|m| m.name.as_str()));
+                if table.or(home).is_some_and(|q| same(q, &t.name)) {
+                    candidates.extend(t.columns.iter().map(|c| c.name.as_str()));
+                }
+            }
+        }
+        candidates.extend(
+            self.definitions
+                .iter()
+                .filter(|d| matches!(d.target, Target::QueryMeasure(_) | Target::QueryColumn(_)))
+                .map(|d| d.name.as_str()),
+        );
+        self.diagnose(
+            member,
+            name,
+            Target::Unknown,
+            "unknown-member",
+            closest(name, candidates),
+        )
+    }
+
+    pub(super) fn may_be_table(&self, id: NodeId) -> bool {
+        match self.kind(id) {
+            N::CallExpression => self
+                .tree
+                .callee(id)
+                .and_then(|c| self.builtin(c))
+                .is_none_or(|f| {
+                    !matches!(f.returns, Return::Scalar | Return::Never | Return::Modifier)
+                }),
+            N::IdentifierName
+            | N::QuotedName
+            | N::TableConstructorExpression
+            | N::VariableExpression
+            | N::ParenthesizedExpression => true,
+            _ => false,
+        }
+    }
+
+    pub(super) fn table_shape(&self, table: &str, budget: usize) -> Shape {
+        let mut row = match self.table(table) {
+            Some(Target::QueryTable(id)) => {
+                let mut row = self.initializer(id, budget);
+                for c in &mut row.columns {
+                    c.table = Some(table.into());
+                }
+                row
+            }
+            Some(Target::Table(name)) => {
+                let t = self.model.tables.iter().find(|t| t.name == name).unwrap();
+                Shape {
+                    columns: t
+                        .columns
+                        .iter()
+                        .map(|c| Field {
+                            name: c.name.clone(),
+                            table: Some(name.clone()),
+                            target: Target::Column {
+                                table: name.clone(),
+                                name: c.name.clone(),
+                            },
+                        })
+                        .collect(),
+                    open: inferred_columns(t),
+                }
+            }
+            _ => Shape::unknown(),
+        };
+        for d in &self.definitions {
+            if self.kind(d.id) == N::ColumnDefinition
+                && d.table.as_ref().is_some_and(|t| same(table, t))
+            {
+                row.columns.retain(|c| !same(&c.name, &d.name));
+                row.columns.push(Field {
+                    name: d.name.clone(),
+                    table: d.table.clone(),
+                    target: d.target.clone(),
+                });
+            }
+        }
+        row
+    }
+
+    fn initializer(&self, id: NodeId, budget: usize) -> Shape {
+        self.tree
+            .declaration(id)
+            .and_then(|d| d.initializer)
+            .map_or_else(Shape::unknown, |expr| self.shape(expr, budget))
+    }
+
+    pub(super) fn shape(&self, id: NodeId, budget: usize) -> Shape {
+        let Some(budget) = budget.checked_sub(1) else {
+            return Shape::unknown();
+        };
+        let next = |node| self.shape(node, budget);
+        match self.kind(id) {
+            N::IdentifierName | N::QuotedName => {
+                let Some(r) = self.refs.get(&id) else {
+                    return Shape::unknown();
+                };
+                match self.variable(r) {
+                    Some(Target::Variable(d)) => self.initializer(d, budget),
+                    Some(_) => Shape::unknown(),
+                    None => self.table_shape(&r.name, budget),
+                }
+            }
+            N::ParenthesizedExpression => {
+                self.tree.expression(id).map_or_else(Shape::unknown, next)
+            }
+            N::VariableExpression => self
+                .tree
+                .return_expression(id)
+                .map_or_else(Shape::unknown, next),
+            N::TableConstructorExpression => {
+                let mut row = Shape::default();
+                let fields: Vec<_> = self
+                    .tree
+                    .elements(id)
+                    .next()
+                    .into_iter()
+                    .flat_map(|n| self.tree.elements(n))
+                    .collect();
+                if fields.len() <= 1 {
+                    row.alias("Value".into(), id)
+                } else {
+                    for (i, field) in fields.into_iter().enumerate() {
+                        row.alias(format!("Value{}", i + 1), field)
+                    }
+                }
+                row
+            }
+            N::CallExpression => self.call_shape(id, budget),
+            _ => Shape::unknown(),
+        }
+    }
+
+    fn call_shape(&self, id: NodeId, budget: usize) -> Shape {
+        let Some(f) = self.tree.callee(id).and_then(|c| self.builtin(c)) else {
+            return Shape::unknown();
+        };
+        let args: Vec<_> = self.tree.argument_slots(id).collect();
+        let input = |i: usize| {
+            args.get(i)
+                .copied()
+                .flatten()
+                .map_or_else(Shape::unknown, |n| self.shape(n, budget))
+        };
+        let mut row = Shape::default();
+        let mut i = 0;
+        match f.name {
+            "FILTER" | "CALCULATETABLE" | "KEEPFILTERS" | "RELATEDTABLE" | "UNION" | "EXCEPT"
+            | "INTERSECT" | "EVALUATEANDLOG" => return input(0),
+            "TOPN" | "SAMPLE" => return input(1),
+            "GENERATESERIES" | "CALENDAR" | "CALENDARAUTO" => {
+                let name = if f.name == "GENERATESERIES" {
+                    "Value"
+                } else {
+                    "Date"
+                };
+                row.alias(name.into(), id);
+                return row;
+            }
+            "CROSSJOIN"
+            | "GENERATE"
+            | "GENERATEALL"
+            | "NATURALINNERJOIN"
+            | "NATURALLEFTOUTERJOIN" => {
+                let per_input = budget / args.len().max(1);
+                for arg in args.into_iter().flatten() {
+                    let other = self.shape(arg, per_input);
+                    row.open |= other.open;
+                    if matches!(f.name, "NATURALINNERJOIN" | "NATURALLEFTOUTERJOIN") {
+                        for field in other.columns {
+                            if row.named(&field.name, field.table.as_deref()).is_none() {
+                                row.columns.push(field);
+                            }
+                        }
+                    } else {
+                        row.columns.extend(other.columns);
+                    }
+                }
+                return row;
+            }
+            "VALUES" | "DISTINCT" | "ALL" | "ALLSELECTED" | "ALLNOBLANKROW" | "FILTERS" => {
+                if !args
+                    .first()
+                    .copied()
+                    .flatten()
+                    .is_some_and(|n| matches!(self.kind(n), N::QualifiedName | N::BracketedName))
+                {
+                    return input(0);
+                }
+            }
+            "ADDCOLUMNS" => {
+                row = input(0);
+                i = 1
+            }
+            "SELECTCOLUMNS" | "SUMMARIZE" | "GROUPBY" => i = 1,
+            "ROW" | "SUMMARIZECOLUMNS" | "DATATABLE" => {}
+            _ => return Shape::unknown(),
+        }
+        while i < args.len() {
+            let Some(n) = args[i] else {
+                i += 1;
+                continue;
+            };
+            if self.kind(n) == N::LiteralExpression
+                && self
+                    .tree
+                    .children(n)
+                    .first()
+                    .and_then(|c| c.token())
+                    .is_some_and(|t| {
+                        self.tree.tokens[t.index()].kind == TokenKind::StringLiteralToken
+                    })
+            {
+                row.alias(self.value(n), n);
+                i += 2;
+                continue;
+            }
+            if let Some(r) = self.refs.get(&n)
+                && matches!(r.kind, R::Column | R::Measure)
+            {
+                let table = r.qualifier.as_deref();
+                let target = table
+                    .and_then(|t| self.model.tables.iter().find(|m| same(&m.name, t)))
+                    .and_then(|t| {
+                        t.columns
+                            .iter()
+                            .find(|c| same(&c.name, &r.name))
+                            .map(|c| Target::Column {
+                                table: t.name.clone(),
+                                name: c.name.clone(),
+                            })
+                    })
+                    .unwrap_or(Target::QueryColumn(n));
+                row.columns.push(Field {
+                    name: r.name.to_string(),
+                    table: table.map(str::to_owned),
+                    target,
+                });
+            } else if f.name != "DATATABLE" {
+                row.open = true;
+            }
+            i += 1;
+        }
+        row
+    }
+}

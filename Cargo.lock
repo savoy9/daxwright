@@ -47,6 +47,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "dax-core"
+version = "0.1.1"
+source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.1.1#1a368e21802b67d4c6fe709ad00756c348d4846a"
+
+[[package]]
 name = "dax-model"
 version = "0.1.0"
 dependencies = [
@@ -59,6 +64,10 @@ dependencies = [
 [[package]]
 name = "dax-semantics"
 version = "0.1.0"
+dependencies = [
+ "dax-core",
+ "dax-model",
+]
 
 [[package]]
 name = "dax-tmdl"

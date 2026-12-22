@@ -1,4 +1,4 @@
-//! Offline facts about DAX built-ins, not a type checker or evaluator.
+//! Offline name binding and facts about DAX built-ins, not a type checker or evaluator.
 //! Missing names and unknown facts are not evidence of invalid DAX or safe probing.
 //!
 //! ```
@@ -9,7 +9,10 @@
 //! assert_eq!(sumx.iteration(), Iteration::Rows { table: 0, expressions: &[1] });
 //! ```
 
+mod bind;
 mod catalog;
+
+pub use bind::*;
 
 /// Iterate in canonical (uppercase, ASCII) name order.
 pub fn functions() -> &'static [Function] {
