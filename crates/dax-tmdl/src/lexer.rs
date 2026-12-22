@@ -106,6 +106,11 @@ impl<'a> Line<'a> {
     }
 }
 
+/// Between tokens TOM skips any Unicode whitespace. Only tabs and spaces indent.
+fn space_len(text: &str) -> usize {
+    text.len() - text.trim_start().len()
+}
+
 pub(crate) fn indent_len(text: &str) -> usize {
     text.len() - text.trim_start_matches([' ', '\t']).len()
 }
@@ -188,8 +193,10 @@ fn keyword_len(text: &str) -> usize {
 /// End of the name at the start of `text`, and what is wrong with it.
 fn scan_name(text: &str) -> (usize, Option<Code>) {
     let mut at = 0;
+    let mut quoted;
     loop {
-        if text[at..].starts_with('\'') {
+        quoted = text[at..].starts_with('\'');
+        if quoted {
             at += 1;
             loop {
                 let Some(quote) = text[at..].find('\'') else {
@@ -203,7 +210,7 @@ fn scan_name(text: &str) -> (usize, Option<Code>) {
             }
         } else {
             at += text[at..]
-                .find([' ', '\t', '=', '\'', '.'])
+                .find(|c: char| c.is_whitespace() || matches!(c, '=' | '\'' | '.'))
                 .unwrap_or(text.len() - at);
         }
         if !text[at..].starts_with('.') {
@@ -212,9 +219,13 @@ fn scan_name(text: &str) -> (usize, Option<Code>) {
         at += 1;
     }
     let error = match text[at..].chars().next() {
-        None | Some(' ' | '=') => None,
-        Some('\t') if text[at..].trim_start().is_empty() => None,
-        Some(_) => Some(Code::InvalidName),
+        None | Some('=') => None,
+        Some(c) if !c.is_whitespace() => Some(Code::InvalidName),
+        // TOM takes a tab right after an unquoted name as a part of it.
+        Some(c) if c.is_control() && !quoted && !text[at..].trim_start().is_empty() => {
+            Some(Code::InvalidName)
+        }
+        Some(_) => None,
     };
     (at, error)
 }
@@ -225,12 +236,13 @@ pub(crate) fn lex_header<'a>(line: &Line<'a>) -> Option<(Header<'a>, Option<(Cod
     let text = line.text;
     let mut start = indent_len(text);
     let mut reference = None;
-    if let Some(rest) = text[start..].strip_prefix("ref")
+    if let Some((word, rest)) = text[start..].split_at_checked(3)
+        && word.eq_ignore_ascii_case("ref")
         && indent_len(rest) > 0
-        && keyword_len(&rest[indent_len(rest)..]) > 0
+        && keyword_len(rest.trim_start()) > 0
     {
         reference = Some(line.token(start, start + 3));
-        start += 3 + indent_len(rest);
+        start += 3 + space_len(rest);
     }
     let end = start + keyword_len(&text[start..]);
     if end == start {
@@ -243,7 +255,7 @@ pub(crate) fn lex_header<'a>(line: &Line<'a>) -> Option<(Header<'a>, Option<(Cod
         operator: None,
         value: None,
     };
-    let mut at = end + indent_len(&text[end..]);
+    let mut at = end + space_len(&text[end..]);
     let mut error = None;
     if !text[at..].is_empty() && !text[at..].starts_with([':', '=']) {
         if at == end {
@@ -251,7 +263,7 @@ pub(crate) fn lex_header<'a>(line: &Line<'a>) -> Option<(Header<'a>, Option<(Cod
         }
         let (len, mut code) = scan_name(&text[at..]);
         let mut name_end = at + len;
-        let next = name_end + indent_len(&text[name_end..]);
+        let next = name_end + space_len(&text[name_end..]);
         if code.is_none() && !matches!(text.as_bytes().get(next), None | Some(b'=')) {
             code = Some(Code::UnquotedName);
         }
@@ -265,7 +277,7 @@ pub(crate) fn lex_header<'a>(line: &Line<'a>) -> Option<(Header<'a>, Option<(Cod
         let name = line.token(at, name_end);
         error = code.map(|code| (code, name.span));
         header.name = Some(name);
-        at = name_end + indent_len(&text[name_end..]);
+        at = name_end + space_len(&text[name_end..]);
     }
     let operator = match text.as_bytes().get(at) {
         Some(b':') => Operator::Colon,

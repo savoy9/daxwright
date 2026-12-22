@@ -54,6 +54,26 @@ const NAMELESS_OBJECTS: &[&str] = &[
     "source",
 ];
 
+/// Properties that are true without a value, apart from those that start with `is`.
+const FLAGS: &[&str] = &[
+    "discourageCompositeModels",
+    "discourageImplicitMeasures",
+    "discourageReportMeasures",
+    "excludeFromAutomaticAggregations",
+    "excludeFromModelRefresh",
+    "fastCombine",
+    "forceUniqueNames",
+    "includeAll",
+    "keepUniqueRows",
+    "legacyRedirects",
+    "relyOnReferentialIntegrity",
+    "retainDataTillForceCalculate",
+    "returnErrorValuesAsNull",
+    "showAsVariationsOnly",
+    "systemManaged",
+    "visible",
+];
+
 /// What commonly follows an expression. Only used to decide where a damaged expression ends and to
 /// warn about a property inside one, so a missing entry never causes an error.
 const AFTER_EXPRESSION: &[&str] = &[
@@ -88,6 +108,14 @@ const EXPRESSION_WORDS: &[&str] = &["each", "in", "let", "return", "var"];
 
 fn is_any(keyword: &str, list: &[&str]) -> bool {
     list.iter().any(|k| k.eq_ignore_ascii_case(keyword))
+}
+
+fn is_flag(header: &Header<'_>) -> bool {
+    let keyword = header.keyword.text;
+    let is_prefixed = keyword
+        .get(..2)
+        .is_some_and(|p| p.eq_ignore_ascii_case("is"));
+    header.name.is_none() && (is_prefixed || is_any(keyword, FLAGS))
 }
 
 fn is_conflict_marker(line: &Line<'_>) -> bool {
@@ -322,8 +350,10 @@ impl<'a> Parser<'a> {
             match operator {
                 Operator::Colon => {
                     if value.text.is_empty() {
-                        let span = Span::new(keyword.span.start, operator_span.end);
-                        self.report(Code::MissingValue, span);
+                        if !is_flag(&header) {
+                            let span = Span::new(keyword.span.start, operator_span.end);
+                            self.report(Code::MissingValue, span);
+                        }
                     } else if unquote_value(value.text).is_none() {
                         self.report(Code::InvalidQuotedValue, value.span);
                     }
@@ -332,7 +362,7 @@ impl<'a> Parser<'a> {
                     block = Some(self.fenced_block(column, value.span));
                 }
                 Operator::Equals if value.text.is_empty() => {
-                    block = self.indented_block(column, operator_span);
+                    block = self.indented_block(column, operator_span, is_flag(&header));
                 }
                 Operator::Equals => {
                     block = self.damaged_lines(column, Code::ExpressionStartsOnHeader);
@@ -354,18 +384,16 @@ impl<'a> Parser<'a> {
     }
 
     /// Reads the lines up to the closing fence. Without one, the expression ends at the next line
-    /// that could be a sibling of its owner or one of its properties.
+    /// that could be a sibling of its owner, one of its properties, or opens another fence.
     fn fenced_block(&mut self, column: usize, opening: Span) -> Block<'a> {
         let start = self.pos;
         let first = self.skip_while(start, Line::is_blank);
         let level = self.lines.get(first).map_or(0, Line::column);
         let is_outside = |l: &Line<'a>| !l.is_blank() && l.column() <= column;
-        let is_fence = |l: &Line<'a>| l.text.trim() == "```";
-        // Another opening fence outside this expression means the closing one is missing.
+        let is_fence = |l: &Line<'a>| l.content().trim_end() == "```";
+        // Another opening fence comes first only if the closing one is missing.
         let stop = self.skip_while(start, |l| {
-            !is_fence(l)
-                && !((is_outside(l) || l.column() < level)
-                    && lex_header(l).is_some_and(|(h, _)| h.opens_fence()))
+            !is_fence(l) && !lex_header(l).is_some_and(|(h, _)| h.opens_fence())
         });
         if let Some(closing) = self.lines.get(stop).copied().filter(is_fence) {
             self.pos = stop + 1;
@@ -376,9 +404,11 @@ impl<'a> Parser<'a> {
             };
         }
         self.report(Code::UnterminatedFence, opening);
-        let end = self.skip_while(start, |l| {
-            !is_outside(l) && !(l.column() < level && is_after_expression(l))
-        });
+        let end = self
+            .skip_while(start, |l| {
+                !is_outside(l) && !(l.column() < level && is_after_expression(l))
+            })
+            .min(stop);
         Block {
             fenced: true,
             lines: self.take_block(end),
@@ -387,15 +417,19 @@ impl<'a> Parser<'a> {
     }
 
     /// Reads the expression below an `=` with nothing after it: every line indented at least as far
-    /// as the first.
-    fn indented_block(&mut self, column: usize, equals: Span) -> Option<Block<'a>> {
+    /// as the first. Reports a missing expression unless it is `optional`.
+    fn indented_block(&mut self, column: usize, equals: Span, optional: bool) -> Option<Block<'a>> {
         let first = self.skip_while(self.pos, Line::is_blank);
         let Some(level) = self.lines.get(first).map(Line::column) else {
-            self.report(Code::EmptyExpressionAtEnd, equals);
+            if !optional {
+                self.report(Code::EmptyExpressionAtEnd, equals);
+            }
             return None;
         };
         if level <= column {
-            self.report(Code::EmptyExpression, equals);
+            if !optional {
+                self.report(Code::EmptyExpression, equals);
+            }
             return None;
         }
         let end = self.skip_while(first, |l| {

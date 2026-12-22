@@ -135,6 +135,32 @@ measure G = 4
 }
 
 #[test]
+fn an_unterminated_fence_does_not_take_the_next_fenced_measure() {
+    let source = "\
+table T
+\tmeasure A = ```
+\t\t\tSUM(T[X])
+
+\t\tmeasure B = ```
+\t\t\tSUM(T[Y])
+\t\t\t```
+
+\tmeasure C = 1
+";
+    assert_eq!(errors(source)[0], "2 unterminated-fence");
+    let names: Vec<_> = objects(source).into_iter().map(|(name, _)| name).collect();
+    assert_eq!(
+        names,
+        [
+            "/table T",
+            "/table T/measure A",
+            "/table T/measure B",
+            "/table T/measure C"
+        ]
+    );
+}
+
+#[test]
 fn outdented_lines_stay_in_the_table() {
     for (first, second) in [
         ("showAsVariationsOnly", "\tlineageTag: x"),

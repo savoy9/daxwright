@@ -62,7 +62,7 @@ fn property_is(node: &Node<'_>, keyword: &'static str, value: &str) -> Option<St
 fn hidden(node: &Node<'_>) -> Option<String> {
     let child = node.child("isHidden")?;
     text(child)
-        .is_none_or(|v| v.eq_ignore_ascii_case("true"))
+        .is_none_or(|v| v.is_empty() || v.eq_ignore_ascii_case("true"))
         .then(|| "true".into())
 }
 

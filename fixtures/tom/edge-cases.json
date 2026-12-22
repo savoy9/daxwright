@@ -761,6 +761,35 @@
   },
   "ok": true
  },
+ "flag-empty-colon": {
+  "facts": {
+   "measure|Sales|A": {
+    "expression": "1",
+    "isHidden": "true"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "flag-empty-equals": {
+  "facts": {
+   "measure|Sales|Zed": {
+    "expression": "9",
+    "isHidden": "true"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
  "fn-dotted": {
   "facts": {
    "function|B": {
@@ -1100,6 +1129,22 @@
   },
   "ok": true
  },
+ "ref-case": {
+  "facts": {
+   "measure|Other|Y": {
+    "expression": "1"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales|Other"
+   },
+   "table|Other": {},
+   "table|Sales": {}
+  },
+  "ok": true
+ },
  "ref-name": {
   "document": "./case",
   "error": "TmdlFormatException",
@@ -1118,6 +1163,109 @@
   "line": 1,
   "ok": false
  },
+ "space-control-after-name": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "space-fence-kept": {
+  "facts": {
+   "measure|Sales|A": {
+    "expression": "VAR x = 1  \nRETURN x\t"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "space-fence-other-line": {
+  "facts": {
+   "measure|Sales|A": {
+    "expression": "\t\t\tVAR x = 1\n        \n\t\t\tRETURN x"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "space-fence-short-line": {
+  "facts": {
+   "measure|Sales|A": {
+    "expression": "VAR x = 1\n\nRETURN x"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "space-line-ends": {
+  "facts": {
+   "measure|Sales|A": {
+    "expression": "VAR x = \"a\nb\"\nRETURN x"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "space-nbsp-in-name": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "space-nbsp-keyword": {
+  "facts": {
+   "measure|Sales|A": {
+    "expression": "1"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "space-nbsp-name": {
+  "facts": {
+   "measure|Sales|A": {
+    "expression": "1",
+    "isHidden": "true"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
  "space-plus-tab": {
   "facts": {
    "measure|Sales|A": {
@@ -1125,6 +1273,27 @@
    },
    "measure|Sales|B": {
     "expression": "2"
+   },
+   "measure|Sales|Zed": {
+    "expression": "9"
+   },
+   "order|tables": {
+    "value": "Sales"
+   },
+   "table|Sales": {}
+  },
+  "ok": true
+ },
+ "space-tab-after-name": {
+  "document": "./case",
+  "error": "TmdlFormatException",
+  "line": 3,
+  "ok": false
+ },
+ "space-tab-after-quoted": {
+  "facts": {
+   "measure|Sales|A": {
+    "expression": "1"
    },
    "measure|Sales|Zed": {
     "expression": "9"

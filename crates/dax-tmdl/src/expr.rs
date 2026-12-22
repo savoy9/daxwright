@@ -46,21 +46,55 @@ impl Expression {
         expression
     }
 
-    /// An indented block, after any text on the header line. That text comes with its
-    /// line ending.
+    /// An indented block, after any text on the header line. That text comes with its line ending.
+    /// Every line loses its trailing whitespace, as in TOM.
     pub(crate) fn indented(first: Option<(Token<'_>, Span)>, lines: &[Line<'_>]) -> Self {
         let mut expression = Self::new();
         if let Some((value, ending)) = first {
             expression.push(value.text, value.span.start, ending);
         }
-        expression.push_lines(lines, None);
+        let shared = lines
+            .iter()
+            .filter(|l| !l.text.trim().is_empty())
+            .map(Line::indentation)
+            .reduce(shared_prefix)
+            .unwrap_or_default()
+            .len();
+        for line in lines {
+            let end = line.text.trim_end().len();
+            let start = if end == 0 { line.text.len() } else { shared };
+            let text = &line.text[start..end.max(start)];
+            expression.push(text, line.span.start + start, line.ending_span());
+        }
         expression.trim_end();
         expression
     }
 
+    /// A fenced block keeps its trailing whitespace.
     pub(crate) fn fenced(lines: &[Line<'_>], closing: Option<&Line<'_>>) -> Self {
         let mut expression = Self::new();
-        expression.push_lines(lines, closing);
+        // Lines of only whitespace count, unless they are a part of the indentation found so far.
+        let shared = lines
+            .iter()
+            .chain(closing)
+            .fold(None, |shared: Option<&str>, line| {
+                let indentation = line.indentation();
+                match shared {
+                    _ if indentation.is_empty() && line.is_blank() => shared,
+                    Some(s) if line.is_blank() && s.starts_with(indentation) => shared,
+                    Some(s) => Some(shared_prefix(s, indentation)),
+                    None => Some(indentation),
+                }
+            })
+            .map_or(0, str::len);
+        for line in lines {
+            let start = shared.min(line.text.len());
+            expression.push(
+                &line.text[start..],
+                line.span.start + start,
+                line.ending_span(),
+            );
+        }
         expression
     }
 
@@ -75,30 +109,6 @@ impl Expression {
             ending,
         });
         self.text.push_str(text);
-    }
-
-    /// Adds `lines` without the indentation shared by all of them and the closing fence.
-    fn push_lines(&mut self, lines: &[Line<'_>], closing: Option<&Line<'_>>) {
-        let shared = lines
-            .iter()
-            .filter(|l| !l.is_blank())
-            .chain(closing)
-            .map(Line::indentation)
-            .reduce(shared_prefix)
-            .unwrap_or_default()
-            .len();
-        for line in lines {
-            let skip = if line.is_blank() && closing.is_none() {
-                line.text.len()
-            } else {
-                shared.min(line.text.len())
-            };
-            self.push(
-                &line.text[skip..],
-                line.span.start + skip,
-                line.ending_span(),
-            );
-        }
     }
 
     fn trim_end(&mut self) {
