@@ -65,7 +65,8 @@ pub(super) fn kind(parent: &str, key: &str, named: bool) -> Kind {
 
         (
             "database",
-            "compatibilitylevel" | "compatibilitymode" | "storagelocation" | "description",
+            "compatibilitylevel" | "compatibilitymode" | "storagelocation" | "description" | "id"
+            | "language",
         )
         | (
             "model",
@@ -276,6 +277,17 @@ pub(super) trait Decode: Sized {
 
 macro_rules! values {
     ($ty:ident: $($variant:ident = $number:literal),+) => {
+        impl TryFrom<i64> for $ty {
+            type Error = i64;
+
+            fn try_from(value: i64) -> Result<Self, i64> {
+                match value {
+                    $($number => Ok(Self::$variant),)+
+                    _ => Err(value),
+                }
+            }
+        }
+
         impl Decode for $ty {
             fn decode(s: &str) -> Option<Self> {
                 $(if s.eq_ignore_ascii_case(stringify!($variant)) || s == stringify!($number) {

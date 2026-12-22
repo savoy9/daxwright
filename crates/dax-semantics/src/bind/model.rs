@@ -5,6 +5,8 @@ pub struct BoundExpression<'a> {
     pub expression: &'a Expression,
     pub kind: SourceKind,
     pub table: Option<&'a str>,
+    pub object: &'a str,
+    pub property: &'static str,
     /// Present only for a measure's value expression, not its KPI, format or detail rows.
     pub measure: Option<MeasureId>,
     pub bindings: Bindings,
@@ -12,58 +14,114 @@ pub struct BoundExpression<'a> {
 
 /// Visit every DAX body, excluding partitions in other languages. Parse on
 /// demand so callers need not keep all the model's syntax trees resident.
-pub fn bind_model(model: &Model) -> impl Iterator<Item = BoundExpression<'_>> {
+pub fn bind_model<'a>(model: &'a Model) -> impl Iterator<Item = BoundExpression<'a>> {
     use SourceKind::*;
     let mut inputs = Vec::new();
     for t in &model.tables {
         let table = Some(t.name.as_str());
-        let mut add = |kind, body, measure| inputs.push((table, kind, body, measure));
-        add(DetailRows, &t.default_detail_rows, None);
+        let mut add = |kind, body, object: &'a str, property| {
+            inputs.push((table, kind, body, object, property))
+        };
+        add(
+            DetailRows,
+            &t.default_detail_rows,
+            &t.name,
+            "table.defaultDetailRows",
+        );
         for m in &t.measures {
+            add(Measure, &m.expression, &m.name, "measure.expression");
             add(
-                Measure,
-                &m.expression,
-                Some(MeasureId {
-                    table: t.name.clone(),
-                    name: m.name.clone(),
-                }),
+                FormatStringExpression,
+                &m.format_string_definition,
+                &m.name,
+                "measure.formatStringDefinition",
             );
-            add(FormatStringExpression, &m.format_string_definition, None);
-            add(DetailRows, &m.detail_rows, None);
-            for kpi in [&m.kpi_target, &m.kpi_status, &m.kpi_trend] {
-                add(SourceKind::Expression, kpi, None);
-            }
+            add(DetailRows, &m.detail_rows, &m.name, "measure.detailRows");
+            add(
+                SourceKind::Expression,
+                &m.kpi_target,
+                &m.name,
+                "measure.kpiTarget",
+            );
+            add(
+                SourceKind::Expression,
+                &m.kpi_status,
+                &m.name,
+                "measure.kpiStatus",
+            );
+            add(
+                SourceKind::Expression,
+                &m.kpi_trend,
+                &m.name,
+                "measure.kpiTrend",
+            );
         }
         for c in &t.columns {
-            add(CalculatedColumn, &c.expression, None);
+            add(
+                CalculatedColumn,
+                &c.expression,
+                &c.name,
+                "column.expression",
+            );
         }
         for p in &t.partitions {
             if p.kind == PartitionKind::Calculated {
-                add(CalculatedTable, &p.expression, None);
+                add(
+                    CalculatedTable,
+                    &p.expression,
+                    &p.name,
+                    "partition.expression",
+                );
             }
-            add(DataCoverage, &p.coverage, None);
+            add(DataCoverage, &p.coverage, &p.name, "partition.coverage");
         }
         if let Some(group) = &t.calculation_group {
             for item in &group.items {
-                add(CalculationItem, &item.expression, None);
-                add(FormatStringExpression, &item.format_string_definition, None);
-            }
-            for selection in group
-                .no_selection
-                .iter()
-                .chain(&group.multiple_or_empty_selection)
-            {
-                add(CalculationItem, &selection.expression, None);
+                add(
+                    CalculationItem,
+                    &item.expression,
+                    &item.name,
+                    "calculationItem.expression",
+                );
                 add(
                     FormatStringExpression,
-                    &selection.format_string_definition,
-                    None,
+                    &item.format_string_definition,
+                    &item.name,
+                    "calculationItem.formatStringDefinition",
                 );
+            }
+            for (selection, value, format) in [
+                (
+                    &group.no_selection,
+                    "calculationGroup.noSelection",
+                    "calculationGroup.noSelectionFormat",
+                ),
+                (
+                    &group.multiple_or_empty_selection,
+                    "calculationGroup.multipleOrEmpty",
+                    "calculationGroup.multipleOrEmptyFormat",
+                ),
+            ] {
+                if let Some(selection) = selection {
+                    add(CalculationItem, &selection.expression, &t.name, value);
+                    add(
+                        FormatStringExpression,
+                        &selection.format_string_definition,
+                        &t.name,
+                        format,
+                    );
+                }
             }
         }
     }
     for f in &model.functions {
-        inputs.push((None, UdfBody, &f.expression, None));
+        inputs.push((
+            None,
+            UdfBody,
+            &f.expression,
+            f.name.as_str(),
+            "function.expression",
+        ));
     }
     for role in &model.roles {
         for permission in &role.tables {
@@ -71,18 +129,25 @@ pub fn bind_model(model: &Model) -> impl Iterator<Item = BoundExpression<'_>> {
                 Some(permission.table.as_str()),
                 RowLevelSecurity,
                 &permission.filter,
-                None,
+                role.name.as_str(),
+                "role.filter",
             ));
         }
     }
     inputs
         .into_iter()
-        .filter_map(move |(table, kind, body, measure)| {
+        .filter_map(move |(table, kind, body, object, property)| {
             let expression = body.as_ref()?;
+            let measure = table.filter(|_| kind == Measure).map(|table| MeasureId {
+                table: table.into(),
+                name: object.into(),
+            });
             Some(BoundExpression {
                 expression,
                 kind,
                 table,
+                object,
+                property,
                 measure,
                 bindings: bind(model, expression.text(), kind, table),
             })

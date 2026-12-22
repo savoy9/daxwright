@@ -1,0 +1,5 @@
+role Reader
+	modelPermission: read
+
+	tablePermission Dispatch = Dispatch[Units] > 0
+		columnPermission Fee = none

@@ -1,0 +1,23 @@
+[package]
+name = "dax-live"
+version = "0.1.0"
+description = "Read a DAX binding model over XMLA"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+live-tests = []
+
+[dependencies]
+dax-model = { path = "../dax-model" }
+xmla-rs = { git = "https://github.com/savoy9/xmla-rs.git", tag = "v0.1.0" }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[lints]
+workspace = true

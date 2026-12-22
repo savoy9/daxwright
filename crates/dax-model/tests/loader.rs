@@ -1,6 +1,17 @@
 use dax_model::{Expression, Severity, load_tmdl};
 
 #[test]
+fn tom_database_identity_and_language_are_not_model_properties() {
+    let load = load_tmdl([(
+        "database.tmdl",
+        "database Lab\n\tid: lab-id\n\tlanguage: 1033\n",
+    )]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    assert_eq!(load.model.name, "Model");
+    assert_eq!(load.model.culture, None);
+}
+
+#[test]
 fn partial_declarations_keep_the_expression_file_and_original_bytes() {
     let first = "table T\n\tmeasure 'Net Sales'\n\t\tisHidden\n";
     let second = "\u{feff}table T\r\n\tmeasure 'Net Sales' =\r\n\t\t\t1 +\r\n\t\t\t  [売上]\r\n";

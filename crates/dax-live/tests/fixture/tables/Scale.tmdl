@@ -1,0 +1,22 @@
+table Scale
+
+	calculationGroup
+		precedence: 5
+
+		calculationItem Original = SELECTEDMEASURE()
+
+		calculationItem Twice = SELECTEDMEASURE() * 2
+			formatStringDefinition = "0.00"
+
+		noSelectionExpression = SELECTEDMEASURE()
+		multipleOrEmptySelectionExpression = BLANK()
+
+	column Scale
+		dataType: string
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+	column Ordinal
+		dataType: int64
+		isHidden
+		sourceColumn: Ordinal

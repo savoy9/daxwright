@@ -227,8 +227,8 @@ cargo test --locked -p dax-semantics
 
 To update the engine facts, use an approved isolated model and a separate
 checkout of [xmla-rs](https://github.com/savoy9/xmla-rs) at
-`bf47c159120e0072ba22b3c2b2ab1983b8188a34`. The MIT driver runs the capture
-only; it is not a dependency of this workspace. In PowerShell 7, set
+`bf47c159120e0072ba22b3c2b2ab1983b8188a34`. This capture predates the driver
+release used by `dax-live`. In PowerShell 7, set
 `$driver` to that checkout and set `WORKSPACE` (full XMLA address) and
 `MODEL` in the environment. Use an existing Azure CLI login.
 
