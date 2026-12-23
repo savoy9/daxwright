@@ -2,6 +2,22 @@ use super::{edits, rows::Rows};
 use dax_model::{Model, load_tmdl};
 use std::{fs, path::Path};
 
+#[test]
+fn only_desktop_requests_binary_xml_unless_disabled() {
+    use crate::Target;
+    use xmla_rs::Encoding;
+
+    let desktop = Target::Desktop(12345);
+    let service = Target::Service {
+        workspace: "powerbi://api.powerbi.com/v1.0/myorg/Example",
+        model: "DispatchLab",
+    };
+    assert_eq!(desktop.encoding(false), Encoding::SxXpress);
+    assert_eq!(desktop.encoding(true), Encoding::Xpress);
+    assert_eq!(service.encoding(false), Encoding::Xpress);
+    assert_eq!(service.encoding(true), Encoding::Xpress);
+}
+
 fn files(folder: &Path) -> Vec<(String, String)> {
     let mut paths: Vec<_> = fs::read_dir(folder)
         .unwrap()
