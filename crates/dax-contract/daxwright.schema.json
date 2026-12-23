@@ -568,8 +568,11 @@
       "type": "object",
       "properties": {
         "column": {
-          "description": "Exact diagnostic output label within that result set.",
-          "type": "string"
+          "description": "Exact selected scalar column; absent for a table expression.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "query": {
           "description": "Zero-based index in engine.queries.",
@@ -581,13 +584,49 @@
           "type": "integer",
           "format": "uint",
           "minimum": 0
+        },
+        "rows": {
+          "description": "Present for a table or a scalar evaluated once per iteration.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProbeRows"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
       "required": [
         "query",
-        "resultSet",
-        "column"
+        "resultSet"
+      ]
+    },
+    "ProbeRows": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "description": "Effective per-node limit after reserving room for the visual.",
+          "type": "integer",
+          "format": "uint32",
+          "maximum": 1000,
+          "minimum": 1
+        },
+        "rowCount": {
+          "description": "Full engine count, including duplicate rows, as a decimal string.",
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "rowCount",
+        "limit",
+        "truncated"
       ]
     },
     "QueryCell": {

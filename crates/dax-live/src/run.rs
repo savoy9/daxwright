@@ -348,6 +348,15 @@ impl Runner {
         &self.report
     }
 
+    /// Row probes unpack a bounded table from one cell of a verified visual.
+    pub fn charge_rows(&mut self, rows: u32) -> Result<(), String> {
+        if rows > self.report.budget.rows - self.report.used.rows {
+            return Err("DAX row budget exhausted.".into());
+        }
+        self.report.used.rows += rows;
+        Ok(())
+    }
+
     /// Keep attempted text and usage, but let the debugger discard the full visual
     /// before the next replay. Only query-local errors allow another attempt.
     pub fn execute_replay(

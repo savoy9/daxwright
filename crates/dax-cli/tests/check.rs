@@ -114,7 +114,16 @@ fn explain_accepts_a_whole_tree_or_path_and_uses_its_own_budget() {
     ];
     for extra in [
         &[][..],
-        &["--node", r#"["id"]"#, "--edits", LAB, "--max-queries", "4"],
+        &[
+            "--node",
+            r#"["id"]"#,
+            "--edits",
+            LAB,
+            "--max-queries",
+            "4",
+            "--row-limit",
+            "2",
+        ],
     ] {
         let result = command("explain", &[&args[..], extra].concat());
         let dax_contract::Outcome::Refused {
@@ -131,6 +140,8 @@ fn explain_accepts_a_whole_tree_or_path_and_uses_its_own_budget() {
     for extra in [
         ["--node", "list"],
         ["--node", "[]"],
+        ["--row-limit", "0"],
+        ["--row-limit", "1001"],
         ["--max-queries", "0"],
         ["--cell", "{}"],
     ] {

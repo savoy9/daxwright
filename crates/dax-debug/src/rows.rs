@@ -1,0 +1,409 @@
+//! One bounded, typed packet per core cell. Only the serializer has a row limit.
+use super::*;
+use dax_contract::{Column, ProbeRows, ResultSet, Value};
+use dax_model::DataType;
+use std::ops::Range;
+
+pub(super) struct Source {
+    table: String,
+    keys: Vec<Key>,
+    iteration: Option<Iteration>,
+}
+
+struct Key {
+    label: String,
+    reference: String,
+    kind: DataType,
+}
+
+fn matches_type(value: &Value, kind: DataType) -> bool {
+    matches!(
+        (value, kind),
+        (Value::Blank, _)
+            | (Value::Integer(_), DataType::Int64)
+            | (Value::Currency(_), DataType::Decimal)
+            | (Value::Double(_), DataType::Double)
+            | (Value::Boolean(_), DataType::Boolean)
+            | (Value::DateTime(_), DataType::DateTime)
+            | (Value::String(_), DataType::String)
+    )
+}
+
+struct Iteration {
+    name: &'static str,
+    original: String,
+    body: String,
+    body_start: usize,
+    range: Range<usize>,
+}
+
+impl Source {
+    pub fn table(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
+        let mut base = id;
+        if let ("FILTER", [input, _]) = (b.call(base), b.args(base).as_slice()) {
+            base = *input;
+        }
+        let column = match (b.call(base), b.args(base).as_slice()) {
+            ("VALUES" | "ALL", [arg]) => {
+                base = *arg;
+                true
+            }
+            _ => false,
+        };
+        let (table, name) = match b.target(base)? {
+            Target::Column { table, name } if column => (table, Some(name)),
+            Target::Table(table) => (table, None),
+            _ => return None,
+        };
+        let t = model.tables.iter().find(|t| &t.name == table)?;
+        let keys = t
+            .columns
+            .iter()
+            .filter(|c| name.is_none_or(|n| n == &c.name))
+            .map(|c| {
+                let kind = c.data_type?;
+                if matches!(kind, DataType::Binary | DataType::Variant) {
+                    return None;
+                }
+                Some(Key {
+                    label: format!("{table}[{}]", c.name),
+                    reference: format!(
+                        "{}{}",
+                        dax_core::quote_table_name(table),
+                        dax_core::quote_bracketed_name(&c.name)
+                    ),
+                    kind,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        if !(1..=16).contains(&keys.len()) {
+            return None;
+        }
+        Some(Self {
+            table: b.raw(id).into(),
+            keys,
+            iteration: None,
+        })
+    }
+
+    pub fn iterator(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
+        let [table, body] = b.args(id)[..] else {
+            return None;
+        };
+        let name = b.call(id);
+        if !matches!(name, "SUMX" | "AVERAGEX" | "MAXX" | "FILTER") {
+            return None;
+        }
+        let mut source = Self::table(model, b, table)?;
+        source.iteration = Some(Iteration {
+            name,
+            original: b.raw(id).into(),
+            body: b.raw(body).into(),
+            body_start: b.range(body).start,
+            range: b.range(id),
+        });
+        Some(source)
+    }
+
+    pub fn count(&self) -> String {
+        format!("COALESCE(COUNTROWS({}),0)", self.table)
+    }
+
+    pub fn rebuild(
+        &self,
+        p: &str,
+        start: usize,
+        occurrence: Range<usize>,
+        child: &str,
+        reference: Option<String>,
+    ) -> Result<(Range<usize>, String)> {
+        let table = &self.table;
+        let Some(i) = &self.iteration else {
+            return Ok((
+                occurrence,
+                format!("(VAR {p}table = {table} RETURN {p}table)"),
+            ));
+        };
+        // Capture at the start of the body, not outside the iterator. Calls
+        // into another measure have already been rebuilt in that measure.
+        let offset = i.body_start - start;
+        if occurrence.start < offset || occurrence.end > offset + i.body.len() {
+            return Err(error(
+                "probe-path",
+                "Child occurrence outside its iterator body.",
+            ));
+        }
+        let mut body = i.body.clone();
+        let range = occurrence.start - offset..occurrence.end - offset;
+        if let Some(reference) = reference {
+            body.replace_range(range, &reference);
+        } else {
+            body.replace_range(range, &format!("{p}captured"));
+            body = format!("VAR {p}captured = ({child})\nRETURN {body}");
+        }
+        let expr = if i.name == "FILTER" {
+            format!("FILTER({table},{body})")
+        } else {
+            format!(
+                r#"{}(ADDCOLUMNS({table},"{p}full",{body}),[{p}full])"#,
+                i.name
+            )
+        };
+        Ok((i.range.start - start..i.range.end - start, expr))
+    }
+
+    pub fn packet(&self, p: &str, value: &str, reached: &str, limit: u32) -> String {
+        let mut fields = String::new();
+        for (n, key) in self.keys.iter().enumerate() {
+            let field = encode(p, &key.reference, Some(key.kind));
+            fields.push_str(&format!(r#", "{p}k{n}", {field}"#));
+        }
+        let mut check = format!("COALESCE(COUNTROWS({p}rows),0) == {}", self.count());
+        let input = if let Some(i) = &self.iteration {
+            let child = encode(p, value, None);
+            fields.push_str(&format!(r#", "{p}child", [{p}v]"#));
+            let parent = &i.original;
+            if i.name == "FILTER" {
+                check.push_str(&format!(
+                    " && COUNTROWS(FILTER({p}rows,[{p}full])) == COUNTROWS({parent})"
+                ));
+            } else {
+                check.push_str(&format!(" && {}({p}rows,[{p}full]) == ({parent})", i.name));
+            }
+            format!(
+                r#"ADDCOLUMNS({},"{p}full",{},"{p}v",IF(({reached})==1,{child},"U"))"#,
+                self.table, i.body
+            )
+        } else {
+            self.table.clone()
+        };
+        // Keep TOCSV outside IF. On a failed floating-point reconstruction
+        // Desktop can otherwise abort the whole session with a spool error.
+        format!(
+            r#"VAR {p}rows = {input}
+RETURN IF({check},"Y","X") & TOCSV(SELECTCOLUMNS({p}rows{fields},"{p}end","!"),{limit},"|",FALSE())"#
+        )
+    }
+
+    pub fn decode(
+        &self,
+        packet: &Value,
+        count: &Value,
+        limit: u32,
+        label: &str,
+        node: &NodeId,
+    ) -> Result<(ResultSet, ProbeRows)> {
+        let Value::Integer(n) = count else {
+            return Err(incomplete());
+        };
+        let row_count = u64::try_from(*n).map_err(|_| incomplete())?;
+        let expected = row_count.min(u64::from(limit)) as usize;
+        let mut columns: Vec<_> = self
+            .keys
+            .iter()
+            .map(|k| Column {
+                name: k.label.clone(),
+                node_id: None,
+            })
+            .collect();
+        if self.iteration.is_some() {
+            columns.push(Column {
+                name: label.into(),
+                node_id: Some(node.clone()),
+            });
+        }
+        let Value::String(packet) = packet else {
+            return Err(incomplete());
+        };
+        if packet.starts_with('X') {
+            return Err(error(
+                "probe-recombination",
+                "The captured rows did not reconstruct the iterator or its count.",
+            ));
+        }
+        let text = packet.strip_prefix('Y').ok_or_else(incomplete)?;
+        let mut rows = Vec::new();
+        for record in text.split_terminator('\n') {
+            let fields = record.strip_suffix("|!").ok_or_else(incomplete)?;
+            let mut row = Vec::new();
+            for (index, field) in fields.split('|').enumerate() {
+                if field == "U" {
+                    return Err(error(
+                        "probe-unreached",
+                        "The selected branch did not run on every displayed row.",
+                    ));
+                }
+                let value = decode(field)
+                    .filter(|v| self.keys.get(index).is_none_or(|k| matches_type(v, k.kind)))
+                    .ok_or_else(|| error(
+                        "probe-encoding",
+                        "Cannot decode a row value exactly. Unsupported type, precision, length or invalid packet.",
+                    ))?;
+                row.push(value);
+            }
+            if row.len() != columns.len() || rows.len() >= expected {
+                return Err(incomplete());
+            }
+            rows.push(row);
+        }
+        if rows.len() != expected {
+            return Err(incomplete());
+        }
+        Ok((
+            ResultSet { columns, rows },
+            ProbeRows {
+                row_count,
+                limit,
+                truncated: row_count > u64::from(limit),
+            },
+        ))
+    }
+}
+
+fn incomplete() -> Box<Diagnostic> {
+    error(
+        "probe-row-count",
+        "Missing or incomplete row packet, or inconsistent engine count.",
+    )
+}
+
+// FORMAT rounds doubles, and Power BI may coalesce case variants in a text
+// column. Encode before materialization, using only small integer limbs for
+// doubles and ordinal character codes for text. Unknowns never become blanks.
+fn encode(p: &str, expr: &str, kind: Option<DataType>) -> String {
+    use DataType::*;
+    let mut s = format!("VAR {p}x = ({expr}) RETURN SWITCH(TRUE(),ISBLANK({p}x),\"B\"");
+    for (ty, test, result) in [
+        (Int64, "ISINT64", r#""I"&FORMAT(@x,"0","en-US")"#),
+        (Decimal, "ISCURRENCY", r#""C"&FORMAT(@x,"0.0000","en-US")"#),
+        (Boolean, "ISLOGICAL", r#"IF(@x,"T","F")"#),
+        (
+            DateTime,
+            "ISDATETIME",
+            r#"IF(CONVERT(@x,DOUBLE)-CONVERT(DATE(YEAR(@x),MONTH(@x),DAY(@x))+TIME(HOUR(@x),MINUTE(@x),SECOND(@x)),DOUBLE)==0,"D"&FORMAT(@x,"yyyy-mm-dd\Thh:nn:ss","en-US"),"X")"#,
+        ),
+        (
+            Double,
+            "ISDOUBLE",
+            r#"VAR @n=CONVERT(@x,DOUBLE) RETURN IF(@n==0,"R0:0:0",
+VAR @e=INT(LOG(ABS(@n),2))-52
+VAR @m=@n/POWER(2,@e)
+VAR @h=INT(@m/67108864)
+VAR @l=@m-@h*67108864
+RETURN IF(@m-(@h*67108864+INT(@l))==0,"R"&FORMAT(@h,"0","en-US")&":"&FORMAT(@l,"0","en-US")&":"&FORMAT(@e,"0","en-US"),"X"))"#,
+        ),
+        (
+            String,
+            "ISTEXT",
+            r#"IF(LEN(@x)>512,"X","S"&FORMAT(LEN(@x),"0","en-US")&":"&CONCATENATEX(SELECTCOLUMNS(GENERATESERIES(1,LEN(@x)),"@pos",[Value]),FORMAT(UNICODE(MID(@x,[@pos],1)),"0","en-US"),".",[@pos],ASC))"#,
+        ),
+    ] {
+        if kind.is_none_or(|k| k == ty) {
+            s.push_str(&format!(",{test}({p}x),{}", result.replace('@', p)));
+        }
+    }
+    s.push_str(",\"X\")");
+    s
+}
+
+fn decode(field: &str) -> Option<Value> {
+    let (tag, raw) = field.split_at_checked(1)?;
+    Some(match tag {
+        "B" if raw.is_empty() => Value::Blank,
+        "T" | "F" if raw.is_empty() => Value::Boolean(tag == "T"),
+        "I" => Value::Integer(raw.parse().ok()?),
+        "C" => {
+            let (whole, frac) = raw.split_once('.')?;
+            if whole.trim_start_matches('-').is_empty()
+                || frac.len() != 4
+                || !frac.bytes().all(|c| c.is_ascii_digit())
+            {
+                return None;
+            }
+            Value::Currency(format!("{whole}{frac}").parse().ok()?)
+        }
+        "D" if raw.len() == 19
+            && raw.bytes().zip(b"0000-00-00T00:00:00").all(|(c, &m)| {
+                if m == b'0' {
+                    c.is_ascii_digit()
+                } else {
+                    c == m
+                }
+            }) =>
+        {
+            Value::DateTime(raw.into())
+        }
+        "S" => {
+            let (len, codes) = raw.split_once(':')?;
+            let len: usize = len.parse().ok()?;
+            let mut text = String::new();
+            if !codes.is_empty() {
+                for code in codes.split('.') {
+                    text.push(char::from_u32(code.parse().ok()?)?);
+                }
+            }
+            if len > 512 || text.encode_utf16().count() != len {
+                return None;
+            }
+            Value::String(text)
+        }
+        "R" => {
+            let mut parts = raw.split(':');
+            let hi: i32 = parts.next()?.parse().ok()?;
+            let lo: i32 = parts.next()?.parse().ok()?;
+            let exponent: i32 = parts.next()?.parse().ok()?;
+            if parts.next().is_some() || !(-1022..=971).contains(&exponent) {
+                return None;
+            }
+            let mantissa = (i64::from(hi) << 26) + i64::from(lo);
+            if raw != "0:0:0" && !(1 << 52..1 << 53).contains(&mantissa.abs()) {
+                return None;
+            }
+            Value::Double(mantissa as f64 * 2f64.powi(exponent))
+        }
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tags_preserve_exact_units_text_and_binary_fractions() {
+        for (wire, value) in [
+            ("B", Value::Blank),
+            ("S0:", Value::String(String::new())),
+            (
+                "S8:120.44.34.121.34.13.10.122",
+                Value::String("x,\"y\"\r\nz".into()),
+            ),
+            ("I9007199254740993", Value::Integer(9007199254740993)),
+            ("C-0.0001", Value::Currency(-1)),
+            ("C922337203685477.5807", Value::Currency(i64::MAX)),
+            (
+                "D2025-05-03T01:02:03",
+                Value::DateTime("2025-05-03T01:02:03".into()),
+            ),
+            ("R89478485:22369621:-54", Value::Double(1.0 / 3.0)),
+            ("R-89478486:44739243:-54", Value::Double(-1.0 / 3.0)),
+        ] {
+            assert_eq!(decode(wire), Some(value));
+        }
+        for bad in [
+            "",
+            "S2:65",
+            "S1:55296",
+            "I9223372036854775808",
+            "C1.23",
+            "C1,2345",
+            "C922337203685477.5808",
+            "D2025-01-01",
+            "R0:0:1",
+            "R1:1:-2000",
+            "X",
+        ] {
+            assert_eq!(decode(bad), None, "{bad}");
+        }
+    }
+}

@@ -12,8 +12,8 @@ mod mcp;
 const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright mcp <TMDL folder>
 
 For run, equiv, probe and explain, append [--role <name>]... [--as-user <UPN>].
@@ -100,6 +100,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let mut dax = None;
     let mut folder = None;
     let mut rows = None;
+    let mut row_limit = None;
     let mut timeout = None;
     let mut cell = None;
     let mut node = None;
@@ -133,6 +134,13 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             _ if command == "equiv" && expressions.is_none() => return Err(USAGE.into()),
             "--cell" if debug && cell.is_none() => cell = Some(value),
             "--node" if debug && node.is_none() => node = Some(value.as_str()),
+            "--row-limit" if debug && row_limit.is_none() => {
+                let n = positive()?;
+                if n > 1000 {
+                    return Err("Expected --row-limit from 1 to 1000.".into());
+                }
+                row_limit = Some(n);
+            }
             "--expression" if matches!(command.as_str(), "check" | "run") && dax.is_none() => {
                 dax = Some((flag, value))
             }
@@ -210,6 +218,10 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             rows: rows.unwrap_or(defaults.rows),
             time_ms: timeout.unwrap_or(defaults.time_ms),
         };
+        let mut limits = dax_debug::Limits::from(budget);
+        if let Some(n) = row_limit {
+            limits.row_limit = n;
+        }
         let execute = if command == "explain" {
             dax_debug::explain
         } else {
@@ -221,7 +233,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             &cell,
             path.as_deref(),
             folder.map(load).transpose()?.as_ref(),
-            budget,
+            limits,
         ));
     }
     if let Some((left, right)) = expressions {

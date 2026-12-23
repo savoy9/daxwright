@@ -48,11 +48,61 @@ flags, not `[ColumnIndex]`. The command resolves the index through result 0.
 
 The baseline and one companion share `--max-queries` (2), `--max-rows` (2,000)
 and `--timeout-ms` (30,000). Both exact DAX texts are in `engine.queries`.
-Only the selected scalar and its node ID are returned, at the original result
+Only the selected value or row set is returned, at the original result
 ordinal in the second replay; other result sets are empty after comparison.
 `ok` (0) and `degraded` (1, with reason) may carry a typed `blank`. `refused`
 (2) carries usage but never values. **Never log stdout:** even discovery and
 replay text can contain private definitions.
+
+## Inspect rows
+
+Select the table argument to see just its rows, or select a scalar in the
+iterator body to see the input columns **and** the scalar on each row. For
+example, on DispatchLab using the same `$cell`:
+
+```powershell
+$iter = 'DEFINE MEASURE Dispatch[Demo] = SUMX(VALUES(Dispatch[Sku]),[Total Units]+1) EVALUATE SUMMARIZECOLUMNS(TREATAS({"East"},Dispatch[Depot]),"Score",IGNORE([Demo]))'
+$argsForRows = @('probe','--desktop',$port,'--query',$iter,'--cell',$cell,'--node')
+$steps = (daxwright @argsForRows list | ConvertFrom-Json).engine.nodes
+$units = $steps | Where-Object expression -eq '[Total Units]'
+$id = ConvertTo-Json -InputObject $units.path -Compress
+$answer = daxwright @argsForRows $id --row-limit 1 | ConvertFrom-Json
+$replay = $answer.engine.nodes[0].replay
+$replay.rows  # rowCount "2", limit 1, truncated true
+$answer.engine.queries[$replay.query].resultSets[$replay.resultSet]
+```
+
+A row probe returns one node. `replay.column` identifies the selected scalar
+by label and is absent for a table. The other columns are the original input
+columns. Rows are a multiset: keep duplicates, don't infer iterator order or
+join two samples by position. An empty table has columns and zero rows.
+`replay.rows.rowCount` is a decimal string from a separate engine count.
+`--row-limit` defaults to 100 per node (1–1,000). The effective `limit` can
+be lower: `--max-rows` pays for the complete visual replays and the decoded
+rows returned. A shorter list sets **both** `replay.rows.truncated` and the
+command's `truncated`, even on `ok`. The visual itself must never be truncated.
+
+Supported inputs are a model table, single-argument `VALUES` or `ALL`, or
+one `FILTER` over those inputs, with 1–16 known scalar columns. Look for
+them in `COUNTROWS`, two-argument `SUMX`, `AVERAGEX`, `MAXX` or `FILTER`,
+or a direct `FILTER` or `VALUES` filter of `CALCULATE`. The `FILTER` predicate
+shows all input rows; the `FILTER` table shows only survivors. Nested row
+contexts, extension columns without known lineage, modifiers as tables and
+matrix row probes are not certified. A branch skipped on a displayed row
+refuses that child, not its siblings. A reached blank stays in the sample.
+
+The companion keeps the whole input and original body in `ADDCOLUMNS`.
+It checks the count, re-aggregates the full bodies (counts matches for
+`FILTER`) and rebuilds the parent with the captured child. Even a small
+floating-point change can refuse the node. Only `TOCSV` has a row limit.
+The [codec](src/rows.rs) sends tagged ASCII fields, not formatted CSV values
+or JSON. It distinguishes empty text from blank, encodes text by character
+code before case folding, and uses invariant integer digits, four currency
+places and whole-second ISO dates checked against the original. Doubles use
+two small integer parts of the binary significand and a power of two, not
+rounded decimal text. Fractional-second dates, unsupported exponents,
+nonfinite numbers, text over 512 UTF-16 units or characters the engine can't
+encode, and malformed or incomplete records do not produce values.
 
 ## Explain the tree
 
@@ -68,16 +118,16 @@ $part = daxwright @argsForTree --node $path | ConvertFrom-Json
 other `parent` is a zero-based index into this list, including across measure
 calls. `--node` takes a full occurrence path from `probe --node list` or a
 previous explanation. It narrows the output, not the original filter context.
-Every step has either `refusal` or `replay`. For a replay, find
-`engine.queries[replay.query].resultSets[replay.resultSet]`, match
-`replay.column` by exact name in `columns` and take that column of `rows[0]`.
-Only verified values are returned. A reached blank is a typed value; a skipped
-branch, padded cell, iterator child or table has no value.
+Every step has either `refusal` or `replay`. Find
+`engine.queries[replay.query].resultSets[replay.resultSet]`. If `replay.rows`
+is present, read the row set as above. Otherwise match `replay.column` by
+exact name in `columns` and take that column of `rows[0]`.
 
 The baseline, batches of up to eight separate typed probes and any retries
 share `--max-queries` (32 DAX requests), `--max-rows` (20,000 across all
-sets) and `--timeout-ms` (90,000 including metadata). Month lists run one
-probe at a time. A changed result, missing column or failed check discards
+sets) and `--timeout-ms` (90,000 including metadata). Scalars outside
+iterators run first. Row probes and month lists run one probe at a time.
+A changed result, missing column or failed check discards
 the whole batch. On a stable snapshot, the command tries those steps singly
 within the remaining budget. Discarded queries retain their DAX but no rows.
 Under impersonation a redacted engine error stops the whole explanation;
@@ -102,7 +152,8 @@ uncertain lazy variable use is `probe-untested`. `TOPN` does not imply `WINDOW`.
 | Code | Meaning |
 |---|---|
 | `probe-partial-group` | Inside an iterator, a tuple is partly grouped at some level, even if another level was selected. |
-| `probe-iterator`, `probe-table` | Otherwise unsupported iteration rows or non-scalar nodes. |
+| `probe-iterator`, `probe-table` | Unsupported row context, table input, column shape or modifier. |
+| `probe-row-limit`, `probe-row-count`, `probe-encoding` | No room for a sample, inconsistent count or a value cannot be decoded exactly. |
 | `probe-calculation-value`, `probe-measure-identity`, `probe-calculation-context` | Calculation items may change values or test identity, or activation cannot be proved. No calculation-group model is certified. |
 | `probe-volatile` | A volatile dependency prevents a stable comparison. |
 | `probe-metadata` | Required model or security metadata is unavailable. [Inapplicable features](../dax-live/README.md#what-is-read) do not count as missing. |
@@ -132,3 +183,15 @@ branches were refused. Removing the frame in 82 changed replays gave 38
 contradictions, all detected by reconstruction. The gated test includes a
 broken `CALCULATE` replay. These are fixture observations, not evidence for
 service targets or arbitrary visual queries.
+
+On synthetic Desktop Import data, `EVALUATEANDLOG` independently confirmed
+45 iterator-child selections (101 rows) and 17 table selections (64 rows)
+in cards. Another two child and two table selections matched in ranked
+windows (four and five rows respectively). No contradictions; 107 other
+card selections and two window selections lacked sufficient evidence.
+The log rounds fractions, so exactness was checked separately: on a
+25,000-row `fr-FR` fixture the first 1,000 displayed `MAXX` rows matched
+native typed results by key, including doubles, currency and date/time.
+These are not service checks. A partial-tuple subtotal lost a row even with
+a matching companion count. Re-aggregation caught this example; it cannot
+certify completeness, so the any-level refusal still applies.
