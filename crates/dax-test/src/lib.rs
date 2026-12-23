@@ -2,7 +2,7 @@
 use dax_contract::{
     Budget, CommandResult, Comparison, Diagnostic, Outcome, Severity, Source, SourceSpan, Verdict,
 };
-use dax_live::{Dax, Edits, Runner, Target};
+use dax_live::{Dax, Edits, Execution, Runner};
 use dax_model::Load;
 use plan::{generate, plan, substitute};
 
@@ -61,7 +61,7 @@ fn prepare(runner: &mut Runner, request: &Request<'_>) -> Result<(), String> {
 
 fn run(
     runner: &mut Runner,
-    target: Target<'_>,
+    target: Execution<'_>,
     request: &Request<'_>,
 ) -> Result<(Comparison, bool), String> {
     prepare(runner, request)?;
@@ -227,9 +227,13 @@ fn summarize(report: &mut Comparison, cautions: &[String], changed: bool) -> Res
     Ok(())
 }
 
-pub fn equiv(target: Target<'_>, request: &Request<'_>, budget: Budget) -> CommandResult {
+pub fn equiv<'a>(
+    target: impl Into<Execution<'a>>,
+    request: &Request<'_>,
+    budget: Budget,
+) -> CommandResult {
     let mut runner = Runner::new(budget);
-    let (comparison, cut) = match run(&mut runner, target, request) {
+    let (comparison, cut) = match run(&mut runner, target.into(), request) {
         Err(reason) => return runner.finish(Err(reason)),
         Ok(pair) => pair,
     };

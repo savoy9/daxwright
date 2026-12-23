@@ -369,6 +369,16 @@
             }
           ]
         },
+        "identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "nodes": {
           "type": [
             "array",
@@ -405,6 +415,28 @@
       "additionalProperties": false,
       "required": [
         "replacement"
+      ]
+    },
+    "Identity": {
+      "description": "Explicit, engine-confirmed settings needed to replay the queries.",
+      "type": "object",
+      "properties": {
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "user": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "roles"
       ]
     },
     "ModelObject": {
@@ -781,6 +813,16 @@
       "properties": {
         "budget": {
           "$ref": "#/$defs/Budget"
+        },
+        "identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identity"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "nodes": {
           "type": [

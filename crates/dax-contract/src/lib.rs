@@ -167,11 +167,28 @@ pub struct Cell {
     pub column: String,
 }
 
+/// Explicit, engine-confirmed settings needed to replay the queries.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Identity {
+    pub roles: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
+}
+
+impl std::fmt::Debug for Identity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Identity(..)")
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EngineReport {
     pub budget: Budget,
     pub used: Budget,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub identity: Option<Identity>,
     pub queries: Vec<QueryResult>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comparison: Option<Comparison>,
@@ -272,6 +289,8 @@ pub enum DifferenceKind {
 pub struct Usage {
     pub budget: Budget,
     pub used: Budget,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub identity: Option<Identity>,
     /// Explain retains attempted replay texts even when no values can be returned.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub queries: Option<Vec<ReplayText>>,

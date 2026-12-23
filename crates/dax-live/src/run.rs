@@ -1,5 +1,5 @@
 use crate::query::{dax_span, diagnostic};
-use crate::{Catalog, Dax, Edits, LiveModel, Query, Target, failure};
+use crate::{Catalog, Dax, Edits, Execution, LiveModel, Query, failure};
 use dax_contract::{
     Budget, Column, CommandResult, Diagnostic, EngineReport, Outcome, QueryResult, ResultSet,
     Severity, Usage, Value,
@@ -57,7 +57,7 @@ fn event(item: xmla_rs::Result<ResultEvent>) -> xmla_rs::Result<Event> {
     })
 }
 
-fn message(query: &Query<'_>, m: &ServerMessage) -> Diagnostic {
+fn message(query: &Query<'_>, m: &ServerMessage, impersonating: bool) -> Diagnostic {
     // Some engine errors have only the English description's point location.
     let prefix = m
         .text
@@ -78,7 +78,15 @@ fn message(query: &Query<'_>, m: &ServerMessage) -> Diagnostic {
             )
         })
         .or_else(|| prefix.and_then(|(line, col, _)| query.span(line, col, line, col)));
-    let text = prefix.map_or(m.text.as_str(), |(_, _, text)| text);
+    let text = if impersonating {
+        if m.severity == xmla_rs::Severity::Warning {
+            "Engine warning under the requested identity. Message text withheld."
+        } else {
+            "Engine error under the requested identity. Check the DAX and whether this identity can see the referenced objects."
+        }
+    } else {
+        prefix.map_or(m.text.as_str(), |(_, _, text)| text)
+    };
     let mut d = *diagnostic(
         "engine-error",
         text.into(),
@@ -136,6 +144,19 @@ impl Snapshot {
     }
 }
 
+/// Only the verified query connection can execute DAX. Without impersonation
+/// the caller's connection also handles discovery.
+pub struct Sessions {
+    query: Connection,
+    metadata: Option<Connection>,
+}
+
+impl Sessions {
+    fn metadata(&mut self) -> &mut Connection {
+        self.metadata.as_mut().unwrap_or(&mut self.query)
+    }
+}
+
 /// One invocation, sharing a deadline and row allowance across replay queries.
 pub struct Runner {
     start: Instant,
@@ -158,6 +179,7 @@ impl Runner {
                     time_ms: 0,
                 },
                 queries: Vec::new(),
+                identity: None,
                 comparison: None,
                 nodes: None,
             },
@@ -177,9 +199,15 @@ impl Runner {
 
     fn engine_error(&mut self, query: &Query<'_>, error: Error) -> String {
         if let Error::Server(e) = &error {
+            let impersonating = self.report.identity.is_some();
             self.diagnostics
-                .extend(e.messages.iter().map(|m| message(query, m)));
+                .extend(e.messages.iter().map(|m| message(query, m, impersonating)));
             if !e.is_session_lost() && !e.is_throttled() {
+                // Redacted errors cannot reliably distinguish a hidden object
+                // from a bad expression. Don't compare or retry that rejection.
+                if impersonating {
+                    return "The engine rejected the query under the requested identity. See diagnostics.".into();
+                }
                 // Only a query-local rejection can stand in for a comparison
                 // side. Never continue a pair on a system or session error.
                 if !e.is_unavailable()
@@ -246,7 +274,10 @@ impl Runner {
                         .push(row.into_iter().map(scalar).collect::<Result<_, _>>()?);
                 }
                 Event::End => sets.push(current.take().ok_or("Unexpected end of engine result.")?),
-                Event::Warning(m) => self.diagnostics.push(message(&query, &m)),
+                Event::Warning(m) => {
+                    self.diagnostics
+                        .push(message(&query, &m, self.report.identity.is_some()))
+                }
                 _ => return Err("Unexpected nested engine result.".into()),
             }
         }
@@ -264,7 +295,7 @@ impl Runner {
     }
 
     /// Never retry an Execute. On error discard the session and finish with the reason.
-    pub fn execute(&mut self, connection: &mut Connection, query: Query<'_>) -> Result<(), String> {
+    pub fn execute(&mut self, connection: &mut Sessions, query: Query<'_>) -> Result<(), String> {
         self.execute_inner(connection, query, false)
     }
 
@@ -272,7 +303,7 @@ impl Runner {
     /// still end the session. Never compare a truncated prefix as a full set.
     pub fn execute_side(
         &mut self,
-        connection: &mut Connection,
+        connection: &mut Sessions,
         query: Query<'_>,
     ) -> Result<(), String> {
         self.execute_inner(connection, query, true)
@@ -280,12 +311,12 @@ impl Runner {
 
     fn execute_inner(
         &mut self,
-        connection: &mut Connection,
+        connection: &mut Sessions,
         query: Query<'_>,
         comparison: bool,
     ) -> Result<(), String> {
         let remaining = self.remaining()?;
-        timed(connection, remaining, |connection| {
+        timed(&mut connection.query, remaining, |connection| {
             let cancel = connection.canceller();
             self.begin()?;
             self.rejected = None;
@@ -321,7 +352,7 @@ impl Runner {
     /// before the next replay. Only query-local errors allow another attempt.
     pub fn execute_replay(
         &mut self,
-        connection: &mut Connection,
+        connection: &mut Sessions,
         query: Query<'_>,
     ) -> Result<Vec<ResultSet>, String> {
         let start = self.diagnostics.len();
@@ -375,6 +406,7 @@ impl Runner {
                 engine: Some(Usage {
                     budget: self.report.budget,
                     used: self.report.used,
+                    identity: self.report.identity,
                     queries: None,
                     nodes: None,
                 }),
@@ -404,7 +436,7 @@ impl Runner {
 
     fn run(
         &mut self,
-        target: Target<'_>,
+        target: Execution<'_>,
         input: Dax<'_>,
         folder: Option<&Load>,
     ) -> Result<(), String> {
@@ -431,26 +463,31 @@ impl Runner {
     }
 
     /// Bracket all work that relies on a catalog's compatibility level, including replays.
-    pub fn with_catalog<T>(
+    pub fn with_catalog<'a, T>(
         &mut self,
-        target: Target<'_>,
-        work: impl FnOnce(&mut Self, &mut Connection, &Catalog) -> Result<T, String>,
+        target: impl Into<Execution<'a>>,
+        work: impl FnOnce(&mut Self, &mut Sessions, &Catalog) -> Result<T, String>,
     ) -> Result<T, String> {
+        let target = target.into();
+        let source = target.target;
         self.with_connection(target, |r, c| {
-            let read = |c: &mut Connection| Catalog::read(c, target.catalog());
-            let before = timed(c, r.remaining()?, read)?;
+            if r.report.identity.is_some() {
+                c.metadata = Some(
+                    source
+                        .connect_with_timeout(r.remaining()?, None)
+                        .map_err(|e| failure("Metadata connection", e))?,
+                );
+            }
+            let read = |c: &mut Connection| Catalog::read(c, source.catalog());
+            let before = timed(c.metadata(), r.remaining()?, read)?;
             let value = work(r, c, &before)?;
-            before.verify(&timed(c, r.remaining()?, read)?)?;
+            before.verify(&timed(c.metadata(), r.remaining()?, read)?)?;
             Ok(value)
         })
     }
 
-    pub fn load(
-        &self,
-        connection: &mut Connection,
-        catalog: &Catalog,
-    ) -> Result<LiveModel, String> {
-        timed(connection, self.remaining()?, |c| {
+    pub fn load(&self, connection: &mut Sessions, catalog: &Catalog) -> Result<LiveModel, String> {
+        timed(connection.metadata(), self.remaining()?, |c| {
             let (rows, unavailable) =
                 crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
             catalog.assemble(rows, unavailable)
@@ -458,8 +495,8 @@ impl Runner {
     }
 
     /// Compare on the same session, bracketing metadata, baseline and replay.
-    pub fn snapshot(&self, connection: &mut Connection) -> Result<Snapshot, String> {
-        timed(connection, self.remaining()?, |c| {
+    pub fn snapshot(&self, connection: &mut Sessions) -> Result<Snapshot, String> {
+        timed(connection.metadata(), self.remaining()?, |c| {
             let models = c
                 .metadata::<Model>()
                 .map_err(|e| failure("Read model version", e))?;
@@ -484,21 +521,28 @@ impl Runner {
         })
     }
 
-    pub fn with_connection<T>(
+    pub fn with_connection<'a, T>(
         &mut self,
-        target: Target<'_>,
-        work: impl FnOnce(&mut Self, &mut Connection) -> Result<T, String>,
+        execution: impl Into<Execution<'a>>,
+        work: impl FnOnce(&mut Self, &mut Sessions) -> Result<T, String>,
     ) -> Result<T, String> {
-        let mut connection = target
-            .connect_with_timeout(self.remaining()?)
-            .map_err(|e| failure("XMLA connection", e))?;
-        let result = work(self, &mut connection);
-        let closed = connection.close();
-        let value = result?;
-        if let Err(error) = closed {
-            self.warnings.push(failure("End XMLA session", error));
+        let execution = execution.into();
+        if self.report.used.queries != 0 && self.report.identity != execution.identity {
+            return Err("Cannot change the query identity during an invocation.".into());
         }
-        Ok(value)
+        let query = execution.connect(self.remaining()?)?;
+        self.report.identity = execution.identity;
+        let mut sessions = Sessions {
+            query,
+            metadata: None,
+        };
+        let result = work(self, &mut sessions);
+        for connection in std::iter::once(sessions.query).chain(sessions.metadata) {
+            if let Err(error) = connection.close() {
+                self.warnings.push(failure("End XMLA session", error));
+            }
+        }
+        result
     }
 }
 
@@ -535,20 +579,22 @@ fn timed<T>(
     })
 }
 
-pub fn run(
-    target: Target<'_>,
+pub fn run<'a>(
+    target: impl Into<Execution<'a>>,
     input: Dax<'_>,
     folder: Option<&Load>,
     budget: Budget,
 ) -> CommandResult {
     let mut runner = Runner::new(budget);
-    let result = runner.run(target, input, folder);
+    let result = runner.run(target.into(), input, folder);
     runner.finish(result)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "live-tests")]
+    use crate::Target;
     use serde_json::json;
 
     #[test]

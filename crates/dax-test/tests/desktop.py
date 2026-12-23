@@ -21,6 +21,18 @@ def stage(root):
         f"\t{LEAF}\n\n\tmeasure Caller = CALCULATE([Sample], Dispatch[Rate] = 15)\n\n\tcolumn Depot",
     ).replace('{ "East", "Kit", 4', '{ BLANK(), "Bag", 1, 6, 0 },\n\t\t\t        { "East", "Kit", 4')
     source.write_text(text, "utf-8")
+    roles = root / DEFINITION / "roles"
+    roles.mkdir()
+    with (root / DEFINITION / "model.tmdl").open("a", encoding="utf-8") as model:
+        for name, permission in [
+            ("East", ' = Dispatch[Depot] = "East"'),
+            ("West", ' = Dispatch[Depot] = "West"'),
+            ("Viewer", ' = Dispatch[Depot] & "@example.invalid" = USERPRINCIPALNAME()'),
+            ("Limited", "\n\t\tcolumnPermission Fee = none"),
+        ]:
+            model.write(f"\nref role {name}\n")
+            (roles / f"{name}.tmdl").write_text(
+                f"role {name}\n\tmodelPermission: read\n\n\ttablePermission Dispatch{permission}\n", "utf-8")
     for folder, expression in [
         ("good", "SUMX(Dispatch, Dispatch[Units])"),
         ("broken", "IF(HASONEFILTER(Dispatch[Rate]) && SELECTEDVALUE(Dispatch[Rate]) == 15, [Total Units] + 1, [Total Units])"),
@@ -29,13 +41,52 @@ def stage(root):
         (root / folder / table).write_text(text.replace(LEAF, "measure Sample = " + expression), "utf-8")
 
 
+def view_as(command, root):
+    scalar = ["--expression", "[Total Units]"]
+    for roles, total in [([], 22), (["East"], 13), (["West"], 3), (["East", "West"], 16)]:
+        options = [arg for role in roles for arg in ("--role", role)]
+        engine = command("run", *scalar, *options)["engine"]
+        assert engine.get("identity") == ({"roles": roles} if roles else None)
+        assert engine["queries"][0]["resultSets"][0]["rows"][0][0]["value"] == str(total)
+
+    refused = command("run", *scalar, "--role", "East", "--role", "Missing")
+    assert refused["status"] == "refused" and refused["engine"]["used"]["queries"] == 0
+    assert "identity" not in refused["engine"] and "queries" not in refused["engine"]
+    hidden = command("equiv", "1", "SUM(Dispatch[Fee])", "--column", "Dispatch[Depot]", "--role", "Limited")
+    assert hidden["status"] == "refused" and "queries" not in hidden["engine"]
+    assert hidden["engine"]["identity"] == {"roles": ["Limited"]}
+    assert any(d["code"] == "engine-error" for d in hidden["diagnostics"])
+
+    edited = command("run", "--role", "East", "--expression", "[Sample]", "--edits", root / "good")
+    replay, = edited["engine"]["queries"]
+    assert "DEFINE" in replay["dax"] and replay["resultSets"][0]["rows"][0][0]["value"] == "13"
+    result = command("equiv", *scalar[1:], "[Total Units]+1", "--column", "Dispatch[Depot]", "--role", "West")
+    assert result["engine"]["comparison"]["verdict"] == "different"
+    for replay, total in zip(result["engine"]["queries"], ["3", "4"], strict=True):
+        assert replay["resultSets"][0]["rows"][0][0]["value"] == total
+        sample, = replay["resultSets"][2]["rows"]
+        assert sample[0]["value"] == "West"
+
+    user = "West@example.invalid"
+    cell = ["--role", "Viewer", "--as-user", user, "--cell", '{"resultSet":0,"column":"[Score]","row":{}}',
+            "--query", 'EVALUATE SUMMARIZECOLUMNS("Score",IGNORE([Total Units]))']
+    listing = command("probe", *cell, "--node", "list")["engine"]
+    path = json.dumps(listing["nodes"][0]["path"])
+    for name, extra in [("probe", ["--node", path]), ("explain", [])]:
+        engine = command(name, *cell, *extra)["engine"]
+        assert engine["identity"] == {"roles": ["Viewer"], "user": user}
+        assert engine["queries"][1]["resultSets"][0]["rows"][0][0]["value"] == "3"
+
+
 def verify(root, port, binary):
     def command(name, *args):
         process = subprocess.run([binary, name, "--desktop", port, *args], capture_output=True, timeout=60)
+        assert not process.stderr
         data = json.loads(process.stdout)
         assert process.returncode == {"ok": 0, "degraded": 1, "refused": 2}[data["status"]]
         return data
 
+    view_as(command, root)
     axes = ["--column", "Dispatch[Depot]", "--column", "Dispatch[Sku]"]
 
     def check(label, expected, *args):

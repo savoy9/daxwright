@@ -21,6 +21,10 @@ daxwright equiv --desktop 12345 '[Billed]' '[New Bill]' --query 'EVALUATE SUMMAR
 Replace `--desktop 12345` with `--service <workspace-xmla-url> <model>`
 for an approved service model. No deployment, refresh or sign-in prompt.
 Keep the output private: even a small comparison returns business data.
+Add `--role <name>` once per role and/or `--as-user <UPN>` to compare
+under a [verified identity](../dax-live/README.md#query-identity).
+Both sides, including the `VALUES` samples and custom queries, run in that
+one session. The caller loads metadata and checks versions separately.
 
 ## What runs
 
@@ -96,6 +100,8 @@ key columns, non-finite keys or a NaN value refuse comparison.
   DAX rejection has an empty `resultSets` array and diagnostics. One
   rejection is a difference for that Execute, not an inferred failing
   row (`resultSet` is null). Two rejections do not establish agreement.
+  Under impersonation, engine errors are redacted and refuse the comparison
+  instead: an object hidden by security isn't evidence of a bad rewrite.
 * `degraded` (1), `equiv-inconclusive` means insufficient evidence when
   there is no counterexample: e.g. no matched rows, a pair blank throughout,
   no sampled singles, incomplete binding or metadata, uncertain volatility,
@@ -134,8 +140,11 @@ to [its port](../../benchmarks/agent-eval/README.md#run-a-trial), then run:
 uv run --no-project python crates\dax-test\tests\desktop.py $lab --port $port
 ```
 
-The synthetic copy adds a blank depot and a caller that filters a rate not
-in the leaf's sample. Close without saving. On Desktop, **9/9 correct**
+The synthetic copy adds a blank depot, a caller that filters a rate not
+in the leaf's sample and four read roles. The identity checks cover separate
+and combined roles, a dynamic user, a dropped role, a hidden column, edited
+measures, restricted samples and both debugger commands. Close without
+saving. On Desktop, **9/9 correct**
 (seven benchmark alternatives, a two-key lookup and a folder edit) and **8/8 broken**
 (four benchmark value/blank mistakes, total-only, blank-only, pair-only
 and dependent-only) were judged correctly. The last edit changed zero
