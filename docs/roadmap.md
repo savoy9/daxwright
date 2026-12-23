@@ -93,7 +93,7 @@ A Rust workspace:
 - **Plain Pro workspaces are out of scope** for engine commands, because Microsoft's documentation says XMLA needs a capacity. `check` still works on their TMDL files. PPU is untested.
 - **Finding the service address is the driver's main risk.** It takes three calls that we did not find in Microsoft's protocol specification. They are isolated in one module, covered by a scheduled live test, and backed by the .NET helper.
 - **Sign-in** starts with your existing `az` login. Tokens stay in memory.
-- **Encoding** starts with plain and compressed XML. Binary XML waits, because the available decoder loses digits on very large currency values.
+- **Encoding:** With `xmla-rs` v0.3.0, Desktop requests compressed binary XML (`SxXpress`). The service keeps compressed text XML (`Xpress`). The Desktop [`response_formats` check](../crates/dax-test/tests/desktop.py) verifies that both preserve `900719925474099.1234` exactly as currency.
 
 Query results contain real business data. Row caps are on by default and results are never logged.
 
@@ -276,7 +276,7 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 
 ### Later
 
-Language server, best-practice linting beyond correctness, model-wide safe rename, model-level semantic diff, our own TMDL export without .NET, local Desktop traces, binary XML.
+Language server, best-practice linting beyond correctness, model-wide safe rename, model-level semantic diff, our own TMDL export without .NET, local Desktop traces, service binary XML after testing Discover, impersonation and cancellation.
 
 ### Not planned
 
