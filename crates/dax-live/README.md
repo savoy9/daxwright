@@ -125,7 +125,12 @@ Annotations, translations, lineage and perspectives are not previewed.
   including indented TMDL bodies. A `dax` span of `0..0` means no original
   range was available.
 
-`Runner` shares a budget across prepared queries. `with_connection` and
+`Runner` shares a budget across prepared queries. [Scalar probes](../dax-debug/)
+also bracket discovery and both executions with `Runner::snapshot` on that
+session. It compares model, partition (including refresh times) and measure
+metadata; missing version fields or a change prevent an answer. This is a
+drift check, not transactional isolation. Keep Desktop idle during the probe.
+`with_connection` and
 `load` keep discovery and execution on one session and deadline.
 [`equiv`](../dax-test/README.md) uses `Edits::measures` to enumerate the
 affected measures and `execute_side` to keep query-local rejections as

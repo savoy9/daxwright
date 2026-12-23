@@ -175,6 +175,19 @@ pub struct EngineReport {
     pub queries: Vec<QueryResult>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comparison: Option<Comparison>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nodes: Option<Vec<ProbeNode>>,
+}
+
+/// Each intermediate ID selects a measure reference in its caller.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProbeNode {
+    pub path: Vec<NodeId>,
+    pub span: SourceSpan,
+    pub expression: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refusal: Option<Diagnostic>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

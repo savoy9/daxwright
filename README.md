@@ -13,7 +13,7 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX and `equiv` compares results on Desktop or the service. Both can preview TMDL edits. MCP is offline only.
+Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX and `equiv` compares results on Desktop or the service. `probe` reads one scalar subexpression on Desktop Import models. All three engine commands can preview TMDL edits. MCP is offline only.
 
 | Crate | Purpose | State |
 |---|---|---|
@@ -23,7 +23,8 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | [`dax-live`](crates/dax-live/) | Load models and execute bounded DAX over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
 | [`dax-test`](crates/dax-test/) | Compare measure versions without deployment | Generated filter contexts, query replay and dependent measures |
-| `dax-cli` | Run `daxwright` | `check`, `run`, `equiv` and a local MCP server for checks and model lookup |
+| [`dax-debug`](crates/dax-debug/) | Check visual context and probe a single scalar | Local Desktop Import only |
+| `dax-cli` | Run `daxwright` | `check`, `run`, `equiv`, `probe` and a local MCP server for checks and model lookup |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -78,6 +79,14 @@ Defaults: one request, 100 rows total (`--max-rows`), 30 seconds
 (`--timeout-ms 30000`). `engine.budget` and `engine.used` report those
 units. Check `truncated` even on `ok` (0). `degraded` (1) has values
 and a reason. `refused` (2) has no values, even after a late engine error.
+
+## Probe a visual cell
+
+Use `probe --desktop <port> --query <DAX|-> --cell <JSON> --node list` to find
+the path to a scalar. Pass that JSON path to `--node` with the same query,
+cell and optional `--edits` folder. The [example and refusal codes](crates/dax-debug/)
+show how to distinguish a blank from a padded cell or a skipped branch.
+This is CLI-only. Never log the result, definitions or replay text.
 
 ## Compare a rewrite
 

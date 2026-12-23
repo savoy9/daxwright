@@ -24,6 +24,28 @@ fn command(name: &str, args: &[&str]) -> CommandResult {
 }
 
 #[test]
+fn probe_refuses_service_before_connecting() {
+    let result = command(
+        "probe",
+        &[
+            "--service",
+            "unreachable",
+            "sample",
+            "--query",
+            "EVALUATE {1}",
+            "--cell",
+            r#"{"row":{},"column":"[v]","resultSet":0}"#,
+            "--node",
+            "list",
+        ],
+    );
+    assert_eq!(result.diagnostics[0].code, "probe-service-untested");
+    assert!(
+        matches!(result.outcome,dax_contract::Outcome::Refused{engine:Some(usage),..} if usage.used.queries==0)
+    );
+}
+
+#[test]
 fn equiv_rejects_ambiguous_modes_and_invalid_budgets_before_connecting() {
     for args in [
         &[LAB, "1", "2"][..],
