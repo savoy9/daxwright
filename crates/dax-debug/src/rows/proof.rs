@@ -1,0 +1,407 @@
+//! Independent row projection. Rebind the original occurrence, not the
+//! companion's expression, frames, domain or reconstruction.
+use super::*;
+use dax_semantics::{FilterEffect, Iteration, Return};
+
+fn unsupported() -> Box<Diagnostic> {
+    error(
+        "probe-row-proof",
+        "Cannot independently establish this row occurrence and its context.",
+    )
+}
+
+pub(crate) struct Proof<'a> {
+    pub plan: replay::Plan<'a>,
+    result: usize,
+    grain: Option<Grain>,
+}
+
+struct Grain {
+    keys: Vec<(String, Value)>,
+    column: String,
+    prefix: String,
+}
+
+impl Analysis {
+    pub(crate) fn proof(&self, model: &Model, at: usize, cell: &Cell) -> Result<Option<Proof<'_>>> {
+        if !self.needs_proof(at) {
+            return Ok(None);
+        }
+        let q = Body {
+            text: &self.query,
+            bindings: bind_query(model, &self.query),
+            source: crate::Source::Dax,
+            expression: None,
+        };
+        let mut sites = vec![&self.nodes[at]];
+        let mut parent = self.nodes[at].parent;
+        while let Some(i) = parent {
+            let n = &self.nodes[i];
+            if n.path.len() < sites.last().unwrap().path.len() {
+                sites.push(n);
+            }
+            parent = n.parent;
+        }
+        sites.reverse();
+        let prefix = format!("{}proof", self.prefix);
+        let scan = Scan {
+            model,
+            query: &q,
+            prefix: &prefix,
+        };
+        let target = self.visual.target;
+        let expr = if matches!(
+            q.target(target),
+            Some(Target::Measure(_) | Target::QueryMeasure(_))
+        ) {
+            scan.call(&q, target, &sites)?
+        } else {
+            scan.body(&q, target, &sites)?
+        };
+        if expr.levels != self.sources(at).count() {
+            return Err(unsupported());
+        }
+        let mut value = expr.text;
+        if self.visual.matrix {
+            let groups = self.visual.grouping.as_ref().ok_or_else(unsupported)?;
+            // Enumerate every native group at this grain. Never re-filter to
+            // the requested cell or feed a subtotal through another rollup.
+            let mut keys = vec![];
+            let mut args = vec![];
+            for (key, col, flag) in &groups.columns {
+                if let Some(f) = flag {
+                    match cell.row.get(f) {
+                        Some(Value::Boolean(true)) => continue,
+                        Some(Value::Boolean(false)) => (),
+                        _ => return Err(unsupported()),
+                    }
+                }
+                keys.push((
+                    key.clone(),
+                    cell.row.get(key).ok_or_else(unsupported)?.clone(),
+                ));
+                args.push(q.raw(*col));
+            }
+            args.extend(self.visual.filters.iter().map(|&id| q.raw(id)));
+            let original = q.raw(target);
+            let channel =
+                format!(r#""{prefix}keep",1,"{prefix}root",{original},"{prefix}",{value}"#);
+            args.push(&channel);
+            let mut plan = self.project(String::new(), String::new(), vec![], 0);
+            plan.dax
+                .push_str(&format!("\nEVALUATE SUMMARIZECOLUMNS({})", args.join(",")));
+            return Ok(Some(Proof {
+                plan,
+                result: self.visual.result,
+                grain: Some(Grain {
+                    keys,
+                    column: cell.column.clone(),
+                    prefix,
+                }),
+            }));
+        }
+        if self.visual.ignored {
+            value = format!("IGNORE({value})");
+        }
+        let label = format!("[{prefix}]");
+        let plan = self.project(
+            String::new(),
+            format!(r#", "{prefix}", {value}"#),
+            vec![replay::Binding {
+                at,
+                labels: vec![label],
+            }],
+            0,
+        );
+        Ok(Some(Proof {
+            plan,
+            result: self.visual.result,
+            grain: None,
+        }))
+    }
+}
+
+struct Scan<'a> {
+    model: &'a Model,
+    query: &'a Body<'a>,
+    prefix: &'a str,
+}
+
+struct Expr {
+    text: String,
+    levels: usize,
+}
+
+impl Scan<'_> {
+    fn call(&self, b: &Body<'_>, id: Id, sites: &[&ProbeNode]) -> Result<Expr> {
+        let mut expr = match b.target(id) {
+            Some(Target::QueryMeasure(decl)) => {
+                let root = self
+                    .query
+                    .bindings
+                    .syntax
+                    .declaration(*decl)
+                    .and_then(|d| d.initializer)
+                    .ok_or_else(unsupported)?;
+                self.body(self.query, root, sites)?
+            }
+            Some(Target::Measure(m)) => {
+                let e = self
+                    .model
+                    .tables
+                    .iter()
+                    .find(|t| t.name == m.table)
+                    .and_then(|t| t.measures.iter().find(|v| v.name == m.name))
+                    .and_then(|v| v.expression.as_ref())
+                    .ok_or_else(unsupported)?;
+                let body = Body {
+                    text: e.text(),
+                    bindings: bind(self.model, e.text(), SourceKind::Measure, Some(&m.table)),
+                    source: crate::Source::Model {
+                        table: Some(m.table.clone()),
+                        object: m.name.clone(),
+                        property: "measure.expression".into(),
+                    },
+                    expression: Some(e),
+                };
+                let root = body
+                    .bindings
+                    .syntax
+                    .expression(body.root()?)
+                    .ok_or_else(unsupported)?;
+                self.body(&body, root, sites)?
+            }
+            _ => return Err(unsupported()),
+        };
+        // A measure reference transitions all live row contexts. Do not
+        // declare a second measure that might itself select an item.
+        expr.text = format!("CALCULATE({})", expr.text);
+        Ok(expr)
+    }
+
+    fn body(&self, b: &Body<'_>, root: Id, sites: &[&ProbeNode]) -> Result<Expr> {
+        let (site, rest) = sites.split_first().ok_or_else(unsupported)?;
+        let (_, id) = b
+            .preorder(b.root()?)
+            .enumerate()
+            .find(|&(i, n)| {
+                b.span(n) == site.span && site.path.last() == Some(&NodeId::new(b.text, i as u32))
+            })
+            .ok_or_else(|| {
+                error(
+                    "probe-row-proof",
+                    "Source span does not match the selected occurrence.",
+                )
+            })?;
+        let mut expr = if !rest.is_empty() {
+            self.call(b, id, rest)?
+        } else if let Some(source) = Source::table(self.model, b, id) {
+            self.project(b, id, source, None, None)
+        } else {
+            Expr {
+                text: encode(self.prefix, b.raw(id), None),
+                levels: 0,
+            }
+        };
+        let mut child = id;
+        while child != root {
+            let tree = &b.bindings.syntax;
+            let mut parent = tree.nodes[child.index()].parent.ok_or_else(unsupported)?;
+            if b.kind(parent) == N::Argument {
+                parent = tree
+                    .ancestors_and_self(parent)
+                    .find(|&n| b.kind(n) == N::CallExpression)
+                    .ok_or_else(unsupported)?;
+            }
+            match b.kind(parent) {
+                N::CallExpression => {
+                    let args = b.args(parent);
+                    let i = args
+                        .iter()
+                        .position(|&n| n == child)
+                        .ok_or_else(unsupported)?;
+                    let name = b.call(parent);
+                    match (name, i) {
+                        ("SUMX" | "MAXX" | "AVERAGEX" | "FILTER", 1) if args.len() == 2 => {
+                            let source =
+                                Source::table(self.model, b, args[0]).ok_or_else(unsupported)?;
+                            expr = self.project(b, args[0], source, Some(child), Some(expr));
+                        }
+                        ("SUMX" | "MAXX" | "AVERAGEX" | "FILTER" | "COUNTROWS", 0)
+                            if expr.levels > 0 => {}
+                        ("IF", 1 | 2) => {
+                            let test = b.raw(args[0]);
+                            expr.text = if i == 1 {
+                                format!(r#"IF({test},{},"U")"#, expr.text)
+                            } else {
+                                format!(r#"IF({test},"U",{})"#, expr.text)
+                            };
+                        }
+                        ("CALCULATE", 0) => {
+                            let mut call = b.raw(parent).to_owned();
+                            let start = b.range(parent).start;
+                            let r = b.range(child);
+                            call.replace_range(r.start - start..r.end - start, &expr.text);
+                            expr.text = call;
+                        }
+                        (
+                            "IF" | "SWITCH" | "COALESCE" | "IFERROR" | "AND" | "OR" | "DIVIDE"
+                            | "SELECTEDVALUE" | "CONTAINSROW",
+                            1..,
+                        ) => return Err(unsupported()),
+                        _ if lookup(name).is_some_and(|f| {
+                            f.returns == Return::Scalar
+                                && f.iteration() == Iteration::None
+                                && f.filter_effect() == FilterEffect::Unchanged
+                        }) => {}
+                        _ => return Err(unsupported()),
+                    }
+                }
+                N::VariableExpression
+                    if b.bindings.syntax.return_expression(parent) == Some(child) =>
+                {
+                    expr.text
+                        .insert_str(0, &b.text[b.range(parent).start..b.range(child).start]);
+                }
+                N::BinaryExpression if b.boolean_call(parent).is_none() => (),
+                N::ParenthesizedExpression | N::PrefixUnaryExpression | N::MembershipExpression => {
+                }
+                kind => {
+                    return Err(error(
+                        "probe-row-proof",
+                        &format!("Unproven source frame: {kind:?}."),
+                    ));
+                }
+            }
+            child = parent;
+        }
+        Ok(expr)
+    }
+
+    fn project(
+        &self,
+        b: &Body<'_>,
+        table: Id,
+        source: Source,
+        body: Option<Id>,
+        child: Option<Expr>,
+    ) -> Expr {
+        let p = self.prefix;
+        let mut fields: Vec<_> = source
+            .keys
+            .iter()
+            .map(|k| encode(p, &k.reference, k.kind))
+            .collect();
+        let mut levels = 1;
+        if let Some(child) = child {
+            levels += child.levels;
+            if child.levels == 0 {
+                fields.push(child.text);
+            } else {
+                fields.push(encode(p, b.raw(body.unwrap()), None));
+                fields.push(format!(
+                    r#"SUBSTITUTE(SUBSTITUTE(({}),"|","^"),UNICHAR(10),";")"#,
+                    child.text
+                ));
+            }
+        }
+        let input = b.raw(table);
+        let record = fields
+            .iter()
+            .map(|v| format!(r#"({v}) & "|" & "#))
+            .collect::<String>();
+        Expr {
+            text: format!(
+                r#"FORMAT(COALESCE(COUNTROWS({input}),0),"0","en-US") & ":Y" & CONCATENATEX({input},{record}"!",UNICHAR(10))"#
+            ),
+            levels,
+        }
+    }
+}
+
+impl Proof<'_> {
+    pub fn evidence<'a>(
+        &self,
+        base: &[ResultSet],
+        actual: &'a [ResultSet],
+        row: usize,
+    ) -> Result<&'a str> {
+        if let Some(grain) = &self.grain {
+            let (groups, original) = actual.split_last().ok_or_else(incomplete)?;
+            self.plan.verified(base, original)?;
+            let positions = grain
+                .keys
+                .iter()
+                .map(|(key, v)| Ok((replay::index(groups, key)?, v)))
+                .collect::<Result<Vec<_>>>()?;
+            let mut matches = groups
+                .rows
+                .iter()
+                .filter(|r| positions.iter().all(|(i, v)| r.get(*i) == Some(*v)));
+            let selected = matches.next().ok_or_else(incomplete)?;
+            let p = &grain.prefix;
+            let baseline = &base[self.result];
+            if matches.next().is_some()
+                || selected.get(replay::index(groups, &format!("[{p}keep]"))?)
+                    != Some(&Value::Integer(1))
+                || selected.get(replay::index(groups, &format!("[{p}root]"))?)
+                    != Some(&baseline.rows[row][replay::index(baseline, &grain.column)?])
+            {
+                return Err(error(
+                    "probe-matrix",
+                    "Missing, ambiguous or changed independent matrix group.",
+                ));
+            }
+            return match selected.get(replay::index(groups, &format!("[{p}]"))?) {
+                Some(Value::String(packet)) => Ok(packet),
+                _ => Err(incomplete()),
+            };
+        }
+        let bindings = self.plan.verified(base, actual)?;
+        match &actual[self.result].rows[row][bindings[0].1[0]] {
+            Value::String(packet) => Ok(packet),
+            _ => Err(incomplete()),
+        }
+    }
+
+    pub fn compare(packet: &Value, count: &Value, proof: Option<&str>, nested: bool) -> Result<()> {
+        let (Value::String(packet), Value::Integer(count)) = (packet, count) else {
+            return Err(incomplete());
+        };
+        let (n, other) = proof
+            .and_then(|p| p.split_once(':'))
+            .ok_or_else(incomplete)?;
+        if n != count.to_string() || bag(packet, nested)? != bag(other, nested)? {
+            return Err(error(
+                "probe-row-proof",
+                "Independent replay disagrees on the complete typed rows.",
+            ));
+        }
+        Ok(())
+    }
+}
+
+// Compare lossless tagged records before decoding or clipping. Sorting
+// within each parent preserves both parentage and duplicate multiplicities.
+fn bag(packet: &str, nested: bool) -> Result<Vec<String>> {
+    let mut records = vec![];
+    for record in packet
+        .strip_prefix('Y')
+        .ok_or_else(incomplete)?
+        .split_terminator('\n')
+    {
+        let fields = record.strip_suffix("|!").ok_or_else(incomplete)?;
+        let mut item = fields.to_owned();
+        if nested {
+            let (parent, child) = fields.rsplit_once('|').ok_or_else(incomplete)?;
+            if child != "U" {
+                let (n, packet) = child.split_once(':').ok_or_else(incomplete)?;
+                let children = bag(&packet.replace('^', "|").replace(';', "\n"), false)?;
+                item = format!("{parent}|{n}:{}", children.join(";"));
+            }
+        }
+        records.push(item);
+    }
+    records.sort_unstable();
+    Ok(records)
+}

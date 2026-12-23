@@ -50,8 +50,9 @@ For `EVALUATE { [Total Units] }`, use `[Value]` and `{}`. For
 `EVALUATE ROW("v", [Total Units]+2)`, use `[v]` and `{}`. Inline expressions
 keep their query spans and are not converted to measures.
 
-The baseline, an optional calculation group selection query and one companion
-share `--max-queries` (3), `--max-rows` (2,000) and `--timeout-ms` (30,000).
+The baseline, optional calculation group selection, independent row check
+when required and companion share `--max-queries` (4), `--max-rows` (2,000)
+and `--timeout-ms` (30,000).
 The exact DAX texts are in `engine.queries`.
 Only the selected value or row set is returned, at the original result
 ordinal in the last replay; other result sets are empty after comparison.
@@ -82,19 +83,37 @@ by label and is absent for a table. The other columns are the original input
 columns. Rows are a multiset: keep duplicates, don't infer iterator order or
 join two samples by position. An empty table has columns and zero rows.
 `replay.rows.rowCount` is a decimal string from a separate engine count.
-`--row-limit` defaults to 100 per node (1–1,000). The effective `limit` can
+`--row-limit` defaults to 100 per bag (1–1,000). The effective `limit` can
 be lower: `--max-rows` pays for the complete visual replays and the decoded
 rows returned. A shorter list sets **both** `replay.rows.truncated` and the
 command's `truncated`, even on `ok`. The visual itself must never be truncated.
 
-Supported inputs are a model table, single-argument `VALUES` or `ALL`, or
-one `FILTER` over those inputs, with 1–16 known scalar columns. Look for
+Inputs need 1–16 known scalar columns. They include model tables, `VALUES`,
+`DISTINCT`, `FILTER`, grouping-only `SUMMARIZE`, same-table `ALL` (existing
+combinations, not a cross join), `CROSSJOIN`, `TOPN` including boundary ties,
+`CALCULATETABLE`, `CALENDAR` and single date columns in `DATESBETWEEN` and
+related date functions. `ADDCOLUMNS` and `SELECTCOLUMNS` need explicit
+name/expression pairs. A direct rename and a computed field can filter very
+differently: the probe reads the materialized aliases from the original
+table, never replacing them with like-named model columns. Look for
 them in `COUNTROWS`, two-argument `SUMX`, `AVERAGEX`, `MAXX` or `FILTER`,
 or a direct `FILTER` or `VALUES` filter of `CALCULATE` or `CALCULATETABLE`. The `FILTER` predicate
-shows all input rows; the `FILTER` table shows only survivors. Nested row
-contexts, extension columns without known lineage, modifiers as tables and
-matrix row probes are not certified. A branch skipped on a displayed row
-refuses that child, not its siblings. A reached blank stays in the sample.
+shows all input rows; the `FILTER` table shows only survivors.
+
+For an `IF` arm, `replay.rows.skipped` contains the input fields of each
+displayed row where the arm did not run, **without** a value. Reached rows,
+including blanks and empty strings, stay in the result set. `rowCount` and
+the display limit cover both kinds together.
+
+For example, select `[Total Units]` inside
+`SUMX(VALUES(Dispatch[Depot]), MAXX(VALUES(Dispatch[Sku]), [Total Units]))`.
+The result set holds depots and their outer body values. For each displayed
+parent at index `i`, `replay.rows.children[i]` is part of that same record:
+`{kind:"reached",data,rows}` holds the child result set and its own count,
+limit and truncation metadata, or `{kind:"skipped"}` means the inner
+iterator did not run. An empty `data.rows` is a reached empty domain.
+Look up `replay.column` in the child columns. The outer input must be a
+single-column `VALUES` key. Deeper nesting and unproven demand are refused.
 
 Boolean calculation filters, including inside `KEEPFILTERS`, are row probes
 too. For `CALCULATE([Total Units], Dispatch[Depot]="West")`, select the
@@ -108,7 +127,25 @@ Select the whole predicate if the right side is skipped on some rows.
 The companion keeps the whole input and original body in `ADDCOLUMNS`.
 It checks the count, re-aggregates the full bodies (counts matches for
 `FILTER`) and rebuilds the parent with the captured child. Even a small
-floating-point change can refuse the node. Only `TOCSV` has a row limit.
+floating-point change can refuse the node. Simple legacy probes bound
+`TOCSV`, not the iteration.
+
+Nested, conditional, extended-input and matrix row steps cost **one extra
+query** each (normally three requests for `probe`, two per such step after
+the shared baseline in `explain`). The [independent check](src/rows/proof.rs)
+rebinds the source path and span, walks out through the original calls,
+guards and transitions, and projects tagged rows with `CONCATENATEX` rather
+than the companion's `ADDCOLUMNS`/`TOCSV`. Both complete bags count against
+the row budget, including every child, before the display limit. The bags
+must agree on fields, typed values, reachability and duplicate counts within
+each parent. A missing check or a mismatch refuses the step.
+
+Matrix checks enumerate all groups at the chosen grain without rollups,
+with a keep marker. They need unpadded axes over the same `SUMMARIZECOLUMNS`
+and a lossless ordered index. A tuple must be wholly grouped or wholly
+ungrouped at **every** possible level. An original `ROLLUPGROUP` with a
+shared flag can meet that rule; the debugger never converts split levels.
+
 The [codec](src/rows.rs) sends tagged ASCII fields, not formatted CSV values
 or JSON. It distinguishes empty text from blank, encodes text by character
 code before case folding, and uses invariant integer digits, four currency
@@ -193,7 +230,9 @@ The [item rules](src/items.rs) cover:
 Captures are limited to closed scalar aggregates, arithmetic and simple
 column selections. Group writes, sideways recursion, unproven selection
 expressions, residual references (including variables and filters) and
-row contexts are not certified. The selection query covers up to 128
+active transformations inside row contexts are not certified. A copied
+measure in an iterator checks the group in the row, not against the
+cell's selection. A failed guard is not a skipped `IF`. The selection query covers up to 128
 call/group pairs; larger paths retain ordinary guards. Expansion is bounded
 to 256 body steps and 64 KiB of source per capture.
 
@@ -240,6 +279,7 @@ original body could still see the selection, but the stripped copy could not.
 | `probe-partial-group` | Inside an iterator, a tuple is partly grouped at some level, even if another level was selected. |
 | `probe-iterator`, `probe-table` | Unsupported row context, table input, column shape or modifier. |
 | `probe-row-limit`, `probe-row-count`, `probe-encoding` | No room for a sample, inconsistent count or a value cannot be decoded exactly. |
+| `probe-row-proof`, `probe-budget` | The independent source path or full row comparison failed, or there is insufficient budget for both replays. |
 | `probe-calculation-context` | The selection, item, chosen branch or complete capture cannot be established. |
 | `probe-volatile` | The selected expression, a filter or its branch decision depends on a volatile call. |
 | `probe-untested`, `probe-projection`, `probe-matrix` | No traceable expression, faithful frame or lossless ordered axis mapping. |
@@ -336,3 +376,32 @@ native typed results by key, including doubles, currency and date/time.
 These are not service checks. A partial-tuple subtotal lost a row even with
 a matching companion count. Re-aggregation caught this example; it cannot
 certify completeness, so the any-level refusal still applies.
+
+### Desktop iterator controls
+
+The [live checks](src/tests/iteration/live.rs) require a disposable
+DispatchLab copy with these calculated tables. Use `DATATABLE` with integer
+keys and quantities and string attributes. Relate `Flow[Shop]` to
+`Outlet[Shop]` and `Flow[Item]` to `Ink[Item]` (many to one). Add measure
+`Flow[Units] = SUM(Flow[Qty])` and refresh. Use `iterator_lab` instead of
+`desktop_` in the live command above. The tests only issue queries.
+
+```dax
+Outlet = DATATABLE("Shop",INTEGER,"Area",STRING,{{1,"A"},{2,"A"},{3,"B"},{4,"B"}})
+Ink = DATATABLE("Item",INTEGER,"Color",STRING,"Grade",STRING,
+    {{1,"Blue","L"},{2,"Red","H"},{3,"Blue","H"},{4,"Red","L"},{5,"Gold","L"},{6,"Gold","H"}})
+Flow = DATATABLE("Shop",INTEGER,"Item",INTEGER,"Qty",INTEGER,
+    {{1,1,12},{1,2,9},{1,3,7},{1,4,5},{1,5,4},{2,1,6},{2,2,0},{2,3,6},{2,6,1},
+     {3,1,3},{3,2,1},{3,4,8},{4,2,2},{4,6,6}})
+Period = SELECTCOLUMNS(CALENDAR(DATE(2025,1,30),DATE(2025,2,3)),"Day",[Date])
+```
+
+On Desktop, hand-written queries matched 7 nested cards (26 parents,
+118 children), 2 conditional cards (8 inputs), 12 tables checked both as
+inputs and with a scalar (73 rows each way), 3 type controls (12 rows)
+and 152 matrix cells (140 rows at 112 plain cells, 54 at 40 atomic cells).
+That is **188 selections, 504 rows**. A separate nested measure check
+preserved one skipped parent and matched 10 children. All eight damaged
+replays were rejected, including a change to the shared child before
+building the companion. No logs, ambiguous observations or service results
+are included. The [offline regressions](src/tests/iteration.rs) are fixtures.

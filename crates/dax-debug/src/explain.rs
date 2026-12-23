@@ -49,7 +49,7 @@ impl Explanation {
             ));
         }
         // Do not let a large row probe crowd scalar siblings out of the budget.
-        eligible.sort_by_key(|&i| analysis.source(i).is_some());
+        eligible.sort_by_key(|&i| (analysis.source(i).is_some(), analysis.needs_proof(i)));
         Ok(eligible)
     }
 
@@ -81,6 +81,10 @@ impl Explanation {
                         continue;
                     }
                     Attempt::Failed(d) => {
+                        if d.code == "explain-budget" {
+                            // One large row bag need not crowd out smaller siblings.
+                            self.stop = Some(*d.clone());
+                        }
                         refuse(&mut self.nodes[batch[0] - self.start], *d);
                     }
                     Attempt::Checked(query, samples) => {
@@ -226,10 +230,16 @@ pub fn explain<'a>(
             };
             tree.collect(&analysis, &eligible, |indices| {
                 let row_probe = analysis.source(indices[0]).is_some();
-                if let Some(d) = allowance(r.report(), rows.saturating_add(u32::from(row_probe))) {
+                let proof = match analysis.proof(model, indices[0], cell) {
+                    Ok(proof) => proof,
+                    Err(d) => return Ok(Attempt::Failed(d)),
+                };
+                let needed = rows.saturating_mul(if proof.is_some() { 2 } else { 1 });
+                if let Some(d) = allowance(r.report(), needed.saturating_add(u32::from(row_probe)))
+                {
                     return Ok(Attempt::Exhausted(d));
                 }
-                let limit = row_limit.min(budget.rows - r.report().used.rows - rows);
+                let limit = row_limit.min(budget.rows - r.report().used.rows - needed);
                 let plan = match analysis.build(indices, true, limit) {
                     Ok(plan) => plan,
                     Err(d) => return Ok(Attempt::Failed(d)),
@@ -237,6 +247,39 @@ pub fn explain<'a>(
                 let prepared = match Query::prepare(Dax::Query(&plan.dax), &edits) {
                     Ok(query) => query,
                     Err(d) => return Ok(Attempt::Failed(d)),
+                };
+                let evidence = if let Some(proof) = proof {
+                    if budget.queries - r.report().used.queries < 2 {
+                        return Ok(Attempt::Exhausted(error(
+                            "explain-budget",
+                            "Need two queries to verify iterator rows.",
+                        )));
+                    }
+                    let check = match Query::prepare(Dax::Query(&proof.plan.dax), &edits) {
+                        Ok(query) => query,
+                        Err(d) => return Ok(Attempt::Failed(d)),
+                    };
+                    let sets = execute(r, check)?;
+                    if r.truncated() {
+                        return Ok(Attempt::Exhausted(error(
+                            "probe-truncated",
+                            "Independent replay exceeded the row budget.",
+                        )));
+                    }
+                    let packet = match proof.evidence(&base, &sets, row) {
+                        Ok(packet) => packet,
+                        Err(d) => return Ok(Attempt::Failed(d)),
+                    };
+                    let n = rows::proof_size(packet);
+                    if let Err(reason) = r.charge_rows(n) {
+                        return Ok(Attempt::Failed(error("explain-budget", &reason)));
+                    }
+                    if let Some(d) = allowance(r.report(), rows.saturating_add(n)) {
+                        return Ok(Attempt::Failed(d));
+                    }
+                    Some(packet.to_owned())
+                } else {
+                    None
                 };
                 let query = r.report().queries.len();
                 let sets = execute(r, prepared)?;
@@ -252,18 +295,24 @@ pub fn explain<'a>(
                         "Replay rejected or returned a warning.",
                     )));
                 }
-                Ok(match plan.compare_all(&base, &sets, cell, row) {
-                    Ok(samples) => {
-                        for sample in &samples {
-                            if let Ok(answer) = &sample.value {
-                                r.charge_rows(answer.len())
+                Ok(
+                    match plan.compare_with(&base, &sets, cell, row, evidence.as_deref()) {
+                        Ok(samples) => {
+                            for sample in &samples {
+                                if let Ok(answer) = &sample.value {
+                                    r.charge_rows(
+                                        evidence
+                                            .as_deref()
+                                            .map_or_else(|| answer.len(), rows::proof_size),
+                                    )
                                     .map_err(|s| error("explain-budget", &s))?;
+                                }
                             }
+                            Attempt::Checked(query, samples)
                         }
-                        Attempt::Checked(query, samples)
-                    }
-                    Err(d) => Attempt::Failed(d),
-                })
+                        Err(d) => Attempt::Failed(d),
+                    },
+                )
             })
         })();
         work.map_err(|d| {

@@ -511,6 +511,44 @@
         "measure"
       ]
     },
+    "ProbeChildren": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "skipped"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/ResultSet"
+            },
+            "kind": {
+              "type": "string",
+              "const": "reached"
+            },
+            "rows": {
+              "$ref": "#/$defs/ProbeRows"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "data",
+            "rows"
+          ]
+        }
+      ]
+    },
     "ProbeNode": {
       "description": "Intermediate IDs distinguish measure calls, applied items and selected-measure sites.",
       "type": "object",
@@ -606,6 +644,16 @@
     "ProbeRows": {
       "type": "object",
       "properties": {
+        "children": {
+          "description": "One child bag per displayed parent row, captured together with that row.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ProbeChildren"
+          }
+        },
         "limit": {
           "description": "Effective per-node limit after reserving room for the visual.",
           "type": "integer",
@@ -617,6 +665,16 @@
           "description": "Full engine count, including duplicate rows, as a decimal string.",
           "type": "string",
           "pattern": "^[0-9]+$"
+        },
+        "skipped": {
+          "description": "Inputs on which the selected scalar did not run. No scalar, not even blank.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Value"
+            }
+          }
         },
         "truncated": {
           "type": "boolean"

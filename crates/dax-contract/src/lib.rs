@@ -197,7 +197,7 @@ pub struct EngineReport {
 }
 
 /// Intermediate IDs distinguish measure calls, applied items and selected-measure sites.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProbeNode {
     pub path: Vec<NodeId>,
@@ -212,7 +212,7 @@ pub struct ProbeNode {
     pub refusal: Option<Diagnostic>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProbeReplay {
     /// Zero-based index in engine.queries.
@@ -226,7 +226,7 @@ pub struct ProbeReplay {
     pub rows: Option<ProbeRows>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProbeRows {
     /// Full engine count, including duplicate rows, as a decimal string.
@@ -237,6 +237,19 @@ pub struct ProbeRows {
     #[schemars(range(min = 1, max = 1000))]
     pub limit: u32,
     pub truncated: bool,
+    /// Inputs on which the selected scalar did not run. No scalar, not even blank.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped: Vec<Vec<Value>>,
+    /// One child bag per displayed parent row, captured together with that row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub children: Option<Vec<ProbeChildren>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ProbeChildren {
+    Skipped,
+    Reached { data: ResultSet, rows: ProbeRows },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -301,7 +314,7 @@ pub enum DifferenceKind {
 }
 
 /// A rejected or interrupted request can consume budget without producing an answer.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Usage {
     pub budget: Budget,

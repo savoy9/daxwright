@@ -16,6 +16,47 @@ pub(super) struct Visual {
     pub ignored: bool,
     pub partial: bool,
     pub filters: Vec<Id>,
+    pub grouping: Option<Grouping>,
+    pub matrix: bool,
+}
+
+#[derive(Default)]
+pub(super) struct Grouping {
+    // Columns in a ROLLUPGROUP share one flag. A plain key never rolls up.
+    pub columns: Vec<(String, Id, Option<String>)>,
+    level_filter: bool,
+}
+
+impl Grouping {
+    pub fn partial_input(&self, model: &Model, b: &Body<'_>, table: Id) -> bool {
+        !self.columns.is_empty()
+            && b.preorder(table).any(|id| {
+                matches!(b.call(id), "CALCULATETABLE" | "CALCULATE")
+                    && self.partial_context(model, b, b.args(id).get(1..).unwrap_or_default())
+            })
+    }
+
+    pub fn partial_context(&self, model: &Model, b: &Body<'_>, filters: &[Id]) -> bool {
+        let trace = Trace {
+            q: b,
+            model,
+            evals: vec![],
+            remaining: std::cell::Cell::new(10_000),
+        };
+        filters.iter().any(|&f| trace.partial(f, self, 0))
+    }
+
+    fn split(&self, tuple: &[String]) -> bool {
+        let level = |key: &String| {
+            self.columns
+                .iter()
+                .find(|(name, ..)| name == key)
+                .map(|(_, _, flag)| flag)
+        };
+        tuple
+            .windows(2)
+            .any(|pair| level(&pair[0]) != level(&pair[1]))
+    }
 }
 
 #[derive(Clone)]
@@ -31,7 +72,8 @@ struct Projection {
 struct Table {
     filters: Vec<Id>,
     keys: Vec<String>,
-    grouping: Option<(Vec<String>, bool)>,
+    grouping: Option<Grouping>,
+    matrix: bool,
     projections: Vec<Projection>,
     partial: bool,
     secondary: Vec<String>,
@@ -149,12 +191,20 @@ impl Trace<'_> {
 
     // A filter with unknown lineage cannot certify iterator rows. It does
     // not prevent scalar replay in the untouched grouping context.
-    fn partial(&self, filter: Id, keys: &[String], rollup: bool, depth: usize) -> bool {
+    fn partial(&self, filter: Id, grouping: &Grouping, depth: usize) -> bool {
         let Ok(id) = self.resolve(filter) else {
             return true;
         };
         let args = self.q.args(id);
         let tuple = match (self.q.call(id), args.as_slice()) {
+            ("REMOVEFILTERS" | "USERELATIONSHIP" | "CROSSFILTER" | "ALLEXCEPT", _) => return false,
+            (_, [col, ..])
+                if lookup(self.q.call(id))
+                    .is_some_and(|f| f.filter_effect() == dax_semantics::FilterEffect::DateSet)
+                    && matches!(self.q.target(*col), Some(Target::Column { .. })) =>
+            {
+                return false;
+            }
             ("TREATAS", [_, cols @ ..]) | ("ALL", cols)
                 if !cols.is_empty()
                     && cols
@@ -164,7 +214,7 @@ impl Trace<'_> {
                 cols.iter().map(|&c| self.key(c).unwrap()).collect()
             }
             ("FILTER" | "KEEPFILTERS" | "NONVISUAL", [input, ..]) if depth < 64 => {
-                return self.partial(*input, keys, rollup, depth + 1);
+                return self.partial(*input, grouping, depth + 1);
             }
             _ if matches!(
                 self.q.kind(id),
@@ -180,41 +230,52 @@ impl Trace<'_> {
                     .collect()
             }
             _ => match self.table(id, depth + 1) {
-                Ok(t) if !t.partial => t.keys,
+                Ok(t)
+                    if !t.partial
+                        && t.projections.is_empty()
+                        && t.keys.iter().all(|k| !k.starts_with('[')) =>
+                {
+                    t.keys
+                }
                 _ => return true,
             },
         };
-        let grouped = tuple.iter().filter(|k| keys.contains(k)).count();
-        tuple.len() > 1 && grouped > 0 && (rollup || grouped != tuple.len())
+        grouping.split(&tuple)
     }
 
     fn summary(&self, id: Id, args: &[Id], depth: usize) -> Result<Table> {
         let q = self.q;
         let mut table = Table::default();
         let mut filters = vec![];
-        let mut rollup = false;
+        let mut grouping = Grouping::default();
         let split = args
             .iter()
             .position(|&a| self.literal(a))
             .unwrap_or(args.len());
         for &a in &args[..split] {
             if q.call(a) == "ROLLUPADDISSUBTOTAL" {
-                rollup = true;
                 let levels = q.args(a);
                 let mut i = 0;
                 while i < levels.len() {
                     let level = levels[i];
                     if let Some(&flag) = levels.get(i + 1).filter(|&&f| self.literal(f)) {
-                        if q.call(level) == "ROLLUPGROUP" {
-                            for col in q.args(level) {
-                                table.keys.push(self.key(col)?);
-                            }
+                        let flag = label(&q.name(flag));
+                        let cols = if q.call(level) == "ROLLUPGROUP" {
+                            q.args(level)
                         } else {
-                            table.keys.push(self.key(level)?);
+                            vec![level]
+                        };
+                        for col in cols {
+                            let name = self.key(col)?;
+                            grouping
+                                .columns
+                                .push((name.clone(), col, Some(flag.clone())));
+                            table.keys.push(name);
                         }
-                        table.keys.push(label(&q.name(flag)));
+                        table.keys.push(flag);
                         i += 2;
                     } else {
+                        grouping.level_filter = true;
                         filters.push(level);
                         i += 1;
                     }
@@ -222,16 +283,16 @@ impl Trace<'_> {
             } else if matches!(q.target(a), Some(Target::Column { .. }))
                 || q.kind(a) == N::BracketedName
             {
-                table.keys.push(self.key(a)?);
+                let name = self.key(a)?;
+                grouping.columns.push((name.clone(), a, None));
+                table.keys.push(name);
             } else {
                 filters.push(a);
             }
         }
-        table.partial = filters
-            .iter()
-            .any(|&f| self.partial(f, &table.keys, rollup, depth));
+        table.partial = filters.iter().any(|&f| self.partial(f, &grouping, depth));
         // Outer CALCULATETABLE filters apply before any output renames.
-        table.grouping = Some((table.keys.clone(), rollup));
+        table.grouping = Some(grouping);
         table.filters = filters;
         self.named(id, &args[split..], table)
     }
@@ -254,10 +315,8 @@ impl Trace<'_> {
             }
             ("CALCULATETABLE", [from, filters @ ..]) => {
                 let mut t = trace(*from)?;
-                if let Some((keys, rollup)) = &t.grouping {
-                    t.partial |= filters
-                        .iter()
-                        .any(|&f| self.partial(f, keys, *rollup, depth));
+                if let Some(grouping) = &t.grouping {
+                    t.partial |= filters.iter().any(|&f| self.partial(f, grouping, depth));
                 }
                 t.filters.extend_from_slice(filters);
                 Ok(t)
@@ -390,9 +449,23 @@ impl Trace<'_> {
         {
             return Err(fail());
         }
+        let ordered = table.keys.iter().filter(|k| sorted.contains(*k)).eq(&heads);
         table.keys.retain(|k| !sorted.contains(k));
         if axis_keys(left)? != table.keys {
             return Err(fail());
+        }
+        if ordered
+            && q.call(core) == "SUMMARIZECOLUMNS"
+            && let Some(grouping) = &table.grouping
+            && !grouping.level_filter
+            && grouping.columns.iter().all(|(key, id, flag)| {
+                matches!(q.target(*id), Some(Target::Column { .. }))
+                    && flag
+                        .as_ref()
+                        .is_none_or(|f| sorted.contains(f) == sorted.contains(key))
+            })
+        {
+            table.matrix = true;
         }
         table.secondary = heads;
         table.axis = axis;
@@ -460,5 +533,7 @@ pub(super) fn recognize(model: &Model, q: &Body<'_>, root: Id, cell: &Cell) -> R
         ignored: q.call(p.core) == "SUMMARIZECOLUMNS",
         partial: table.partial,
         filters: table.filters,
+        grouping: table.grouping,
+        matrix: table.matrix,
     })
 }
