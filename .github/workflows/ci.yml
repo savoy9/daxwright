@@ -31,7 +31,7 @@ jobs:
           unset DEPLOY_KEY
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > xmla-hosts
           git -c core.sshCommand="ssh -i $PWD/xmla-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$PWD/xmla-hosts" \
-            clone --bare --single-branch --branch v0.2.0 git@github.com:savoy9/xmla-rs.git xmla-rs.git
+            clone --bare --single-branch --branch v0.3.0 git@github.com:savoy9/xmla-rs.git xmla-rs.git
       - name: Replay agent evaluation controls
         run: |
           python3 benchmarks/agent-eval/run.py --dry-run

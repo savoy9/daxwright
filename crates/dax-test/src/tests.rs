@@ -48,6 +48,19 @@ fn key_join_preserves_missing_blank_and_type_differences() {
 }
 
 #[test]
+fn signed_zeros_match_exactly_as_keys_and_values() {
+    let side = |zero| {
+        let mut query = rows(vec![(1, Double(zero))]);
+        query.result_sets[0].rows[0][0] = Double(zero);
+        query
+    };
+    let pair = compare("test", 0, &[side(-0.0), side(0.0)], &["k".into()], 0.).unwrap();
+    assert_eq!(pair.coverage[0].matched, 1);
+    assert_eq!(pair.coverage[0].tolerated, 0);
+    assert_eq!(pair.differences, 0);
+}
+
+#[test]
 fn double_tolerance_is_absolute_and_never_rounds_exact_numbers() {
     let a = rows(vec![
         (1, Double(0.)),

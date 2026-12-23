@@ -7,10 +7,18 @@ connections use a 30-second engine timeout per request, no retries and, on
 the service, Azure CLI tokens kept in memory. On session loss discard the
 connection and reload from the beginning. Never combine two sessions' IDs.
 
+Desktop requests compressed binary XML (`SxXpress`) for both metadata and
+queries. It speeds up large reads, not necessarily small queries. If
+`DAXWRIGHT_NO_BINARY_XML` is present (any value), new Desktop connections
+request compressed text XML (`Xpress`) instead. The service stays on `Xpress`:
+binary Discover, impersonation and cancellation are unverified there. No
+request is replayed to switch formats. Binary can preserve a double's `-0`
+where text returns `0`; they compare equal in row keys and values.
+
 ## What is read
 
 The [projection](src/rows.rs) selects fields from 19 typed TMSCHEMA readers
-in `xmla-rs` v0.2.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
+in `xmla-rs` v0.3.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
 Discover reads ID, PartitionID and Expression only when referenced. Object IDs
 join the rowsets, not names or row positions. Numeric enum decoding shares
 the TOM values used by `dax-model`. Levels and calculation items use ordinals.

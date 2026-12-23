@@ -2,7 +2,7 @@
 
 use dax_contract::Identity;
 use std::{process::Command, time::Duration};
-use xmla_rs::{AccessToken, ConnectOptions, Connection, Error};
+use xmla_rs::{AccessToken, ConnectOptions, Connection, Encoding, Error};
 
 mod build;
 mod edits;
@@ -180,7 +180,14 @@ impl<'a> Target<'a> {
         timeout: Duration,
         identity: Option<&Identity>,
     ) -> Result<Connection, Error> {
+        let encoding = match self {
+            Self::Desktop(_) if std::env::var_os("DAXWRIGHT_NO_BINARY_XML").is_none() => {
+                Encoding::SxXpress
+            }
+            Self::Desktop(_) | Self::Service { .. } => Encoding::Xpress,
+        };
         let mut options = ConnectOptions::default()
+            .encoding(encoding)
             .application_name("daxwright")
             .timeout(timeout)
             .retry_time(Duration::ZERO);
