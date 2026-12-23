@@ -34,7 +34,7 @@ The filters in force where an expression is evaluated.
 The current row an iterator or calculated column is on.
 
 **Cell**:
-One measure value in a query's result, identified by the original query and a row in that result. A list of filters is not a cell, because rebuilding one from filters can change its value.
+One projected value, identified by the original query, result set, column and row. A list of filters is not a cell, because rebuilding one from filters can change its value.
 _Avoid_: Data point, coordinate
 
 **Binding**:
@@ -81,14 +81,14 @@ The limits on queries, rows and time that an engine command runs within.
 ## Debugging and profiling
 
 **Subexpression**:
-A part of a measure that has its own value.
+A part of a measure or inline expression that has its own value.
 
 **Probe**:
-A generated query that returns the value of one subexpression in one cell alongside the original measure.
+A generated query that returns the value of one subexpression in one cell alongside the original expression.
 _Avoid_: Trace, watch, evaluation
 
 **Explanation**:
-The values at every step of one measure in one cell.
+The values or refusals at each step of a measure or inline expression in one cell.
 
 **Divergence**:
 The first subexpression whose value differs between two measures.

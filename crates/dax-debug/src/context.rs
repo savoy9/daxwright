@@ -1,5 +1,5 @@
 use super::*;
-use dax_semantics::{Iteration, Return};
+use dax_semantics::{FilterEffect, Iteration, Return};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -7,7 +7,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub(super) enum Frame {
     Measure {
-        table: String,
+        table: Option<String>,
         body: Rc<str>,
         start: usize,
         occurrence: Range<usize>,
@@ -20,8 +20,9 @@ struct Collector<'a> {
     model: &'a Model,
     query: &'a Body<'a>,
     overrides: HashSet<String>,
-    seen: HashSet<String>,
     active: HashSet<String>,
+    volatile_measures: HashMap<String, bool>,
+    volatile_variables: HashMap<(Option<String>, Id), bool>,
     visited: usize,
 }
 
@@ -33,6 +34,8 @@ struct Path {
     iterator: bool,
     table_input: bool,
     unsupported: bool,
+    volatile: bool,
+    inline_scalar: bool,
 }
 
 pub(super) fn collect(model: &Model, q: &Body<'_>, out: &mut Analysis) -> Result<()> {
@@ -40,35 +43,32 @@ pub(super) fn collect(model: &Model, q: &Body<'_>, out: &mut Analysis) -> Result
         model,
         query: q,
         overrides: HashSet::new(),
-        seen: HashSet::new(),
         active: HashSet::new(),
+        volatile_measures: HashMap::new(),
+        volatile_variables: HashMap::new(),
         visited: 0,
     };
-    let mut declarations = vec![];
     for id in q
         .preorder(q.root()?)
         .filter(|&id| q.kind(id) == N::MeasureDefinition)
     {
-        let (table, name, _) = declaration(q, id)?;
-        if !model
-            .tables
-            .iter()
-            .any(|t| t.name.eq_ignore_ascii_case(&table))
-            || !ctx.overrides.insert(name.to_lowercase())
-        {
-            return Err(q.unknown(id, "Missing home table or duplicate query measure."));
-        }
-        declarations.push(
-            q.bindings
-                .syntax
-                .declaration(id)
-                .and_then(|d| d.name.node())
-                .ok_or_else(|| q.unknown(id, "Missing measure declaration."))?,
-        );
+        let (_, name, _) = declaration(q, id)?;
+        ctx.overrides.insert(name.to_lowercase());
     }
-    for reference in out.visual.measures.clone().into_iter().chain(declarations) {
-        let listing = reference == out.visual.target;
-        ctx.measure(q, reference, &mut Path::default(), out, listing)?;
+    let target = out.visual.target;
+    let path = &mut Path::default();
+    path.volatile = out.visual.filters.iter().any(|&id| ctx.volatile(q, id, 0));
+    if matches!(
+        q.target(target),
+        Some(Target::QueryMeasure(_) | Target::Measure(_))
+    ) {
+        ctx.measure(q, target, path, out)?;
+    } else {
+        path.inline_scalar = true;
+        ctx.expression(q, target, None, path, out)?;
+    }
+    if out.nodes.is_empty() {
+        return Err(q.unknown(target, "No scalar expression to probe."));
     }
     Ok(())
 }
@@ -85,13 +85,90 @@ fn declaration(q: &Body<'_>, id: Id) -> Result<(String, String, Id)> {
 }
 
 impl Collector<'_> {
+    fn volatile(&mut self, b: &Body<'_>, root: Id, depth: usize) -> bool {
+        if depth > 32 {
+            return true;
+        }
+        b.preorder(root).any(|id| match b.target(id) {
+            Some(Target::Builtin(name)) => {
+                lookup(name).is_some_and(|f| f.volatility() == Volatility::Volatile)
+            }
+            Some(Target::Variable(decl)) if *decl != id => {
+                let key = (
+                    match &b.source {
+                        Source::Model { object, .. } => Some(object.clone()),
+                        _ => None,
+                    },
+                    *decl,
+                );
+                if let Some(&v) = self.volatile_variables.get(&key) {
+                    return v;
+                }
+                self.volatile_variables.insert(key.clone(), true);
+                let v = b
+                    .bindings
+                    .syntax
+                    .declaration(*decl)
+                    .and_then(|d| d.initializer)
+                    .is_some_and(|init| self.volatile(b, init, depth + 1));
+                self.volatile_variables.insert(key, v);
+                v
+            }
+            Some(Target::QueryMeasure(decl)) => {
+                let Ok((_, name, init)) = declaration(self.query, *decl) else {
+                    return true;
+                };
+                let key = format!("query:{name}");
+                if let Some(&v) = self.volatile_measures.get(&key) {
+                    return v;
+                }
+                self.volatile_measures.insert(key.clone(), true);
+                let v = self.volatile(self.query, init, depth + 1);
+                self.volatile_measures.insert(key, v);
+                v
+            }
+            Some(Target::Measure(m)) => {
+                let key = format!("model:{}", m.name);
+                if let Some(&v) = self.volatile_measures.get(&key) {
+                    return v;
+                }
+                self.volatile_measures.insert(key.clone(), true);
+                let Some(e) = self
+                    .model
+                    .tables
+                    .iter()
+                    .find(|t| t.name == m.table)
+                    .and_then(|t| t.measures.iter().find(|c| c.name == m.name))
+                    .and_then(|c| c.expression.as_ref())
+                else {
+                    return true;
+                };
+                let body = Body {
+                    text: e.text(),
+                    bindings: bind(self.model, e.text(), SourceKind::Measure, Some(&m.table)),
+                    source: Source::Model {
+                        table: Some(m.table.clone()),
+                        object: m.name.clone(),
+                        property: "measure.expression".into(),
+                    },
+                    expression: Some(e),
+                };
+                let v = body
+                    .root()
+                    .is_ok_and(|r| self.volatile(&body, r, depth + 1));
+                self.volatile_measures.insert(key, v);
+                v
+            }
+            _ => false,
+        })
+    }
+
     fn measure(
         &mut self,
         caller: &Body<'_>,
         reference: Id,
         path: &mut Path,
         out: &mut Analysis,
-        listing: bool,
     ) -> Result<()> {
         let missing = || {
             caller.unknown(
@@ -119,9 +196,6 @@ impl Collector<'_> {
                     .find(|t| t.name == id.table)
                     .and_then(|t| t.measures.iter().find(|m| m.name == id.name))
                     .ok_or_else(missing)?;
-                if measure.format_string_definition.is_some() {
-                    return Err(caller.unknown(reference, "Dynamic measure formats are untested."));
-                }
                 let e = measure.expression.as_ref().ok_or_else(missing)?;
                 model_body = Body {
                     text: e.text(),
@@ -139,7 +213,6 @@ impl Collector<'_> {
                     .syntax
                     .expression(unit)
                     .ok_or_else(missing)?;
-                model_body.check_calls(root)?;
                 (
                     &model_body,
                     root,
@@ -149,18 +222,24 @@ impl Collector<'_> {
             }
             _ => return Err(missing()),
         };
-        if !listing && self.seen.contains(&key) {
-            return Ok(());
-        }
-        if listing && path.ids.is_empty() && out.visual.list && body.call(root) != "COUNTROWS" {
-            return Err(body.unknown(
-                root,
-                "Only a count measure is tested in a month-list predicate.",
-            ));
-        }
         if self.active.len() >= 24 || !self.active.insert(key.clone()) {
             return Err(caller.unknown(reference, "Cyclic or too deep measure path."));
         }
+        let inline = std::mem::take(&mut path.inline_scalar);
+        let result = self.expression(body, root, Some(table), path, out);
+        path.inline_scalar = inline;
+        self.active.remove(&key);
+        result
+    }
+
+    fn expression(
+        &mut self,
+        body: &Body<'_>,
+        root: Id,
+        table: Option<String>,
+        path: &mut Path,
+        out: &mut Analysis,
+    ) -> Result<()> {
         let positions = body
             .preorder(body.root()?)
             .enumerate()
@@ -172,14 +251,11 @@ impl Collector<'_> {
             start: body.range(root).start,
             occurrence: 0..0,
         });
-        self.walk(body, root, &positions, path, out, listing, 0)?;
+        let result = self.walk(body, root, &positions, path, out, 0);
         path.frames.pop();
-        self.active.remove(&key);
-        self.seen.insert(key);
-        Ok(())
+        result
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn walk(
         &mut self,
         b: &Body<'_>,
@@ -187,7 +263,6 @@ impl Collector<'_> {
         positions: &HashMap<Id, u32>,
         path: &mut Path,
         out: &mut Analysis,
-        listing: bool,
         depth: usize,
     ) -> Result<()> {
         self.visited += 1;
@@ -201,20 +276,11 @@ impl Collector<'_> {
         let mut table = false;
         let mut children = vec![];
         let mut reference = false;
+        let mut problem = None;
         match b.kind(id) {
             N::CallExpression => {
-                let Some(f) =
-                    function.filter(|f| f.volatility() == Volatility::Stable && supported(f.name))
-                else {
-                    return Err(b.unknown(
-                        id,
-                        "Untested measure function or unknown function behavior.",
-                    ));
-                };
-                if args.len() < f.min_args() || f.max_args().is_some_and(|max| args.len() > max) {
-                    return Err(b.unknown(id, "Unsupported function argument count."));
-                }
-                table = f.returns != Return::Scalar;
+                table = function
+                    .is_some_and(|f| !matches!(f.returns, Return::Scalar | Return::Unknown));
                 children = args.clone();
             }
             N::VariableExpression => {
@@ -231,18 +297,10 @@ impl Collector<'_> {
                         .ok_or_else(|| b.unknown(id, "Missing RETURN."))?,
                 );
             }
-            N::MembershipExpression => {
-                let parts: Vec<_> = b.children(id).collect();
-                if !matches!(parts.as_slice(),[lhs,rhs] if matches!(b.target(*lhs),Some(Target::Column{..})) && b.kind(*rhs)==N::TableConstructorExpression && tree.elements(*rhs).all(|e|b.kind(e)==N::LiteralExpression))
-                {
-                    return Err(b.unknown(
-                        id,
-                        "Only single-column membership in a literal set is tested.",
-                    ));
-                }
-                children = parts;
-            }
-            N::ParenthesizedExpression | N::BinaryExpression | N::PrefixUnaryExpression => {
+            N::MembershipExpression
+            | N::ParenthesizedExpression
+            | N::BinaryExpression
+            | N::PrefixUnaryExpression => {
                 table = !scalar(b, id, path.iterator, 0);
                 children.extend(b.children(id))
             }
@@ -255,22 +313,24 @@ impl Collector<'_> {
             {
                 Some(Target::Measure(_) | Target::QueryMeasure(_)) => reference = true,
                 Some(Target::Table(_)) if path.table_input => table = true,
-                Some(Target::Column { .. }) if path.iterator => (),
+                Some(Target::Column { .. } | Target::QueryColumn(_))
+                    if path.iterator || path.inline_scalar => {}
                 Some(Target::Column { .. } | Target::Table(_) | Target::Keyword) => return Ok(()),
-                Some(Target::Variable(d)) if b.kind(*d) == N::VariableDeclaration => {
+                Some(Target::Variable(d)) => {
                     let init = tree
                         .declaration(*d)
                         .and_then(|d| d.initializer)
                         .ok_or_else(|| b.unknown(id, "Unknown variable definition."))?;
                     table = !scalar(b, init, path.iterator, 0);
                 }
-                _ => return Err(b.unknown(id, "Unresolved or untested reference in measure path.")),
+                _ => problem = Some(b.unknown(id, "Cannot resolve this reference.")),
             },
             N::LiteralExpression => (),
-            _ => return Err(b.unknown(id, "Untested measure expression.")),
+            N::OmittedArgument => return Ok(()),
+            _ => problem = Some(b.unknown(id, "Cannot replay this expression independently.")),
         }
         let parent = path.parent;
-        if listing {
+        {
             if let Some(Frame::Measure {
                 start, occurrence, ..
             }) = path
@@ -299,7 +359,15 @@ impl Collector<'_> {
             } else {
                 false
             };
-            let refusal = if (path.iterator || (table && path.table_input)) && out.visual.partial {
+            let refusal = if problem.is_some() {
+                problem
+            } else if path.volatile || self.volatile(b, id, 0) {
+                Some(b.reject(
+                    id,
+                    "probe-volatile",
+                    "The value or its evaluation context depends on a volatile expression.",
+                ))
+            } else if (path.iterator || (table && path.table_input)) && out.visual.partial {
                 Some(b.reject(
                     id,
                     "probe-partial-group",
@@ -336,7 +404,14 @@ impl Collector<'_> {
             } else {
                 None
             };
-            path.parent = Some(out.nodes.len());
+            let at = out.nodes.len();
+            if b.preorder(id).any(|arg| {
+                b.kind(arg) == N::CallExpression
+                    && lookup(b.call(arg)).is_none_or(|f| f.volatility() == Volatility::Unknown)
+            }) {
+                out.unclassified.insert(at);
+            }
+            path.parent = Some(at);
             out.nodes.push(ProbeNode {
                 path: path.ids.clone(),
                 parent,
@@ -347,15 +422,42 @@ impl Collector<'_> {
             });
             out.frames.push(frames);
         }
-        if reference {
-            self.measure(b, id, path, out, listing)?
+        if reference && let Err(problem) = self.measure(b, id, path, out) {
+            if problem.code == "probe-untested" && problem.span == b.span(id) {
+                out.nodes[path.parent.unwrap()].refusal = Some(*problem);
+            } else {
+                return Err(problem);
+            }
         }
-        if listing {
-            path.ids.pop();
-        }
+        path.ids.pop();
         for (i, &child) in children.iter().enumerate() {
             let (iterator, unsupported, len) = (path.iterator, path.unsupported, path.frames.len());
             let table_input = path.table_input;
+            let volatile = path.volatile;
+            let inline = path.inline_scalar;
+            if b.kind(id) == N::CallExpression {
+                path.inline_scalar &= function
+                    .and_then(|f| f.arguments.get(i))
+                    .is_some_and(|arg| arg.kind == dax_semantics::Kind::Scalar);
+                path.unsupported |= function.is_none_or(|f| !supported(f));
+                path.volatile |= match (name, i) {
+                    ("CALCULATE", 0) => args[1..].iter().any(|&a| self.volatile(b, a, 0)),
+                    ("IF" | "SWITCH" | "COALESCE", 1..) => {
+                        args[..i].iter().enumerate().any(|(j, &a)| {
+                            (name == "COALESCE" || j == 0 || (name == "SWITCH" && j % 2 == 1))
+                                && self.volatile(b, a, 0)
+                        })
+                    }
+                    _ => match function.map(|f| f.iteration()) {
+                        Some(Iteration::Rows { table, expressions })
+                            if expressions.contains(&i) =>
+                        {
+                            args.get(table).is_some_and(|&a| self.volatile(b, a, 0))
+                        }
+                        _ => false,
+                    },
+                };
+            }
             path.table_input =
                 matches!(
                     (name, i),
@@ -458,11 +560,13 @@ impl Collector<'_> {
                 | (_, "LOOKUPVALUE", _)
                 | (_, "KEEPFILTERS", _)
                 | (_, "CALCULATETABLE", _)
-                | (N::TableConstructorExpression | N::RowConstructorExpression, _, _) => {
+                | (N::TableConstructorExpression, _, _) => {
                     path.unsupported = true;
                     None
                 }
-                (_, "CALCULATE", _) if b.kind(child) == N::BinaryExpression => {
+                (_, "CALCULATE", _)
+                    if matches!(b.kind(child), N::BinaryExpression | N::MembershipExpression) =>
+                {
                     // A Boolean filter implies FILTER(ALL(...), ...).
                     path.unsupported = true;
                     None
@@ -472,11 +576,13 @@ impl Collector<'_> {
             if let Some(frame) = frame {
                 path.frames.push(frame)
             }
-            self.walk(b, child, positions, path, out, listing, depth + 1)?;
+            self.walk(b, child, positions, path, out, depth + 1)?;
             path.frames.truncate(len);
             path.iterator = iterator;
             path.table_input = table_input;
             path.unsupported = unsupported;
+            path.volatile = volatile;
+            path.inline_scalar = inline;
         }
         path.parent = parent;
         Ok(())
@@ -536,58 +642,32 @@ fn unconditional_use(b: &Body<'_>, ret: Id, decl: Id) -> bool {
     })
 }
 
-fn supported(name: &str) -> bool {
+fn supported(f: &dax_semantics::Function) -> bool {
+    if f.iteration() == Iteration::None
+        && f.filter_effect() == FilterEffect::Unchanged
+        && f.returns == Return::Scalar
+    {
+        return !matches!(f.name, "IFERROR" | "NAMEOF" | "IF.EAGER");
+    }
     matches!(
-        name,
-        "ABS"
-            | "ALL"
+        f.name,
+        "ALL"
             | "ALLEXCEPT"
             | "ALLSELECTED"
-            | "AND"
             | "AVERAGEX"
-            | "BLANK"
             | "CALCULATE"
             | "CALCULATETABLE"
-            | "COALESCE"
-            | "COUNTROWS"
             | "CROSSFILTER"
-            | "DATE"
             | "DATESYTD"
-            | "DAY"
-            | "DISTINCTCOUNT"
-            | "DIVIDE"
-            | "EARLIER"
-            | "EDATE"
-            | "EOMONTH"
-            | "FALSE"
             | "FILTER"
-            | "FORMAT"
-            | "HASONEVALUE"
-            | "IF"
-            | "INT"
-            | "ISBLANK"
-            | "ISFILTERED"
-            | "ISINSCOPE"
             | "KEEPFILTERS"
             | "LOOKUPVALUE"
-            | "MAX"
             | "MAXX"
-            | "MIN"
-            | "MOD"
-            | "MONTH"
-            | "NOT"
-            | "OR"
-            | "RELATED"
             | "REMOVEFILTERS"
             | "SAMEPERIODLASTYEAR"
-            | "SELECTEDVALUE"
-            | "SUM"
             | "SUMX"
-            | "SWITCH"
             | "TREATAS"
-            | "TRUE"
             | "USERELATIONSHIP"
             | "VALUES"
-            | "YEAR"
     )
 }

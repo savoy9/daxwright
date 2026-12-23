@@ -16,6 +16,7 @@ struct Explanation {
     nodes: Vec<ProbeNode>,
     values: Vec<(usize, usize, String, replay::Answer)>,
     fallback: Vec<Diagnostic>,
+    unclassified: bool,
     stop: Option<Diagnostic>,
 }
 
@@ -88,6 +89,7 @@ impl Explanation {
                             let node = &mut self.nodes[index];
                             match sample.value {
                                 Ok(value) => {
+                                    self.unclassified |= analysis.unclassified.contains(&sample.at);
                                     self.values.push((index, query, sample.column, value));
                                 }
                                 Err(d) => refuse(node, *d),
@@ -320,6 +322,9 @@ fn finish(
     }
     if tree.values.len() < tree.nodes.len() {
         reasons.push("Partial explanation. See each missing step's refusal.".into());
+    }
+    if tree.unclassified {
+        reasons.push(UNCLASSIFIED.into());
     }
     let mut engine = match output.outcome {
         Outcome::Ok { engine } => engine,

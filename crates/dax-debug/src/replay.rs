@@ -106,7 +106,7 @@ impl Analysis {
     }
 
     pub(super) fn width(&self) -> usize {
-        if self.visual.list { 1 } else { MAX_BATCH }
+        if self.visual.ignored { MAX_BATCH } else { 1 }
     }
 
     // Indices belong to one analyzed projection: no cross-core or cross-cell plans.
@@ -148,7 +148,25 @@ impl Analysis {
             return Err(error("probe-path", "Row probes must run alone."));
         }
         let mut dax = self.query.clone();
-        dax.insert_str(self.visual.insert, &additions);
+        let mut edits = vec![];
+        if let Some(range) = &self.visual.constructor {
+            let expr = &self.query[range.start + 1..range.end - 1];
+            edits.push((range.clone(), format!("ROW(\"Value\",{expr}\n{additions})")));
+        } else {
+            let pos = self.visual.insert;
+            edits.push((pos..pos, additions));
+        }
+        for &pos in &self.visual.carry {
+            let mut carry = String::new();
+            for label in probes.iter().flat_map(|p| &p.labels) {
+                carry.push_str(&format!(", \"{}\", {label}", &label[1..label.len() - 1]));
+            }
+            edits.push((pos..pos, carry));
+        }
+        edits.sort_by_key(|(r, _)| r.start);
+        for (range, replacement) in edits.into_iter().rev() {
+            dax.replace_range(range, &replacement);
+        }
         if self.define == 0 {
             defs.insert_str(0, "DEFINE")
         }
@@ -187,10 +205,17 @@ impl Analysis {
                     occurrence,
                     start,
                 } => {
-                    value = measure(defs, table, &format!("{prefix}child{i}"), &value);
-                    reached = measure(defs, table, &format!("{prefix}ran{i}"), &reached);
-                    if let Some(expr) = &mut count {
-                        *expr = measure(defs, table, &format!("{prefix}count{i}"), expr);
+                    // Inline projections must stay inline: a new measure here
+                    // would introduce context transition in ADDCOLUMNS.
+                    if let Some(table) = table {
+                        value = measure(defs, table, &format!("{prefix}child{i}"), &value);
+                        reached = measure(defs, table, &format!("{prefix}ran{i}"), &reached);
+                        if !self.guard.is_empty() {
+                            reached = format!("IF(CALCULATE({}),{reached},-1)", self.guard);
+                        }
+                        if let Some(expr) = &mut count {
+                            *expr = measure(defs, table, &format!("{prefix}count{i}"), expr);
+                        }
                     }
                     // Freeze the child before putting it back, so a surrounding
                     // CALCULATE cannot apply the same filters to the probe twice.
@@ -211,13 +236,13 @@ impl Analysis {
                         original.replace_range(occurrence.clone(), &replacement);
                         original = format!("VAR {replacement} = {value}\nRETURN\n{original}");
                     }
-                    rebuilt = Some(measure(
-                        defs,
-                        table,
-                        &format!("{prefix}rebuild{i}"),
-                        &original,
-                    ));
-                    home = Some(table);
+                    rebuilt = Some(match table {
+                        Some(table) => {
+                            measure(defs, table, &format!("{prefix}rebuild{i}"), &original)
+                        }
+                        None => original,
+                    });
+                    home = table.as_deref();
                 }
                 Frame::Surround(before, after) => {
                     value = format!("{before}{value}{after}");
@@ -241,22 +266,25 @@ impl Analysis {
                 }
             }
         }
-        let table = home.ok_or_else(|| error("probe-path", "Missing root measure."))?;
-        let root = measure(
+        let original = &self.nodes[0].expression;
+        let root = match home {
+            Some(table) => measure(defs, table, &format!("{prefix}check"), original),
+            None => original.clone(),
+        };
+        let sentinel = measure(
             defs,
-            table,
-            &format!("{prefix}check"),
-            &self.nodes[0].expression,
+            home.unwrap_or(&self.home),
+            &format!("{prefix}constant"),
+            "7",
         );
-        let sentinel = measure(defs, table, &format!("{prefix}constant"), "7");
         let mut labels = vec![];
         let mut append = |suffix: &str, expr: &str| {
             let alias = format!("{prefix}{suffix}");
             labels.push(format!("[{alias}]"));
-            let expr = if self.visual.list {
-                expr.to_owned()
-            } else {
+            let expr = if self.visual.ignored {
                 format!("IGNORE({expr})")
+            } else {
+                expr.to_owned()
             };
             additions.push_str(&format!(", \"{alias}\", {expr}"));
         };
@@ -303,11 +331,14 @@ fn row_key(
     let mut subtotal = false;
     for (i, label) in labels.iter().enumerate() {
         let value = &row[index(set, label)?];
-        if matrix && i % 2 == 1 {
+        if matrix && label.starts_with('[') {
             let Value::Boolean(flag) = value else {
                 return Err(error("probe-matrix", "Missing Boolean subtotal flag."));
             };
-            if (subtotal && !flag) || (*flag && row[index(set, &labels[i - 1])?] != Value::Blank) {
+            if i == 0
+                || (subtotal && !flag)
+                || (*flag && row[index(set, &labels[i - 1])?] != Value::Blank)
+            {
                 return Err(error(
                     "probe-matrix",
                     "Non-prefix subtotal or populated subtotal key.",
@@ -358,8 +389,8 @@ impl Analysis {
         let mut mapping = vec![];
         let matrix = !v.secondary.is_empty();
         if matrix {
-            for row in &sets[0].rows {
-                let keys = row_key(&sets[0], row, &v.secondary, true)?;
+            for row in &sets[v.axis].rows {
+                let keys = row_key(&sets[v.axis], row, &v.secondary, true)?;
                 if mapping.contains(&keys) {
                     return Err(error(
                         "probe-matrix",
@@ -374,7 +405,7 @@ impl Analysis {
             let mut key = row_key(set, row, &v.keys, matrix)?;
             if matrix {
                 let bad = || error("probe-matrix", "Missing or invalid zero-based ColumnIndex.");
-                let Value::Integer(n) = row[index(set, "[ColumnIndex]")?] else {
+                let Value::Integer(n) = row[index(set, &v.index)?] else {
                     return Err(bad());
                 };
                 let extra = mapping
@@ -460,14 +491,19 @@ impl Plan<'_> {
             })
             .collect::<Result<Vec<_>>>()?;
         for (i, (a, b)) in base.iter().zip(actual).enumerate() {
-            if i != v.result {
-                if a != b {
-                    return Err(changed());
-                }
-                continue;
-            }
+            // A shared DEFINE variable can surface the same fresh columns
+            // in several results. Strip only those exact diagnostic labels.
             let kept: Vec<_> = (0..b.columns.len())
-                .filter(|n| !extras.contains(n))
+                .filter(|n| {
+                    if i == v.result {
+                        !extras.contains(n)
+                    } else {
+                        !self
+                            .probes
+                            .iter()
+                            .any(|p| p.labels.contains(&b.columns[*n].name))
+                    }
+                })
                 .collect();
             if !a.columns.iter().eq(kept.iter().map(|&j| &b.columns[j]))
                 || a.rows.len() != b.rows.len()
@@ -535,6 +571,12 @@ fn checked_value(values: &[Value], root: usize, extras: &[usize]) -> Result<Valu
         return Err(error(
             "probe-padded",
             "Power BI filled this gap; there is no evaluated core cell.",
+        ));
+    }
+    if values[extras[1]] == Value::Integer(-1) {
+        return Err(error(
+            "probe-calculation-context",
+            "An active calculation item can change the value, test measure identity or has unknown behavior.",
         ));
     }
     if values[extras[3]] != Value::Integer(7) {

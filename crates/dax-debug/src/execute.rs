@@ -15,7 +15,7 @@ pub(super) fn setup<'a>(
     cell: &Cell,
     folder: Option<&'a Load>,
 ) -> Result<(Analysis, Edits<'a>)> {
-    check_model(&live.model, query)?;
+    check_model(&live.model)?;
     if !live.unavailable.is_empty() {
         return Err(error(
             "probe-metadata",
@@ -44,6 +44,7 @@ pub fn probe<'a>(
     let mut runner = Runner::new(budget);
     let mut nodes = None;
     let mut answer = None;
+    let mut unclassified = false;
     let mut refusal = None;
     let mut code = "probe-metadata";
     let result = runner.with_catalog(target, |r, c, catalog| {
@@ -97,10 +98,23 @@ pub fn probe<'a>(
         r.charge_rows(value.len())?;
         let mut node = analysis.nodes[at].clone();
         node.parent = None;
+        unclassified = analysis.unclassified.contains(&at);
         answer = Some((node, value));
         Ok(())
     });
     let mut result = runner.finish(result);
+    if unclassified {
+        match &mut result.outcome {
+            Outcome::Ok { engine } => {
+                result.outcome = Outcome::Degraded {
+                    reason: UNCLASSIFIED.into(),
+                    engine: engine.take(),
+                }
+            }
+            Outcome::Degraded { reason, .. } => reason.push_str(&format!(" {UNCLASSIFIED}")),
+            Outcome::Refused { .. } => (),
+        }
+    }
     match &mut result.outcome {
         Outcome::Ok {
             engine: Some(report),
