@@ -8,6 +8,7 @@ use std::collections::HashSet;
 mod context;
 mod execute;
 mod explain;
+mod items;
 mod replay;
 mod rows;
 #[cfg(test)]
@@ -175,6 +176,50 @@ fn check_model(model: &Model) -> Result<()> {
     Ok(())
 }
 
+fn transparent(model: &Model, t: &dax_model::Table, expr: Option<&Expression>) -> bool {
+    let Some(expr) = expr else { return false };
+    let b = Body {
+        text: expr.text(),
+        bindings: bind(
+            model,
+            expr.text(),
+            SourceKind::CalculationItem,
+            Some(&t.name),
+        ),
+        source: Source::Dax,
+        expression: Some(expr),
+    };
+    let Some(v) = b.root().ok().and_then(|r| b.bindings.syntax.expression(r)) else {
+        return false;
+    };
+    let selected = |id| b.call(id) == "SELECTEDMEASURE" && b.args(id).is_empty();
+    // A pure filter frame applies the same context to each fresh
+    // measure. Arithmetic around SELECTEDMEASURE would change it.
+    if selected(v) {
+        return true;
+    }
+    let args = b.args(v);
+    let Some((&first, filters)) = args.split_first() else {
+        return false;
+    };
+    b.call(v) == "CALCULATE"
+        && selected(first)
+        && filters.iter().all(|&f| {
+            let columns = b.args(f);
+            b.call(f) == "REMOVEFILTERS"
+                && !columns.is_empty()
+                && columns.iter().all(|&c| {
+                    let Some(Target::Column { table, .. }) = b.target(c) else {
+                        return false;
+                    };
+                    model
+                        .tables
+                        .iter()
+                        .any(|t| t.name == *table && t.calculation_group.is_none())
+                })
+        })
+}
+
 // Check selection in the engine at each measure boundary, not by guessing
 // from one TREATAS literal. Other filters and context transition matter too.
 fn calculation_guard(model: &Model) -> String {
@@ -183,49 +228,7 @@ fn calculation_guard(model: &Model) -> String {
         let Some(group) = &t.calculation_group else {
             continue;
         };
-        let transparent = |expr: Option<&Expression>| {
-            let Some(expr) = expr else { return false };
-            let b = Body {
-                text: expr.text(),
-                bindings: bind(
-                    model,
-                    expr.text(),
-                    SourceKind::CalculationItem,
-                    Some(&t.name),
-                ),
-                source: Source::Dax,
-                expression: Some(expr),
-            };
-            let Some(v) = b.root().ok().and_then(|r| b.bindings.syntax.expression(r)) else {
-                return false;
-            };
-            let selected = |id| b.call(id) == "SELECTEDMEASURE" && b.args(id).is_empty();
-            // A pure filter frame applies the same context to each fresh
-            // measure. Arithmetic around SELECTEDMEASURE would change it.
-            if selected(v) {
-                return true;
-            }
-            let args = b.args(v);
-            let Some((&first, filters)) = args.split_first() else {
-                return false;
-            };
-            b.call(v) == "CALCULATE"
-                && selected(first)
-                && filters.iter().all(|&f| {
-                    let columns = b.args(f);
-                    b.call(f) == "REMOVEFILTERS"
-                        && !columns.is_empty()
-                        && columns.iter().all(|&c| {
-                            let Some(Target::Column { table, .. }) = b.target(c) else {
-                                return false;
-                            };
-                            model
-                                .tables
-                                .iter()
-                                .any(|t| t.name == *table && t.calculation_group.is_none())
-                        })
-                })
-        };
+        let transparent = |expr| transparent(model, t, expr);
         let table = dax_core::quote_table_name(&t.name);
         let mut allowed = vec![];
         if group
@@ -283,6 +286,10 @@ pub struct Analysis {
     define: usize,
     home: String,
     guard: String,
+    inactive: String,
+    calls: Vec<items::Call>,
+    overrides: HashSet<String>,
+    original: String,
 }
 
 impl Analysis {
@@ -294,7 +301,9 @@ impl Analysis {
 /// Requires a complete binding model (the edited model when previewing changes).
 pub fn analyze(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
     check_model(model)?;
-    analyze_query(model, query, cell)
+    let mut analysis = analyze_query(model, query, cell)?;
+    analysis.list_items(model)?;
+    Ok(analysis)
 }
 
 fn analyze_query(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
@@ -345,6 +354,10 @@ fn analyze_query(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
         query: query.into(),
         define,
         guard: calculation_guard(model),
+        inactive: items::inactive_guard(model),
+        calls: vec![],
+        overrides: HashSet::new(),
+        original: String::new(),
         home: model
             .tables
             .iter()
@@ -354,5 +367,17 @@ fn analyze_query(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
             .clone(),
     };
     context::collect(model, &q, &mut analysis)?;
+    // Inline expansion rebinds model expressions. A query-local object
+    // could shadow a column, table or builtin in the emitted projection.
+    if q.preorder(root).any(|id| {
+        matches!(
+            q.kind(id),
+            N::TableDefinition | N::ColumnDefinition | N::FunctionDefinition
+        )
+    }) {
+        analysis.calls.clear();
+    }
+    analysis.calls.sort_by_key(|c| c.start);
+    analysis.original = analysis.nodes[0].expression.clone();
     Ok(analysis)
 }

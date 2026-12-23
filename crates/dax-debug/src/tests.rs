@@ -9,6 +9,7 @@ use replay::Answer::Scalar;
 
 #[cfg(feature = "live-tests")]
 mod everyday;
+mod items;
 
 pub(super) fn fixture() -> Model {
     let load = dax_model::load_tmdl([(
@@ -1430,7 +1431,7 @@ fn scenario_calculation_items() {
     for (item, expected) in [
         ("Same", Some(13)),
         ("Overall", Some(21)),
-        ("Triple", None),
+        ("Triple", Some(13)),
         ("Special", None),
     ] {
         for nested in [false, true] {
@@ -1455,7 +1456,9 @@ fn scenario_calculation_items() {
                     Outcome::Ok {
                         engine: Some(report),
                     },
-                ) => assert_eq!(report.queries[1].result_sets[0].rows, [vec![Integer(n)]]),
+                ) => assert!(
+                    report.queries.last().unwrap().result_sets[0].rows == [vec![Integer(n)]]
+                ),
                 (None, Outcome::Refused { .. }) => assert!(
                     r.diagnostics
                         .iter()

@@ -1,10 +1,10 @@
 use super::*;
-use dax_contract::{Budget, CommandResult, Outcome};
+use dax_contract::{Budget, CommandResult, Outcome, ReplayText};
 use dax_live::{Dax, Edits, Execution, LiveModel, Runner};
 use dax_model::Load;
 
 pub const DEFAULT_BUDGET: Budget = Budget {
-    queries: 2,
+    queries: 3,
     rows: 2000,
     time_ms: 30_000,
 };
@@ -55,14 +55,20 @@ pub fn probe<'a>(
             refusal = Some(*d);
             reason
         };
-        let (analysis, edits) = setup(&live, query, cell, folder).map_err(&mut fail)?;
+        let (mut analysis, edits) = setup(&live, query, cell, folder).map_err(&mut fail)?;
+        let model = folder.map_or(&live.model, |f| &f.model);
         let Some(path) = path else {
+            analysis.list_items(model).map_err(&mut fail)?;
             nodes = Some(analysis.nodes);
             return Ok(());
         };
-        let at = analysis.occurrence(path).map_err(&mut fail)?;
-        if let Some(d) = &analysis.nodes[at].refusal {
-            return Err(fail(Box::new(d.clone())));
+        let original = analysis.occurrence(path);
+        if let Ok(at) = &original {
+            if let Some(d) = &analysis.nodes[*at].refusal {
+                return Err(fail(Box::new(d.clone())));
+            }
+        } else if analysis.guard.is_empty() {
+            return Err(fail(original.unwrap_err()));
         }
         code = "probe-prepare";
         let baseline = r.prepare(Dax::Query(query), &edits)?;
@@ -74,9 +80,31 @@ pub fn probe<'a>(
         let row = analysis
             .locate(&r.report().queries[0].result_sets, cell)
             .map_err(&mut fail)?;
+        let rows = r.report().used.rows;
+        if let Some(selection) = analysis.selection_plan(model) {
+            let prepared = r.prepare(Dax::Query(&selection.dax), &edits)?;
+            let sets = r.execute_replay(c, prepared)?;
+            if r.truncated() || sets.is_empty() {
+                return Err("Calculation selection replay was incomplete.".into());
+            }
+            let selected = analysis
+                .selections(&r.report().queries[0].result_sets, &sets, row, &selection)
+                .map_err(&mut fail)?;
+            analysis.apply_items(model, &selected, folder.is_some());
+        }
+        let at = analysis.occurrence(path).map_err(|d| {
+            fail(if original.is_ok() {
+                error(
+                    "probe-calculation-context",
+                    "The active item does not evaluate this measure body.",
+                )
+            } else {
+                d
+            })
+        })?;
         let remaining = budget
             .rows
-            .saturating_sub(r.report().used.rows.saturating_mul(2));
+            .saturating_sub(r.report().used.rows.saturating_add(rows));
         let plan = analysis
             .build(&[at], false, row_limit.min(remaining))
             .map_err(&mut fail)?;
@@ -86,14 +114,17 @@ pub fn probe<'a>(
             return Err("Probe result truncated or returned an engine warning.".into());
         }
         code = "probe-snapshot";
-        if before.changed(r.snapshot(c)?) {
-            return Err(
-                "The model or its data changed during the probe. Run the probe again.".into(),
-            );
+        if before.model_changed(r.snapshot(c)?) {
+            return Err("The model changed during the probe. Run the probe again.".into());
         }
         let queries = &r.report().queries;
         let value = plan
-            .compare(&queries[0].result_sets, &queries[1].result_sets, cell, row)
+            .compare(
+                &queries[0].result_sets,
+                &queries.last().unwrap().result_sets,
+                cell,
+                row,
+            )
             .map_err(fail)?;
         r.charge_rows(value.len())?;
         let mut node = analysis.nodes[at].clone();
@@ -101,6 +132,14 @@ pub fn probe<'a>(
         unclassified = analysis.unclassified.contains(&at);
         answer = Some((node, value));
         Ok(())
+    });
+    let texts = result.is_err().then(|| {
+        runner
+            .report()
+            .queries
+            .iter()
+            .map(|q| ReplayText { dax: q.dax.clone() })
+            .collect()
     });
     let mut result = runner.finish(result);
     if unclassified {
@@ -132,10 +171,11 @@ pub fn probe<'a>(
                     }
                 }
                 let ordinal = cell.result_set as usize;
+                let last = report.queries.len() - 1;
                 value.publish(
-                    &mut report.queries[1].result_sets[ordinal],
+                    &mut report.queries[last].result_sets[ordinal],
                     &mut node,
-                    1,
+                    last,
                     ordinal,
                     cell.column.clone(),
                 );
@@ -145,7 +185,10 @@ pub fn probe<'a>(
                 }
             }
         }
-        Outcome::Refused { reason, .. } => {
+        Outcome::Refused { reason, engine } => {
+            if let Some(usage) = engine {
+                usage.queries = texts;
+            }
             if result.truncated {
                 code = "probe-truncated"
             }

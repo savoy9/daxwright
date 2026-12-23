@@ -157,21 +157,24 @@ pub fn explain<'a>(
         let before = r.snapshot(c)?;
         let live = r.load(c, catalog)?;
         let work = (|| -> Result<()> {
-            let (analysis, edits) = execute::setup(&live, query, cell, folder)?;
+            let (mut analysis, edits) = execute::setup(&live, query, cell, folder)?;
+            let model = folder.map_or(&live.model, |f| &f.model);
             count = analysis.visual.count;
-            let eligible = tree.select(&analysis, path)?;
+            let selection = analysis.selection_plan(model);
+            let ordinary = if selection.is_none() {
+                Some(tree.select(&analysis, path)?)
+            } else {
+                None
+            };
             let mut execute = |r: &mut Runner, prepared| {
                 let sets = r
                     .execute_replay(c, prepared)
                     .map_err(|s| error("probe-execution", &s))?;
                 if before
                     .clone()
-                    .changed(r.snapshot(c).map_err(|s| error("probe-snapshot", &s))?)
+                    .model_changed(r.snapshot(c).map_err(|s| error("probe-snapshot", &s))?)
                 {
-                    return Err(error(
-                        "probe-snapshot",
-                        "The model or its data changed during explain.",
-                    ));
+                    return Err(error("probe-snapshot", "The model changed during explain."));
                 }
                 Ok(sets)
             };
@@ -190,6 +193,37 @@ pub fn explain<'a>(
             }
             let row = analysis.locate(&base, cell)?;
             let rows = r.report().used.rows;
+            if let Some(selection) = selection {
+                if let Some(d) = allowance(r.report(), rows) {
+                    tree.select(&analysis, path)?;
+                    tree.stop = Some(*d);
+                    return Ok(());
+                }
+                let sets = execute(r, Query::prepare(Dax::Query(&selection.dax), &edits)?)?;
+                if r.truncated() {
+                    return Err(error(
+                        "probe-truncated",
+                        "Calculation selection replay exceeded the row budget.",
+                    ));
+                }
+                if sets.is_empty() {
+                    // No selection evidence: the ordinary guards still reject
+                    // transforming items without losing unaffected siblings.
+                    let mut d = error(
+                        "probe-calculation-context",
+                        "Selection replay rejected; trying guarded steps without item expansion.",
+                    );
+                    d.severity = Severity::Warning;
+                    tree.fallback.push(*d);
+                } else {
+                    let selected = analysis.selections(&base, &sets, row, &selection)?;
+                    analysis.apply_items(model, &selected, folder.is_some());
+                }
+            }
+            let eligible = match ordinary {
+                Some(eligible) => eligible,
+                None => tree.select(&analysis, path)?,
+            };
             tree.collect(&analysis, &eligible, |indices| {
                 let row_probe = analysis.source(indices[0]).is_some();
                 if let Some(d) = allowance(r.report(), rows.saturating_add(u32::from(row_probe))) {
@@ -308,7 +342,7 @@ fn finish(
         .iter()
         .any(|d| d.severity == Severity::Warning)
     {
-        reasons.push("Discarded a batch and fell back to single probes.".into());
+        reasons.push("Discarded a replay and fell back to guarded probes.".into());
     }
     output.diagnostics.append(&mut tree.fallback);
     if let Outcome::Refused {

@@ -1,0 +1,266 @@
+//! Kind: fixture. Neither a matching root nor a calibrated constant proves a child.
+use super::*;
+
+#[cfg(feature = "live-tests")]
+mod live;
+
+fn model() -> Model {
+    let mut m = fixture();
+    m.tables[0].measures.push(Measure {
+        name: "Wrapped".into(),
+        expression: Some("[Total Units]*2".into()),
+        ..Default::default()
+    });
+    m.tables.push(Table {
+        name: "Scenario".into(),
+        columns: vec![dax_model::Column {
+            name: "Choice".into(),
+            source_column: Some("Name".into()),
+            data_type: Some(DataType::String),
+            ..Default::default()
+        }],
+        calculation_group: Some(CalculationGroup {
+            precedence: 10,
+            items: [
+                ("Triple", "SELECTEDMEASURE()*3"),
+                (
+                    "Trap",
+                    "IF(SELECTEDMEASURE() IN {1,7},SELECTEDMEASURE(),SELECTEDMEASURE()*3)",
+                ),
+                (
+                    "Side",
+                    "CALCULATE(SELECTEDMEASURE(),Scenario[Choice]=\"Triple\")+1",
+                ),
+            ]
+            .into_iter()
+            .map(|(name, text)| CalculationItem {
+                name: name.into(),
+                expression: Some(text.into()),
+                ..Default::default()
+            })
+            .collect(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    m
+}
+
+#[test]
+fn cancellation_cannot_hide_an_unexpanded_measure_in_a_capture() {
+    let m = model();
+    // With the item applied twice these checks all pass: the root is 15,
+    // but the leaked reference gives 9 instead of the logged 3.
+    for body in [
+        "VAR a=[Total Units] RETURN IF(ISBLANK(a),BLANK(),a-a+5)",
+        "CALCULATE(5,FILTER(Dispatch,[Total Units]>0))",
+    ] {
+        let mut a = analyze_query(&m, &card(body), &cell(0)).unwrap();
+        a.apply_items(&m, &[(0, vec!["Triple"])], false);
+        let step = node(&a, "[Total Units]");
+        assert_eq!(
+            step.refusal.as_ref().unwrap().code,
+            "probe-calculation-context"
+        );
+    }
+    let mut a = analyze_query(&m, &card("[Wrapped]-[Wrapped]+5"), &cell(0)).unwrap();
+    a.apply_items(&m, &[(0, vec!["Triple"])], false);
+    let p = a.plan(&node(&a, "[Total Units]").path).unwrap();
+    assert!(!p.dax.contains("[Total Units]"));
+    assert!(p.dax.contains("CALCULATE(SUM ( Dispatch[Units] ))"));
+}
+
+#[test]
+fn membership_that_preserves_both_sentinels_is_not_an_arithmetic_item() {
+    let m = model();
+    for item in ["Trap", "Side"] {
+        let mut a = analyze_query(&m, &card("[Total Units]*2"), &cell(0)).unwrap();
+        a.apply_items(&m, &[(0, vec![item])], false);
+        let step = node(&a, "[Total Units]");
+        assert_eq!(
+            step.refusal.as_ref().unwrap().code,
+            "probe-calculation-context"
+        );
+    }
+}
+
+fn extra(m: &mut Model, name: &str, text: &str) {
+    m.tables[2]
+        .calculation_group
+        .as_mut()
+        .unwrap()
+        .items
+        .push(CalculationItem {
+            name: name.into(),
+            expression: Some(text.into()),
+            ..Default::default()
+        });
+}
+
+const DIRECT: &str = r#"EVALUATE SUMMARIZECOLUMNS("v",IGNORE([Wrapped]))"#;
+
+#[test]
+fn a_call_without_a_selectable_body_cannot_claim_the_next_step() {
+    let mut m = model();
+    m.tables[0].measures.push(Measure {
+        name: "Bare".into(),
+        expression: Some("Dispatch[Units]".into()),
+        ..Default::default()
+    });
+    let a = analyze(&m, &card("[Bare]+[Wrapped]+[Bare]"), &cell(0)).unwrap();
+    assert!(a.calls.iter().all(|call| call.reference != "[Bare]"));
+    assert!(a.calls.iter().any(|call| call.reference == "[Wrapped]"));
+}
+
+#[test]
+fn only_verified_date_keys_and_distinct_prior_sites_are_admitted() {
+    let mut m = model();
+    extra(
+        &mut m,
+        "Period",
+        "CALCULATE(SELECTEDMEASURE(),DATESYTD(Period[Day]))",
+    );
+    extra(
+        &mut m,
+        "Delta",
+        "VAR p=CALCULATE(SELECTEDMEASURE(),DATEADD(Period[Day],-1,DAY)) RETURN DIVIDE(SELECTEDMEASURE()-p,p)",
+    );
+    let mut a = analyze_query(&m, DIRECT, &cell(0)).unwrap();
+    a.apply_items(&m, &[(0, vec!["Period"])], false);
+    assert!(a.nodes.iter().all(|n| n.refusal.is_some()));
+    m.tables[1].columns[2].is_key = true;
+    let listed = analyze(&m, DIRECT, &cell(0)).unwrap();
+    let paths: HashSet<_> = listed.nodes.iter().map(|n| &n.path).collect();
+    assert_eq!(paths.len(), listed.nodes.len());
+    for name in ["Period", "Delta"] {
+        let mut a = analyze_query(&m, DIRECT, &cell(0)).unwrap();
+        a.apply_items(&m, &[(0, vec![name])], false);
+        for (at, node) in a.nodes.iter().enumerate() {
+            assert!(node.refusal.is_none() && paths.contains(&node.path));
+            assert!(node.parent.is_some_and(|p| p < at) || at == 0);
+        }
+        let children: Vec<_> = a
+            .nodes
+            .iter()
+            .filter(|n| n.expression == "[Total Units]")
+            .collect();
+        if name == "Delta" {
+            assert_eq!(children.len(), 2);
+            assert_ne!(children[0].path, children[1].path);
+            let slots: Vec<_> = a
+                .nodes
+                .iter()
+                .filter(|n| n.expression == "SELECTEDMEASURE()")
+                .collect();
+            assert_eq!(slots.len(), 2);
+            assert_ne!(slots[0].span, slots[1].span);
+            for (i, n) in children.iter().enumerate() {
+                let p = a.plan(&n.path).unwrap();
+                let capture = p
+                    .dax
+                    .split("\"__dwvalue\"")
+                    .nth(1)
+                    .unwrap()
+                    .split("\"__dwreached\"")
+                    .next()
+                    .unwrap();
+                assert_eq!(capture.contains("DATEADD"), i == 1);
+                assert!(p.dax.contains("NOT ISBLANK") && p.dax.contains("<> 0"));
+            }
+        } else {
+            assert_eq!(children.len(), 1);
+            assert!(
+                a.plan(&children[0].path)
+                    .unwrap()
+                    .dax
+                    .contains("DATESYTD(Period[Day])")
+            );
+        }
+    }
+}
+
+#[test]
+fn both_precedence_orders_and_ties() {
+    let mut m = model();
+    let mut other = m.tables[2].clone();
+    other.name = "Offset".into();
+    let group = other.calculation_group.as_mut().unwrap();
+    group.items = vec![CalculationItem {
+        name: "Plus".into(),
+        expression: Some("SELECTEDMEASURE()+5".into()),
+        ..Default::default()
+    }];
+    m.tables.push(other);
+    for (precedence, expected) in [(5, "((7)+5)*3"), (20, "((7)*3)+5"), (10, "")] {
+        m.tables[3].calculation_group.as_mut().unwrap().precedence = precedence;
+        let mut a = analyze_query(&m, DIRECT, &cell(0)).unwrap();
+        a.apply_items(&m, &[(0, vec!["Triple", "Plus"])], false);
+        if precedence == 10 {
+            assert!(a.nodes.iter().all(|n| n.refusal.is_some()));
+        } else {
+            assert_eq!(a.nodes[1].parent, Some(0));
+            assert_eq!(a.nodes[2].parent, Some(1));
+            assert!(a.plan(&a.nodes[1].path).unwrap().dax.contains(expected));
+        }
+    }
+}
+
+#[test]
+fn selected_object_not_a_same_named_override_determines_the_branch() {
+    let mut m = model();
+    extra(
+        &mut m,
+        "Special",
+        "IF(ISSELECTEDMEASURE([Wrapped]),77,SELECTEDMEASURE())",
+    );
+    let mut a = analyze_query(&m, DIRECT, &cell(0)).unwrap();
+    a.apply_items(&m, &[(0, vec!["Special"])], false);
+    assert_eq!(a.nodes.len(), 1);
+    assert_eq!(a.nodes[0].span.start, 0);
+    assert!(
+        a.plan(&a.nodes[0].path)
+            .unwrap()
+            .dax
+            .contains("IGNORE([Wrapped])")
+    );
+    for q in [
+        DIRECT.to_owned(),
+        format!("DEFINE MEASURE Dispatch[Wrapped]=1 {DIRECT}"),
+    ] {
+        let mut a = analyze_query(&m, &q, &cell(0)).unwrap();
+        a.apply_items(&m, &[(0, vec!["Special"])], q == DIRECT);
+        assert!(a.nodes.iter().all(|n| n.refusal.is_some()));
+    }
+}
+
+#[test]
+fn a_refused_application_does_not_consume_its_sibling() {
+    let m = model();
+    let q = card(
+        r#"CALCULATE([Wrapped],Scenario[Choice]="Trap")+CALCULATE([Wrapped],Scenario[Choice]="Triple")"#,
+    );
+    let mut a = analyze_query(&m, &q, &cell(0)).unwrap();
+    let starts: Vec<_> = a
+        .calls
+        .iter()
+        .filter(|c| c.reference == "[Wrapped]")
+        .map(|c| c.start)
+        .collect();
+    a.apply_items(
+        &m,
+        &[(starts[0], vec!["Trap"]), (starts[1], vec!["Triple"])],
+        false,
+    );
+    let children: Vec<_> = a
+        .nodes
+        .iter()
+        .filter(|n| n.expression == "[Total Units]")
+        .collect();
+    assert!(children[0].refusal.is_some());
+    assert!(
+        a.plan(&children[1].path)
+            .unwrap()
+            .dax
+            .contains("__dwexpanded")
+    );
+}

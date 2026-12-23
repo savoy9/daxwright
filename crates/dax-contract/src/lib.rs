@@ -196,7 +196,7 @@ pub struct EngineReport {
     pub nodes: Option<Vec<ProbeNode>>,
 }
 
-/// Each intermediate ID selects a measure reference in its caller.
+/// Intermediate IDs distinguish measure calls, applied items and selected-measure sites.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProbeNode {

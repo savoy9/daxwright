@@ -512,7 +512,7 @@
       ]
     },
     "ProbeNode": {
-      "description": "Each intermediate ID selects a measure reference in its caller.",
+      "description": "Intermediate IDs distinguish measure calls, applied items and selected-measure sites.",
       "type": "object",
       "properties": {
         "expression": {

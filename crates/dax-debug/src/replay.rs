@@ -13,9 +13,9 @@ pub(super) struct Plan<'a> {
     limit: u32,
 }
 
-struct Binding {
-    at: usize,
-    labels: Vec<String>,
+pub(super) struct Binding {
+    pub at: usize,
+    pub labels: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -147,6 +147,16 @@ impl Analysis {
         if indices.len() > 1 && indices.iter().any(|&at| self.source(at).is_some()) {
             return Err(error("probe-path", "Row probes must run alone."));
         }
+        Ok(self.project(defs, additions, probes, limit))
+    }
+
+    pub(super) fn project(
+        &self,
+        mut defs: String,
+        additions: String,
+        probes: Vec<Binding>,
+        limit: u32,
+    ) -> Plan<'_> {
         let mut dax = self.query.clone();
         let mut edits = vec![];
         if let Some(range) = &self.visual.constructor {
@@ -167,16 +177,18 @@ impl Analysis {
         for (range, replacement) in edits.into_iter().rev() {
             dax.replace_range(range, &replacement);
         }
-        if self.define == 0 {
-            defs.insert_str(0, "DEFINE")
+        if !defs.is_empty() {
+            if self.define == 0 {
+                defs.insert_str(0, "DEFINE")
+            }
+            dax.insert_str(self.define, &defs);
         }
-        dax.insert_str(self.define, &defs);
-        Ok(Plan {
+        Plan {
             dax,
             analysis: self,
             probes,
             limit,
-        })
+        }
     }
 
     fn append_probe(
@@ -198,8 +210,27 @@ impl Analysis {
         let mut capture: Option<(&rows::Source, String)> = None;
         let mut constant = false;
         let mut home = None;
+        let mut applied_root = None;
+        let mut local = Vec::new();
         for (i, frame) in self.frames[at].iter().enumerate().rev() {
             match frame {
+                Frame::Applied(item) => {
+                    let seed = format!("{prefix}seed");
+                    measure(defs, &item.table, &seed, "7");
+                    value = item.value.clone();
+                    reached = format!("IF({},1,-1)", item.guard);
+                    rebuilt = Some(item.rebuilt.clone());
+                    if i == 0 {
+                        applied_root = Some((item.root.clone(), item.sentinel(&seed)));
+                    } else {
+                        local = vec![
+                            ("applied", item.original.clone()),
+                            ("expanded", item.root.clone()),
+                            ("reconstructed", item.rebuilt.clone()),
+                            ("seedcheck", item.sentinel(&seed)),
+                        ];
+                    }
+                }
                 Frame::Measure {
                     table,
                     body,
@@ -211,8 +242,16 @@ impl Analysis {
                     if let Some(table) = table {
                         value = measure(defs, table, &format!("{prefix}child{i}"), &value);
                         reached = measure(defs, table, &format!("{prefix}ran{i}"), &reached);
-                        if !self.guard.is_empty() {
-                            reached = format!("IF(CALCULATE({}),{reached},-1)", self.guard);
+                        let guard = if local.is_empty() {
+                            &self.guard
+                        } else {
+                            &self.inactive
+                        };
+                        if !guard.is_empty() {
+                            reached = format!("IF(CALCULATE({guard}),{reached},-1)");
+                        }
+                        for (label, expr) in &mut local {
+                            *expr = measure(defs, table, &format!("{prefix}{label}{i}"), expr);
                         }
                         if let Some(expr) = &mut count {
                             *expr = measure(defs, table, &format!("{prefix}count{i}"), expr);
@@ -259,6 +298,9 @@ impl Analysis {
                 Frame::Surround(before, after) => {
                     value = format!("{before}{value}{after}");
                     reached = format!("{before}{reached}{after}");
+                    for (_, expr) in &mut local {
+                        *expr = format!("{before}{expr}{after}");
+                    }
                     if let Some(expr) = &mut count {
                         *expr = format!("{before}{expr}{after}");
                     }
@@ -278,17 +320,21 @@ impl Analysis {
                 }
             }
         }
-        let original = &self.nodes[0].expression;
-        let root = match home {
-            Some(table) => measure(defs, table, &format!("{prefix}check"), original),
-            None => original.clone(),
+        let (root, sentinel) = if let Some(pair) = applied_root {
+            pair
+        } else {
+            let root = match home {
+                Some(table) => measure(defs, table, &format!("{prefix}check"), &self.original),
+                None => self.original.clone(),
+            };
+            let sentinel = measure(
+                defs,
+                home.unwrap_or(&self.home),
+                &format!("{prefix}constant"),
+                "7",
+            );
+            (root, sentinel)
         };
-        let sentinel = measure(
-            defs,
-            home.unwrap_or(&self.home),
-            &format!("{prefix}constant"),
-            "7",
-        );
         let mut labels = vec![];
         let mut append = |suffix: &str, expr: &str| {
             let alias = format!("{prefix}{suffix}");
@@ -312,6 +358,9 @@ impl Analysis {
         }
         if let Some(count) = count {
             append("count", &count)
+        }
+        for (label, expr) in local {
+            append(label, &expr);
         }
         Ok(Binding { at, labels })
     }
@@ -472,6 +521,19 @@ impl Plan<'_> {
         cell: &Cell,
         row: usize,
     ) -> Result<Vec<Sample>> {
+        let bindings = self.verified(base, actual)?;
+        let v = &self.analysis.visual;
+        let set = &actual[v.result];
+        let root = index(set, &cell.column)?;
+        let values = &set.rows[row];
+        self.samples(bindings, root, values)
+    }
+
+    pub(super) fn verified(
+        &self,
+        base: &[ResultSet],
+        actual: &[ResultSet],
+    ) -> Result<Vec<(&Binding, Vec<usize>)>> {
         let v = &self.analysis.visual;
         let changed = || {
             error(
@@ -527,8 +589,16 @@ impl Plan<'_> {
                 return Err(changed());
             }
         }
-        let root = index(set, &cell.column)?;
-        let values = &set.rows[row];
+        Ok(bindings)
+    }
+
+    fn samples(
+        &self,
+        bindings: Vec<(&Binding, Vec<usize>)>,
+        root: usize,
+        values: &[Value],
+    ) -> Result<Vec<Sample>> {
+        let v = &self.analysis.visual;
         let mut presence = None;
         bindings
             .into_iter()
@@ -553,6 +623,24 @@ impl Plan<'_> {
                     }
                     Err(d) => Err(d),
                     Ok(value) => {
+                        // A caller may cancel the error or coerce its type.
+                        // Check the application itself before accepting its child.
+                        if let [actual, expanded, rebuilt, seed] = &columns[checked.len()..] {
+                            if values[*seed] != Value::Integer(7) {
+                                return Err(error(
+                                    "probe-sentinel",
+                                    "The item changed the fresh seed unexpectedly.",
+                                ));
+                            }
+                            if values[*actual] != values[*expanded]
+                                || values[*actual] != values[*rebuilt]
+                            {
+                                return Err(error(
+                                    "probe-recombination",
+                                    "The reconstructed item differs at its call site.",
+                                ));
+                            }
+                        }
                         if let Some(source) = self.analysis.source(probe.at) {
                             let node = self.analysis.nodes[probe.at].path.last().unwrap();
                             let (set, info) = source.decode(

@@ -12,8 +12,9 @@ Impersonation does not relax the metadata requirements. The synthetic
 service test model lacked `TMSCHEMA_CALCULATION_EXPRESSIONS` even for the
 caller, so we verified restricted debugger values on Desktop only.
 The same query rules apply to Import, Direct Lake, DirectQuery,
-Dual and composite models. You manage data loads between queries; each command
-reports a change when the available model or partition versions show one.
+Dual and composite models. You manage data loads between queries. A refresh
+timestamp or bookmark alone does not invalidate a replay; changed model
+definitions or changed original results do.
 
 On a disposable copy of [DispatchLab](../../benchmarks/agent-eval/),
 this PowerShell 7 example filters to West but reads the child after `REMOVEFILTERS`:
@@ -26,7 +27,7 @@ $list = daxwright @argsForCell list | ConvertFrom-Json
 $child = $list.engine.nodes | Where-Object expression -eq '[Total Units]'
 $path = ConvertTo-Json -InputObject $child.path -Compress
 $result = daxwright @argsForCell $path | ConvertFrom-Json
-$result.engine.queries[1].resultSets[0].rows[0][0]  # integer 21, not West's 3
+$result.engine.queries[-1].resultSets[0].rows[0][0]  # integer 21, not West's 3
 ```
 
 `--query -` reads the original UTF-8 DAX from stdin. `--edits` takes a complete
@@ -49,10 +50,11 @@ For `EVALUATE { [Total Units] }`, use `[Value]` and `{}`. For
 `EVALUATE ROW("v", [Total Units]+2)`, use `[v]` and `{}`. Inline expressions
 keep their query spans and are not converted to measures.
 
-The baseline and one companion share `--max-queries` (2), `--max-rows` (2,000)
-and `--timeout-ms` (30,000). Both exact DAX texts are in `engine.queries`.
+The baseline, an optional calculation group selection query and one companion
+share `--max-queries` (3), `--max-rows` (2,000) and `--timeout-ms` (30,000).
+The exact DAX texts are in `engine.queries`.
 Only the selected value or row set is returned, at the original result
-ordinal in the second replay; other result sets are empty after comparison.
+ordinal in the last replay; other result sets are empty after comparison.
 `ok` (0) and `degraded` (1, with reason) may carry a typed `blank`. `refused`
 (2) carries usage but never values. **Never log stdout:** even discovery and
 replay text can contain private definitions.
@@ -152,6 +154,49 @@ and marks unfinished nodes. With no verified values, drift or an interrupted
 session (including a deadline that prevents final verification), `refused`
 retains usage, attempted query texts and any available tree without values.
 
+## Calculation items
+
+For `[Wrapped] = [Total Units] * 2`, a cell showing 18 under
+`SELECTEDMEASURE() * 3` can now explain **18 → 6 → 3**: the applied item,
+the original body, and the measure it called. Select the item for the
+transformed value or a body step for the value before transformation.
+`list` includes candidate items and prior-period paths without querying
+the engine. Only the active items appear in `explain`. A constant branch,
+name or format result has no body below it.
+
+In `SUMMARIZECOLUMNS`, one extra companion observes selections at scalar
+calls in their caller's context, including a local `CALCULATE`. It counts
+against both commands' budgets. Each replay checks the selection again and
+checks a fresh seed against the item transformation. The group stays visible.
+Replaying a child as a new measure could apply the item twice. Instead the
+debugger expands **all** measure references in the scalar capture under
+`CALCULATE`, rebinds it, freezes the child and reconstructs the application
+and its caller. A matching root alone is insufficient: `a-a+5` can hide a
+wrong `a`.
+
+The [item rules](src/items.rs) cover:
+
+- `CALCULATE(SELECTEDMEASURE(), dates)` with `DATESYTD`, `DATESQTD`,
+  `DATESMTD`, `SAMEPERIODLASTYEAR` or `DATEADD` by −1 day, month, quarter
+  or year on a qualified date/time key.
+- `SELECTEDMEASURE()` plus, minus or times a numeric literal. Two such
+  groups can stack; the higher precedence is outermost.
+- `VAR p = CALCULATE(SELECTEDMEASURE(), prior) RETURN DIVIDE(SELECTEDMEASURE()-p,p)`
+  with a prior `DATEADD` or `SAMEPERIODLASTYEAR`. The two sites have separate
+  spans and paths, current first. A blank or zero prior gives no answer.
+- `IF(ISSELECTEDMEASURE(...), literal, SELECTEDMEASURE())` or the same test
+  with `SELECTEDMEASURENAME() = "name"`, plus direct name and format-string
+  results for known model measures. Identity-dependent items don't use
+  query definitions or edit previews. A dynamic format as a value needs a
+  tested literal choice over `SELECTEDVALUE`.
+
+Captures are limited to closed scalar aggregates, arithmetic and simple
+column selections. Group writes, sideways recursion, unproven selection
+expressions, residual references (including variables and filters) and
+row contexts are not certified. The selection query covers up to 128
+call/group pairs; larger paths retain ordinary guards. Expansion is bounded
+to 256 body steps and 64 KiB of source per capture.
+
 ## Limits
 
 [Projection tracing](src/visual.rs) follows the selected result through
@@ -195,7 +240,7 @@ original body could still see the selection, but the stripped copy could not.
 | `probe-partial-group` | Inside an iterator, a tuple is partly grouped at some level, even if another level was selected. |
 | `probe-iterator`, `probe-table` | Unsupported row context, table input, column shape or modifier. |
 | `probe-row-limit`, `probe-row-count`, `probe-encoding` | No room for a sample, inconsistent count or a value cannot be decoded exactly. |
-| `probe-calculation-context` | An active item transforms values, tests identity or cannot be established as transparent. |
+| `probe-calculation-context` | The selection, item, chosen branch or complete capture cannot be established. |
 | `probe-volatile` | The selected expression, a filter or its branch decision depends on a volatile call. |
 | `probe-untested`, `probe-projection`, `probe-matrix` | No traceable expression, faithful frame or lossless ordered axis mapping. |
 | `probe-metadata` | Required model or security metadata is unavailable. [Inapplicable features](../dax-live/README.md#what-is-read) do not count as missing. |
@@ -252,8 +297,33 @@ disposable model with `Choice` as its name column and precedence 10. Set
 `Triple = SELECTEDMEASURE()*3` and
 `Special = IF(ISSELECTEDMEASURE([Total Units]),99,SELECTEDMEASURE())`.
 Run the command above with `scenario_calculation_items` instead of `desktop_`.
-It checks the first two items at outer and nested calls and requires refusals
-for the other two.
+It checks outer and nested calls, including the raw child under `Triple`.
+`Special` cannot certify the identity of a query-defined measure; for a
+direct call to `[Total Units]` the literal branch skips the body.
+
+The [extended live controls](src/tests/items/live.rs) need these additions
+to that disposable copy. Use `items` as the test filter:
+
+- `Dispatch[Stamp] = DATE(2025,1,1+Dispatch[Units])` related many-to-one to
+  the date/time key `Dates[Date]` of `CALENDAR(DATE(2024,1,1),DATE(2026,12,31))`.
+  Mark `Dates` as a date table.
+- `[Total Units]` format `#,0`; `[Wrapped] = [Total Units]*2` with dynamic
+  format `IF(SELECTEDVALUE(Dispatch[Depot])="East","0.00","0.000")`.
+  Add `[Masked] = VAR a=[Total Units] RETURN IF(ISBLANK(a),BLANK(),a-a+5)`
+  and `[Shift] = CALCULATE([Total Units],Scenario[Choice]="Plus")`.
+- `Scenario` items `Plus` (+5), `YTD`, `MTD`, `QTD`, `LY` (same period last
+  year), `Previous` (−1 day), `Delta` (growth above with −1 day), `Label`
+  and `Pattern` (name and format), and `ByName` (return 77 for Wrapped,
+  otherwise pass through). Add `Side = CALCULATE(SELECTEDMEASURE(),Scenario[Choice]="Triple")+1`
+  and `Trap = IF(SELECTEDMEASURE() IN {1,7},SELECTEDMEASURE(),SELECTEDMEASURE()*3)`.
+  Add group `Offset` with precedence 5, name column `Choice` and item
+  `Add = SELECTEDMEASURE()+5`.
+
+Desktop matched **451 typed comparisons** (117 blanks): 376 card checks,
+72 grouped checks including subtotals and 3 checks of a body reading its
+own group. Hand-written queries used the original objects, explicit dates
+and literal controls. Four damaged replays failed as expected (selection,
+period, seed and frozen child). No logs or service results counted.
 
 On synthetic Desktop Import data, `EVALUATEANDLOG` independently confirmed
 45 iterator-child selections (101 rows) and 17 table selections (64 rows)
