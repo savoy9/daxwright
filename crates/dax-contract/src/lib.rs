@@ -193,7 +193,51 @@ pub struct EngineReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comparison: Option<Comparison>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub finding: Option<Box<Finding>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub nodes: Option<Vec<ProbeNode>>,
+}
+
+/// The selected occurrence(s) are in engine.nodes, left before right.
+/// A gap makes this a verified boundary, not a claim about the origin.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Finding {
+    pub kind: FindingKind,
+    pub contexts: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cell: Option<Cell>,
+    /// Indices of the differing iteration in the respective node replays.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub iteration: Option<[usize; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gap: Option<Diagnostic>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cause: Option<BlankCause>,
+    /// Checked denominator or ISEMPTY companion supporting the blank cause.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<ProbeReplay>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum FindingKind {
+    Difference,
+    NoDifferenceFound,
+    Blank,
+    NotBlank,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum BlankCause {
+    NoRows,
+    MissingMatch,
+    ZeroDenominator,
+    BlankDenominator,
+    Branch,
+    BlankOperand,
+    ExplicitBlank,
 }
 
 /// Intermediate IDs distinguish measure calls, applied items and selected-measure sites.

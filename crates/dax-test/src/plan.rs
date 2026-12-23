@@ -182,11 +182,31 @@ impl Dependencies {
 }
 
 pub(crate) fn plan<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, String> {
-    let model = &live.model;
-    let mut deps = Dependencies::default();
-    if model.tables.iter().any(|t| t.calculation_group.is_some()) {
+    if live
+        .model
+        .tables
+        .iter()
+        .any(|t| t.calculation_group.is_some())
+    {
         return Err("Cannot exclude calculation items that change the selected measure.".into());
     }
+    contexts(live, request)
+}
+
+/// The debugger checks active items during replay and traces only the requested
+/// subject. Edits still include the full closure of dependent definitions.
+pub fn debug_pair(live: &LiveModel, request: &Request<'_>) -> Result<[String; 2], String> {
+    if request.columns.len() > 4 {
+        return Err("Supply at most four columns per comparison.".into());
+    }
+    let plan = contexts(live, request)?;
+    let (left, right) = &plan.subjects[0];
+    Ok([left, right].map(|s| generate(&plan.columns, &request.filters, s).0))
+}
+
+fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, String> {
+    let model = &live.model;
+    let mut deps = Dependencies::default();
     if let Some(note) = dax_live::availability_note(&live.unavailable) {
         deps.cautions.insert(note);
     }
@@ -278,7 +298,7 @@ pub(crate) fn plan<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'
     })
 }
 
-pub(crate) fn substitute(template: &str, expression: &str) -> Result<String, String> {
+pub fn substitute(template: &str, expression: &str) -> Result<String, String> {
     let b = bind_query(&Model::default(), template);
     let tree = &b.syntax;
     let markers: Vec<_> = tree

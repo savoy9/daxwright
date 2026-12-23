@@ -164,7 +164,7 @@ fn selected(b: &Body<'_>, id: Id) -> bool {
     b.call(id) == "SELECTEDMEASURE" && b.args(id).is_empty()
 }
 
-fn operator<'a>(b: &'a Body<'_>, id: Id) -> Option<&'a str> {
+pub(super) fn operator<'a>(b: &'a Body<'_>, id: Id) -> Option<&'a str> {
     let syntax = &b.bindings.syntax;
     let token = syntax.children(id).iter().find_map(|c| c.token())?;
     let span = syntax.tokens[token.index()].span;

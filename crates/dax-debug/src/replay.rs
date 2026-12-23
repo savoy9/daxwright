@@ -167,12 +167,31 @@ impl Analysis {
             } else {
                 self.prefix.clone()
             };
-            probes.push(self.append_probe(at, &prefix, limit, &mut defs, &mut additions)?);
+            probes.push(self.append_probe(at, &prefix, limit, &mut defs, &mut additions, None)?);
         }
         if indices.len() > 1 && indices.iter().any(|&at| self.source(at).is_some()) {
             return Err(error("probe-path", "Row probes must run alone."));
         }
         Ok(self.project(defs, additions, probes, limit))
+    }
+
+    /// A blank column aggregate alone cannot distinguish no rows from all
+    /// blank inputs. Carry the extra witness through the same scalar frames.
+    pub(super) fn empty_check(&self, at: usize, table: &str) -> Option<(Plan<'_>, String)> {
+        if self.frames[at]
+            .iter()
+            .any(|f| !matches!(f, Frame::Measure { .. } | Frame::Surround(..)))
+        {
+            return None;
+        }
+        let mut defs = String::new();
+        let mut additions = String::new();
+        let expr = format!("ISEMPTY({})", dax_core::quote_table_name(table));
+        let probe = self
+            .append_probe(at, &self.prefix, 0, &mut defs, &mut additions, Some(expr))
+            .ok()?;
+        let label = probe.labels.last()?.clone();
+        Some((self.project(defs, additions, vec![probe], 0), label))
     }
 
     pub(super) fn project(
@@ -223,6 +242,7 @@ impl Analysis {
         limit: u32,
         defs: &mut String,
         additions: &mut String,
+        mut count: Option<String>,
     ) -> Result<Binding> {
         let node = &self.nodes[at];
         if let Some(d) = &node.refusal {
@@ -231,7 +251,6 @@ impl Analysis {
         let mut value = node.expression.clone();
         let mut reached = "1".to_string();
         let mut rebuilt: Option<String> = None;
-        let mut count: Option<String> = None;
         let mut captures: Vec<(&rows::Source, String, String)> = Vec::new();
         let levels = self.sources(at).count();
         let mut level = levels;

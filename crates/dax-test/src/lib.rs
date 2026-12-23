@@ -4,10 +4,12 @@ use dax_contract::{
 };
 use dax_live::{Dax, Edits, Execution, Runner};
 use dax_model::Load;
-use plan::{generate, plan, substitute};
+use plan::{generate, plan};
 
 mod compare;
 mod plan;
+pub use compare::first_cell;
+pub use plan::{debug_pair, substitute};
 #[cfg(test)]
 mod tests;
 

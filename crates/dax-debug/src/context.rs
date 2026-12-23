@@ -4,6 +4,17 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
 
+#[derive(Clone, PartialEq)]
+pub(super) enum Operation {
+    Call(&'static str, usize),
+    ColumnCall(&'static str, String, String),
+    Binary(String),
+    Measure,
+    Variable(NodeId),
+    Syntax(N),
+    Item,
+}
+
 #[derive(Clone)]
 pub(super) enum Frame {
     Applied(Rc<items::Channels>),
@@ -367,7 +378,34 @@ impl Collector<'_> {
                 let range = b.range(id);
                 *occurrence = range.start - *start..range.end - *start;
             }
-            path.ids.push(NodeId::new(b.text, positions[&id]));
+            let handle = NodeId::new(b.text, positions[&id]);
+            let operation = if reference {
+                Operation::Measure
+            } else if let Some(Target::Variable(decl)) = b.target(id)
+                && let Some(init) = tree.declaration(*decl).and_then(|d| d.initializer)
+            {
+                Operation::Variable(NodeId::new(b.text, positions[&init]))
+            } else {
+                match b.kind(id) {
+                    N::CallExpression
+                        if matches!(name, "SUM" | "AVERAGE" | "MAX" | "MIN" | "RELATED")
+                            && let [arg] = args.as_slice()
+                            && let Some(Target::Column {
+                                table,
+                                name: column,
+                            }) = b.target(*arg) =>
+                    {
+                        Operation::ColumnCall(name, table.clone(), column.clone())
+                    }
+                    N::CallExpression => Operation::Call(name, args.len()),
+                    N::BinaryExpression => {
+                        Operation::Binary(items::operator(b, id).unwrap_or_default().into())
+                    }
+                    kind => Operation::Syntax(kind),
+                }
+            };
+            out.operations.insert(handle.clone(), operation);
+            path.ids.push(handle);
             let mut frames = path.frames.clone();
             let partial_table = table
                 && path.table_input

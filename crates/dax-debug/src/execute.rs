@@ -15,6 +15,12 @@ pub(super) fn setup<'a>(
     cell: &Cell,
     folder: Option<&'a Load>,
 ) -> Result<(Analysis, Edits<'a>)> {
+    let edits = preview(live, folder)?;
+    let model = folder.map_or(&live.model, |f| &f.model);
+    Ok((analyze_query(model, query, cell)?, edits))
+}
+
+pub(super) fn preview<'a>(live: &LiveModel, folder: Option<&'a Load>) -> Result<Edits<'a>> {
     check_model(&live.model)?;
     if !live.unavailable.is_empty() {
         return Err(error(
@@ -27,8 +33,7 @@ pub(super) fn setup<'a>(
         .transpose()
         .map_err(|reason| error("probe-edits", &reason))?
         .unwrap_or_default();
-    let model = folder.map_or(&live.model, |f| &f.model);
-    Ok((analyze_query(model, query, cell)?, edits))
+    Ok(edits)
 }
 
 /// `None` lists the occurrence paths without executing a DAX query.

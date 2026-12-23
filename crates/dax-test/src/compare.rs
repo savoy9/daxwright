@@ -1,5 +1,5 @@
 use dax_contract::{
-    Coverage, Difference, DifferenceKind, QueryPair, QueryResult, ResultSet, Value,
+    Cell, Coverage, Difference, DifferenceKind, QueryPair, QueryResult, ResultSet, Value,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,6 +15,9 @@ fn index(set: &ResultSet) -> Result<(usize, BTreeMap<String, usize>), String> {
         .ok_or("Expected an output named [value]; every other column is a row key.")?;
     let mut rows = BTreeMap::new();
     for (i, row) in set.rows.iter().enumerate() {
+        if row.len() != set.columns.len() {
+            return Err("Incomplete result row.".into());
+        }
         if matches!(row[value], Value::Double(n) if n.is_nan()) {
             return Err("Cannot establish equality for a NaN result.".into());
         }
@@ -34,6 +37,52 @@ fn index(set: &ResultSet) -> Result<(usize, BTreeMap<String, usize>), String> {
         }
     }
     Ok((value, rows))
+}
+
+/// Pick a replayable counterexample in EVALUATE then typed key order.
+/// A row suppressed on one side is not an evaluated blank.
+pub fn first_cell(
+    a: &[ResultSet],
+    b: &[ResultSet],
+    generated: bool,
+) -> Result<(usize, Option<Cell>), String> {
+    if a.len() != b.len() {
+        return Err("Cannot pair different result counts.".into());
+    }
+    let mut matched = 0;
+    let mut missing = false;
+    for (ordinal, (x, y)) in a.iter().zip(b).enumerate() {
+        let (i, left) = index(x)?;
+        let (j, right) = index(y)?;
+        missing |= left.keys().ne(right.keys());
+        for (key, row) in left {
+            let Some(&other) = right.get(&key) else {
+                continue;
+            };
+            matched += 1;
+            if x.rows[row][i] != y.rows[other][j] {
+                let row = x
+                    .columns
+                    .iter()
+                    .zip(&x.rows[row])
+                    .filter(|(c, _)| c.name != "[value]" && !(generated && c.name == "[__keep]"))
+                    .map(|(c, v)| (c.name.clone(), v.clone()))
+                    .collect();
+                return Ok((
+                    matched,
+                    Some(Cell {
+                        result_set: ordinal as u32,
+                        column: "[value]".into(),
+                        row,
+                    }),
+                ));
+            }
+        }
+    }
+    if matched == 0 || missing {
+        return Err("No paired counterexample: empty or unmatched rows. Keep both outputs or specify --cell.".into());
+    }
+    Ok((matched, None))
 }
 
 fn record(pair: &mut QueryPair, difference: Difference) {

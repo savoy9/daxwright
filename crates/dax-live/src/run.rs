@@ -191,6 +191,7 @@ impl Runner {
                 queries: Vec::new(),
                 identity: None,
                 comparison: None,
+                finding: None,
                 nodes: None,
             },
             diagnostics: Vec::new(),

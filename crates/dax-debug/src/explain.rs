@@ -1,8 +1,11 @@
 use super::*;
 use dax_contract::{Budget, CommandResult, EngineReport, Outcome, ReplayText, ResultSet};
-use dax_live::{Dax, Execution, Query, Runner};
+use dax_live::{Dax, Edits, Execution, Query, Runner, Sessions, Snapshot};
 use dax_model::Load;
 use replay::Sample;
+
+mod finding;
+pub use finding::{diverge, why_blank};
 
 pub const EXPLAIN_BUDGET: Budget = Budget {
     queries: 32,
@@ -109,13 +112,8 @@ impl Explanation {
 
     fn publish(mut self, report: &mut EngineReport, count: usize, ordinal: usize) {
         for (i, query, label, value) in self.values {
-            let sets = &mut report.queries[query].result_sets;
-            sets.resize_with(count, || ResultSet {
-                columns: vec![],
-                rows: vec![],
-            });
             value.publish(
-                &mut sets[ordinal],
+                replay_set(report, query, count, ordinal),
                 &mut self.nodes[i],
                 query,
                 ordinal,
@@ -126,16 +124,30 @@ impl Explanation {
     }
 }
 
+fn replay_set(
+    report: &mut EngineReport,
+    query: usize,
+    count: usize,
+    ordinal: usize,
+) -> &mut ResultSet {
+    let sets = &mut report.queries[query].result_sets;
+    sets.resize_with(count, || ResultSet {
+        columns: vec![],
+        rows: vec![],
+    });
+    &mut sets[ordinal]
+}
+
 fn refuse(node: &mut ProbeNode, mut d: Diagnostic) {
     d.span = node.span.clone();
     node.refusal = Some(d);
     node.replay = None;
 }
 
-fn allowance(report: &EngineReport, rows: u32) -> Option<Box<Diagnostic>> {
-    let message = if report.used.queries >= report.budget.queries {
+fn allowance(report: &EngineReport, budget: Budget, rows: u32) -> Option<Box<Diagnostic>> {
+    let message = if report.used.queries >= budget.queries {
         "Query budget exhausted."
-    } else if report.budget.rows - report.used.rows < rows {
+    } else if budget.rows.saturating_sub(report.used.rows) < rows {
         "Not enough rows left for a complete replay."
     } else {
         return None;
@@ -152,168 +164,35 @@ pub fn explain<'a>(
     folder: Option<&Load>,
     limits: impl Into<Limits>,
 ) -> CommandResult {
-    let Limits { budget, row_limit } = limits.into();
-    let mut runner = Runner::new(budget);
+    let limits = limits.into();
+    let mut runner = Runner::new(limits.budget);
     let mut tree = Explanation::default();
     let mut count = 0;
     let mut failure = None;
     let result = runner.with_catalog(target, |r, c, catalog| {
         let before = r.snapshot(c)?;
         let live = r.load(c, catalog)?;
-        let work = (|| -> Result<()> {
-            let (mut analysis, edits) = execute::setup(&live, query, cell, folder)?;
-            let model = folder.map_or(&live.model, |f| &f.model);
+        let mut session = Session {
+            runner: r,
+            connection: c,
+            before,
+            limits,
+        };
+        let work = (|| {
+            let (analysis, edits) = execute::setup(&live, query, cell, folder)?;
             count = analysis.visual.count;
-            let selection = analysis.selection_plan(model);
-            let ordinary = if selection.is_none() {
-                Some(tree.select(&analysis, path)?)
-            } else {
-                None
-            };
-            let mut execute = |r: &mut Runner, prepared| {
-                let sets = r
-                    .execute_replay(c, prepared)
-                    .map_err(|s| error("probe-execution", &s))?;
-                if before
-                    .clone()
-                    .model_changed(r.snapshot(c).map_err(|s| error("probe-snapshot", &s))?)
-                {
-                    return Err(error("probe-snapshot", "The model changed during explain."));
-                }
-                Ok(sets)
-            };
-            let base = execute(r, Query::prepare(Dax::Query(query), &edits)?)?;
-            if r.truncated() {
-                return Err(error(
-                    "probe-truncated",
-                    "Baseline exceeded the row budget.",
-                ));
-            }
-            if base.is_empty() {
-                return Err(error(
-                    "probe-execution",
-                    "Baseline rejected or returned a warning.",
-                ));
-            }
-            let row = analysis.locate(&base, cell)?;
-            let rows = r.report().used.rows;
-            if let Some(selection) = selection {
-                if let Some(d) = allowance(r.report(), rows) {
-                    tree.select(&analysis, path)?;
-                    tree.stop = Some(*d);
-                    return Ok(());
-                }
-                let sets = execute(r, Query::prepare(Dax::Query(&selection.dax), &edits)?)?;
-                if r.truncated() {
-                    return Err(error(
-                        "probe-truncated",
-                        "Calculation selection replay exceeded the row budget.",
-                    ));
-                }
-                if sets.is_empty() {
-                    // No selection evidence: the ordinary guards still reject
-                    // transforming items without losing unaffected siblings.
-                    let mut d = error(
-                        "probe-calculation-context",
-                        "Selection replay rejected; trying guarded steps without item expansion.",
-                    );
-                    d.severity = Severity::Warning;
-                    tree.fallback.push(*d);
-                } else {
-                    let selected = analysis.selections(&base, &sets, row, &selection)?;
-                    analysis.apply_items(model, &selected, folder.is_some());
-                }
-            }
-            let eligible = match ordinary {
-                Some(eligible) => eligible,
-                None => tree.select(&analysis, path)?,
-            };
-            tree.collect(&analysis, &eligible, |indices| {
-                let row_probe = analysis.source(indices[0]).is_some();
-                let proof = match analysis.proof(model, indices[0], cell) {
-                    Ok(proof) => proof,
-                    Err(d) => return Ok(Attempt::Failed(d)),
-                };
-                let needed = rows.saturating_mul(if proof.is_some() { 2 } else { 1 });
-                if let Some(d) = allowance(r.report(), needed.saturating_add(u32::from(row_probe)))
-                {
-                    return Ok(Attempt::Exhausted(d));
-                }
-                let limit = row_limit.min(budget.rows - r.report().used.rows - needed);
-                let plan = match analysis.build(indices, true, limit) {
-                    Ok(plan) => plan,
-                    Err(d) => return Ok(Attempt::Failed(d)),
-                };
-                let prepared = match Query::prepare(Dax::Query(&plan.dax), &edits) {
-                    Ok(query) => query,
-                    Err(d) => return Ok(Attempt::Failed(d)),
-                };
-                let evidence = if let Some(proof) = proof {
-                    if budget.queries - r.report().used.queries < 2 {
-                        return Ok(Attempt::Exhausted(error(
-                            "explain-budget",
-                            "Need two queries to verify iterator rows.",
-                        )));
-                    }
-                    let check = match Query::prepare(Dax::Query(&proof.plan.dax), &edits) {
-                        Ok(query) => query,
-                        Err(d) => return Ok(Attempt::Failed(d)),
-                    };
-                    let sets = execute(r, check)?;
-                    if r.truncated() {
-                        return Ok(Attempt::Exhausted(error(
-                            "probe-truncated",
-                            "Independent replay exceeded the row budget.",
-                        )));
-                    }
-                    let packet = match proof.evidence(&base, &sets, row) {
-                        Ok(packet) => packet,
-                        Err(d) => return Ok(Attempt::Failed(d)),
-                    };
-                    let n = rows::proof_size(packet);
-                    if let Err(reason) = r.charge_rows(n) {
-                        return Ok(Attempt::Failed(error("explain-budget", &reason)));
-                    }
-                    if let Some(d) = allowance(r.report(), rows.saturating_add(n)) {
-                        return Ok(Attempt::Failed(d));
-                    }
-                    Some(packet.to_owned())
-                } else {
-                    None
-                };
-                let query = r.report().queries.len();
-                let sets = execute(r, prepared)?;
-                if r.truncated() {
-                    return Ok(Attempt::Exhausted(error(
-                        "probe-truncated",
-                        "Replay exceeded the row budget.",
-                    )));
-                }
-                if sets.is_empty() {
-                    return Ok(Attempt::Failed(error(
-                        "probe-execution",
-                        "Replay rejected or returned a warning.",
-                    )));
-                }
-                Ok(
-                    match plan.compare_with(&base, &sets, cell, row, evidence.as_deref()) {
-                        Ok(samples) => {
-                            for sample in &samples {
-                                if let Ok(answer) = &sample.value {
-                                    r.charge_rows(
-                                        evidence
-                                            .as_deref()
-                                            .map_or_else(|| answer.len(), rows::proof_size),
-                                    )
-                                    .map_err(|s| error("explain-budget", &s))?;
-                                }
-                            }
-                            Attempt::Checked(query, samples)
-                        }
-                        Err(d) => Attempt::Failed(d),
-                    },
-                )
-            })
+            session.observe(
+                &mut tree,
+                &mut Subject {
+                    analysis,
+                    edits,
+                    model: folder.map_or(&live.model, |f| &f.model),
+                    edited: folder.is_some(),
+                },
+                cell,
+                path,
+                None,
+            )
         })();
         work.map_err(|d| {
             let message = d.message.clone();
@@ -329,6 +208,208 @@ pub fn explain<'a>(
         result,
         failure,
     )
+}
+
+struct Session<'a> {
+    runner: &'a mut Runner,
+    connection: &'a mut Sessions,
+    before: Snapshot,
+    limits: Limits,
+}
+
+struct Subject<'a> {
+    analysis: Analysis,
+    edits: Edits<'a>,
+    model: &'a Model,
+    edited: bool,
+}
+
+impl Session<'_> {
+    fn execute(&mut self, prepared: Query<'_>) -> Result<Vec<ResultSet>> {
+        let sets = self
+            .runner
+            .execute_replay(self.connection, prepared)
+            .map_err(|s| error("probe-execution", &s))?;
+        if self.before.clone().model_changed(
+            self.runner
+                .snapshot(self.connection)
+                .map_err(|s| error("probe-snapshot", &s))?,
+        ) {
+            return Err(error("probe-snapshot", "The model changed during replay."));
+        }
+        Ok(sets)
+    }
+
+    fn baseline(&mut self, query: &str, edits: &Edits<'_>) -> Result<Vec<ResultSet>> {
+        let sets = self.execute(Query::prepare(Dax::Query(query), edits)?)?;
+        if self.runner.truncated() {
+            return Err(error(
+                "probe-truncated",
+                "Baseline exceeded the row budget.",
+            ));
+        }
+        if sets.is_empty() {
+            return Err(error(
+                "probe-execution",
+                "Baseline rejected or returned a warning.",
+            ));
+        }
+        Ok(sets)
+    }
+
+    fn observe(
+        &mut self,
+        tree: &mut Explanation,
+        subject: &mut Subject<'_>,
+        cell: &Cell,
+        path: Option<&[NodeId]>,
+        baseline: Option<&[ResultSet]>,
+    ) -> Result<()> {
+        let Subject {
+            analysis,
+            edits,
+            model,
+            edited,
+        } = subject;
+        let Limits { budget, row_limit } = self.limits;
+        let selection = analysis.selection_plan(model);
+        let ordinary = if selection.is_none() {
+            Some(tree.select(analysis, path)?)
+        } else {
+            None
+        };
+        let original;
+        let base = match baseline {
+            Some(sets) => sets,
+            None => {
+                original = self.baseline(&analysis.query, edits)?;
+                &original
+            }
+        };
+        let row = analysis.locate(base, cell)?;
+        let rows = base.iter().map(|s| s.rows.len() as u32).sum();
+        if let Some(selection) = selection {
+            if let Some(d) = allowance(self.runner.report(), budget, rows) {
+                tree.select(analysis, path)?;
+                tree.stop = Some(*d);
+                return Ok(());
+            }
+            let sets = self.execute(Query::prepare(Dax::Query(&selection.dax), edits)?)?;
+            if self.runner.truncated() {
+                return Err(error(
+                    "probe-truncated",
+                    "Calculation selection replay exceeded the row budget.",
+                ));
+            }
+            if sets.is_empty() {
+                // No selection evidence: the ordinary guards still reject
+                // transforming items without losing unaffected siblings.
+                let mut d = error(
+                    "probe-calculation-context",
+                    "Selection replay rejected; trying guarded steps without item expansion.",
+                );
+                d.severity = Severity::Warning;
+                tree.fallback.push(*d);
+            } else {
+                let selected = analysis.selections(base, &sets, row, &selection)?;
+                analysis.apply_items(model, &selected, *edited);
+            }
+        }
+        let eligible = match ordinary {
+            Some(eligible) => eligible,
+            None => tree.select(analysis, path)?,
+        };
+        tree.collect(analysis, &eligible, |indices| {
+            let row_probe = analysis.source(indices[0]).is_some();
+            let proof = match analysis.proof(model, indices[0], cell) {
+                Ok(proof) => proof,
+                Err(d) => return Ok(Attempt::Failed(d)),
+            };
+            let needed = rows.saturating_mul(if proof.is_some() { 2 } else { 1 });
+            if let Some(d) = allowance(
+                self.runner.report(),
+                budget,
+                needed.saturating_add(u32::from(row_probe)),
+            ) {
+                return Ok(Attempt::Exhausted(d));
+            }
+            let limit = row_limit.min(budget.rows - self.runner.report().used.rows - needed);
+            let plan = match analysis.build(indices, true, limit) {
+                Ok(plan) => plan,
+                Err(d) => return Ok(Attempt::Failed(d)),
+            };
+            let prepared = match Query::prepare(Dax::Query(&plan.dax), edits) {
+                Ok(query) => query,
+                Err(d) => return Ok(Attempt::Failed(d)),
+            };
+            let evidence = if let Some(proof) = proof {
+                if budget.queries - self.runner.report().used.queries < 2 {
+                    return Ok(Attempt::Exhausted(error(
+                        "explain-budget",
+                        "Need two queries to verify iterator rows.",
+                    )));
+                }
+                let check = match Query::prepare(Dax::Query(&proof.plan.dax), edits) {
+                    Ok(query) => query,
+                    Err(d) => return Ok(Attempt::Failed(d)),
+                };
+                let sets = self.execute(check)?;
+                if self.runner.truncated() {
+                    return Ok(Attempt::Exhausted(error(
+                        "probe-truncated",
+                        "Independent replay exceeded the row budget.",
+                    )));
+                }
+                let packet = match proof.evidence(base, &sets, row) {
+                    Ok(packet) => packet,
+                    Err(d) => return Ok(Attempt::Failed(d)),
+                };
+                let n = rows::proof_size(packet);
+                if let Err(reason) = self.runner.charge_rows(n) {
+                    return Ok(Attempt::Failed(error("explain-budget", &reason)));
+                }
+                if let Some(d) = allowance(self.runner.report(), budget, rows.saturating_add(n)) {
+                    return Ok(Attempt::Failed(d));
+                }
+                Some(packet.to_owned())
+            } else {
+                None
+            };
+            let query = self.runner.report().queries.len();
+            let sets = self.execute(prepared)?;
+            if self.runner.truncated() {
+                return Ok(Attempt::Exhausted(error(
+                    "probe-truncated",
+                    "Replay exceeded the row budget.",
+                )));
+            }
+            if sets.is_empty() {
+                return Ok(Attempt::Failed(error(
+                    "probe-execution",
+                    "Replay rejected or returned a warning.",
+                )));
+            }
+            Ok(
+                match plan.compare_with(base, &sets, cell, row, evidence.as_deref()) {
+                    Ok(samples) => {
+                        for sample in &samples {
+                            if let Ok(answer) = &sample.value {
+                                self.runner
+                                    .charge_rows(
+                                        evidence
+                                            .as_deref()
+                                            .map_or_else(|| answer.len(), rows::proof_size),
+                                    )
+                                    .map_err(|s| error("explain-budget", &s))?;
+                            }
+                        }
+                        Attempt::Checked(query, samples)
+                    }
+                    Err(d) => Attempt::Failed(d),
+                },
+            )
+        })
+    }
 }
 
 fn finish(

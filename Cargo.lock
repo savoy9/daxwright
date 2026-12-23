@@ -233,6 +233,7 @@ dependencies = [
  "dax-live",
  "dax-model",
  "dax-semantics",
+ "dax-test",
 ]
 
 [[package]]

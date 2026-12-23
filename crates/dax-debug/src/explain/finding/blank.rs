@@ -1,0 +1,231 @@
+use super::*;
+use BlankCause::*;
+use dax_model::Cardinality;
+
+fn blank(step: &Step) -> bool {
+    matches!(step.value(), Some(Answer::Scalar(Value::Blank)))
+}
+
+fn missing_match(model: &Model, step: &Step) -> bool {
+    let Operation::ColumnCall("RELATED", table, column) = &step.op else {
+        return false;
+    };
+    let Some(Answer::Rows(data, _)) = step.value() else {
+        return false;
+    };
+    // Only the related key itself proves absence. A nullable attribute can
+    // return blank on a perfectly good match.
+    let mut keys = model.relationships.iter().filter_map(|r| {
+        let (from, to) = (r.from.as_ref()?, r.to.as_ref()?);
+        (r.is_active
+            && r.from_cardinality == Cardinality::Many
+            && r.to_cardinality == Cardinality::One
+            && &to.table == table
+            && &to.column == column)
+            .then(|| format!("{}[{}]", from.table, from.column))
+    });
+    let Some(key) = keys.next() else { return false };
+    keys.next().is_none()
+        && replay::index(data, &key).is_ok_and(|i| data.rows.iter().all(|r| r[i] != Value::Blank))
+}
+
+pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
+    if !blank(&steps[0]) {
+        f.kind = FindingKind::NotBlank;
+        return 0;
+    }
+    let mut at = 0;
+    let mut inherited = None;
+    loop {
+        let s = &steps[at];
+        let children = s.children.as_slice();
+        let mut finish = |cause| {
+            f.cause = Some(cause);
+            at
+        };
+        let next = match (&s.op, children) {
+            (Operation::Call("BLANK", 0), _) => return finish(inherited.unwrap_or(ExplicitBlank)),
+            (Operation::Call("COUNTROWS", 1), _) => return finish(NoRows),
+            (Operation::Call("CALCULATE", _), [body, ..]) | (Operation::Measure, [body]) => {
+                Some(*body)
+            }
+            (Operation::Call("DIVIDE", n @ (2 | 3)), [num, denom, ..]) if *n == children.len() => {
+                match steps[*denom].value() {
+                    Some(Answer::Scalar(Value::Blank)) => return finish(BlankDenominator),
+                    Some(Answer::Scalar(
+                        Value::Integer(0) | Value::Double(0.0) | Value::Currency(0),
+                    )) => return finish(ZeroDenominator),
+                    Some(Answer::Scalar(
+                        Value::Integer(_) | Value::Double(_) | Value::Currency(_),
+                    )) => {
+                        inherited = Some(BlankOperand);
+                        Some(*num)
+                    }
+                    _ => None,
+                }
+            }
+            (Operation::Call("IF", 2), [_, yes]) if steps[*yes].skipped() => return finish(Branch),
+            (Operation::Call("IF", n), [_, arms @ ..]) if *n == children.len() => {
+                inherited = Some(Branch);
+                arms.iter().copied().find(|&i| blank(&steps[i]))
+            }
+            (Operation::Call("SWITCH", n), _) if *n == children.len() => {
+                let mut arms = children
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| (*i > 0 && i % 2 == 0) || *i + 1 == *n)
+                    .map(|(_, &i)| i);
+                if n % 2 == 1 && arms.clone().all(|i| steps[i].skipped()) {
+                    return finish(Branch);
+                }
+                inherited = Some(Branch);
+                arms.find(|&i| blank(&steps[i]))
+            }
+            (Operation::Binary(op), [x, y]) if op == "*" || op == "/" => {
+                inherited = Some(BlankOperand);
+                if blank(&steps[*x]) {
+                    Some(*x)
+                } else if op == "*" && steps[*x].value().is_some() {
+                    Some(*y)
+                } else {
+                    None
+                }
+            }
+            (Operation::Call("SUMX" | "AVERAGEX" | "MAXX", 2), [input, body]) => {
+                if matches!(steps[*input].value(), Some(Answer::Rows(_, info)) if info.row_count == 0)
+                {
+                    return finish(NoRows);
+                }
+                let step = &steps[*body];
+                if let Some(Answer::Rows(data, info)) = step.value()
+                    && !info.truncated
+                    && info.children.is_none()
+                    && info.skipped.is_empty()
+                    && !data.rows.is_empty()
+                    && data.rows.len() as u64 == info.row_count
+                    && data
+                        .rows
+                        .iter()
+                        .all(|row| row.last() == Some(&Value::Blank))
+                {
+                    f.cause = Some(if missing_match(model, step) {
+                        MissingMatch
+                    } else {
+                        BlankOperand
+                    });
+                    if !step.children.is_empty() {
+                        f.gap = Some(step.gap(
+                            "The iterator body was blank on every row; its inner cause is unknown.",
+                        ));
+                    }
+                    return *body;
+                }
+                None
+            }
+            (Operation::ColumnCall("SUM" | "AVERAGE" | "MAX" | "MIN", ..), _) => return at,
+            _ => s.forwarded(steps, at),
+        };
+        if let Some(i) = next
+            && blank(&steps[i])
+        {
+            at = i;
+            continue;
+        }
+        let gap = children
+            .iter()
+            .map(|&i| &steps[i])
+            .find(|step| step.value().is_none() && !step.skipped())
+            .unwrap_or(s);
+        f.gap = Some(gap.gap("No verified blank propagation rule for this step."));
+        return at;
+    }
+}
+
+/// Diagnose a reached blank in the original projection. Skipped expressions
+/// have no value and cannot be the source of a blank.
+pub fn why_blank<'a>(
+    target: impl Into<Execution<'a>>,
+    query: &str,
+    cell: &Cell,
+    folder: Option<&Load>,
+    limits: impl Into<Limits>,
+) -> CommandResult {
+    diagnose(target, limits.into(), |session, live| {
+        let (analysis, edits) = execute::setup(live, query, cell, folder)?;
+        let model = folder.map_or(&live.model, |f| &f.model);
+        let base = session.baseline(query, &edits)?;
+        let mut subject = Subject {
+            analysis,
+            edits,
+            model,
+            edited: folder.is_some(),
+        };
+        let mut tree = Explanation::default();
+        session.observe(&mut tree, &mut subject, cell, None, Some(&base))?;
+        let a = &subject.analysis;
+        let tree = Tree::new(a, tree)?;
+        let mut report = Report::new(Some(cell.clone()), 1, FindingKind::Blank);
+        let at = locate(model, &tree.steps, &mut report.finding);
+        let step = &tree.steps[at];
+        if matches!(
+            report.finding.cause,
+            Some(ZeroDenominator | BlankDenominator)
+        ) && let Some((query, label, Answer::Scalar(value))) =
+            &tree.steps[step.children[1]].sample
+        {
+            report.finding.evidence = Some(dax_contract::ProbeReplay {
+                query: *query,
+                result_set: a.visual.result,
+                column: Some(label.clone()),
+                rows: None,
+            });
+            report.evidence = Some(value.clone());
+        }
+        if blank(step)
+            && let Operation::ColumnCall("SUM" | "AVERAGE" | "MAX" | "MIN", table, _) = &step.op
+        {
+            let rows = base.iter().map(|s| s.rows.len() as u32).sum();
+            if let Some(d) = allowance(session.runner.report(), session.limits.budget, rows) {
+                report.truncated = true;
+                report.finding.gap = Some(*d);
+            } else if let Some((plan, label)) = a.empty_check(at, table) {
+                let row = a.locate(&base, cell)?;
+                let query = session.runner.report().queries.len();
+                let sets =
+                    session.execute(Query::prepare(Dax::Query(&plan.dax), &subject.edits)?)?;
+                if session.runner.truncated() || sets.is_empty() {
+                    return Err(error("probe-execution", "Incomplete empty-table check."));
+                }
+                if plan.single(&base, &sets, cell, row, None)? != Answer::Scalar(Value::Blank) {
+                    return Err(error(
+                        "probe-changed",
+                        "The aggregate no longer returns blank.",
+                    ));
+                }
+                let set = &sets[a.visual.result];
+                let value = &set.rows[row][replay::index(set, &label)?];
+                report.finding.cause = Some(match value {
+                    Value::Boolean(true) => NoRows,
+                    Value::Boolean(false) => BlankOperand,
+                    _ => {
+                        return Err(error(
+                            "probe-context",
+                            "Expected a Boolean empty-table check.",
+                        ));
+                    }
+                });
+                report.finding.evidence = Some(dax_contract::ProbeReplay {
+                    query,
+                    result_set: a.visual.result,
+                    column: Some(label),
+                    rows: None,
+                });
+                report.evidence = Some(value.clone());
+            } else {
+                report.finding.gap = Some(step.gap("Cannot check row presence in this frame."));
+            }
+        }
+        report.select(tree, at, a.visual.count);
+        Ok(report)
+    })
+}

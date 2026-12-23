@@ -48,6 +48,17 @@ fn key_join_preserves_missing_blank_and_type_differences() {
 }
 
 #[test]
+fn paired_debug_cell_follows_typed_keys_and_never_fills_a_missing_row() {
+    let left = rows(vec![(2, Blank), (1, Double(-0.0))]).result_sets;
+    let right = rows(vec![(1, Double(0.0)), (2, String("".into()))]).result_sets;
+    let (count, cell) = first_cell(&left, &right, false).unwrap();
+    assert_eq!(count, 2);
+    assert_eq!(cell.unwrap().row["T[K]"], Integer(2));
+    let suppressed = rows(vec![(1, Double(0.0))]).result_sets;
+    assert!(first_cell(&left, &suppressed, false).is_err());
+}
+
+#[test]
 fn signed_zeros_match_exactly_as_keys_and_values() {
     let side = |zero| {
         let mut query = rows(vec![(1, Double(zero))]);

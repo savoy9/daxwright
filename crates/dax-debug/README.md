@@ -1,8 +1,8 @@
-# Probe and explain a visual cell
+# Debug a visual cell
 
 Use `--desktop <port>` or `--service <workspace XMLA URL> <model>` with full
 metadata access. By default an administrator may see more rows than the
-report viewer. For `probe` and `explain`, pass the same [identity options](../dax-live/README.md#query-identity)
+report viewer. For all four commands, pass the same [identity options](../dax-live/README.md#query-identity)
 (`--role` once per role, `--as-user` for a user) to discovery and replay.
 Each invocation uses one verified identity for the baseline and every replay.
 The caller reads metadata and snapshots separately. `list` can therefore
@@ -32,7 +32,7 @@ $result.engine.queries[-1].resultSets[0].rows[0][0]  # integer 21, not West's 3
 
 `--query -` reads the original UTF-8 DAX from stdin. `--edits` takes a complete
 [matching TMDL folder](../dax-live/README.md#previewing-edits) on both invocations.
-No deployment or model writes. Neither command is an MCP tool.
+No deployment or model writes. No debugger command is an MCP tool.
 
 `list` reads metadata but runs no DAX. Each `path` is a JSON array of opaque
 [node IDs](../../docs/adr/0006-shared-json-formats.md): each call site on the
@@ -190,6 +190,100 @@ it is not a signal to try individual probes.
 and marks unfinished nodes. With no verified values, drift or an interrupted
 session (including a deadline that prevents final verification), `refused`
 retains usage, attempted query texts and any available tree without values.
+
+## Find a difference or a blank
+
+```powershell
+daxwright diverge --desktop $port '[Total Units]+2' '[Total Units]+3' --column 'Dispatch[Depot]'
+daxwright diverge --desktop $port '[Billed]' --edits $folder
+daxwright diverge --desktop $port $q ($q.Replace('+2','+3')) --cell $cell
+daxwright why_blank --desktop $port --query 'EVALUATE ROW("Score",DIVIDE([Total Units],0))' --cell $cell
+```
+
+Both commands share `explain`'s limits **across the invocation**, including
+both sides, replays and retries. They use the same verified identity and
+query-only edit closure. `diverge` compares live against the edited version
+of the named subject, not every other affected caller. Specify the caller
+to debug it. `why_blank --edits` diagnoses the edited version.
+
+Read `engine.finding.kind` and `cell`, then `engine.nodes` (left and right
+for a difference, one node for a blank). Each has the expression, source
+span, occurrence path and replay pointer described above. `source.kind: dax`
+addresses the corresponding original query, including generated contexts
+or template substitution, before adding preview definitions. Attempted
+queries keep exact DAX; only selected evidence retains data. Never log it.
+
+`ok` (0) can report a `difference` or `blank`: unlike `equiv`, the debugger
+is answering a question, not gating a rewrite. A `gap` means **the origin
+could be in the unchecked step**. This is a `degraded` (1) observation,
+not a claim to have found the first difference or explained the blank.
+Fallbacks and budget stops also degrade an answer. Without checked roots
+or on interrupted verification the result is `refused` (2), without values.
+
+### Choosing and comparing a cell
+
+- Two expressions use [equiv's sampling](../dax-test/) including totals,
+  blanks, single values and pairs. `--column` and `--filter` customize it.
+  `--query` **instead** searches one `equiv` template with `[__equiv]`
+  and output `[value]`. Take the first unequal paired row in `EVALUATE`
+  then serialized typed-key order. Missing rows cannot witness a value.
+  With `--cell`, pass two full original queries (or one with `--edits`),
+  or two expressions and a template. Matrix cells need explicit keys.
+- `noDifferenceFound` covers only `contexts` paired rows, not a proof.
+  Compare typed values exactly, including blank versus zero versus empty
+  text. Signed double zeroes match. Equal roots, including cancelled errors,
+  are not counterexamples. Reuse both original result sets as baselines;
+  reserve half the remaining query allowance for the second explanation.
+- Follow unequal children in argument order, `CALCULATE` filters before
+  the expression they affect. Prune equal subtrees. Follow checked `RETURN`
+  values and variable uses back to their initializers, not declaration order.
+  Parentheses and verified aliases need not match. Pair like operations by
+  position, never by text search. Changed iterator shapes or a `FILTER`
+  replaced by a Boolean filter can leave a gap; report the checked boundary
+  or next observed difference with the gap, not a guessed correspondence.
+- Compare complete row bags with multiplicity. For scalar row differences
+  `iteration` gives the two zero-based replay row indices for the same
+  typed input. Follow only that row. Truncation, nested bags and ambiguous
+  duplicates cannot identify a first differing row. Calculation items stay
+  in the explanation at their application sites; trace aligned item bodies
+  only when checked, not through unrelated transformations.
+
+### Tracing a blank
+
+`why_blank` returns `notBlank` for a nonblank root. For `blank`, follow
+verified measure calls, variables, `CALCULATE`, selected branches and
+blank-propagating operands. `cause` distinguishes `explicitBlank`, `branch`,
+`blankOperand`, `zeroDenominator`, `blankDenominator`, `noRows` and
+`missingMatch`. A skipped arm has **no** value. `evidence` points to the
+denominator or to an extra `ISEMPTY` check in the same scalar frames as
+a blank `SUM`, `AVERAGE`, `MIN` or `MAX`. `COUNTROWS` and complete iterator
+inputs also identify empty tables. A nonempty all-blank iterator body is
+not an empty table. Only a blank `RELATED` **key** with nonblank foreign
+keys on every captured input and an unambiguous active many-to-one
+relationship identifies a missing match. Nullable attributes alone do not.
+Unsupported propagation, including opaque item transformations, leaves a gap.
+
+### Reproduce the findings
+
+[Offline tests](src/explain/finding/tests.rs) are invented fixtures. The
+[CLI controls](tests/findings.py) require a live **synthetic** Desktop model.
+Stage the copy below, open its `DispatchLab.pbip`, refresh if necessary,
+then supply only that instance's port. Close without saving.
+
+```powershell
+cargo build --locked -p dax-cli
+$lab = Join-Path $env:TEMP "findings-$([guid]::NewGuid())"
+uv run --no-project python crates\dax-debug\tests\findings.py $lab
+uv run --no-project python crates\dax-debug\tests\findings.py $lab --port $port
+```
+
+On Desktop, **8 of 12** planted differences were localized and four
+reported as uncertain (refused iterator, changed iterator shape, changed
+filter form and an edited caller with a new conditional). **9 of 10**
+blank causes were localized; `SELECTEDVALUE` with multiple values was
+uncertain. None missed. Separate controls cover cancelled roots, signed
+zero, empty text, identity, skipped arms and budget cuts. These results
+are for the synthetic fixture, not the service.
 
 ## Calculation items
 

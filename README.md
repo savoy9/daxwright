@@ -13,7 +13,7 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results, `probe` reads one scalar subexpression and `explain` follows a measure step by step. All four engine commands work on Desktop or the service and can preview TMDL edits. MCP is offline only.
+Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results, `probe` reads a subexpression and `explain` follows a measure step by step. `diverge` locates a difference and `why_blank` traces a blank. Engine commands accept Desktop or service targets and can preview TMDL edits. MCP is offline only.
 
 | Crate | Purpose | State |
 |---|---|---|
@@ -24,7 +24,7 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
 | [`dax-test`](crates/dax-test/) | Compare measure versions without deployment | Generated filter contexts, query replay and dependent measures |
 | [`dax-debug`](crates/dax-debug/) | Probe a scalar or explain a measure in a visual cell | Desktop and service models |
-| `dax-cli` | Run `daxwright` | `check`, `run`, `equiv`, `probe`, `explain` and a local MCP server for checks and model lookup |
+| `dax-cli` | Run `daxwright` | `check`, `run`, `equiv`, `probe`, `explain`, `diverge`, `why_blank` and a local MCP server for checks and model lookup |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -86,7 +86,7 @@ and a reason. `refused` (2) has no values, even after a late engine error.
 
 ## Test as a role or user
 
-`run`, `equiv`, `probe` and `explain` use your own access by default. To
+`run`, `equiv` and the debugger commands use your own access by default. To
 test a different view, add `--role <name>` once per role, `--as-user <UPN>`
 once, or both. Use exact role names, not a comma-separated list.
 
@@ -115,6 +115,15 @@ the path to a scalar. For the service, replace `--desktop <port>` with
 cell and optional `--edits` folder. The [example and refusal codes](crates/dax-debug/)
 show how to distinguish a blank from a padded cell or a skipped branch.
 This is CLI-only. Never log the result, definitions or replay text.
+
+Use [`diverge` and `why_blank`](crates/dax-debug/#find-a-difference-or-a-blank)
+for a short answer instead of a tree. Read `engine.finding` and `engine.nodes`.
+A `gap` means the reported step is a checked observation, not a proven origin.
+
+```powershell
+daxwright diverge --desktop 12345 '[Total Units]+2' '[Total Units]+3' --column 'Dispatch[Depot]'
+daxwright why_blank --desktop 12345 --query 'EVALUATE ROW("v",DIVIDE([Total Units],0))' --cell '{"resultSet":0,"column":"[v]","row":{}}'
+```
 
 ## Compare a rewrite
 

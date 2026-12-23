@@ -15,7 +15,7 @@ mod rows;
 mod tests;
 mod visual;
 pub use execute::{DEFAULT_BUDGET, probe};
-pub use explain::{EXPLAIN_BUDGET, explain};
+pub use explain::{EXPLAIN_BUDGET, diverge, explain, why_blank};
 
 /// The shared invocation budget and the maximum rows shown per row probe.
 #[derive(Clone, Copy)]
@@ -279,6 +279,7 @@ fn calculation_guard(model: &Model) -> String {
 pub struct Analysis {
     visual: visual::Visual,
     nodes: Vec<ProbeNode>,
+    operations: std::collections::HashMap<NodeId, context::Operation>,
     unclassified: HashSet<usize>,
     frames: Vec<Vec<context::Frame>>,
     prefix: String,
@@ -348,6 +349,7 @@ fn analyze_query(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
     let mut analysis = Analysis {
         visual,
         nodes: vec![],
+        operations: Default::default(),
         unclassified: HashSet::new(),
         frames: vec![],
         prefix,
