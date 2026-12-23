@@ -47,6 +47,25 @@ fn model() -> Model {
 }
 
 #[test]
+fn nested_selection_is_guarded_in_the_row_not_taken_from_the_cell() {
+    let m = model();
+    let q = card("SUMX(VALUES(Dispatch[Depot]),MAXX(VALUES(Scenario[Choice]),[Total Units]))");
+    let a = analyze_query(&m, &q, &cell(0)).unwrap();
+    let body = node(&a, "SUM ( Dispatch[Units] )");
+    let at = a.occurrence(&body.path).unwrap();
+    assert!(!a.calls.iter().any(|call| call.start == at));
+    let p = a.plan(&body.path).unwrap();
+    let inner = p
+        .dax
+        .split_once("ADDCOLUMNS(VALUES(Scenario[Choice])")
+        .unwrap()
+        .1;
+    assert!(inner.contains("IF(CALCULATE((NOT ISCROSSFILTERED("));
+    assert!(inner.contains(r#""U","X""#));
+    assert!(a.proof(&m, at, &cell(0)).unwrap().is_some());
+}
+
+#[test]
 fn cancellation_cannot_hide_an_unexpanded_measure_in_a_capture() {
     let m = model();
     // With the item applied twice these checks all pass: the root is 15,

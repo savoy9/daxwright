@@ -4,7 +4,7 @@ use dax_live::{Dax, Edits, Execution, LiveModel, Runner};
 use dax_model::Load;
 
 pub const DEFAULT_BUDGET: Budget = Budget {
-    queries: 3,
+    queries: 4,
     rows: 2000,
     time_ms: 30_000,
 };
@@ -102,12 +102,45 @@ pub fn probe<'a>(
                 d
             })
         })?;
-        let remaining = budget
-            .rows
-            .saturating_sub(r.report().used.rows.saturating_add(rows));
+        let proof = analysis.proof(model, at, cell).map_err(&mut fail)?;
+        let remaining = budget.rows.saturating_sub(
+            r.report()
+                .used
+                .rows
+                .saturating_add(rows.saturating_mul(if proof.is_some() { 2 } else { 1 })),
+        );
         let plan = analysis
             .build(&[at], false, row_limit.min(remaining))
             .map_err(&mut fail)?;
+        let evidence = if let Some(proof) = proof {
+            if budget.queries.saturating_sub(r.report().used.queries) < 2 {
+                return Err(fail(error(
+                    "probe-budget",
+                    "Need two queries to verify iterator rows.",
+                )));
+            }
+            let prepared = r.prepare(Dax::Query(&proof.plan.dax), &edits)?;
+            let sets = r.execute_replay(c, prepared)?;
+            if r.truncated() || sets.is_empty() {
+                return Err("Independent row replay was incomplete.".into());
+            }
+            let packet = proof
+                .evidence(&r.report().queries[0].result_sets, &sets, row)
+                .map_err(&mut fail)?
+                .to_owned();
+            let n = rows::proof_size(&packet);
+            r.charge_rows(n)
+                .map_err(|s| fail(error("probe-budget", &s)))?;
+            if budget.rows - r.report().used.rows < rows.saturating_add(n) {
+                return Err(fail(error(
+                    "probe-budget",
+                    "Insufficient budget for complete iterator rows.",
+                )));
+            }
+            Some(packet)
+        } else {
+            None
+        };
         let replay = r.prepare(Dax::Query(&plan.dax), &edits)?;
         r.execute(c, replay)?;
         if r.truncated() || r.has_engine_warnings() {
@@ -119,14 +152,19 @@ pub fn probe<'a>(
         }
         let queries = &r.report().queries;
         let value = plan
-            .compare(
+            .single(
                 &queries[0].result_sets,
                 &queries.last().unwrap().result_sets,
                 cell,
                 row,
+                evidence.as_deref(),
             )
             .map_err(fail)?;
-        r.charge_rows(value.len())?;
+        r.charge_rows(
+            evidence
+                .as_deref()
+                .map_or_else(|| value.len(), rows::proof_size),
+        )?;
         let mut node = analysis.nodes[at].clone();
         node.parent = None;
         unclassified = analysis.unclassified.contains(&at);

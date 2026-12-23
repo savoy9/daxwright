@@ -10,6 +10,7 @@ use replay::Answer::Scalar;
 #[cfg(feature = "live-tests")]
 mod everyday;
 mod items;
+mod iteration;
 
 pub(super) fn fixture() -> Model {
     let load = dax_model::load_tmdl([(
@@ -396,10 +397,7 @@ fn matrix_prefix_refusal_is_node_local_even_for_one_parent() {
         )
         .replace(",Pairs,", ",");
     let b = analyze(&fixture(), &free, &c).unwrap();
-    assert_eq!(
-        node(&b, "5").refusal.as_ref().unwrap().code,
-        "probe-untested"
-    );
+    assert!(node(&b, "5").refusal.is_none());
     let p = a.plan(&node(&a, "[Boxes]").path).unwrap();
     let mut sets = vec![
         set(

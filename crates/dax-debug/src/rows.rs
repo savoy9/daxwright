@@ -1,19 +1,31 @@
 //! One bounded, typed packet per core cell. Only the serializer has a row limit.
 use super::*;
-use dax_contract::{Column, ProbeRows, ResultSet, Value};
+use dax_contract::{Column, ProbeChildren, ProbeRows, ResultSet, Value};
 use dax_model::DataType;
 use std::ops::Range;
+
+mod proof;
+mod shape;
+pub(super) use proof::Proof;
+
+pub(super) fn proof_size(packet: &str) -> u32 {
+    // Each parent and leaf record ends in exactly one '!' (never a value tag).
+    u32::try_from(packet.matches('!').count()).unwrap_or(u32::MAX)
+}
 
 pub(super) struct Source {
     table: String,
     keys: Vec<Key>,
     iteration: Option<Iteration>,
+    unique: bool,
+    pub extended: bool,
 }
 
 struct Key {
     label: String,
     reference: String,
-    kind: DataType,
+    kind: Option<DataType>,
+    origin: Target,
 }
 
 impl Key {
@@ -29,7 +41,11 @@ impl Key {
                 dax_core::quote_table_name(table),
                 dax_core::quote_bracketed_name(&column.name)
             ),
-            kind,
+            kind: Some(kind),
+            origin: Target::Column {
+                table: table.into(),
+                name: column.name.clone(),
+            },
         })
     }
 }
@@ -57,36 +73,16 @@ struct Iteration {
 
 impl Source {
     pub fn table(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
-        let mut base = id;
-        if let ("FILTER", [input, _]) = (b.call(base), b.args(base).as_slice()) {
-            base = *input;
-        }
-        let column = match (b.call(base), b.args(base).as_slice()) {
-            ("VALUES" | "ALL", [arg]) => {
-                base = *arg;
-                true
-            }
-            _ => false,
-        };
-        let (table, name) = match b.target(base)? {
-            Target::Column { table, name } if column => (table, Some(name)),
-            Target::Table(table) => (table, None),
-            _ => return None,
-        };
-        let t = model.tables.iter().find(|t| &t.name == table)?;
-        let keys = t
-            .columns
-            .iter()
-            .filter(|c| name.is_none_or(|n| n == &c.name))
-            .map(|c| Key::new(table, c))
-            .collect::<Option<Vec<_>>>()?;
-        if !(1..=16).contains(&keys.len()) {
-            return None;
-        }
+        let (keys, extended) = shape::keys(model, b, id, 0)?;
         Some(Self {
             table: b.raw(id).into(),
             keys,
             iteration: None,
+            unique: b.call(id) == "VALUES"
+                && b.args(id)
+                    .first()
+                    .is_some_and(|&arg| matches!(b.target(arg), Some(Target::Column { .. }))),
+            extended,
         })
     }
 
@@ -163,6 +159,8 @@ impl Source {
             }),
             table,
             keys,
+            unique: false,
+            extended: false,
         })
     }
 
@@ -187,6 +185,18 @@ impl Source {
 
     pub fn count(&self) -> String {
         format!("COALESCE(COUNTROWS({}),0)", self.table)
+    }
+
+    pub fn parent(&self) -> bool {
+        self.unique && self.nestable()
+    }
+
+    pub fn nestable(&self) -> bool {
+        self.iteration.as_ref().is_none_or(|i| i.name != "FILTER")
+    }
+
+    pub fn scalar(&self) -> bool {
+        self.iteration.is_some()
     }
 
     pub fn rebuild(
@@ -232,15 +242,23 @@ impl Source {
         Ok((i.range.start - start..i.range.end - start, expr))
     }
 
-    pub fn packet(&self, p: &str, value: &str, reached: &str, limit: u32) -> String {
+    pub fn packet(&self, p: &str, value: &str, reached: &str, limit: i64, nested: bool) -> String {
         let mut fields = String::new();
         for (n, key) in self.keys.iter().enumerate() {
-            let field = encode(p, &key.reference, Some(key.kind));
+            let field = encode(p, &key.reference, key.kind);
             fields.push_str(&format!(r#", "{p}k{n}", {field}"#));
         }
         let mut check = format!("COALESCE(COUNTROWS({p}rows),0) == {}", self.count());
         let input = if let Some(i) = &self.iteration {
-            let child = encode(p, value, None);
+            let child = if nested {
+                // The tagged alphabet contains neither separator. Keep the
+                // entire child packet in the record that produced it.
+                let body = encode(p, &format!("[{p}full]"), None);
+                fields.push_str(&format!(r#", "{p}body", {body}"#));
+                format!(r#"SUBSTITUTE(SUBSTITUTE(({value}),"|","^"),UNICHAR(10),";")"#)
+            } else {
+                encode(p, value, None)
+            };
             fields.push_str(&format!(r#", "{p}child", [{p}v]"#));
             let parent = &i.original;
             if i.name == "FILTER" {
@@ -251,7 +269,7 @@ impl Source {
                 check.push_str(&format!(" && {}({p}rows,[{p}full]) == ({parent})", i.name));
             }
             format!(
-                r#"ADDCOLUMNS({},"{p}full",{},"{p}v",IF(({reached})==1,{child},"U"))"#,
+                r#"ADDCOLUMNS({},"{p}full",{},"{p}v",IF(({reached})==1,{child},IF(ISBLANK({reached}),"U","X")))"#,
                 self.table, i.body
             )
         } else {
@@ -269,15 +287,24 @@ RETURN IF({check},"Y","X") & TOCSV(SELECTCOLUMNS({p}rows{fields},"{p}end","!"),{
         &self,
         packet: &Value,
         count: &Value,
-        limit: u32,
+        display: Display<'_>,
         label: &str,
         node: &NodeId,
     ) -> Result<(ResultSet, ProbeRows)> {
+        let Display {
+            limit,
+            checked,
+            inner,
+        } = display;
         let Value::Integer(n) = count else {
             return Err(incomplete());
         };
         let row_count = u64::try_from(*n).map_err(|_| incomplete())?;
-        let expected = row_count.min(u64::from(limit)) as usize;
+        let expected = if checked {
+            row_count
+        } else {
+            row_count.min(u64::from(limit))
+        };
         let mut columns: Vec<_> = self
             .keys
             .iter()
@@ -288,8 +315,12 @@ RETURN IF({check},"Y","X") & TOCSV(SELECTCOLUMNS({p}rows{fields},"{p}end","!"),{
             .collect();
         if self.iteration.is_some() {
             columns.push(Column {
-                name: label.into(),
-                node_id: Some(node.clone()),
+                name: if inner.is_some() {
+                    format!("{label}.body")
+                } else {
+                    label.into()
+                },
+                node_id: inner.is_none().then(|| node.clone()),
             });
         }
         let Value::String(packet) = packet else {
@@ -302,42 +333,87 @@ RETURN IF({check},"Y","X") & TOCSV(SELECTCOLUMNS({p}rows{fields},"{p}end","!"),{
             ));
         }
         let text = packet.strip_prefix('Y').ok_or_else(incomplete)?;
-        let mut rows = Vec::new();
+        let mut rows = vec![];
+        let mut info = ProbeRows {
+            row_count,
+            limit,
+            truncated: row_count > u64::from(limit),
+            skipped: vec![],
+            children: inner.map(|_| vec![]),
+        };
+        let mut seen = 0;
         for record in text.split_terminator('\n') {
-            let fields = record.strip_suffix("|!").ok_or_else(incomplete)?;
+            seen += 1;
+            let show = seen <= u64::from(limit);
+            let mut fields = record.strip_suffix("|!").ok_or_else(incomplete)?;
+            if let Some(inner) = inner {
+                let (parent, child) = fields.rsplit_once('|').ok_or_else(incomplete)?;
+                fields = parent;
+                let bag = if child == "U" {
+                    ProbeChildren::Skipped
+                } else {
+                    let (n, packet) = child.split_once(':').ok_or_else(incomplete)?;
+                    let (data, rows) = inner.decode(
+                        &Value::String(packet.replace('^', "|").replace(';', "\n")),
+                        &Value::Integer(n.parse().map_err(|_| incomplete())?),
+                        Display {
+                            limit,
+                            checked: true,
+                            inner: None,
+                        },
+                        label,
+                        node,
+                    )?;
+                    info.truncated |= rows.truncated;
+                    ProbeChildren::Reached { data, rows }
+                };
+                if show {
+                    info.children.as_mut().unwrap().push(bag);
+                }
+            }
             let mut row = Vec::new();
+            let mut skipped = false;
             for (index, field) in fields.split('|').enumerate() {
                 if field == "U" {
+                    if checked && self.scalar() && inner.is_none() && index == self.keys.len() {
+                        skipped = true;
+                        continue;
+                    }
                     return Err(error(
                         "probe-unreached",
                         "The selected branch did not run on every displayed row.",
                     ));
                 }
                 let value = decode(field)
-                    .filter(|v| self.keys.get(index).is_none_or(|k| matches_type(v, k.kind)))
+                    .filter(|v| self.keys.get(index).and_then(|k| k.kind).is_none_or(|kind| matches_type(v, kind)))
                     .ok_or_else(|| error(
                         "probe-encoding",
                         "Cannot decode a row value exactly. Unsupported type, precision, length or invalid packet.",
                     ))?;
                 row.push(value);
             }
-            if row.len() != columns.len() || rows.len() >= expected {
+            if row.len() + usize::from(skipped) != columns.len() || seen > expected {
                 return Err(incomplete());
             }
-            rows.push(row);
+            if show {
+                if skipped {
+                    info.skipped.push(row);
+                } else {
+                    rows.push(row);
+                }
+            }
         }
-        if rows.len() != expected {
+        if seen != expected {
             return Err(incomplete());
         }
-        Ok((
-            ResultSet { columns, rows },
-            ProbeRows {
-                row_count,
-                limit,
-                truncated: row_count > u64::from(limit),
-            },
-        ))
+        Ok((ResultSet { columns, rows }, info))
     }
+}
+
+pub(super) struct Display<'a> {
+    pub limit: u32,
+    pub checked: bool,
+    pub inner: Option<&'a Source>,
 }
 
 fn incomplete() -> Box<Diagnostic> {

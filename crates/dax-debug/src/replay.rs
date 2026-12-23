@@ -1,6 +1,6 @@
 use super::*;
 use context::Frame;
-use dax_contract::{Column, ProbeReplay, ProbeRows, ResultSet, Value};
+use dax_contract::{Column, ProbeChildren, ProbeReplay, ProbeRows, ResultSet, Value};
 use std::collections::BTreeMap;
 
 const DIAGNOSTICS: [&str; 5] = ["value", "reached", "root", "sentinel", "rebuilt"];
@@ -60,10 +60,15 @@ impl Answer {
                 (Some(label), None)
             }
             Self::Rows(data, info) => {
-                let column = data
-                    .columns
-                    .iter()
-                    .find(|c| c.node_id.is_some())
+                let leaf = match &info.children {
+                    Some(children) => children.iter().find_map(|bag| match bag {
+                        ProbeChildren::Reached { data, .. } => Some(data),
+                        ProbeChildren::Skipped => None,
+                    }),
+                    None => Some(&data),
+                };
+                let column = leaf
+                    .and_then(|s| s.columns.iter().find(|c| c.node_id.is_some()))
                     .map(|c| c.name.clone());
                 *set = data;
                 (column, Some(info))
@@ -116,10 +121,30 @@ impl Analysis {
     }
 
     pub(super) fn source(&self, at: usize) -> Option<&rows::Source> {
-        self.frames[at].iter().find_map(|f| match f {
+        self.sources(at).next()
+    }
+
+    pub(super) fn sources(&self, at: usize) -> impl Iterator<Item = &rows::Source> {
+        self.frames[at].iter().filter_map(|f| match f {
             Frame::Rows(source) => Some(source.as_ref()),
             _ => None,
         })
+    }
+
+    pub(super) fn needs_proof(&self, at: usize) -> bool {
+        self.source(at).is_some()
+            && (!self.visual.secondary.is_empty()
+                || (!self.visual.filters.is_empty()
+                    && self
+                        .visual
+                        .grouping
+                        .as_ref()
+                        .is_some_and(|g| g.columns.iter().any(|(_, _, flag)| flag.is_some())))
+                || self.sources(at).nth(1).is_some()
+                || self.frames[at]
+                    .iter()
+                    .any(|f| matches!(f, Frame::CheckRows))
+                || self.sources(at).any(|s| s.extended))
     }
 
     pub(super) fn build(
@@ -207,7 +232,10 @@ impl Analysis {
         let mut reached = "1".to_string();
         let mut rebuilt: Option<String> = None;
         let mut count: Option<String> = None;
-        let mut capture: Option<(&rows::Source, String)> = None;
+        let mut captures: Vec<(&rows::Source, String, String)> = Vec::new();
+        let levels = self.sources(at).count();
+        let mut level = levels;
+        let checked = self.needs_proof(at);
         let mut constant = false;
         let mut home = None;
         let mut applied_root = None;
@@ -260,17 +288,15 @@ impl Analysis {
                     // Freeze the child before putting it back, so a surrounding
                     // CALCULATE cannot apply the same filters to the probe twice.
                     let mut original = body.to_string();
-                    if let Some((source, child)) = capture.take() {
-                        let (range, reference) = source.rebuild(
-                            prefix,
-                            *start,
-                            occurrence.clone(),
-                            &child,
-                            rebuilt.take(),
-                        )?;
+                    let mut range = occurrence.clone();
+                    for (source, child, p) in captures.drain(..) {
+                        let (span, reference) =
+                            source.rebuild(&p, *start, range, &child, rebuilt.take())?;
+                        range = span;
+                        rebuilt = Some(reference);
+                    }
+                    if let Some(reference) = rebuilt.take() {
                         original.replace_range(range, &reference);
-                    } else if let Some(reference) = rebuilt.take() {
-                        original.replace_range(occurrence.clone(), &reference);
                     } else {
                         let replacement = format!("{prefix}captured");
                         original.replace_range(occurrence.clone(), &replacement);
@@ -295,6 +321,7 @@ impl Analysis {
                     home = table.as_deref();
                 }
                 Frame::Constant => constant = true,
+                Frame::CheckRows => (),
                 Frame::Surround(before, after) => {
                     value = format!("{before}{value}{after}");
                     reached = format!("{before}{reached}{after}");
@@ -312,11 +339,31 @@ impl Analysis {
                             "Row probes need a limit from 1 to 1000 and room in the row budget.",
                         ));
                     }
-                    let packet = source.packet(prefix, &value, &reached, limit);
-                    capture = Some((source.as_ref(), value));
-                    value = packet;
+                    level -= 1;
+                    let p = if level == 0 {
+                        prefix.to_owned()
+                    } else {
+                        format!("{prefix}inner")
+                    };
+                    let nested = level + 1 < levels;
+                    let packet = source.packet(
+                        &p,
+                        &value,
+                        &reached,
+                        if checked { -1 } else { i64::from(limit) },
+                        nested,
+                    );
+                    captures.push((source.as_ref(), value, p));
+                    value = if level == 0 {
+                        count = Some(source.count());
+                        packet
+                    } else {
+                        format!(
+                            r#"FORMAT({},"0","en-US") & ":" & ({packet})"#,
+                            source.count()
+                        )
+                    };
                     reached = "1".into();
-                    count = Some(source.count());
                 }
             }
         }
@@ -366,7 +413,7 @@ impl Analysis {
     }
 }
 
-fn index(set: &ResultSet, name: &str) -> Result<usize> {
+pub(super) fn index(set: &ResultSet, name: &str) -> Result<usize> {
     let mut matches = set
         .columns
         .iter()
@@ -387,6 +434,7 @@ fn row_key(
     row: &[Value],
     labels: &[String],
     matrix: bool,
+    grouping: Option<&visual::Grouping>,
 ) -> Result<BTreeMap<String, Value>> {
     let mut key = BTreeMap::new();
     let mut subtotal = false;
@@ -398,12 +446,23 @@ fn row_key(
             };
             if i == 0
                 || (subtotal && !flag)
-                || (*flag && row[index(set, &labels[i - 1])?] != Value::Blank)
+                || (*flag && grouping.is_none() && row[index(set, &labels[i - 1])?] != Value::Blank)
             {
                 return Err(error(
                     "probe-matrix",
                     "Non-prefix subtotal or populated subtotal key.",
                 ));
+            }
+            if *flag && let Some(grouping) = grouping {
+                for (key, _, _) in grouping
+                    .columns
+                    .iter()
+                    .filter(|(_, _, f)| f.as_ref() == Some(label))
+                {
+                    if row[index(set, key)?] != Value::Blank {
+                        return Err(error("probe-matrix", "Populated key in a rolled-up group."));
+                    }
+                }
             }
             subtotal = *flag;
         }
@@ -451,7 +510,7 @@ impl Analysis {
         let matrix = !v.secondary.is_empty();
         if matrix {
             for row in &sets[v.axis].rows {
-                let keys = row_key(&sets[v.axis], row, &v.secondary, true)?;
+                let keys = row_key(&sets[v.axis], row, &v.secondary, true, v.grouping.as_ref())?;
                 if mapping.contains(&keys) {
                     return Err(error(
                         "probe-matrix",
@@ -463,7 +522,7 @@ impl Analysis {
         }
         let mut found = None;
         for (i, row) in set.rows.iter().enumerate() {
-            let mut key = row_key(set, row, &v.keys, matrix)?;
+            let mut key = row_key(set, row, &v.keys, matrix, v.grouping.as_ref())?;
             if matrix {
                 let bad = || error("probe-matrix", "Missing or invalid zero-based ColumnIndex.");
                 let Value::Integer(n) = row[index(set, &v.index)?] else {
@@ -496,6 +555,7 @@ impl Plan<'_> {
         self.analysis.locate(sets, cell)
     }
 
+    #[cfg(test)]
     pub fn compare(
         &self,
         base: &[ResultSet],
@@ -503,10 +563,21 @@ impl Plan<'_> {
         cell: &Cell,
         row: usize,
     ) -> Result<Answer> {
+        self.single(base, actual, cell, row, None)
+    }
+
+    pub fn single(
+        &self,
+        base: &[ResultSet],
+        actual: &[ResultSet],
+        cell: &Cell,
+        row: usize,
+        proof: Option<&str>,
+    ) -> Result<Answer> {
         let [probe] = &self.probes[..] else {
             return Err(error("probe-path", "Expected exactly one probe."));
         };
-        self.compare_all(base, actual, cell, row)
+        self.compare_with(base, actual, cell, row, proof)
             .and_then(|mut samples| samples.pop().unwrap().value)
             .map_err(|mut d| {
                 d.span = self.analysis.nodes[probe.at].span.clone();
@@ -514,6 +585,7 @@ impl Plan<'_> {
             })
     }
 
+    #[cfg(test)]
     pub fn compare_all(
         &self,
         base: &[ResultSet],
@@ -521,12 +593,23 @@ impl Plan<'_> {
         cell: &Cell,
         row: usize,
     ) -> Result<Vec<Sample>> {
+        self.compare_with(base, actual, cell, row, None)
+    }
+
+    pub fn compare_with(
+        &self,
+        base: &[ResultSet],
+        actual: &[ResultSet],
+        cell: &Cell,
+        row: usize,
+        proof: Option<&str>,
+    ) -> Result<Vec<Sample>> {
         let bindings = self.verified(base, actual)?;
         let v = &self.analysis.visual;
         let set = &actual[v.result];
         let root = index(set, &cell.column)?;
         let values = &set.rows[row];
-        self.samples(bindings, root, values)
+        self.samples(bindings, root, values, proof)
     }
 
     pub(super) fn verified(
@@ -597,6 +680,7 @@ impl Plan<'_> {
         bindings: Vec<(&Binding, Vec<usize>)>,
         root: usize,
         values: &[Value],
+        proof: Option<&str>,
     ) -> Result<Vec<Sample>> {
         let v = &self.analysis.visual;
         let mut presence = None;
@@ -643,10 +727,20 @@ impl Plan<'_> {
                         }
                         if let Some(source) = self.analysis.source(probe.at) {
                             let node = self.analysis.nodes[probe.at].path.last().unwrap();
+                            let count = &values[columns[checked.len()]];
+                            let checked = self.analysis.needs_proof(probe.at);
+                            let inner = self.analysis.sources(probe.at).nth(1);
+                            if checked {
+                                rows::Proof::compare(&value, count, proof, inner.is_some())?;
+                            }
                             let (set, info) = source.decode(
                                 &value,
-                                &values[columns[checked.len()]],
-                                self.limit,
+                                count,
+                                rows::Display {
+                                    limit: self.limit,
+                                    checked,
+                                    inner,
+                                },
                                 &probe.labels[0],
                                 node,
                             )?;

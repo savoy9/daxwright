@@ -15,6 +15,7 @@ pub(super) enum Frame {
     },
     Surround(String, String),
     Constant,
+    CheckRows,
     Rows(Rc<rows::Source>),
 }
 
@@ -38,6 +39,7 @@ struct Path {
     keep_filter: bool,
     unsupported: bool,
     volatile: bool,
+    partial: bool,
     inline_scalar: bool,
 }
 
@@ -367,13 +369,14 @@ impl Collector<'_> {
             }
             path.ids.push(NodeId::new(b.text, positions[&id]));
             let mut frames = path.frames.clone();
-            let rows = if path.iterator {
-                frames
-                    .iter()
-                    .filter(|f| matches!(f, Frame::Rows(_)))
-                    .count()
-                    == 1
-            } else if table
+            let partial_table = table
+                && path.table_input
+                && out
+                    .visual
+                    .grouping
+                    .as_ref()
+                    .is_some_and(|g| g.partial_input(self.model, b, id));
+            let table_source = if table
                 && path.table_input
                 && let Some(source) = rows::Source::table(self.model, b, id)
             {
@@ -382,6 +385,18 @@ impl Collector<'_> {
             } else {
                 false
             };
+            if path.iterator && matches!(name, "SUMX" | "MAXX" | "AVERAGEX") {
+                frames.push(Frame::CheckRows);
+            }
+            let levels: Vec<_> = frames
+                .iter()
+                .filter_map(|f| match f {
+                    Frame::Rows(s) => Some(s),
+                    _ => None,
+                })
+                .collect();
+            let rows = matches!(&levels[..], [_])
+                || matches!(&levels[..], [outer, inner] if outer.parent() && inner.nestable());
             let refusal = if problem.is_some() {
                 problem
             } else if path.volatile || self.volatile(b, id, 0) {
@@ -390,34 +405,34 @@ impl Collector<'_> {
                     "probe-volatile",
                     "The value or its evaluation context depends on a volatile expression.",
                 ))
-            } else if (path.iterator || (table && path.table_input)) && out.visual.partial {
+            } else if (path.iterator || (table && path.table_input))
+                && (out.visual.partial || path.partial || partial_table)
+            {
                 Some(b.reject(
                     id,
                     "probe-partial-group",
                     "Iterator with a multi-column filter partly grouped at a detail or subtotal level.",
                 ))
-            } else if path.iterator
-                && (!rows
-                    || table
-                    || path.unsupported
-                    || matches!(name, "SUMX" | "AVERAGEX" | "MAXX"))
-            {
+            } else if path.iterator && (!rows || (table && !table_source) || path.unsupported) {
                 Some(b.reject(
                     id,
                     "probe-iterator",
-                    "Need a single tested iterator, known input columns and a reachable scalar.",
+                    "Need known row inputs, a supported iterator path and a reachable step.",
                 ))
             } else if table && !rows {
                 Some(b.reject(
                     id,
                     "probe-table",
-                    "Need a model table, VALUES, ALL or FILTER in a tested table position, not a modifier.",
+                    "Need a closed input schema in a tested table position, not a modifier.",
                 ))
-            } else if rows && !out.visual.secondary.is_empty() {
+            } else if rows
+                && !out.visual.secondary.is_empty()
+                && (!out.visual.matrix || out.visual.padded || !out.visual.ignored)
+            {
                 Some(b.reject(
                     id,
                     "probe-untested",
-                    "Matrix iteration and table rows are not certified.",
+                    "Need unpadded axes and a shared summary with known grouping levels.",
                 ))
             } else if path.unsupported {
                 Some(b.unknown(
@@ -465,14 +480,31 @@ impl Collector<'_> {
             let table_input = path.table_input;
             let keep_filter = path.keep_filter;
             let volatile = path.volatile;
+            let partial = path.partial;
             let inline = path.inline_scalar;
             let role = function
                 .and_then(|f| f.argument(i, args.len()))
                 .map(|a| a.kind);
+            // SUM and VALUES take column references, not per-row values,
+            // even when the call happens to be inside another iterator.
+            if matches!(
+                role,
+                Some(Kind::Column | Kind::GroupBy | Kind::TableOrColumnRef | Kind::DateSet)
+            ) && matches!(b.target(child), Some(Target::Column { .. }))
+            {
+                continue;
+            }
             let effect = function.map(|f| f.filter_effect());
             if b.kind(id) == N::CallExpression {
                 path.inline_scalar &= role == Some(Kind::Scalar);
                 path.unsupported |= function.is_none_or(|f| !supported(f, args.len()));
+                if name == "CALCULATE"
+                    && i == 0
+                    && let Some(groups) = &out.visual.grouping
+                    && !groups.columns.is_empty()
+                {
+                    path.partial |= groups.partial_context(self.model, b, &args[1..]);
+                }
                 path.volatile |= match (effect, i) {
                     (Some(FilterEffect::Calculate | FilterEffect::Period), 0) => {
                         args[1..].iter().any(|&a| self.volatile(b, a, 0))
@@ -501,17 +533,18 @@ impl Collector<'_> {
             );
             if predicate || iterator_body {
                 path.iterator = true;
-                if iterator {
-                    path.unsupported = true;
+                if iterator_body && let Some(groups) = &out.visual.grouping {
+                    path.partial |= groups.partial_input(self.model, b, args[0]);
+                }
+                let source = if predicate {
+                    rows::Source::predicate(self.model, b, child)
                 } else {
-                    let source = if predicate {
-                        rows::Source::predicate(self.model, b, child)
-                    } else {
-                        rows::Source::iterator(self.model, b, id)
-                    };
-                    if let Some(source) = source {
-                        path.frames.push(Frame::Rows(Rc::new(source)));
-                    }
+                    rows::Source::iterator(self.model, b, id)
+                };
+                if let Some(source) = source {
+                    path.frames.push(Frame::Rows(Rc::new(source)));
+                } else {
+                    path.unsupported = true;
                 }
             } else if path.iterator
                 && matches!(b.target(child), Some(Target::Column { .. }))
@@ -530,6 +563,9 @@ impl Collector<'_> {
             }
             let frame = if let Some((frame, tests)) = branch(b, id, &children, i) {
                 path.volatile |= tests.iter().any(|&test| self.volatile(b, test, 0));
+                if iterator && name == "IF" {
+                    path.frames.push(Frame::CheckRows);
+                }
                 if name == "DIVIDE" {
                     path.unsupported |= iterator || !constant(b, child);
                     path.frames.push(Frame::Constant);
@@ -600,6 +636,7 @@ impl Collector<'_> {
             path.keep_filter = keep_filter;
             path.unsupported = unsupported;
             path.volatile = volatile;
+            path.partial = partial;
             path.inline_scalar = inline;
         }
         path.parent = parent;
