@@ -11,6 +11,8 @@ use replay::Answer::Scalar;
 mod everyday;
 mod items;
 mod iteration;
+#[cfg(feature = "live-tests")]
+mod random;
 
 pub(super) fn fixture() -> Model {
     let load = dax_model::load_tmdl([(
@@ -1154,13 +1156,37 @@ fn unsupported_tables_and_unused_definitions_cannot_be_selected() {
         assert!(n.refusal.is_some() && a.plan(&n.path).is_err())
     }
     for body in [
-        "VAR a=42 RETURN IF([Total Units]>1,a,IF([Total Units]<0,a,1))",
+        "VAR a=42 RETURN IF([Total Units]>1,a,SUMX(Dispatch,a))",
+        "VAR a=42 VAR b=a+1 RETURN IF([Total Units]>1,a,IF(FALSE(),b,1))",
         "VAR a=42 RETURN SUMX(Dispatch,a)",
         "CONTAINSROW({(1,2)},3,42)",
     ] {
         let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
         assert!(node(&a, "42").refusal.is_some(), "{body}");
     }
+}
+
+#[test]
+fn conditional_uses_keep_their_context_but_not_the_initializer() {
+    let m = fixture();
+    let q = card(
+        r#"VAR a=42 RETURN IF([Total Units]>1,a,CALCULATE(IF([Boxes]<2,a,1),Dispatch[Depot]="West"))"#,
+    );
+    let a = analyze(&m, &q, &cell(0)).unwrap();
+    let plan = a.plan(&node(&a, "42").path).unwrap();
+    assert!(
+        plan.dax
+            .contains(r#"CALCULATE(IF([Boxes]<2,1,BLANK()),Dispatch[Depot]="West")"#)
+    );
+    assert!(plan.dax.contains("IF([Total Units]>1,1,BLANK())"));
+    assert!(plan.dax.contains("==1,42,BLANK()"));
+
+    let q = card("VAR a=42 RETURN IF(RAND()>0.5,a,IF([Total Units]>1,a,0))");
+    let a = analyze(&m, &q, &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "42").refusal.as_ref().unwrap().code,
+        "probe-volatile"
+    );
 }
 
 #[cfg(feature = "live-tests")]

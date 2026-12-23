@@ -193,7 +193,7 @@ impl Scan<'_> {
                     "Source span does not match the selected occurrence.",
                 )
             })?;
-        let mut expr = if !rest.is_empty() {
+        let expr = if !rest.is_empty() {
             self.call(b, id, rest)?
         } else if let Some(source) = Source::table(self.model, b, id) {
             self.project(b, id, source, None, None)
@@ -203,7 +203,17 @@ impl Scan<'_> {
                 levels: 0,
             }
         };
-        let mut child = id;
+        self.walk(b, root, id, expr, false)
+    }
+
+    fn walk(
+        &self,
+        b: &Body<'_>,
+        root: Id,
+        mut child: Id,
+        mut expr: Expr,
+        marker: bool,
+    ) -> Result<Expr> {
         while child != root {
             let tree = &b.bindings.syntax;
             let mut parent = tree.nodes[child.index()].parent.ok_or_else(unsupported)?;
@@ -212,6 +222,51 @@ impl Scan<'_> {
                     .ancestors_and_self(parent)
                     .find(|&n| b.kind(n) == N::CallExpression)
                     .ok_or_else(unsupported)?;
+            }
+            if !marker
+                && tree
+                    .declaration(parent)
+                    .is_some_and(|d| d.initializer == Some(child))
+            {
+                let scope = tree.nodes[parent.index()].parent.ok_or_else(unsupported)?;
+                if b.kind(scope) != N::VariableExpression || expr.levels != 0 {
+                    return Err(unsupported());
+                }
+                let returned = tree.return_expression(scope).ok_or_else(unsupported)?;
+                // Recover each reference from the source. Follow its IF arms
+                // and transitions outwards, independent of the plan's markers.
+                let mut tests = Vec::new();
+                for site in b
+                    .preorder(scope)
+                    .filter(|&n| matches!(b.target(n), Some(Target::Variable(d)) if *d == parent))
+                {
+                    if !b.range(returned).contains(&b.range(site).start)
+                        || tests.len() >= context::MAX_CONDITIONAL_USES
+                    {
+                        return Err(unsupported());
+                    }
+                    let yes = Expr {
+                        text: "\"Y\"".into(),
+                        levels: 0,
+                    };
+                    let guard = self.walk(b, returned, site, yes, true)?;
+                    if guard.levels != 0 {
+                        return Err(unsupported());
+                    }
+                    tests.push(format!("({})==\"Y\"", guard.text));
+                }
+                if tests.is_empty() {
+                    return Err(unsupported());
+                }
+                let start = b.range(scope).start;
+                let prefix = &b.text[start..b.range(returned).start];
+                let earlier = &b.text[start..b.range(parent).start];
+                if !earlier.is_empty() {
+                    expr.text = format!("{earlier}\nRETURN {}", expr.text);
+                }
+                expr.text = format!(r#"IF(({prefix}{}),{},"U")"#, tests.join(" || "), expr.text);
+                child = scope;
+                continue;
             }
             match b.kind(parent) {
                 N::CallExpression => {

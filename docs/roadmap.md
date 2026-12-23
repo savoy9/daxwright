@@ -253,7 +253,7 @@ Widen coverage by testing each context rule against independent engine values, i
 Then ship in this order:
 
 1. **Context analysis and refusal rules** (available independently of execution)
-2. **`probe`** for scalars, known table inputs and per-row children of one `SUMX`, `AVERAGEX`, `MAXX` or `FILTER`, including implicit Boolean filters in `CALCULATE` and `CALCULATETABLE`. Multiple conditional variable uses without a guaranteed use, nested row contexts, unknown lineage and matrix row probes remain open.
+2. **`probe`** for scalars, known table inputs and per-row children of `SUMX`, `AVERAGEX`, `MAXX` or `FILTER`, including implicit Boolean filters in `CALCULATE` and `CALCULATETABLE`. [Checked row probes](../crates/dax-debug/#inspect-rows) cover conditional variable uses, two levels with unique outer keys and ordered, unpadded matrices. Deeper nesting, unknown lineage and partial grouping remain out.
 3. **[`explain`](../crates/dax-debug/#explain-the-tree)** for a whole measure or selected subtree in one cell. Reports per-occurrence values, bounded row sets or refusals and explicit budget stops. Scalar batches run before single row probes.
 4. **[`diverge`](../crates/dax-debug/#find-a-difference-or-a-blank)** combines `equiv` cell selection with paired explanations. Unchecked steps and structural gaps qualify the result.
 5. **[`why_blank`](../crates/dax-debug/#find-a-difference-or-a-blank)** traces a reached blank in the selected cell.

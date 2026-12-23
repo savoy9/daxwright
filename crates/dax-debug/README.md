@@ -112,8 +112,11 @@ parent at index `i`, `replay.rows.children[i]` is part of that same record:
 `{kind:"reached",data,rows}` holds the child result set and its own count,
 limit and truncation metadata, or `{kind:"skipped"}` means the inner
 iterator did not run. An empty `data.rows` is a reached empty domain.
-Look up `replay.column` in the child columns. The outer input must be a
-single-column `VALUES` key. Deeper nesting and unproven demand are refused.
+Look up `replay.column` in the child columns. The outer input must be
+`VALUES` or `DISTINCT` of one column, optionally inside `FILTER`. The
+filter can remove keys but not duplicate them. The replay keeps the original
+table expression: `VALUES` and `DISTINCT` can disagree on a blank key.
+Deeper nesting and unproven demand are refused.
 
 Boolean calculation filters, including inside `KEEPFILTERS`, are row probes
 too. For `CALCULATE([Total Units], Dispatch[Depot]="West")`, select the
@@ -342,9 +345,13 @@ blank, duplicate and row position must still match in every result.
 
 Ordinary scalar arguments with unchanged context inherit their caller's
 filters. Variable definitions keep their declaration context even when used
-inside `CALCULATE`. The debugger follows eager uses through other variables
-and can check a single conditional use in the engine. Unused definitions,
-multiple conditional uses without an eager use and demand through an
+inside `CALCULATE`. The debugger follows eager uses through other variables.
+Without an eager use, it checks each conditional use in its own context
+(up to 16) and shows the initializer only if at least one ran. A missing
+path is not a skipped path: if even one use is unaccounted for, the
+initializer is refused. In iterators the separate row check follows direct
+uses in `RETURN` through `IF` arms and `CALCULATE`, keeping skipped inputs
+separate from reached blanks. Unused definitions and demand through an
 unproven row context still have no certified value.
 
 The engine checks reachability for `&&`, `||`, `AND`, `OR`, `IF`, `IFERROR`,
@@ -499,3 +506,42 @@ preserved one skipped parent and matched 10 children. All eight damaged
 replays were rejected, including a change to the shared child before
 building the companion. No logs, ambiguous observations or service results
 are included. The [offline regressions](src/tests/iteration.rs) are fixtures.
+
+### Seeded Desktop comparison
+
+Use a disposable DispatchLab with the `Scenario` group described above,
+including `Plus = SELECTEDMEASURE()+5`. Add this disconnected calculated
+table, refresh the copy and set `DAX_PORT` to its local engine only:
+
+```dax
+Sample = DATATABLE("Token",INTEGER,"Weight",INTEGER,
+    {{BLANK(),1},{BLANK(),1},{0,2},{1,2},{2,BLANK()},{3,0}})
+```
+
+```powershell
+$env:DAX_SEED = '4107'
+$env:DAX_CASES = '480'
+cargo test --locked -p dax-debug --features live-tests tests::random -- --ignored --nocapture --test-threads=1
+```
+
+The [generator](src/tests/random.rs) selects a unique occurrence using
+`probe` and derives a separate native query for each trial. It never uses
+the debugger's reconstruction as the oracle. Compare exact typed values
+and whole unordered bags, including duplicate and skipped rows, parent
+values and children keyed by parent. A blank isn't empty text; signed
+zeros compare equal. A failed comparison prints the seed and zero-based
+case; set `DAX_CASES` to that index plus one to replay through the failure.
+
+On Desktop, seed 4107 generated 455 unique selections (25 repeats excluded).
+**348 matched**: 35 scalars and 313 complete bags covering 1,521 rows,
+including 35 matrix selections at subtotals and grand totals. There were
+45 independently confirmed scalar skips and 62 refusals under calculation
+items (51 context, 11 row proof). None count as values. No contradiction
+or incomplete bag was found. Before widening, the same seed matched 247.
+With seed 17639 and 1,000 trials, 699 selections matched (3,044 rows);
+74 repeats, 95 scalar skips and 132 item refusals were excluded. Counts
+are per seed, not deduplicated across runs.
+
+Four damaged controls exposed a lost filter hidden by a zero multiplier,
+a missing duplicate, a changed numeric type and a blank replaced by zero.
+These are synthetic comparisons, not logged observations or service results.

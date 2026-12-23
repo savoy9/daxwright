@@ -620,8 +620,11 @@ impl Collector<'_> {
                             match demand.get(&decl) {
                                 None => path.unsupported = true,
                                 Some(Demand::Always) => (),
-                                Some(Demand::When(marker)) => {
+                                Some(Demand::When { marker, check_rows }) => {
                                     path.volatile |= self.volatile(b, id, 0);
+                                    if iterator && *check_rows {
+                                        path.frames.push(Frame::CheckRows);
+                                    }
                                     let scope =
                                         &b.text[start..b.range(*children.last().unwrap()).start];
                                     path.frames.push(Frame::Surround(
@@ -785,14 +788,16 @@ fn transition(b: &Body<'_>, id: Id, child: Id) -> Frame {
     )
 }
 
+pub(super) const MAX_CONDITIONAL_USES: usize = 16;
+
 enum Demand {
     Always,
-    When(String),
+    When { marker: String, check_rows: bool },
 }
 
-// Walk backwards from RETURN. An eager use proves demand; for a
-// single conditional use, replay only the marker at the use site. The
-// initializer itself must stay outside any intervening context transition.
+// Walk backwards from RETURN. One eager use suffices. Otherwise every use
+// needs a marker: a missing path could be the only one taken. Only markers,
+// never the initializer, cross context transitions on the way to a use.
 fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand> {
     let mut uses = HashMap::new();
     for n in b.preorder(id) {
@@ -801,6 +806,8 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
         }
     }
     let mut demand = HashMap::new();
+    let mut guards: HashMap<Id, Vec<String>> = HashMap::new();
+    let mut row_guards = HashSet::new();
     let declarations: Vec<_> = b.bindings.syntax.declarations(id).collect();
     for (i, &root) in children.iter().enumerate().rev() {
         if let Some(decl) = declarations.get(i)
@@ -808,19 +815,22 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
         {
             continue;
         }
-        let mut pending = vec![(root, Vec::new(), false)];
-        while let Some((n, frames, conditional)) = pending.pop() {
+        let mut pending = vec![(root, Vec::new(), false, false)];
+        while let Some((n, frames, conditional, in_if)) = pending.pop() {
             if let Some(Target::Variable(decl)) = b.target(n) {
                 if !conditional {
                     demand.insert(*decl, Demand::Always);
-                } else if uses[decl] == 1 {
+                } else if uses[decl] <= MAX_CONDITIONAL_USES {
                     let mut marker = "1".to_string();
                     for frame in frames.iter().rev() {
                         if let Frame::Surround(before, after) = frame {
                             marker = format!("{before}{marker}{after}");
                         }
                     }
-                    demand.insert(*decl, Demand::When(marker));
+                    guards.entry(*decl).or_default().push(marker);
+                    if in_if && i == declarations.len() {
+                        row_guards.insert(*decl);
+                    }
                 }
                 continue;
             }
@@ -864,8 +874,21 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
                 {
                     path.push(transition(b, n, arg));
                 }
-                pending.push((arg, path, guarded));
+                pending.push((arg, path, guarded, in_if || (b.call(n) == "IF" && i > 0)));
             }
+        }
+    }
+    for (decl, mut markers) in guards {
+        if markers.len() == uses[&decl] {
+            // Preserve the existing all-rows path for a single use outside
+            // an IF. Skips and repeated uses need a separate source proof.
+            let check_rows = markers.len() > 1 || row_guards.contains(&decl);
+            let marker = if markers.len() == 1 {
+                markers.pop().unwrap()
+            } else {
+                format!("COALESCE({})", markers.join(","))
+            };
+            demand.insert(decl, Demand::When { marker, check_rows });
         }
     }
     demand

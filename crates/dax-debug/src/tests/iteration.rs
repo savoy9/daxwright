@@ -3,6 +3,45 @@ use super::*;
 use dax_contract::ProbeChildren;
 
 #[test]
+fn conditional_variable_rows_need_independent_guards() {
+    let model = fixture();
+    let q = card(
+        "SUMX(Dispatch,VAR x=Dispatch[Units]+7 RETURN IF(Dispatch[Fee]>0,x,IF(Dispatch[Rate]>10,x,0)))",
+    );
+    let a = analyze(&model, &q, &cell(0)).unwrap();
+    let at = a.occurrence(&node(&a, "Dispatch[Units]+7").path).unwrap();
+    let proof = a.proof(&model, at, &cell(0)).unwrap().unwrap();
+    assert!(proof.plan.dax.contains("Dispatch[Fee]>0"));
+    assert!(proof.plan.dax.contains("Dispatch[Rate]>10"));
+    assert!(proof.plan.dax.contains("\"U\""));
+}
+
+#[test]
+fn nested_parents_require_unique_keys_and_keep_filters() {
+    let model = fixture();
+    for (table, allowed) in [
+        ("DISTINCT(Dispatch[Depot])", true),
+        (
+            "FILTER(VALUES(Dispatch[Depot]),Dispatch[Depot]<>\"West\")",
+            true,
+        ),
+        ("FILTER(Dispatch,Dispatch[Units]>0)", false),
+        ("VALUES(Dispatch)", false),
+    ] {
+        let q = card(&format!(
+            "SUMX({table},MAXX(VALUES(Dispatch[Sku]),[Total Units]))"
+        ));
+        let a = analyze(&model, &q, &cell(0)).unwrap();
+        let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+        assert_eq!(a.nodes[at].refusal.is_none(), allowed, "{table}");
+        if allowed {
+            let proof = a.proof(&model, at, &cell(0)).unwrap().unwrap();
+            assert!(proof.plan.dax.contains(&format!("CONCATENATEX({table},")));
+        }
+    }
+}
+
+#[test]
 fn matrix_tuple_must_share_one_flag_at_every_grain() {
     let atomic = MATRIX
         .replace(
