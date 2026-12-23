@@ -369,6 +369,15 @@
             }
           ]
         },
+        "nodes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ProbeNode"
+          }
+        },
         "queries": {
           "type": "array",
           "items": {
@@ -468,6 +477,40 @@
         "table",
         "column",
         "measure"
+      ]
+    },
+    "ProbeNode": {
+      "description": "Each intermediate ID selects a measure reference in its caller.",
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeId"
+          }
+        },
+        "refusal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Diagnostic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "span",
+        "expression"
       ]
     },
     "QueryCell": {

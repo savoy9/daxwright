@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/dax-cli", "crates/dax-contract", "crates/dax-live", "crates/dax-model", "crates/dax-semantics", "crates/dax-test", "crates/dax-tmdl"]
+members = ["crates/dax-cli", "crates/dax-contract", "crates/dax-debug", "crates/dax-live", "crates/dax-model", "crates/dax-semantics", "crates/dax-test", "crates/dax-tmdl"]
 resolver = "3"
 
 [workspace.package]

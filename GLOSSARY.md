@@ -72,7 +72,7 @@ The result every command reports: `ok`, `degraded` or `refused`.
 A usable result reached by a stated fallback.
 
 **Refusal**:
-Declining to answer, with a reason, because a faithful answer can't be guaranteed. The decision comes from analysis, before anything is sent to the engine.
+Declining to answer, with a reason, because analysis or a replay check cannot establish a faithful answer.
 _Avoid_: Failure, error, unsupported
 
 **Budget**:
@@ -84,7 +84,7 @@ The limits on queries, rows and time that an engine command runs within.
 A part of a measure that has its own value.
 
 **Probe**:
-A generated query that returns the value of one subexpression in one cell. It keeps the original query and changes only the measure.
+A generated query that returns the value of one subexpression in one cell alongside the original measure.
 _Avoid_: Trace, watch, evaluation
 
 **Explanation**:

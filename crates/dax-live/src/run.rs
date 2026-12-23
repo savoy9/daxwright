@@ -116,6 +116,7 @@ impl Runner {
                 },
                 queries: Vec::new(),
                 comparison: None,
+                nodes: None,
             },
             diagnostics: Vec::new(),
             warnings: Vec::new(),
@@ -277,6 +278,12 @@ impl Runner {
         self.truncated
     }
 
+    pub fn has_engine_warnings(&self) -> bool {
+        self.diagnostics
+            .iter()
+            .any(|d| d.severity == Severity::Warning)
+    }
+
     pub fn finish(mut self, result: Result<(), String>) -> CommandResult {
         self.report.used.time_ms = self
             .start
@@ -284,11 +291,7 @@ impl Runner {
             .as_millis()
             .try_into()
             .unwrap_or(u32::MAX);
-        if self
-            .diagnostics
-            .iter()
-            .any(|d| d.severity == Severity::Warning)
-        {
+        if self.has_engine_warnings() {
             self.warnings.push("See warnings in diagnostics.".into());
         }
         let outcome = match result {
@@ -356,6 +359,41 @@ impl Runner {
             let (rows, unavailable) =
                 crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
             crate::assemble(rows, unavailable)
+        })
+    }
+
+    /// Compare on the same session, bracketing metadata, baseline and replay.
+    /// Missing refresh information cannot establish a stable Import snapshot.
+    pub fn snapshot(
+        &self,
+        connection: &mut Connection,
+    ) -> Result<Option<impl PartialEq + use<>>, String> {
+        use xmla_rs::tmschema::{Measure, Model, Partition};
+        timed(connection, self.remaining()?, |c| {
+            let models = c
+                .metadata::<Model>()
+                .map_err(|e| failure("Read model version", e))?;
+            self.remaining()?;
+            let mut partitions = c
+                .metadata::<Partition>()
+                .map_err(|e| failure("Read refresh version", e))?;
+            self.remaining()?;
+            let mut measures = c
+                .metadata::<Measure>()
+                .map_err(|e| failure("Read measure version", e))?;
+            if models.len() != 1
+                || models[0].modified_time.is_none()
+                || models[0].structure_modified_time.is_none()
+                || partitions.is_empty()
+                || partitions
+                    .iter()
+                    .any(|p| p.refreshed_time.is_none() || p.modified_time.is_none())
+            {
+                return Ok(None);
+            }
+            partitions.sort_by_key(|p| p.id);
+            measures.sort_by_key(|m| m.id);
+            Ok(Some((models, partitions, measures)))
         })
     }
 

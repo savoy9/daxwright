@@ -97,12 +97,9 @@ A Rust workspace:
 
 Query results contain real business data. Row caps are on by default and results are never logged.
 
-### Batching rules
+### Batching experiments
 
-Twenty probes take about 0.2 seconds in one request, against 4 to 10 seconds sent separately. But a syntax or binding error fails the whole batch, and a runtime error loses that probe and every later one. So:
-
-1. Bind every probe against the model before sending it.
-2. If a probe fails at runtime, record its error and resend the ones after it.
+Earlier experiments were faster in batches, but did not establish that adding several ignored columns preserves child values. Use **one probe per run**. Before batching `explain`, compare each child against separate probes and engine logs, including sibling filters, blanks, skipped branches, windows and subtotals. Matching only roots or final rows is insufficient.
 
 ## Command contract
 
@@ -145,7 +142,7 @@ The live model is never changed. Edits to calculated columns, calculated tables,
 
 ### How a probe works
 
-The debugger starts from the original query and a cell in its result. It keeps the whole query and changes only the measure.
+The debugger starts with the **whole original query** and a cell in its result. Run that baseline first. Keep every result, sort, predicate and projected measure. A replacement can change which rows survive, their order and even whether the cell was evaluated.
 
 Suppose `[Margin %]` looks wrong for Bikes in 2026, and the agent wants the value of `Cost` inside it:
 
@@ -159,28 +156,33 @@ EVALUATE
 SUMMARIZECOLUMNS (
     Product[Category],
     'Date'[Year],
-    "value", [__probe]
+    "value", [Margin %],
+    "__witness", IGNORE([__probe])
 )
 ```
 
-The debugger then picks the Bikes, 2026 row from the result. It does not rebuild the cell as a list of filters, because that changes some values. One `ALLSELECTED` ratio was 0.79 in the visual and 1 with explicit filters.
+This illustrates the insertion point, not a complete supported visual. The [CLI](../crates/dax-debug/) addresses one result by zero-based ordinal, output alias and typed grouping keys including subtotal flags. Decode a matrix column through the ordered first result. Never rebuild a cell as filters: one `ALLSELECTED` ratio was 0.79 in the visual and 1 with explicit filters.
 
-If the agent has no query, the tool builds one from the filters it gives and says that this is the context it used.
+Copy only the measure path under fresh names. Keep earlier variables, `CALCULATE` filters, context transition and branch conditions. Add the ignored column inside the targeted core, before any window. The two tested `ADDCOLUMNS` lists use an ordinary added column and keep the original count predicate. With `ADDMISSINGITEMS`, add an ignored presence marker to the core. A padded cell and a skipped branch are distinct refusals, not an evaluated blank.
 
-Inside iterators, the probe returns one row per iteration and keeps the original iterator body.
+Strip only diagnostic columns and compare **all** original sets, columns, row order, multiplicity and typed values, including blanks. Refuse incomplete, changed or ambiguous results and model drift. Check the root, constant sentinel and reconstruction as extra safeguards. The first release needs an original query and handles scalars outside iterators only. Future iterator probes must preserve the entire table and original body, never filter to one iteration.
 
 ### What the debugger refuses
 
-This is decided by analysing the query and measure before anything is sent:
+Analyze context before sending any probe. In addition to the runtime checks above:
 
 | Refuse when | Why |
 |---|---|
-| The expression is inside an iterator, and a multi-column filter is only partly grouped by the query at any level, including subtotals | The engine can use rows from other cells, so the breakdown looks right but is incomplete |
+| The node is inside an iterator and a multi-column filter of the query's `SUMMARIZECOLUMNS` is only partly grouped at **any** level, including subtotals | The engine can use rows from other cells. Do not exempt a leaf, a grand total or a single selected parent. This does not refuse unrelated scalar nodes. |
 | An active calculation item changes the measure's value or tests which measure is selected | The probe is changed too, or no longer matches |
-| The measure uses a volatile function such as `RAND` | Every run gives a different value |
-| The construct is untested or not recognised | This includes row-level security, DirectQuery and composite models, visual calculations and most window functions |
+| The measure or a dependency uses a volatile function such as `RAND` | Every run can give a different value |
+| The construct or composition is untested or not recognised, or a required check is inconclusive | Only local Desktop Import without roles. No service, Direct Lake, DirectQuery, composite, visual calculation or `WINDOW` probes |
 
-As a second line of defence, every `explain` also checks that the whole measure matches, that parts add back up to their parents, and that a constant probe comes back unchanged.
+Power BI generation is not itself a refusal. Allow the tested single-result `SUMMARIZECOLUMNS`/`IGNORE` cards, ordered one- or two-result `SUMMARIZECOLUMNS` windows (including the tested `ADDMISSINGITEMS` forms), and ordered month-list `ADDCOLUMNS`/`FILTER` windows only when the original projections, filter lineage, grouping keys, ordering, result-set mapping and probe insertion point are known.
+
+Allow the observed `FILTER(KEEPFILTERS(SUMMARIZECOLUMNS(...)))` value filters: one grouping key, or the paired month label and sort key from the same date table with both grouped, or neither grouped, at the requested projection. Preserve the defining measure predicate unchanged. Do not generalize to arbitrary non-`TREATAS` tuples. For the tested two-axis `ROLLUPADDISSUBTOTAL` matrix, require known prefix levels, subtotal flags, secondary keys and a lossless `ColumnIndex` mapping; apply the iterator rule before probing.
+
+If a probe cannot be added without changing the original results, if its cell is missing, ambiguous, padded or truncated, or if a required model or context check cannot be established, do not report a value. Keep all other untested constructs out.
 
 ## Phases
 
@@ -239,13 +241,13 @@ The first release an agent can use. On TMDL files it needs no engine access.
 
 ### Phase 4: the debugger
 
-**Start by measuring refusals.** Run the refusal rules over queries that real Power BI visuals generate. This needs only the analysis, not a finished debugger. If most ordinary visuals are refused, we find a better method for the multi-column filter case before building more.
+The first generated-query screen admitted 57 ordinary texts covering 31 shapes to a probe attempt. That is not verified child coverage. Measure cell-level refusals on independent reports before widening support.
 
 Then ship in this order:
 
-1. **Context analysis and refusal rules**
-2. **`probe`** for scalars, then tables with a row cap
-3. **`explain`**, one batched query for the whole tree. In the experiment, 23 to 41 nodes took 0.3 to 0.5 seconds.
+1. **Context analysis and refusal rules** (available independently of execution)
+2. **`probe`** for scalars outside iterators; table and iteration rows remain open
+3. **`explain`** per occurrence. Whether several companion probes can share a query is open.
 4. **`diverge`**, which combines `equiv` with `explain` to find the first difference
 5. **`why_blank`**
 
