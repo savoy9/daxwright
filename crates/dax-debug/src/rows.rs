@@ -74,12 +74,17 @@ struct Iteration {
 impl Source {
     pub fn table(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
         let (keys, extended) = shape::keys(model, b, id, 0)?;
+        // FILTER can discard keys, but cannot introduce a second copy.
+        let mut domain = id;
+        while b.call(domain) == "FILTER" {
+            domain = *b.args(domain).first()?;
+        }
         Some(Self {
             table: b.raw(id).into(),
             keys,
             iteration: None,
-            unique: b.call(id) == "VALUES"
-                && b.args(id)
+            unique: matches!(b.call(domain), "VALUES" | "DISTINCT")
+                && b.args(domain)
                     .first()
                     .is_some_and(|&arg| matches!(b.target(arg), Some(Target::Column { .. }))),
             extended,
