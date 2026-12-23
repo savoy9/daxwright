@@ -57,7 +57,7 @@ fn differences(expected: &Model, actual: &Model) -> Vec<String> {
         .collect()
 }
 
-fn replay() -> Rows {
+pub(super) fn replay() -> Rows {
     serde_json::from_slice(&fs::read("tests/rows.json").unwrap()).unwrap()
 }
 

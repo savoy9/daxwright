@@ -1,7 +1,10 @@
 # One scalar in a visual cell
 
-Use a local Power BI Desktop **Import** model with full metadata access.
-Keep the model stable. On a disposable copy of [DispatchLab](../../benchmarks/agent-eval/),
+Use `--desktop <port>` or `--service <workspace XMLA URL> <model>` with full
+metadata access. The same query rules apply to Import, Direct Lake, DirectQuery,
+Dual and composite models. You manage data loads between queries; `probe`
+reports a change when the available model or partition versions show one.
+On a disposable copy of [DispatchLab](../../benchmarks/agent-eval/),
 this PowerShell 7 example filters to West but reads the child after `REMOVEFILTERS`:
 
 ```powershell
@@ -56,7 +59,8 @@ uncertain lazy variable use is `probe-untested`. `TOPN` does not imply `WINDOW`.
 | `probe-iterator`, `probe-table` | Otherwise unsupported iteration rows or non-scalar nodes. |
 | `probe-calculation-value`, `probe-measure-identity`, `probe-calculation-context` | Calculation items may change values or test identity, or activation cannot be proved. No calculation-group model is certified. |
 | `probe-volatile` | A volatile dependency prevents a stable comparison. |
-| `probe-service-untested`, `probe-direct-lake-untested`, `probe-direct-query-untested`, `probe-composite-untested`, `probe-rls-untested` | No child oracle for this target or security context. Service is rejected before connecting. |
+| `probe-rls-untested` | The model has roles. |
+| `probe-metadata` | Required model or security metadata is unavailable. [Inapplicable features](../dax-live/README.md#what-is-read) do not count as missing. |
 | `probe-missing`, `probe-ambiguous`, `probe-padded`, `probe-unreached` | No unique evaluated node in the requested cell. |
 | `probe-changed`, `probe-truncated`, `probe-snapshot` | Incomplete or changed evidence; no prefix is an answer. |
 | `probe-root`, `probe-sentinel`, `probe-recombination` | A copied root, constant measure or parent reconstructed with the child disagreed. |
@@ -64,7 +68,8 @@ uncertain lazy variable use is `probe-untested`. `TOPN` does not imply `WINDOW`.
 The [offline corpus](src/tests.rs) is **kind: fixture**: invented DAX, model
 metadata and typed results, not captured visual queries. `cargo test -p dax-debug`
 needs no engine. For the opt-in Desktop check, open and refresh a disposable
-DispatchLab copy, set `DAX_PORT` to that instance only and run:
+DispatchLab copy (use level 1702 or set `compatibilityLevel` to 1606 in the
+copy before opening), set `DAX_PORT` to that instance only and run:
 
 ```sh
 cargo test --locked -p dax-debug --features live-tests desktop_probe -- --ignored

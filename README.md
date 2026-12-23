@@ -13,7 +13,7 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX and `equiv` compares results on Desktop or the service. `probe` reads one scalar subexpression on Desktop Import models. All three engine commands can preview TMDL edits. MCP is offline only.
+Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results and `probe` reads one scalar subexpression. All three engine commands work on Desktop or the service and can preview TMDL edits. MCP is offline only.
 
 | Crate | Purpose | State |
 |---|---|---|
@@ -23,7 +23,7 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | [`dax-live`](crates/dax-live/) | Load models and execute bounded DAX over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
 | [`dax-test`](crates/dax-test/) | Compare measure versions without deployment | Generated filter contexts, query replay and dependent measures |
-| [`dax-debug`](crates/dax-debug/) | Check visual context and probe a single scalar | Local Desktop Import only |
+| [`dax-debug`](crates/dax-debug/) | Check visual context and probe a single scalar | Desktop and service models without roles |
 | `dax-cli` | Run `daxwright` | `check`, `run`, `equiv`, `probe` and a local MCP server for checks and model lookup |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
@@ -50,7 +50,7 @@ daxwright check --desktop 12345 --expression 'SUM(Dispatch[Units])'
 daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --query 'EVALUATE { [Billed] }'
 ```
 
-Live model spans identify the `object`, `property` and, where applicable, `table` in `source` (`kind: model`). Offsets are bytes within that DAX body, not a file. A versioned rowset unavailable at the model's compatibility level or engine edition is named in `reason` and makes an otherwise successful check `degraded`. See [coverage and comparison](crates/dax-live/README.md).
+Live model spans identify the `object`, `property` and, where applicable, `table` in `source` (`kind: model`). Offsets are bytes within that DAX body, not a file. An unavailable versioned rowset is named in `reason` and makes an otherwise successful check `degraded`, except for calendars below level 1701 and functions below 1702. See [coverage and comparison](crates/dax-live/README.md).
 
 Stdout is one compact [CommandResult](crates/dax-contract/daxwright.schema.json). `ok` (0) means no proven errors, not engine acceptance. `degraded` (1) reports a parser limitation as a warning and skips semantic checks for that body. `refused` (2) means errors or an input problem; read `reason` and `diagnostics`. A load error stops DAX checking, since declarations could be missing. Branch on `code`, not message text. Spans are half-open UTF-8 bytes in the original file (including BOM and CRLF) or supplied DAX. Suggestions are hints, never automatic replacements. See [coverage and missed errors](crates/dax-semantics/README.md#checking).
 
@@ -83,7 +83,8 @@ and a reason. `refused` (2) has no values, even after a late engine error.
 ## Probe a visual cell
 
 Use `probe --desktop <port> --query <DAX|-> --cell <JSON> --node list` to find
-the path to a scalar. Pass that JSON path to `--node` with the same query,
+the path to a scalar. For the service, replace `--desktop <port>` with
+`--service <workspace URL> <model>`. Pass that JSON path to `--node` with the same query,
 cell and optional `--edits` folder. The [example and refusal codes](crates/dax-debug/)
 show how to distinguish a blank from a padded cell or a skipped branch.
 This is CLI-only. Never log the result, definitions or replay text.

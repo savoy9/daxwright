@@ -1,7 +1,7 @@
 //! A closed set of visual queries, and scalar probes in their original context.
 use dax_contract::{Cell, Diagnostic, NodeId, ProbeNode, Severity, Source, SourceSpan};
 use dax_core::{NodeId as Id, NodeKind as N, SourceKind};
-use dax_model::{Expression, Mode, Model};
+use dax_model::{Expression, Model};
 use dax_semantics::{Bindings, Target, Volatility, bind, bind_query, lookup};
 use std::collections::HashSet;
 
@@ -181,7 +181,9 @@ fn check_model(model: &Model, query: &str) -> Result<()> {
             "Roles and row-level security are untested.",
         ));
     }
-    let mut modes = Vec::new();
+    if model.tables.is_empty() {
+        return Err(error("probe-metadata", "Missing model tables."));
+    }
     for table in &model.tables {
         if let Some(group) = &table.calculation_group {
             // Prefer the selected item's diagnostic to an unrelated sibling's.
@@ -262,45 +264,8 @@ fn check_model(model: &Model, query: &str) -> Result<()> {
             ));
         }
         if table.partitions.is_empty() {
-            return Err(error(
-                "probe-metadata",
-                "Cannot establish table storage mode without partitions.",
-            ));
+            return Err(error("probe-metadata", "Missing table partitions."));
         }
-        for p in &table.partitions {
-            modes.push(if p.mode == Mode::Default {
-                model.default_mode
-            } else {
-                p.mode
-            });
-        }
-    }
-    if modes.contains(&Mode::DirectLake) || model.default_mode == Mode::DirectLake {
-        return Err(error(
-            "probe-direct-lake-untested",
-            "Direct Lake child values are untested.",
-        ));
-    }
-    if modes.contains(&Mode::Dual) || modes.iter().any(|mode| Some(mode) != modes.first()) {
-        return Err(error(
-            "probe-composite-untested",
-            "Composite and Dual models are untested.",
-        ));
-    }
-    if modes.contains(&Mode::DirectQuery) || model.default_mode == Mode::DirectQuery {
-        return Err(error(
-            "probe-direct-query-untested",
-            "DirectQuery child values are untested.",
-        ));
-    }
-    if model.default_mode != Mode::Import
-        || modes.is_empty()
-        || modes.iter().any(|&m| m != Mode::Import)
-    {
-        return Err(error(
-            "probe-metadata",
-            "Cannot prove this is an Import model.",
-        ));
     }
     Ok(())
 }

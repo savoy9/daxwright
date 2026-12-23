@@ -176,7 +176,11 @@ Analyze context before sending any probe. In addition to the runtime checks abov
 | The node is inside an iterator and a multi-column filter of the query's `SUMMARIZECOLUMNS` is only partly grouped at **any** level, including subtotals | The engine can use rows from other cells. Do not exempt a leaf, a grand total or a single selected parent. This does not refuse unrelated scalar nodes. |
 | An active calculation item changes the measure's value or tests which measure is selected | The probe is changed too, or no longer matches |
 | The measure or a dependency uses a volatile function such as `RAND` | Every run can give a different value |
-| The construct or composition is untested or not recognised, or a required check is inconclusive | Only local Desktop Import without roles. No service, Direct Lake, DirectQuery, composite, visual calculation or `WINDOW` probes |
+| The construct or composition is untested or not recognised, or a required check is inconclusive | No models with roles, visual calculations or `WINDOW` probes |
+
+Desktop and service probes use the same rules for Import, Direct Lake, DirectQuery,
+Dual and composite models. Require complete applicable metadata and compare
+available model and partition versions. Missing versions alone do not show drift.
 
 Power BI generation is not itself a refusal. Allow the tested single-result `SUMMARIZECOLUMNS`/`IGNORE` cards, ordered one- or two-result `SUMMARIZECOLUMNS` windows (including the tested `ADDMISSINGITEMS` forms), and ordered month-list `ADDCOLUMNS`/`FILTER` windows only when the original projections, filter lineage, grouping keys, ordering, result-set mapping and probe insertion point are known.
 

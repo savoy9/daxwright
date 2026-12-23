@@ -4,7 +4,7 @@ use dax_contract::{
     Column, ResultSet,
     Value::{self, *},
 };
-use dax_model::{CalculationGroup, CalculationItem, DataType, Measure, Table};
+use dax_model::{CalculationGroup, CalculationItem, DataType, Measure, Mode, Table};
 
 fn fixture() -> Model {
     let load = dax_model::load_tmdl([(
@@ -124,22 +124,29 @@ fn checks_dependencies_and_all_untested_contexts() {
     refused(&m, &card("[Total Units]"), "probe-untested");
     m.roles.push(Default::default());
     refused(&m, &card("1"), "probe-rls-untested");
-    for (mode, code) in [
-        (Mode::DirectLake, "probe-direct-lake-untested"),
-        (Mode::DirectQuery, "probe-direct-query-untested"),
-        (Mode::Dual, "probe-composite-untested"),
-    ] {
-        let mut m = fixture();
-        for t in &mut m.tables {
-            t.partitions[0].mode = mode
-        }
-        refused(&m, &card("1"), code);
-    }
     let mut m = fixture();
-    m.tables[0].partitions[0].mode = Mode::DirectQuery;
-    refused(&m, &card("1"), "probe-composite-untested");
     m.tables[0].partitions.clear();
     refused(&m, &card("1"), "probe-metadata");
+}
+
+#[test]
+fn storage_does_not_change_the_probe_or_bypass_security() {
+    let query = card("[Total Units]+1");
+    let plan = |model: &Model| {
+        let a = analyze(model, &query, &cell(0)).unwrap();
+        a.plan(&node(&a, "[Total Units]").path).unwrap().dax
+    };
+    let expected = plan(&fixture());
+    for mode in [Mode::DirectLake, Mode::DirectQuery, Mode::Dual] {
+        let mut m = fixture();
+        m.tables[0].partitions[0].mode = mode;
+        assert_eq!(plan(&m), expected);
+        m.default_mode = mode;
+        m.tables[1].partitions[0].mode = Mode::Default;
+        assert_eq!(plan(&m), expected);
+        m.roles.push(Default::default());
+        refused(&m, &query, "probe-rls-untested");
+    }
 }
 
 #[test]

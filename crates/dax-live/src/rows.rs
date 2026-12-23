@@ -13,6 +13,92 @@ type Text = Option<String>;
 type Number = Option<i64>;
 type Flag = Option<bool>;
 
+/// Compatibility evidence for one XMLA catalog, not the TMSCHEMA_MODEL name.
+#[derive(PartialEq)]
+pub struct Catalog {
+    name: String,
+    level: i64,
+}
+
+impl Catalog {
+    pub(super) fn read(c: &mut Connection, expected: Option<&str>) -> Result<Self, String> {
+        const NAME: &str = "DBSCHEMA_CATALOGS";
+        let mut request = DiscoverRequest::new(NAME);
+        if let Some(name) = expected {
+            request = request.restrict("CATALOG_NAME", name);
+        }
+        let set = c.discover(&request).map_err(|e| failure(NAME, e))?;
+        let column = |name: &str| {
+            set.column_index(name)
+                .ok_or_else(|| format!("{NAME}: missing {name}"))
+        };
+        Self::parse(
+            &set.rows,
+            column("CATALOG_NAME")?,
+            column("COMPATIBILITY_LEVEL")?,
+            expected,
+        )
+    }
+
+    fn parse(
+        rows: &[Vec<Value>],
+        name: usize,
+        level: usize,
+        expected: Option<&str>,
+    ) -> Result<Self, String> {
+        let [row] = rows else {
+            return Err("DBSCHEMA_CATALOGS: expected exactly one catalog.".into());
+        };
+        match (row.get(name), row.get(level)) {
+            (Some(Value::Text(name)), Some(Value::Integer(level)))
+                if !name.trim().is_empty() && expected.is_none_or(|s| s == name) && *level > 0 =>
+            {
+                Ok(Self {
+                    name: name.clone(),
+                    level: *level,
+                })
+            }
+            _ => Err("DBSCHEMA_CATALOGS: unknown catalog or compatibility level.".into()),
+        }
+    }
+
+    pub(super) fn verify(&self, after: &Self) -> Result<(), String> {
+        if self != after {
+            return Err("Catalog or compatibility level changed during the operation.".into());
+        }
+        Ok(())
+    }
+
+    pub(super) fn assemble(
+        &self,
+        rows: Rows,
+        mut unavailable: Vec<&'static str>,
+    ) -> Result<crate::LiveModel, String> {
+        if (!rows.functions.is_empty() && !applicable(tm::Function::ROWSET, self.level))
+            || (!rows.calendars.is_empty() && !applicable(tm::Calendar::ROWSET, self.level))
+        {
+            return Err("Model metadata contradicts the catalog compatibility level.".into());
+        }
+        unavailable.retain(|name| applicable(name, self.level));
+        crate::assemble(rows, unavailable)
+    }
+}
+
+fn applicable(rowset: &str, level: i64) -> bool {
+    match rowset {
+        tm::Calendar::ROWSET => level >= 1701,
+        tm::Function::ROWSET => level >= 1702,
+        _ => true,
+    }
+}
+
+// The driver's is_unavailable() matches *any* message, including mixed failures.
+fn only_unavailable(codes: impl IntoIterator<Item = Option<u32>>) -> bool {
+    const UNAVAILABLE: Option<u32> = Some(0xc142_0029);
+    let mut codes = codes.into_iter();
+    codes.next() == Some(UNAVAILABLE) && codes.all(|code| code == UNAVAILABLE)
+}
+
 macro_rules! projection {
     ($($field:ident: $name:ident { $($key:ident: $ty:ty),+ $(,)? })+) => {
         $(
@@ -91,9 +177,7 @@ fn read<T: MetadataRow>(
     match c.metadata::<T>() {
         Ok(rows) => Ok(rows),
         Err(Error::Server(e))
-            if e.is_unavailable()
-                && !e.is_session_lost()
-                && !e.is_throttled()
+            if only_unavailable(e.messages.iter().map(|m| m.code))
                 && matches!(
                     T::ROWSET,
                     tm::Function::ROWSET
@@ -148,4 +232,58 @@ fn coverage(c: &mut Connection) -> Result<Vec<Coverage>, String> {
             },
         )
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compatibility_only_exempts_features_below_their_minimum() {
+        let calendar = tm::Calendar::ROWSET;
+        let function = tm::Function::ROWSET;
+        let other = tm::ColumnPermission::ROWSET;
+        for (level, expected) in [
+            (1606, vec![other]),
+            (1701, vec![calendar, other]),
+            (1702, vec![calendar, function, other]),
+        ] {
+            let catalog = Catalog {
+                name: "Lab".into(),
+                level,
+            };
+            let mut rows = crate::tests::replay();
+            rows.calendars.clear();
+            rows.functions.clear();
+            rows.column_permissions.clear();
+            let live = catalog
+                .assemble(rows, vec![calendar, function, other])
+                .unwrap();
+            assert_eq!(live.unavailable, expected);
+        }
+    }
+
+    #[test]
+    fn only_a_single_matching_catalog_with_a_known_stable_level_is_evidence() {
+        let row = vec![Value::Text("Lab".into()), Value::Integer(1606)];
+        let read = |rows: &[Vec<Value>]| Catalog::parse(rows, 0, 1, Some("Lab"));
+        let before = read(std::slice::from_ref(&row)).unwrap();
+        assert!(read(&[]).is_err());
+        assert!(read(&[row.clone(), row.clone()]).is_err());
+        assert!(Catalog::parse(&[row], 0, 1, Some("Other")).is_err());
+        for value in [Value::Blank, Value::Integer(0), Value::Text("1606".into())] {
+            assert!(read(&[vec![Value::Text("Lab".into()), value]]).is_err());
+        }
+        let after = read(&[vec![Value::Text("Lab".into()), Value::Integer(1701)]]).unwrap();
+        assert!(before.verify(&after).is_err());
+    }
+
+    #[test]
+    fn a_permission_error_cannot_be_excused_by_a_compatibility_error() {
+        let unavailable = Some(0xc142_0029);
+        let permission = Some(0x8007_0005);
+        assert!(only_unavailable([unavailable]));
+        assert!(!only_unavailable([permission]));
+        assert!(!only_unavailable([unavailable, permission]));
+    }
 }

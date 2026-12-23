@@ -11,7 +11,8 @@ mod run;
 
 pub use edits::Edits;
 pub use query::{Dax, Query};
-pub use run::{DEFAULT_BUDGET, Runner, run};
+pub use rows::Catalog;
+pub use run::{DEFAULT_BUDGET, Runner, Snapshot, run};
 #[cfg(test)]
 mod tests;
 
@@ -23,8 +24,14 @@ pub struct LiveModel {
 }
 
 pub fn load(connection: &mut Connection) -> Result<LiveModel, String> {
+    load_catalog(connection, None)
+}
+
+fn load_catalog(connection: &mut Connection, expected: Option<&str>) -> Result<LiveModel, String> {
+    let catalog = Catalog::read(connection, expected)?;
     let (rows, unavailable) = rows::Rows::read(connection)?;
-    assemble(rows, unavailable)
+    catalog.verify(&Catalog::read(connection, expected)?)?;
+    catalog.assemble(rows, unavailable)
 }
 
 fn assemble(rows: rows::Rows, unavailable: Vec<&'static str>) -> Result<LiveModel, String> {
@@ -96,10 +103,17 @@ fn token() -> Result<AccessToken, Box<dyn std::error::Error + Send + Sync>> {
     Ok(AccessToken::new(text))
 }
 
-impl Target<'_> {
+impl<'a> Target<'a> {
+    fn catalog(self) -> Option<&'a str> {
+        match self {
+            Self::Service { model, .. } => Some(model),
+            Self::Desktop(_) => None,
+        }
+    }
+
     pub fn load(self) -> Result<LiveModel, String> {
         let mut connection = self.connect().map_err(|e| failure("XMLA connection", e))?;
-        let result = load(&mut connection);
+        let result = load_catalog(&mut connection, self.catalog());
         let closed = connection.close();
         let model = result?;
         closed.map_err(|e| failure("End XMLA session", e))?;

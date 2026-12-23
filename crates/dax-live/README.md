@@ -2,7 +2,7 @@
 
 `Target::Desktop(port).load()` and `Target::Service { workspace, model }.load()`
 open and close one session. `dax_live::load(&mut connection)` borrows an
-existing `xmla_rs::Connection`. It reads metadata only. The convenience
+existing `xmla_rs::Connection` with a single visible catalog. It reads metadata only. The convenience
 connections use a 30-second engine timeout per request, no retries and, on
 the service, Azure CLI tokens kept in memory. On session loss discard the
 connection and reload from the beginning. Never combine two sessions' IDs.
@@ -33,8 +33,13 @@ The boundary is the [binding model](../dax-model/src/lib.rs), not a backup:
 
 Missing required values, broken links, unknown enum values, permissions errors
 and other failed reads refuse the load. A versioned rowset explicitly reported
-unavailable by the engine is listed in `LiveModel.unavailable` (for example,
-calendars below 1701 and functions below 1702); references into it still fail.
+unavailable by the engine is listed in `LiveModel.unavailable`; references into
+it still fail. Two exceptions apply only to the compatibility/edition error:
+[calendars](https://learn.microsoft.com/en-us/dotnet/api/microsoft.analysisservices.tabular.calendar?view=analysisservices-dotnet)
+below 1701 and [functions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.analysisservices.tabular.function?view=analysisservices-dotnet)
+below 1702 cannot exist. `DBSCHEMA_CATALOGS` must identify one stable catalog
+and compatibility level before and after the operation. Service targets restrict
+the request to the named model; Desktop must expose just one catalog.
 The CLI reports this even if another diagnostic already refused the check.
 Use an identity with full metadata access: XMLA cannot distinguish an object
 silently hidden from that identity from one that does not exist. Build-only
@@ -128,10 +133,8 @@ Annotations, translations, lineage and perspectives are not previewed.
 `Runner` shares a budget across prepared queries. [Scalar probes](../dax-debug/)
 also bracket discovery and both executions with `Runner::snapshot` on that
 session. It compares model, partition (including refresh times) and measure
-metadata; missing version fields or a change prevent an answer. This is a
-drift check, not transactional isolation. Keep Desktop idle during the probe.
-`with_connection` and
-`load` keep discovery and execution on one session and deadline.
+metadata. A detected change prevents an answer; missing version fields do not.
+`with_catalog` and `load` keep discovery and execution on one session and deadline.
 [`equiv`](../dax-test/README.md) uses `Edits::measures` to enumerate the
 affected measures and `execute_side` to keep query-local rejections as
 replays with no result sets. `run` still discards all results on error.
