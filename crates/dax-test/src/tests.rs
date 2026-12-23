@@ -2,7 +2,7 @@ use super::*;
 use compare::compare;
 use dax_contract::{Column, DifferenceKind, QueryResult, ResultSet, Value::*};
 use dax_live::{LiveModel, Query};
-use dax_model::load_tmdl;
+use dax_model::{Mode, load_tmdl};
 
 fn rows(values: Vec<(i64, dax_contract::Value)>) -> QueryResult {
     QueryResult {
@@ -113,8 +113,33 @@ fn no_pass_for_empty_blank_rejected_or_cut_pairs() {
         summarize(
             &mut report,
             &if cut { vec!["Row cap.".into()] } else { vec![] },
-        );
+            false,
+        )
+        .unwrap();
         assert_eq!(report.verdict, verdict);
+    }
+}
+
+#[test]
+fn a_version_change_prevents_both_agreement_and_difference() {
+    for right in [42, 43] {
+        let queries = [
+            rows(vec![(1, Integer(42))]),
+            rows(vec![(1, Integer(right))]),
+        ];
+        let mut report = Comparison {
+            verdict: Verdict::Inconclusive,
+            summary: std::string::String::new(),
+            columns: vec![],
+            skipped: vec![],
+            pairs: vec![compare("test", 0, &queries, &["k".into()], 0.).unwrap()],
+            tolerance: 0.,
+        };
+        let result = Runner::new(DEFAULT_BUDGET).finish(summarize(&mut report, &[], true));
+        let Outcome::Refused { reason, .. } = result.outcome else {
+            panic!("returned a comparison across versions");
+        };
+        assert!(reason.contains("model or its data changed"));
     }
 }
 
@@ -125,6 +150,8 @@ const LAB: &str = "table Sales
 \tmeasure N = [M]
 \tmeasure Clock = NOW()
 \tmeasure Indirect = [Clock]
+\tpartition Sales = m
+\t\tmode: import
 table Dim
 \tcolumn Area
 \t\tdataType: string
@@ -153,6 +180,23 @@ fn request() -> Request<'static> {
         filters: vec![],
         query: None,
         tolerance: DEFAULT_TOLERANCE,
+    }
+}
+
+#[test]
+fn storage_mode_does_not_make_a_comparison_inconclusive() {
+    for mode in [Mode::DirectLake, Mode::DirectQuery, Mode::Dual] {
+        for (default, partition) in [(mode, Mode::Default), (Mode::Import, mode)] {
+            let mut live = model();
+            live.model.default_mode = default;
+            live.model.tables[0].partitions[0].mode = partition;
+            let p = plan(&live, &request()).unwrap();
+            assert!(
+                p.cautions.is_empty(),
+                "{default:?}/{partition:?}: {:?}",
+                p.cautions
+            );
+        }
     }
 }
 

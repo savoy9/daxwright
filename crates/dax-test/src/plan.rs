@@ -1,7 +1,7 @@
 use crate::{Candidate, Request};
 use dax_core::{NodeKind, quote_bracketed_name, quote_table_name};
 use dax_live::{Edits, LiveModel};
-use dax_model::{CrossFiltering, DataType, Mode, Model};
+use dax_model::{CrossFiltering, DataType, Model};
 use dax_semantics::{
     FilterEffect, ImplicitContext, Iteration, SourceKind, Target, Volatility, bind,
     bind_expression, bind_query, lookup,
@@ -189,18 +189,6 @@ pub(crate) fn plan<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'
     }
     if let Some(note) = dax_live::availability_note(&live.unavailable) {
         deps.cautions.insert(note);
-    }
-    if matches!(
-        model.default_mode,
-        Mode::DirectQuery | Mode::Dual | Mode::DirectLake
-    ) || model
-        .tables
-        .iter()
-        .flat_map(|t| &t.partitions)
-        .any(|p| matches!(p.mode, Mode::DirectQuery | Mode::Dual | Mode::DirectLake))
-    {
-        deps.cautions
-            .insert("External data may change between the two queries.".into());
     }
     let mut skipped = vec!["Sampling excludes values beyond the first three nonblanks per column, blank combinations and groups wider than two columns.".into()];
     let (edits, subjects, other) = match request.candidate {

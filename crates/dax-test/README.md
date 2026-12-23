@@ -2,8 +2,14 @@
 
 `equiv` asks the engine for each version separately. It never puts two
 measures in the same row to save a request. A blank on one side cannot
-keep a row alive on the other. The model must be stable throughout: an
-XMLA session is **not** a snapshot. Use full metadata access.
+keep a row alive on the other. Use full metadata access.
+
+The same rules apply to Import, Direct Lake, DirectQuery, Dual and composite
+models. You manage data loads between queries: an XMLA session is **not**
+a snapshot. `equiv` checks available model, partition and measure metadata
+before loading the model and after the last query. If it detects a change,
+it refuses the comparison. Run it again once the model is stable. Missing
+version fields alone cause no warning or refusal.
 
 ```powershell
 daxwright equiv --desktop 12345 '[Total Units]' 'SUMX(Dispatch, Dispatch[Units])'
@@ -94,7 +100,7 @@ key columns, non-finite keys or a NaN value refuse comparison.
   there is no counterexample: e.g. no matched rows, a pair blank throughout,
   no sampled singles, incomplete binding or metadata, uncertain volatility,
   `ALLSELECTED`, `INDEX`/`OFFSET`/`WINDOW` (query shape), `USERCULTURE`
-  (session language), external data that can change, or cut coverage. Warnings
+  (session language) or cut coverage. Warnings
   from `run` can also degrade a result. Read `reason`, `skipped` and
   `truncated`; gate a rewrite on **exit 0**.
 * `refused` (2) returns no values. Examples: known volatile or selected

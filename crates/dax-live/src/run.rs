@@ -94,7 +94,7 @@ fn message(query: &Query<'_>, m: &ServerMessage) -> Diagnostic {
     d
 }
 
-/// Metadata read on either side of a probe. Missing versions are not evidence of drift.
+/// Metadata read on either side of a replay. Missing versions are not evidence of drift.
 #[derive(Clone)]
 pub struct Snapshot {
     model: Model,
@@ -550,6 +550,20 @@ pub fn run(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn only_versions_present_on_both_sides_can_show_drift() {
+        for (mut before, mut after, changed) in [
+            (None, None, false),
+            (Some(1), None, false),
+            (None, Some(2), false),
+            (Some(1), Some(1), false),
+            (Some(1), Some(2), true),
+        ] {
+            ignore_missing(&mut before, &mut after);
+            assert_eq!(before != after, changed);
+        }
+    }
 
     #[cfg(feature = "live-tests")]
     #[test]
