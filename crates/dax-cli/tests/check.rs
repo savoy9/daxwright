@@ -24,6 +24,62 @@ fn command(name: &str, args: &[&str]) -> CommandResult {
 }
 
 #[test]
+fn live_commands_pass_the_whole_identity_to_the_driver_before_any_query() {
+    let cell = r#"{"row":{},"column":"[v]","resultSet":0}"#;
+    for (name, inputs) in [
+        ("run", &["--expression", "1"][..]),
+        ("equiv", &["1", "2"]),
+        (
+            "probe",
+            &["--query", "EVALUATE {1}", "--cell", cell, "--node", "list"],
+        ),
+        ("explain", &["--query", "EVALUATE {1}", "--cell", cell]),
+    ] {
+        for (options, expected) in [
+            (&["--role", "One,Two", "--role", "Reader"][..], "role names"),
+            (&["--role", "Reader", "--as-user", ""], "effective user"),
+        ] {
+            let args = [&["--service", "invalid", "lab"][..], options, inputs].concat();
+            let result = command(name, &args);
+            assert!(
+                matches!(result.outcome, dax_contract::Outcome::Refused { engine: Some(usage), reason }
+                if reason.contains(expected) && usage.used.queries == 0 && usage.identity.is_none())
+            );
+        }
+    }
+}
+
+#[test]
+fn check_does_not_impersonate_and_a_second_user_cannot_replace_the_first() {
+    for args in [
+        ["--role", "Reader"],
+        ["--as-user", "viewer@example.invalid"],
+    ] {
+        assert!(matches!(
+            check(&[LAB, args[0], args[1]]).outcome,
+            dax_contract::Outcome::Refused { engine: None, .. }
+        ));
+    }
+    assert!(matches!(
+        command(
+            "equiv",
+            &[
+                "--desktop",
+                "1",
+                "1",
+                "2",
+                "--as-user",
+                "a",
+                "--as-user",
+                "b"
+            ]
+        )
+        .outcome,
+        dax_contract::Outcome::Refused { engine: None, .. }
+    ));
+}
+
+#[test]
 fn probe_passes_service_target_to_xmla_address_validation() {
     let result = command(
         "probe",

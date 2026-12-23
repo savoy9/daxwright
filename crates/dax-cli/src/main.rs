@@ -14,7 +14,10 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright mcp <TMDL folder>";
+       daxwright mcp <TMDL folder>
+
+For run, equiv, probe and explain, append [--role <name>]... [--as-user <UPN>].
+Desktop requires at least one role with --as-user.";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -89,17 +92,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         (flag, _) if flag.starts_with("--") => return Err(USAGE.into()),
         _ => (None, args),
     };
-    let (expressions, rest) = if command == "equiv" {
-        match rest {
-            [a, b, rest @ ..] if !a.starts_with("--") && !b.starts_with("--") => {
-                (Some((a, Some(b))), rest)
-            }
-            [a, rest @ ..] if !a.starts_with("--") => (Some((a, None)), rest),
-            _ => return Err(USAGE.into()),
-        }
-    } else {
-        (None, rest)
-    };
+    let mut expressions = None;
     let mut columns = Vec::new();
     let mut filters = Vec::new();
     let mut tolerance = None;
@@ -110,8 +103,22 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let mut timeout = None;
     let mut cell = None;
     let mut node = None;
+    let mut roles = Vec::new();
+    let mut user = None;
     let mut rest = rest;
-    while let [flag, value, tail @ ..] = rest {
+    while let [flag, tail @ ..] = rest {
+        if command == "equiv" && expressions.is_none() && !flag.starts_with("--") {
+            let (right, tail) = match tail {
+                [b, tail @ ..] if !b.starts_with("--") => (Some(b), tail),
+                _ => (None, tail),
+            };
+            expressions = Some((flag, right));
+            rest = tail;
+            continue;
+        }
+        let [value, tail @ ..] = tail else {
+            return Err(USAGE.into());
+        };
         let positive = || {
             value
                 .parse::<std::num::NonZeroU32>()
@@ -119,6 +126,11 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
                 .map_err(|_| format!("Expected a positive integer for {flag}."))
         };
         match flag.as_str() {
+            "--role" if command != "check" && !value.starts_with("--") => roles.push(value.clone()),
+            "--as-user" if command != "check" && user.is_none() && !value.starts_with("--") => {
+                user = Some(value.clone())
+            }
+            _ if command == "equiv" && expressions.is_none() => return Err(USAGE.into()),
             "--cell" if debug && cell.is_none() => cell = Some(value),
             "--node" if debug && node.is_none() => node = Some(value.as_str()),
             "--expression" if matches!(command.as_str(), "check" | "run") && dax.is_none() => {
@@ -142,7 +154,9 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         }
         rest = tail;
     }
-    if !rest.is_empty() || (command == "run" && (target.is_none() || dax.is_none())) {
+    if (command == "equiv" && expressions.is_none())
+        || (command == "run" && (target.is_none() || dax.is_none()))
+    {
         return Err(USAGE.into());
     }
     let mut stdin = String::new();
@@ -162,6 +176,11 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         }
     } else {
         Input::Model
+    };
+    let execution = || {
+        target
+            .ok_or(USAGE)
+            .map(|target| target.view_as(roles, user))
     };
     if debug {
         let Input::Query(query) = input else {
@@ -197,7 +216,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             dax_debug::probe
         };
         return Ok(execute(
-            target.ok_or(USAGE)?,
+            execution()?,
             query,
             &cell,
             path.as_deref(),
@@ -206,7 +225,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         ));
     }
     if let Some((left, right)) = expressions {
-        let target = target.ok_or(USAGE)?;
+        let target = execution()?;
         let loaded;
         let candidate = match (right, folder) {
             (Some(text), None) => dax_test::Candidate::Expression(text),
@@ -248,7 +267,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             ..DEFAULT_BUDGET
         };
         return Ok(dax_live::run(
-            target.unwrap(),
+            execution()?,
             input,
             folder.map(load).transpose()?.as_ref(),
             budget,

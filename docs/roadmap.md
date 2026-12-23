@@ -126,7 +126,7 @@ Shared rules:
 - **Diagnostics:** a stable code, a source span, a message, and a fix where one is safe.
 - **Node IDs:** stable for the same source text, so an agent can call `explain` and then `probe` one node.
 - **Budgets:** every engine command has limits on queries, rows and time, and reports what it used. Truncated output says so.
-- **Replay:** every engine-derived value comes with the exact DAX query that produced it.
+- **Replay:** every engine-derived value comes with the exact DAX query that produced it and any verified role or user overrides.
 
 `dax-interact` also has a `check` command, which tests whether a query supports interactions. The docs need to keep the two apart.
 
@@ -230,7 +230,7 @@ The first release an agent can use. On TMDL files it needs no engine access.
 
 ### Phase 3: `run`, `test` and `equiv`
 
-- Batching and budgets. Testing as a chosen role or user is still future work.
+- Batching and budgets. `run`, `equiv`, `probe` and `explain` use the caller's access unless asked to [test as a role or user](../crates/dax-live/README.md#query-identity) with `--role` or `--as-user`.
 - `find`, the REST helper
 - Testing undeployed edits, as described in "How edited measures are tested"
 - Test files kept beside the model: measure, filter context, expected value, tolerance

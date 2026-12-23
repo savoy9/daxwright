@@ -204,7 +204,7 @@ pub(super) struct Coverage {
     pub expression: String,
 }
 
-// No typed reader in xmla-rs v0.1.0. Only request this when a partition points at it.
+// No typed reader in xmla-rs. Only request this when a partition points at it.
 fn coverage(c: &mut Connection) -> Result<Vec<Coverage>, String> {
     const NAME: &str = "TMSCHEMA_DATA_COVERAGE_DEFINITIONS";
     let set = c

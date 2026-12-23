@@ -54,6 +54,12 @@ fn replay_keeps_overrides_and_result_order_and_reports_actual_usage() {
         Some(node)
     );
 
+    wire["engine"]["identity"] =
+        json!({"roles": ["East", "West"], "user": "viewer@example.invalid"});
+    let result = round_trip::<CommandResult>(wire.clone());
+    let log = format!("{result:?}");
+    assert!(!log.contains("East") && !log.contains("viewer@example.invalid"));
+
     wire["status"] = json!("refused");
     wire["reason"] = json!("Deploy the calculated column first");
     assert!(serde_json::from_value::<CommandResult>(wire.clone()).is_err());

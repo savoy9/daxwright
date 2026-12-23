@@ -2,7 +2,7 @@ use super::*;
 use dax_contract::{
     Budget, Column, CommandResult, EngineReport, Outcome, ProbeReplay, ReplayText, ResultSet, Value,
 };
-use dax_live::{Dax, Query, Runner, Target as Engine};
+use dax_live::{Dax, Execution, Query, Runner};
 use dax_model::Load;
 use replay::Sample;
 
@@ -143,8 +143,8 @@ fn allowance(report: &EngineReport, rows: u32) -> Option<Box<Diagnostic>> {
 }
 
 /// Explain the projected occurrence, or only the subtree rooted at `path`.
-pub fn explain(
-    target: Engine<'_>,
+pub fn explain<'a>(
+    target: impl Into<Execution<'a>>,
     query: &str,
     cell: &Cell,
     path: Option<&[NodeId]>,

@@ -1,6 +1,6 @@
 use super::*;
 use dax_contract::{Budget, Column, CommandResult, Outcome, ResultSet};
-use dax_live::{Dax, Edits, LiveModel, Runner, Target as Engine};
+use dax_live::{Dax, Edits, Execution, LiveModel, Runner};
 use dax_model::Load;
 
 pub const DEFAULT_BUDGET: Budget = Budget {
@@ -32,8 +32,8 @@ pub(super) fn setup<'a>(
 }
 
 /// `None` lists the occurrence paths without executing a DAX query.
-pub fn probe(
-    target: Engine<'_>,
+pub fn probe<'a>(
+    target: impl Into<Execution<'a>>,
     query: &str,
     cell: &Cell,
     path: Option<&[NodeId]>,

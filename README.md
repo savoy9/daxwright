@@ -80,6 +80,24 @@ Defaults: one request, 100 rows total (`--max-rows`), 30 seconds
 units. Check `truncated` even on `ok` (0). `degraded` (1) has values
 and a reason. `refused` (2) has no values, even after a late engine error.
 
+## Test as a role or user
+
+`run`, `equiv`, `probe` and `explain` use your own access by default. To
+test a different view, add `--role <name>` once per role, `--as-user <UPN>`
+once, or both. Use exact role names, not a comma-separated list.
+
+```powershell
+daxwright run --desktop 12345 --role East --role West --expression '[Total Units]'
+daxwright equiv --desktop 12345 '[Total Units]' 'SUM(Dispatch[Units])' --role Viewer --as-user West@example.invalid
+```
+
+Desktop requires a role with `--as-user` and accepts fictitious users.
+The service requires a real user and workspace admin rights for `--as-user`.
+The signed-in caller still needs access to any required metadata.
+To reproduce a result, replay `engine.queries` **with** `engine.identity.roles`
+and `engine.identity.user` when present. Keep the arguments and output private.
+See [verification and limits](crates/dax-live/README.md#query-identity).
+
 ## Explain a visual cell
 
 Use `explain --desktop <port> --query <DAX|-> --cell <JSON>` for a whole

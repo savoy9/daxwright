@@ -10,7 +10,7 @@ connection and reload from the beginning. Never combine two sessions' IDs.
 ## What is read
 
 The [projection](src/rows.rs) selects fields from 19 typed TMSCHEMA readers
-in `xmla-rs` v0.1.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
+in `xmla-rs` v0.2.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
 Discover reads ID, PartitionID and Expression only when referenced. Object IDs
 join the rowsets, not names or row positions. Numeric enum decoding shares
 the TOM values used by `dax-model`. Levels and calculation items use ordinals.
@@ -45,6 +45,41 @@ Use an identity with full metadata access: XMLA cannot distinguish an object
 silently hidden from that identity from one that does not exist. Build-only
 access is not verified. Separate requests are not a transaction; compare a
 stable model.
+
+## Query identity
+
+By default, the signed-in caller runs every request on one connection.
+`Target::view_as` accepts the same role names and optional user as the CLI's
+repeatable `--role <name>` and single `--as-user <UPN>`. With either option:
+
+- The driver verifies the user and exact requested role set when opening the
+  query session. Match spelling and case. If the engine silently drops an
+  unknown role, the whole connection fails. Session loss ends the invocation;
+  start again to verify a fresh session. Never retry as the caller.
+- One verified session runs all DAX, including `DEFINE` overrides, sampling
+  and replays. Both Desktop and the service accepted `DEFINE MEASURE` under
+  read roles in synthetic tests. This changes neither the model nor its roles.
+- When needed, a separate connection as the caller reads the catalog,
+  binding metadata and snapshots. A read role may be denied those rowsets.
+  This tests query results, **not** which definitions a viewer can discover.
+  Object-level security may hide an object that bound successfully. Engine
+  errors then refuse the invocation, never yielding a comparison or partial
+  values. Diagnostics retain available codes and locations, not engine text.
+- `engine.identity` records only verified overrides, even on a later refusal.
+  `roles` is empty for a user alone; no `user` means no user override.
+  The field is absent by default or if verification failed. Keep names, rows
+  and replay text out of logs.
+
+Desktop simulates `USERPRINCIPALNAME()` but not membership. A user alone
+exposed every row, so Desktop requires an explicit role with `--as-user`.
+Fictitious names work for testing dynamic filters.
+
+On the service, `--as-user` requires a workspace admin and a real UPN.
+A fictitious UPN failed (`0xC114004C`). The signed-in admin's own UPN alone
+kept full access; combining it with an unassigned role failed (`0xC1180096`).
+Another real user, a successful service user-plus-role combination and a
+non-admin caller remain unverified. [Desktop fixture instructions](../dax-test/README.md#reproduce-on-desktop)
+cover the four commands and refusal cases.
 
 ## Equality test
 
@@ -134,7 +169,8 @@ Annotations, translations, lineage and perspectives are not previewed.
 and [comparisons](../dax-test/) bracket discovery and all executions with `Runner::snapshot` on that
 session. It compares model, partition (including refresh times) and measure
 metadata. A detected change prevents an answer; missing version fields do not.
-`with_catalog` and `load` keep discovery and execution on one session and deadline.
+`with_catalog` and `load` keep discovery and execution under one deadline,
+using the [query identity](#query-identity) rules above.
 [`equiv`](../dax-test/README.md) uses `Edits::measures` to enumerate the
 affected measures and `execute_side` to keep query-local rejections as
 replays with no result sets. `run` still discards all results on error.

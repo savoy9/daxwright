@@ -1,9 +1,16 @@
 # Probe and explain a visual cell
 
 Use `--desktop <port>` or `--service <workspace XMLA URL> <model>` with full
-metadata access. Queries run as the current connection's identity without
-impersonating the report viewer, so an administrator may see more rows than
-the viewer.
+metadata access. By default an administrator may see more rows than the
+report viewer. For `probe` and `explain`, pass the same [identity options](../dax-live/README.md#query-identity)
+(`--role` once per role, `--as-user` for a user) to discovery and replay.
+Each invocation uses one verified identity for the baseline and every replay.
+The caller reads metadata and snapshots separately. `list` can therefore
+show definitions that the query identity cannot use.
+
+Impersonation does not relax the metadata requirements. The synthetic
+service test model lacked `TMSCHEMA_CALCULATION_EXPRESSIONS` even for the
+caller, so we verified restricted debugger values on Desktop only.
 The same query rules apply to Import, Direct Lake, DirectQuery,
 Dual and composite models. You manage data loads between queries; each command
 reports a change when the available model or partition versions show one.
@@ -73,6 +80,8 @@ sets) and `--timeout-ms` (90,000 including metadata). Month lists run one
 probe at a time. A changed result, missing column or failed check discards
 the whole batch. On a stable snapshot, the command tries those steps singly
 within the remaining budget. Discarded queries retain their DAX but no rows.
+Under impersonation a redacted engine error stops the whole explanation;
+it is not a signal to try individual probes.
 
 `ok` means every selected step has a value. A partial tree or fallback is
 `degraded` if it still has verified values. A budget stop sets `truncated`
