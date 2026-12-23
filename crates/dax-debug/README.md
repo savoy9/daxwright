@@ -298,7 +298,7 @@ transformed value or a body step for the value before transformation.
 the engine. Only the active items appear in `explain`. A constant branch,
 name or format result has no body below it.
 
-In `SUMMARIZECOLUMNS`, one extra companion observes selections at scalar
+In `SUMMARIZECOLUMNS`, one extra companion observes selections at measure
 calls in their caller's context, including a local `CALCULATE`. It counts
 against both commands' budgets. Each replay checks the selection again and
 checks a fresh seed against the item transformation. The group stays visible.
@@ -324,12 +324,45 @@ The [item rules](src/items.rs) cover:
   query definitions or edit previews. A dynamic format as a value needs a
   tested literal choice over `SELECTEDVALUE`.
 
-Captures are limited to closed scalar aggregates, arithmetic and simple
-column selections. Group writes, sideways recursion, unproven selection
-expressions, residual references (including variables and filters) and
-active transformations inside row contexts are not certified. A copied
-measure in an iterator checks the group in the row, not against the
-cell's selection. A failed guard is not a skipped `IF`. The selection query covers up to 128
+### Where an item applies in an iterator
+
+Compare `SUMX(VALUES(Dispatch[Sku]),[Wrapped]+1)` on the eight-row
+DispatchLab with `Triple` selected. **As the body of a measure** the
+result is 135: the item wraps the sum of 45 once. **Inline** the result
+is 129: only `[Wrapped]` is tripled, on each SKU. With `Offset[Add]`
+(precedence 5) under `Scenario[Triple]` (10), the results are 150 and
+174. On Box, `[Wrapped]` goes from 20 to 25 to 75, not 65. The aggregate
+inside `[Total Units]` still sees 10. The item does not apply again to
+the nested reference.
+
+- For a projected measure whose body is `SUMX`, `MAXX` or `AVERAGEX`,
+  expand all model calls under `CALCULATE` before collecting row contexts,
+  including those in variable initializers. Match the ordered expression
+  tree back to the original occurrences. Apply arithmetic only to the
+  rebuilt measure, never to the child, count or serialized rows. A single
+  `REMOVEFILTERS` item such as `Overall` must instead change the domain
+  of **both** row queries. This covers `VALUES` and `DISTINCT` of an
+  ordinary column, optional `FILTER`, two levels, simple `IF`/`VAR`
+  and filter-free `CALCULATE`.
+- For an arithmetic item applied to a model measure **in** one iterator,
+  `MAXX` over the input proposes a name per group. Each reached row must
+  confirm it after context transition, the transformed seed, the expanded
+  application and its reconstruction. A local `CALCULATE` can select the
+  item. Different selections across rows cannot share one item path.
+  A failed check is not a skipped `IF`.
+- Both cases need the independent complete row comparison, even for one
+  level. It rebinds the original spans and expands references separately.
+  Increase `--row-limit` if necessary: these item steps refuse a clipped
+  bag. `probe` normally needs all four requests.
+
+On West, `Triple` around the same measure gives 24, but changing the
+selection to `Plus` inside the iterator gives 54; explicitly selecting
+`Triple` again gives 24, not 60. Do not strip the outer group or assume
+every group write reactivates it. Group writes inside an already transformed
+body, sideways recursion, unproven selection expressions, residual
+references (including variables and filters), and non-arithmetic row
+applications remain uncertified. Scalar callees must be closed aggregates,
+arithmetic or simple column selections. The selection query covers up to 128
 call/group pairs; larger paths retain ordinary guards. Expansion is bounded
 to 256 body steps and 64 KiB of source per capture.
 
@@ -466,6 +499,16 @@ own group. Hand-written queries used the original objects, explicit dates
 and literal controls. Four damaged replays failed as expected (selection,
 period, seed and frozen child). No logs or service results counted.
 
+`iterator_items` uses that same extended model. It compares the row steps
+to native SKU groups without items, checks the two precedence levels and
+the original measure calls, and refuses a mixed row selection. Under
+`[Total Units]*0` the sum stays zero even if the replay triples the child
+again or loses context transition. The independent rows caught both faults;
+the guards also rejected a changed seed, selection and numeric type.
+For an empty `AVERAGEX`, `Plus` returns integer 5 on the measure but
+inlining `+5` returns double 5. Let the engine apply the item to the
+closed measure and its reconstruction rather than coercing either result.
+
 On synthetic Desktop Import data, `EVALUATEANDLOG` independently confirmed
 45 iterator-child selections (101 rows) and 17 table selections (64 rows)
 in cards. Another two child and two table selections matched in ranked
@@ -532,15 +575,17 @@ values and children keyed by parent. A blank isn't empty text; signed
 zeros compare equal. A failed comparison prints the seed and zero-based
 case; set `DAX_CASES` to that index plus one to replay through the failure.
 
-On Desktop, seed 4107 generated 455 unique selections (25 repeats excluded).
-**348 matched**: 35 scalars and 313 complete bags covering 1,521 rows,
-including 35 matrix selections at subtotals and grand totals. There were
-45 independently confirmed scalar skips and 62 refusals under calculation
-items (51 context, 11 row proof). None count as values. No contradiction
-or incomplete bag was found. Before widening, the same seed matched 247.
-With seed 17639 and 1,000 trials, 699 selections matched (3,044 rows);
-74 repeats, 95 scalar skips and 132 item refusals were excluded. Counts
-are per seed, not deduplicated across runs.
+On Desktop, the same selections before and after iterator item replay gave:
+
+| Seed | Trials | Unique | Item refusals | Matches | Rows after | Scalar skips |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4107 | 480 | 455 | 62 to 0 | 348 to 410 | 1,810 | 45 |
+| 17639 | 1,000 | 926 | 132 to 0 | 699 to 831 | 3,638 | 95 |
+
+Seed 4107 previously refused 51 for context and 11 for row proof.
+Neither run found a wrong typed value or incomplete bag. Independently
+confirmed scalar skips are not values. Counts exclude repeats within
+each seed, not across seeds.
 
 Four damaged controls exposed a lost filter hidden by a zero multiplier,
 a missing duplicate, a changed numeric type and a blank replaced by zero.

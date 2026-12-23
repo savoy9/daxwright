@@ -20,11 +20,26 @@ pub(super) struct Call {
 }
 
 impl Call {
+    fn in_row(&self, a: &Analysis) -> bool {
+        a.frames[self.start][..self.depth]
+            .iter()
+            .any(|f| matches!(f, Frame::Rows(_)))
+    }
+
     fn closed_context(&self, a: &Analysis, model: &Model) -> bool {
         let mut surrounding = "1".to_string();
         for frame in a.frames[self.start][..self.depth].iter().rev() {
-            if let Frame::Surround(before, after) = frame {
-                surrounding = format!("{before}{surrounding}{after}");
+            match frame {
+                Frame::Rows(source) => {
+                    if !source.parent() || self.identity.is_none() {
+                        return false;
+                    }
+                    surrounding = source.selection(&surrounding);
+                }
+                Frame::Surround(before, after) => {
+                    surrounding = format!("{before}{surrounding}{after}")
+                }
+                _ => (),
             }
         }
         scalar::closed(model, &surrounding)
@@ -38,7 +53,33 @@ pub(super) struct Channels {
     pub root: String,
     pub rebuilt: String,
     pub guard: String,
+    pub row: Option<RowStep>,
     seed: Seed,
+}
+
+pub(super) enum RowStep {
+    Application,
+    Lower(String, String),
+    Body,
+}
+
+pub(super) struct Consumed {
+    pub value: String,
+    pub application: Option<String>,
+    pub guard: String,
+    pub body: String,
+    pub seed: String,
+    pub filter: Option<String>,
+}
+
+impl Consumed {
+    pub fn context(&self, expr: &str) -> String {
+        let body = format!("CALCULATE({expr})");
+        match &self.filter {
+            Some(filter) => format!("CALCULATE({body},{filter})"),
+            None => body,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -49,6 +90,21 @@ enum Seed {
 }
 
 impl Channels {
+    pub fn row_check(&self, prefix: &str, seed: &str) -> String {
+        // DAX == alone treats equal integers, currency and doubles alike.
+        let tag = |expr| rows::encode(prefix, expr, None);
+        format!(
+            r#"IF(CALCULATE({}) && ({})==7,
+                VAR {prefix}actual = ({})
+                RETURN IF({prefix}actual<>"X" && EXACT({prefix}actual,({})) && EXACT({prefix}actual,({})),1,-1),-1)"#,
+            self.guard,
+            self.sentinel(seed),
+            tag(&self.original),
+            tag(&self.root),
+            tag(&self.rebuilt)
+        )
+    }
+
     pub fn sentinel(&self, name: &str) -> String {
         let expected = match &self.seed {
             Seed::Expression(s) => s.clone(),
@@ -84,8 +140,8 @@ fn key(t: &Table) -> Option<String> {
 }
 
 impl Analysis {
-    // Only inspect scalar calls. An iterator needs a selection per row, not
-    // the selection at the visual cell. Unobserved calls keep the old guard.
+    // A row candidate is not a cell-wide assertion. The replay verifies it
+    // after context transition on every reached row.
     pub(super) fn selection_plan(&self, model: &Model) -> Option<replay::Plan<'_>> {
         if self.guard.is_empty() || !self.visual.ignored {
             return None;
@@ -118,6 +174,7 @@ impl Analysis {
                         Frame::Measure { table: Some(_), .. } => {
                             expr = format!("CALCULATE({expr})")
                         }
+                        Frame::Rows(source) => expr = source.selection(&expr),
                         _ => (),
                     }
                 }
@@ -201,6 +258,7 @@ fn period(model: &Model, b: &Body<'_>, filter: Id) -> bool {
 
 enum Shape {
     Arithmetic(String, String),
+    Remove(String),
     Period(String),
     Growth(String, Box<[ProbeNode; 2]>),
     Identity {
@@ -214,7 +272,7 @@ impl Shape {
     fn apply(&self, x: &str) -> String {
         match self {
             Self::Arithmetic(op, n) => format!("({x}){op}{n}"),
-            Self::Period(f) => format!("CALCULATE({x},{f})"),
+            Self::Period(f) | Self::Remove(f) => format!("CALCULATE({x},{f})"),
             Self::Growth(f, _) => {
                 let prev = format!("CALCULATE({x},{f})");
                 ratio(x, &prev)
@@ -262,6 +320,8 @@ struct Application<'a> {
     items: Vec<Item>,
     guard: String,
     body: String,
+    iterator: Option<Analysis>,
+    row: bool,
 }
 
 impl<'a> Application<'a> {
@@ -316,7 +376,21 @@ impl<'a> Application<'a> {
                 ..
             }
         );
-        let body = if terminal {
+        let row = call.in_row(a);
+        let arithmetic = items
+            .iter()
+            .all(|i| matches!(i.shape, Shape::Arithmetic(..)));
+        if row && !arithmetic {
+            return None;
+        }
+        let iterator = if !row && (arithmetic || matches!(items[0].shape, Shape::Remove(_))) {
+            scalar::iterator(model, a, call)
+        } else {
+            None
+        };
+        let body = if let Some(inline) = &iterator {
+            format!("CALCULATE({})", inline.original)
+        } else if terminal {
             String::new()
         } else {
             scalar::capture(model, a, call, call.start)?.0
@@ -331,6 +405,8 @@ impl<'a> Application<'a> {
             items,
             guard: guards.join(" && "),
             body,
+            iterator,
+            row,
         })
     }
 
@@ -341,7 +417,31 @@ impl<'a> Application<'a> {
             .fold(value.to_owned(), |x, item| item.shape.apply(&x))
     }
 
-    fn channels(&self, a: &Analysis, step: Step) -> Option<Frame> {
+    fn channels(&self, a: &Analysis, step: Step) -> Option<Vec<Frame>> {
+        if let Some(inline) = &self.iterator
+            && !matches!(step, Step::Item(1..))
+        {
+            let (at, application) = match step {
+                Step::Body(at, _) => (at, None),
+                Step::Item(_) => (0, Some(self.call.reference.clone())),
+            };
+            if inline.nodes[at].refusal.is_some() {
+                return None;
+            }
+            let mut path = vec![Frame::Consumed(Rc::new(Consumed {
+                value: inline.nodes[at].expression.clone(),
+                application,
+                guard: self.guard.clone(),
+                body: inline.original.clone(),
+                seed: self.transform("7"),
+                filter: match &self.items[0].shape {
+                    Shape::Remove(f) => Some(f.clone()),
+                    _ => None,
+                },
+            }))];
+            path.extend_from_slice(&inline.frames[at]);
+            return Some(path);
+        }
         let root = self.transform(&self.body);
         let var = format!("{}captured", a.prefix);
         let (value, rebuilt) = match step {
@@ -385,12 +485,26 @@ impl<'a> Application<'a> {
             Shape::Identity { seed, .. } => seed.clone(),
             _ => Seed::Expression(self.transform("7")),
         };
-        Some(Frame::Applied(Rc::new(Channels {
+        let row = if self.row {
+            Some(match step {
+                Step::Item(0) => RowStep::Application,
+                Step::Item(i) => {
+                    let Shape::Arithmetic(op, n) = &self.items[i].shape else {
+                        return None;
+                    };
+                    RowStep::Lower(op.clone(), n.clone())
+                }
+                Step::Body(..) => RowStep::Body,
+            })
+        } else {
+            None
+        };
+        Some(vec![Frame::Applied(Rc::new(Channels {
             table: self.call.table.clone(),
             original: self.call.reference.clone(),
             // Report the engine's actual application, including terminal
             // strings, not a diagnostic measure's name or format.
-            value: if matches!(step, Step::Item(0)) {
+            value: if !self.row && matches!(step, Step::Item(0)) {
                 self.call.reference.clone()
             } else {
                 value
@@ -398,8 +512,9 @@ impl<'a> Application<'a> {
             root,
             rebuilt,
             guard: self.guard.clone(),
+            row,
             seed,
-        })))
+        }))])
     }
 }
 
@@ -413,7 +528,7 @@ fn refused(node: &mut ProbeNode) {
     if node.refusal.is_none() {
         let mut d = error(
             "probe-calculation-context",
-            "Cannot certify this calculation item, call context or complete scalar expansion.",
+            "Cannot certify this item at the call or fully expand the selected measure and its row contexts.",
         );
         d.span = node.span.clone();
         node.refusal = Some(*d);
@@ -438,6 +553,13 @@ impl Analysis {
                     let Some(mut item) = classify(model, call, t, &i.name, false) else {
                         continue;
                     };
+                    if (call.in_row(self) && !matches!(item.shape, Shape::Arithmetic(..)))
+                        || (matches!(item.shape, Shape::Remove(_))
+                            && !(call.depth == 0
+                                && (call.start..call.end).any(|at| self.source(at).is_some())))
+                    {
+                        continue;
+                    }
                     let root = &self.nodes[call.start];
                     item.node.parent = root.parent;
                     item.node
@@ -496,7 +618,7 @@ impl Analysis {
             let Some((_, names)) = selections.iter().find(|(at, _)| *at == call.start) else {
                 continue;
             };
-            if !groups(model).zip(names).any(|(t, name)| {
+            let changes = groups(model).zip(names).any(|(t, name)| {
                 !name.is_empty()
                     && !transparent(
                         model,
@@ -509,13 +631,25 @@ impl Analysis {
                             .find(|i| i.name == *name)
                             .and_then(|i| i.expression.as_ref()),
                     )
-            }) {
+            });
+            // A transparent REMOVEFILTERS still changes the iterator domain.
+            // Ordinary probes use fresh measures; the independent projection
+            // is inline and needs that filter explicitly.
+            if !changes
+                && !(call.depth == 0
+                    && names.iter().any(|n| !n.is_empty())
+                    && (call.start..call.end).any(|at| self.source(at).is_some()))
+            {
                 continue;
             }
-            consumed = call.end;
             if let Some(app) = Application::new(model, self, call, names, edits) {
+                if !changes && app.iterator.is_none() {
+                    continue;
+                }
+                consumed = call.end;
                 replacements.push(app);
-            } else {
+            } else if changes {
+                consumed = call.end;
                 for node in &mut self.nodes[call.start..call.end] {
                     refused(node)
                 }
@@ -532,8 +666,8 @@ impl Analysis {
         let mut frames = vec![];
         let mut push = |mut node: ProbeNode, step| {
             let mut path = self.frames[call.start][..call.depth].to_vec();
-            if let Some(frame) = app.channels(self, step) {
-                path.push(frame)
+            if let Some(frames) = app.channels(self, step) {
+                path.extend(frames)
             } else {
                 refused(&mut node)
             }
@@ -783,10 +917,16 @@ fn classify(model: &Model, call: &Call, table: &Table, name: &str, edits: bool) 
             let [arg, filter] = *b.args(root).as_slice() else {
                 return None;
             };
-            if !selected(&b, arg) || !period(model, &b, filter) {
+            if !selected(&b, arg) {
                 return None;
             }
-            Shape::Period(b.raw(filter).into())
+            if period(model, &b, filter) {
+                Shape::Period(b.raw(filter).into())
+            } else if transparent(model, table, Some(e)) {
+                Shape::Remove(b.raw(filter).into())
+            } else {
+                return None;
+            }
         }
         N::VariableExpression => growth(model, &b, root)?,
         _ if !edits => identity(model, call, &b, root)?,

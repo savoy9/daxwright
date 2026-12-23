@@ -171,6 +171,8 @@ Strip only diagnostic columns and compare **all** original sets, columns, row or
 
 [Row probes](../crates/dax-debug/#inspect-rows) preserve the entire iterator table and original body, never filter to one iteration. Run one row probe at a time. Check a separate full count and re-aggregate the captured bodies, but keep the any-level refusal below: a count can agree even when a row is missing. Bound only the serialized sample, preserve types and duplicates, and report the full count and truncation separately from visual replay completeness.
 
+[Calculation items in iterators](../crates/dax-debug/#where-an-item-applies-in-an-iterator) distinguish an item wrapping the projected measure from one selected at a model call in a row. For `SUMX`, `MAXX` and `AVERAGEX` over single-column `VALUES` or `DISTINCT`, expand the consumed body's references before collecting contexts. Apply arithmetic once, higher precedence outside; apply `REMOVEFILTERS` to the domain of both replays. For a new arithmetic application inside one iterator, verify the same selection, seed and reconstruction on every reached row after transition. Require complete independently checked bags. Mixed selections, group writes inside a transformed body and clipped item bags still refuse the affected step.
+
 ### What the debugger refuses
 
 Analyze context before sending any probe. In addition to the runtime checks above:
