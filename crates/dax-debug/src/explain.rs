@@ -1,7 +1,5 @@
 use super::*;
-use dax_contract::{
-    Budget, Column, CommandResult, EngineReport, Outcome, ProbeReplay, ReplayText, ResultSet, Value,
-};
+use dax_contract::{Budget, CommandResult, EngineReport, Outcome, ReplayText, ResultSet};
 use dax_live::{Dax, Execution, Query, Runner};
 use dax_model::Load;
 use replay::Sample;
@@ -16,7 +14,7 @@ pub const EXPLAIN_BUDGET: Budget = Budget {
 struct Explanation {
     start: usize,
     nodes: Vec<ProbeNode>,
-    values: Vec<(usize, Value)>,
+    values: Vec<(usize, usize, String, replay::Answer)>,
     fallback: Vec<Diagnostic>,
     stop: Option<Diagnostic>,
 }
@@ -46,9 +44,11 @@ impl Explanation {
         if eligible.is_empty() {
             return Err(error(
                 "explain-empty",
-                "No eligible scalar in the selected subtree.",
+                "No eligible probe in the selected subtree.",
             ));
         }
+        // Do not let a large row probe crowd scalar siblings out of the budget.
+        eligible.sort_by_key(|&i| analysis.source(i).is_some());
         Ok(eligible)
     }
 
@@ -58,7 +58,11 @@ impl Explanation {
         eligible: &[usize],
         mut attempt: impl FnMut(&[usize]) -> Result<Attempt>,
     ) -> Result<()> {
-        for group in eligible.chunks(analysis.width()) {
+        let split = eligible.partition_point(|&i| analysis.source(i).is_none());
+        for group in eligible[..split]
+            .chunks(analysis.width())
+            .chain(eligible[split..].chunks(1))
+        {
             let mut pending = group;
             let mut width = group.len();
             while !pending.is_empty() {
@@ -84,12 +88,7 @@ impl Explanation {
                             let node = &mut self.nodes[index];
                             match sample.value {
                                 Ok(value) => {
-                                    node.replay = Some(ProbeReplay {
-                                        query,
-                                        result_set: analysis.visual.result,
-                                        column: sample.column,
-                                    });
-                                    self.values.push((index, value));
+                                    self.values.push((index, query, sample.column, value));
                                 }
                                 Err(d) => refuse(node, *d),
                             }
@@ -102,24 +101,20 @@ impl Explanation {
         Ok(())
     }
 
-    fn publish(self, report: &mut EngineReport, count: usize) {
-        for (i, value) in self.values {
-            let node = &self.nodes[i];
-            let replay = node.replay.as_ref().unwrap();
-            let sets = &mut report.queries[replay.query].result_sets;
+    fn publish(mut self, report: &mut EngineReport, count: usize, ordinal: usize) {
+        for (i, query, label, value) in self.values {
+            let sets = &mut report.queries[query].result_sets;
             sets.resize_with(count, || ResultSet {
                 columns: vec![],
                 rows: vec![],
             });
-            let set = &mut sets[replay.result_set];
-            set.columns.push(Column {
-                name: replay.column.clone(),
-                node_id: node.path.last().cloned(),
-            });
-            if set.rows.is_empty() {
-                set.rows.push(vec![]);
-            }
-            set.rows[0].push(value);
+            value.publish(
+                &mut sets[ordinal],
+                &mut self.nodes[i],
+                query,
+                ordinal,
+                label,
+            );
         }
         report.nodes = Some(self.nodes);
     }
@@ -149,8 +144,9 @@ pub fn explain<'a>(
     cell: &Cell,
     path: Option<&[NodeId]>,
     folder: Option<&Load>,
-    budget: Budget,
+    limits: impl Into<Limits>,
 ) -> CommandResult {
+    let Limits { budget, row_limit } = limits.into();
     let mut runner = Runner::new(budget);
     let mut tree = Explanation::default();
     let mut count = 0;
@@ -193,10 +189,12 @@ pub fn explain<'a>(
             let row = analysis.locate(&base, cell)?;
             let rows = r.report().used.rows;
             tree.collect(&analysis, &eligible, |indices| {
-                if let Some(d) = allowance(r.report(), rows) {
+                let row_probe = analysis.source(indices[0]).is_some();
+                if let Some(d) = allowance(r.report(), rows.saturating_add(u32::from(row_probe))) {
                     return Ok(Attempt::Exhausted(d));
                 }
-                let plan = match analysis.batch(indices) {
+                let limit = row_limit.min(budget.rows - r.report().used.rows - rows);
+                let plan = match analysis.build(indices, true, limit) {
                     Ok(plan) => plan,
                     Err(d) => return Ok(Attempt::Failed(d)),
                 };
@@ -219,7 +217,15 @@ pub fn explain<'a>(
                     )));
                 }
                 Ok(match plan.compare_all(&base, &sets, cell, row) {
-                    Ok(samples) => Attempt::Checked(query, samples),
+                    Ok(samples) => {
+                        for sample in &samples {
+                            if let Ok(answer) = &sample.value {
+                                r.charge_rows(answer.len())
+                                    .map_err(|s| error("explain-budget", &s))?;
+                            }
+                        }
+                        Attempt::Checked(query, samples)
+                    }
                     Err(d) => Attempt::Failed(d),
                 })
             })
@@ -230,13 +236,21 @@ pub fn explain<'a>(
             message
         })
     });
-    finish(runner, tree, count, result, failure)
+    finish(
+        runner,
+        tree,
+        count,
+        cell.result_set as usize,
+        result,
+        failure,
+    )
 }
 
 fn finish(
     runner: Runner,
     mut tree: Explanation,
     count: usize,
+    ordinal: usize,
     mut result: std::result::Result<(), String>,
     failure: Option<Diagnostic>,
 ) -> CommandResult {
@@ -259,8 +273,9 @@ fn finish(
         }
     }
     if let Some(stop) = &tree.stop {
-        for node in &mut tree.nodes {
-            if node.replay.is_none() && node.refusal.is_none() {
+        let done: HashSet<_> = tree.values.iter().map(|v| v.0).collect();
+        for (i, node) in tree.nodes.iter_mut().enumerate() {
+            if !done.contains(&i) && node.refusal.is_none() {
                 refuse(node, stop.clone());
             }
         }
@@ -314,7 +329,11 @@ fn finish(
         }
         Outcome::Refused { .. } => unreachable!(),
     };
-    tree.publish(engine.as_mut().unwrap(), count);
+    output.truncated |= tree
+        .values
+        .iter()
+        .any(|v| matches!(&v.3, replay::Answer::Rows(_, info) if info.truncated));
+    tree.publish(engine.as_mut().unwrap(), count, ordinal);
     output.outcome = if reasons.is_empty() {
         Outcome::Ok { engine }
     } else {
@@ -374,7 +393,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(attempts, [eligible[..8].to_vec(), vec![0], vec![1]]);
-        let out = finish(Runner::new(EXPLAIN_BUDGET), tree, 1, Ok(()), None);
+        let out = finish(Runner::new(EXPLAIN_BUDGET), tree, 1, 0, Ok(()), None);
         assert!(out.truncated);
         let Outcome::Refused {
             engine: Some(usage),
@@ -408,7 +427,7 @@ mod tests {
                             .map(|&at| Sample {
                                 at,
                                 column: format!("[{at}]"),
-                                value: Ok(Value::Blank),
+                                value: Ok(replay::Answer::Scalar(dax_contract::Value::Blank)),
                             })
                             .collect(),
                     ));
@@ -420,6 +439,7 @@ mod tests {
             Runner::new(EXPLAIN_BUDGET),
             tree,
             1,
+            0,
             Err(d.message.clone()),
             Some(*d),
         );

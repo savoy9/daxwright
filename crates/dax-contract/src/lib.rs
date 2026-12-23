@@ -218,8 +218,25 @@ pub struct ProbeReplay {
     /// Zero-based index in engine.queries.
     pub query: usize,
     pub result_set: usize,
-    /// Exact diagnostic output label within that result set.
-    pub column: String,
+    /// Exact selected scalar column; absent for a table expression.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub column: Option<String>,
+    /// Present for a table or a scalar evaluated once per iteration.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rows: Option<ProbeRows>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProbeRows {
+    /// Full engine count, including duplicate rows, as a decimal string.
+    #[serde(with = "value")]
+    #[schemars(with = "String", regex(pattern = r"^[0-9]+$"))]
+    pub row_count: u64,
+    /// Effective per-node limit after reserving room for the visual.
+    #[schemars(range(min = 1, max = 1000))]
+    pub limit: u32,
+    pub truncated: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

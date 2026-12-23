@@ -1,6 +1,6 @@
 use super::*;
 use context::Frame;
-use dax_contract::{ResultSet, Value};
+use dax_contract::{Column, ProbeReplay, ProbeRows, ResultSet, Value};
 use std::collections::BTreeMap;
 
 const DIAGNOSTICS: [&str; 5] = ["value", "reached", "root", "sentinel", "rebuilt"];
@@ -10,6 +10,7 @@ pub(super) struct Plan<'a> {
     pub dax: String,
     analysis: &'a Analysis,
     probes: Vec<Binding>,
+    limit: u32,
 }
 
 struct Binding {
@@ -21,7 +22,60 @@ struct Binding {
 pub(super) struct Sample {
     pub at: usize,
     pub column: String,
-    pub value: Result<Value>,
+    pub value: Result<Answer>,
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) enum Answer {
+    Scalar(Value),
+    Rows(ResultSet, ProbeRows),
+}
+
+impl Answer {
+    pub fn len(&self) -> u32 {
+        match self {
+            Self::Scalar(_) => 0,
+            Self::Rows(set, _) => set.rows.len() as u32,
+        }
+    }
+
+    pub fn publish(
+        self,
+        set: &mut ResultSet,
+        node: &mut ProbeNode,
+        query: usize,
+        result_set: usize,
+        label: String,
+    ) {
+        let (column, rows) = match self {
+            Self::Scalar(value) => {
+                set.columns.push(Column {
+                    name: label.clone(),
+                    node_id: node.path.last().cloned(),
+                });
+                if set.rows.is_empty() {
+                    set.rows.push(vec![])
+                }
+                set.rows[0].push(value);
+                (Some(label), None)
+            }
+            Self::Rows(data, info) => {
+                let column = data
+                    .columns
+                    .iter()
+                    .find(|c| c.node_id.is_some())
+                    .map(|c| c.name.clone());
+                *set = data;
+                (column, Some(info))
+            }
+        };
+        node.replay = Some(ProbeReplay {
+            query,
+            result_set,
+            column,
+            rows,
+        });
+    }
 }
 
 fn measure(defs: &mut String, table: &str, name: &str, value: &str) -> String {
@@ -46,8 +100,9 @@ impl Analysis {
             })
     }
 
+    #[cfg(test)]
     pub(super) fn plan(&self, path: &[NodeId]) -> Result<Plan<'_>> {
-        self.build(&[self.occurrence(path)?], false)
+        self.build(&[self.occurrence(path)?], false, 100)
     }
 
     pub(super) fn width(&self) -> usize {
@@ -55,11 +110,24 @@ impl Analysis {
     }
 
     // Indices belong to one analyzed projection: no cross-core or cross-cell plans.
+    #[cfg(test)]
     pub(super) fn batch(&self, indices: &[usize]) -> Result<Plan<'_>> {
-        self.build(indices, true)
+        self.build(indices, true, 100)
     }
 
-    fn build(&self, indices: &[usize], label_occurrence: bool) -> Result<Plan<'_>> {
+    pub(super) fn source(&self, at: usize) -> Option<&rows::Source> {
+        self.frames[at].iter().find_map(|f| match f {
+            Frame::Rows(source) => Some(source.as_ref()),
+            _ => None,
+        })
+    }
+
+    pub(super) fn build(
+        &self,
+        indices: &[usize],
+        label_occurrence: bool,
+        limit: u32,
+    ) -> Result<Plan<'_>> {
         if !(1..=self.width()).contains(&indices.len())
             || indices.iter().collect::<HashSet<_>>().len() != indices.len()
         {
@@ -74,7 +142,10 @@ impl Analysis {
             } else {
                 self.prefix.clone()
             };
-            probes.push(self.append_probe(at, &prefix, &mut defs, &mut additions)?);
+            probes.push(self.append_probe(at, &prefix, limit, &mut defs, &mut additions)?);
+        }
+        if indices.len() > 1 && indices.iter().any(|&at| self.source(at).is_some()) {
+            return Err(error("probe-path", "Row probes must run alone."));
         }
         let mut dax = self.query.clone();
         dax.insert_str(self.visual.insert, &additions);
@@ -86,6 +157,7 @@ impl Analysis {
             dax,
             analysis: self,
             probes,
+            limit,
         })
     }
 
@@ -93,6 +165,7 @@ impl Analysis {
         &self,
         at: usize,
         prefix: &str,
+        limit: u32,
         defs: &mut String,
         additions: &mut String,
     ) -> Result<Binding> {
@@ -103,6 +176,8 @@ impl Analysis {
         let mut value = node.expression.clone();
         let mut reached = "1".to_string();
         let mut rebuilt: Option<String> = None;
+        let mut count: Option<String> = None;
+        let mut capture: Option<(&rows::Source, String)> = None;
         let mut home = None;
         for (i, frame) in self.frames[at].iter().enumerate().rev() {
             match frame {
@@ -110,14 +185,26 @@ impl Analysis {
                     table,
                     body,
                     occurrence,
-                    ..
+                    start,
                 } => {
                     value = measure(defs, table, &format!("{prefix}child{i}"), &value);
                     reached = measure(defs, table, &format!("{prefix}ran{i}"), &reached);
+                    if let Some(expr) = &mut count {
+                        *expr = measure(defs, table, &format!("{prefix}count{i}"), expr);
+                    }
                     // Freeze the child before putting it back, so a surrounding
                     // CALCULATE cannot apply the same filters to the probe twice.
                     let mut original = body.to_string();
-                    if let Some(reference) = rebuilt.take() {
+                    if let Some((source, child)) = capture.take() {
+                        let (range, reference) = source.rebuild(
+                            prefix,
+                            *start,
+                            occurrence.clone(),
+                            &child,
+                            rebuilt.take(),
+                        )?;
+                        original.replace_range(range, &reference);
+                    } else if let Some(reference) = rebuilt.take() {
                         original.replace_range(occurrence.clone(), &reference);
                     } else {
                         let replacement = format!("{prefix}captured");
@@ -135,6 +222,22 @@ impl Analysis {
                 Frame::Surround(before, after) => {
                     value = format!("{before}{value}{after}");
                     reached = format!("{before}{reached}{after}");
+                    if let Some(expr) = &mut count {
+                        *expr = format!("{before}{expr}{after}");
+                    }
+                }
+                Frame::Rows(source) => {
+                    if !(1..=1000).contains(&limit) {
+                        return Err(error(
+                            "probe-row-limit",
+                            "Row probes need a limit from 1 to 1000 and room in the row budget.",
+                        ));
+                    }
+                    let packet = source.packet(prefix, &value, &reached, limit);
+                    capture = Some((source.as_ref(), value));
+                    value = packet;
+                    reached = "1".into();
+                    count = Some(source.count());
                 }
             }
         }
@@ -166,6 +269,9 @@ impl Analysis {
         }
         if self.visual.padded {
             append("present", "1")
+        }
+        if let Some(count) = count {
+            append("count", &count)
         }
         Ok(Binding { at, labels })
     }
@@ -293,6 +399,7 @@ impl Analysis {
 }
 
 impl Plan<'_> {
+    #[cfg(test)]
     pub fn locate(&self, sets: &[ResultSet], cell: &Cell) -> Result<usize> {
         self.analysis.locate(sets, cell)
     }
@@ -303,7 +410,7 @@ impl Plan<'_> {
         actual: &[ResultSet],
         cell: &Cell,
         row: usize,
-    ) -> Result<Value> {
+    ) -> Result<Answer> {
         let [probe] = &self.probes[..] else {
             return Err(error("probe-path", "Expected exactly one probe."));
         };
@@ -391,11 +498,27 @@ impl Plan<'_> {
                         ));
                     }
                 }
-                let value = match checked_value(values, root, &columns) {
+                let checked = &columns[..5 + usize::from(v.padded)];
+                let value = match checked_value(values, root, checked) {
                     Err(d) if !matches!(d.code.as_str(), "probe-padded" | "probe-unreached") => {
                         return Err(d);
                     }
-                    other => other,
+                    Err(d) => Err(d),
+                    Ok(value) => {
+                        if let Some(source) = self.analysis.source(probe.at) {
+                            let node = self.analysis.nodes[probe.at].path.last().unwrap();
+                            let (set, info) = source.decode(
+                                &value,
+                                &values[columns[checked.len()]],
+                                self.limit,
+                                &probe.labels[0],
+                                node,
+                            )?;
+                            Ok(Answer::Rows(set, info))
+                        } else {
+                            Ok(Answer::Scalar(value))
+                        }
+                    }
                 };
                 Ok(Sample {
                     at: probe.at,

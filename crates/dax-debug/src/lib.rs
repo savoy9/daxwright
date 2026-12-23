@@ -1,4 +1,4 @@
-//! A closed set of visual queries, and scalar probes in their original context.
+//! A closed set of visual queries, and probes in their original context.
 use dax_contract::{Cell, Diagnostic, NodeId, ProbeNode, Severity, Source, SourceSpan};
 use dax_core::{NodeId as Id, NodeKind as N, SourceKind};
 use dax_model::{Expression, Model};
@@ -9,11 +9,28 @@ mod context;
 mod execute;
 mod explain;
 mod replay;
+mod rows;
 #[cfg(test)]
 mod tests;
 mod visual;
 pub use execute::{DEFAULT_BUDGET, probe};
 pub use explain::{EXPLAIN_BUDGET, explain};
+
+/// The shared invocation budget and the maximum rows shown per row probe.
+#[derive(Clone, Copy)]
+pub struct Limits {
+    pub budget: dax_contract::Budget,
+    pub row_limit: u32,
+}
+
+impl From<dax_contract::Budget> for Limits {
+    fn from(budget: dax_contract::Budget) -> Self {
+        Self {
+            budget,
+            row_limit: 100,
+        }
+    }
+}
 
 type Result<T> = std::result::Result<T, Box<Diagnostic>>;
 

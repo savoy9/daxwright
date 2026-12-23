@@ -13,6 +13,7 @@ pub(super) enum Frame {
         occurrence: Range<usize>,
     },
     Surround(String, String),
+    Rows(Rc<rows::Source>),
 }
 
 struct Collector<'a> {
@@ -30,6 +31,7 @@ struct Path {
     parent: Option<usize>,
     frames: Vec<Frame>,
     iterator: bool,
+    table_input: bool,
     unsupported: bool,
 }
 
@@ -216,7 +218,7 @@ impl Collector<'_> {
                 children = args.clone();
             }
             N::VariableExpression => {
-                table = !scalar(b, id, 0);
+                table = !scalar(b, id, path.iterator, 0);
                 for decl in tree.declarations(id) {
                     children.push(
                         tree.declaration(decl)
@@ -241,7 +243,7 @@ impl Collector<'_> {
                 children = parts;
             }
             N::ParenthesizedExpression | N::BinaryExpression | N::PrefixUnaryExpression => {
-                table = !scalar(b, id, 0);
+                table = !scalar(b, id, path.iterator, 0);
                 children.extend(b.children(id))
             }
             N::TableConstructorExpression | N::RowConstructorExpression => {
@@ -252,6 +254,7 @@ impl Collector<'_> {
                 .target(id)
             {
                 Some(Target::Measure(_) | Target::QueryMeasure(_)) => reference = true,
+                Some(Target::Table(_)) if path.table_input => table = true,
                 Some(Target::Column { .. }) if path.iterator => (),
                 Some(Target::Column { .. } | Target::Table(_) | Target::Keyword) => return Ok(()),
                 Some(Target::Variable(d)) if b.kind(*d) == N::VariableDeclaration => {
@@ -259,7 +262,7 @@ impl Collector<'_> {
                         .declaration(*d)
                         .and_then(|d| d.initializer)
                         .ok_or_else(|| b.unknown(id, "Unknown variable definition."))?;
-                    table = !scalar(b, init, 0);
+                    table = !scalar(b, init, path.iterator, 0);
                 }
                 _ => return Err(b.unknown(id, "Unresolved or untested reference in measure path.")),
             },
@@ -280,23 +283,50 @@ impl Collector<'_> {
                 *occurrence = range.start - *start..range.end - *start;
             }
             path.ids.push(NodeId::new(b.text, positions[&id]));
-            let refusal = if path.iterator && out.visual.partial {
+            let mut frames = path.frames.clone();
+            let rows = if path.iterator {
+                frames
+                    .iter()
+                    .filter(|f| matches!(f, Frame::Rows(_)))
+                    .count()
+                    == 1
+            } else if table
+                && path.table_input
+                && let Some(source) = rows::Source::table(self.model, b, id)
+            {
+                frames.push(Frame::Rows(Rc::new(source)));
+                true
+            } else {
+                false
+            };
+            let refusal = if (path.iterator || (table && path.table_input)) && out.visual.partial {
                 Some(b.reject(
                     id,
                     "probe-partial-group",
                     "Iterator with a multi-column filter partly grouped at a detail or subtotal level.",
                 ))
-            } else if path.iterator {
+            } else if path.iterator
+                && (!rows
+                    || table
+                    || path.unsupported
+                    || matches!(name, "SUMX" | "AVERAGEX" | "MAXX"))
+            {
                 Some(b.reject(
                     id,
                     "probe-iterator",
-                    "Inside an iterator: row probes are not supported yet.",
+                    "Need a single tested iterator, known input columns and a reachable scalar.",
                 ))
-            } else if table {
+            } else if table && !rows {
                 Some(b.reject(
                     id,
                     "probe-table",
-                    "Table or modifier nodes are not scalar probes.",
+                    "Need a model table, VALUES, ALL or FILTER in a tested table position, not a modifier.",
+                ))
+            } else if rows && !out.visual.secondary.is_empty() {
+                Some(b.reject(
+                    id,
+                    "probe-untested",
+                    "Matrix iteration and table rows are not certified.",
                 ))
             } else if path.unsupported {
                 Some(b.unknown(
@@ -315,7 +345,7 @@ impl Collector<'_> {
                 replay: None,
                 refusal: refusal.map(|d| *d),
             });
-            out.frames.push(path.frames.clone());
+            out.frames.push(frames);
         }
         if reference {
             self.measure(b, id, path, out, listing)?
@@ -325,10 +355,37 @@ impl Collector<'_> {
         }
         for (i, &child) in children.iter().enumerate() {
             let (iterator, unsupported, len) = (path.iterator, path.unsupported, path.frames.len());
+            let table_input = path.table_input;
+            path.table_input =
+                matches!(
+                    (name, i),
+                    ("SUMX" | "AVERAGEX" | "MAXX" | "FILTER" | "COUNTROWS", 0)
+                ) || (name == "CALCULATE" && i > 0 && matches!(b.call(child), "FILTER" | "VALUES"));
             if let Some(f) = function
                 && matches!(f.iteration(),Iteration::Rows{expressions,..} if expressions.contains(&i))
             {
                 path.iterator = true;
+                if iterator {
+                    path.unsupported = true;
+                } else if let Some(source) = rows::Source::iterator(self.model, b, id) {
+                    path.frames.push(Frame::Rows(Rc::new(source)));
+                }
+            } else if path.iterator
+                && matches!(b.target(child), Some(Target::Column { .. }))
+                && !matches!(
+                    b.kind(id),
+                    N::BinaryExpression
+                        | N::ParenthesizedExpression
+                        | N::PrefixUnaryExpression
+                        | N::VariableExpression
+                )
+                && !matches!(
+                    name,
+                    "IF" | "SWITCH" | "DIVIDE" | "ISBLANK" | "COALESCE" | "ABS" | "INT" | "MOD"
+                )
+            {
+                // A column argument of e.g. SUM is not itself a row-context read.
+                path.unsupported = true;
             }
             let frame = match (b.kind(id), name, i) {
                 (N::BinaryExpression, _, 1) if b.lazy_boolean(id) => {
@@ -418,6 +475,7 @@ impl Collector<'_> {
             self.walk(b, child, positions, path, out, listing, depth + 1)?;
             path.frames.truncate(len);
             path.iterator = iterator;
+            path.table_input = table_input;
             path.unsupported = unsupported;
         }
         path.parent = parent;
@@ -425,7 +483,7 @@ impl Collector<'_> {
     }
 }
 
-fn scalar(b: &Body<'_>, id: Id, depth: usize) -> bool {
+fn scalar(b: &Body<'_>, id: Id, iterator: bool, depth: usize) -> bool {
     if depth > 32 {
         return false;
     }
@@ -436,16 +494,19 @@ fn scalar(b: &Body<'_>, id: Id, depth: usize) -> bool {
         | N::PrefixUnaryExpression
         | N::MembershipExpression
         | N::LiteralExpression => true,
-        N::ParenthesizedExpression => tree.expression(id).is_some_and(|e| scalar(b, e, depth + 1)),
+        N::ParenthesizedExpression => tree
+            .expression(id)
+            .is_some_and(|e| scalar(b, e, iterator, depth + 1)),
         N::VariableExpression => tree
             .return_expression(id)
-            .is_some_and(|e| scalar(b, e, depth + 1)),
+            .is_some_and(|e| scalar(b, e, iterator, depth + 1)),
         _ => match b.target(id) {
             Some(Target::Measure(_) | Target::QueryMeasure(_)) => true,
+            Some(Target::Column { .. }) => iterator,
             Some(Target::Variable(d)) => tree
                 .declaration(*d)
                 .and_then(|d| d.initializer)
-                .is_some_and(|e| scalar(b, e, depth + 1)),
+                .is_some_and(|e| scalar(b, e, iterator, depth + 1)),
             _ => false,
         },
     }

@@ -165,7 +165,9 @@ This illustrates the insertion point, not a complete supported visual. The [CLI]
 
 Copy only the measure path under fresh names. Keep earlier variables, `CALCULATE` filters, context transition and branch conditions. Add the ignored column inside the targeted core, before any window. The two tested `ADDCOLUMNS` lists use an ordinary added column and keep the original count predicate. With `ADDMISSINGITEMS`, add an ignored presence marker to the core. A padded cell and a skipped branch are distinct refusals, not an evaluated blank.
 
-Strip only diagnostic columns and compare **all** original sets, columns, row order, multiplicity and typed values, including blanks. Refuse incomplete, changed or ambiguous results and model drift. Check the root, constant sentinel and reconstruction as extra safeguards. The first release needs an original query and handles scalars outside iterators only. Future iterator probes must preserve the entire table and original body, never filter to one iteration.
+Strip only diagnostic columns and compare **all** original sets, columns, row order, multiplicity and typed values, including blanks. Refuse incomplete, changed or ambiguous results and model drift. Check the root, constant sentinel and reconstruction as extra safeguards.
+
+[Row probes](../crates/dax-debug/#inspect-rows) preserve the entire iterator table and original body, never filter to one iteration. Run one row probe at a time. Check a separate full count and re-aggregate the captured bodies, but keep the any-level refusal below: a count can agree even when a row is missing. Bound only the serialized sample, preserve types and duplicates, and report the full count and truncation separately from visual replay completeness.
 
 ### What the debugger refuses
 
@@ -250,8 +252,8 @@ The first generated-query screen admitted 57 ordinary texts covering 31 shapes t
 Then ship in this order:
 
 1. **Context analysis and refusal rules** (available independently of execution)
-2. **`probe`** for scalars outside iterators; table and iteration rows remain open
-3. **[`explain`](../crates/dax-debug/#explain-the-tree)** for a whole measure or selected subtree in one cell. Reports per-occurrence values or refusals and explicit budget stops. Iterator children and table probes remain out of scope.
+2. **`probe`** for scalars, known table inputs and per-row children of one `SUMX`, `AVERAGEX`, `MAXX` or `FILTER`. Nested row contexts, unknown lineage and matrix row probes remain open.
+3. **[`explain`](../crates/dax-debug/#explain-the-tree)** for a whole measure or selected subtree in one cell. Reports per-occurrence values, bounded row sets or refusals and explicit budget stops. Scalar batches run before single row probes.
 4. **`diverge`**, which combines `equiv` with `explain` to find the first difference
 5. **`why_blank`**
 
