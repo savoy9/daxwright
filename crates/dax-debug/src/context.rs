@@ -1,5 +1,5 @@
 use super::*;
-use dax_semantics::{FilterEffect, Iteration, Return};
+use dax_semantics::{FilterEffect, Iteration, Kind, Return};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -13,6 +13,7 @@ pub(super) enum Frame {
         occurrence: Range<usize>,
     },
     Surround(String, String),
+    Constant,
     Rows(Rc<rows::Source>),
 }
 
@@ -33,6 +34,7 @@ struct Path {
     frames: Vec<Frame>,
     iterator: bool,
     table_input: bool,
+    keep_filter: bool,
     unsupported: bool,
     volatile: bool,
     inline_scalar: bool,
@@ -432,23 +434,27 @@ impl Collector<'_> {
             }
         }
         path.ids.pop();
+        let demand = if b.kind(id) == N::VariableExpression {
+            variable_demand(b, id, &children)
+        } else {
+            HashMap::new()
+        };
         for (i, &child) in children.iter().enumerate() {
             let (iterator, unsupported, len) = (path.iterator, path.unsupported, path.frames.len());
             let table_input = path.table_input;
+            let keep_filter = path.keep_filter;
             let volatile = path.volatile;
             let inline = path.inline_scalar;
+            let role = function
+                .and_then(|f| f.argument(i, args.len()))
+                .map(|a| a.kind);
+            let effect = function.map(|f| f.filter_effect());
             if b.kind(id) == N::CallExpression {
-                path.inline_scalar &= function
-                    .and_then(|f| f.arguments.get(i))
-                    .is_some_and(|arg| arg.kind == dax_semantics::Kind::Scalar);
-                path.unsupported |= function.is_none_or(|f| !supported(f));
-                path.volatile |= match (name, i) {
-                    ("CALCULATE", 0) => args[1..].iter().any(|&a| self.volatile(b, a, 0)),
-                    ("IF" | "SWITCH" | "COALESCE", 1..) => {
-                        args[..i].iter().enumerate().any(|(j, &a)| {
-                            (name == "COALESCE" || j == 0 || (name == "SWITCH" && j % 2 == 1))
-                                && self.volatile(b, a, 0)
-                        })
+                path.inline_scalar &= role == Some(Kind::Scalar);
+                path.unsupported |= function.is_none_or(|f| !supported(f, args.len()));
+                path.volatile |= match (effect, i) {
+                    (Some(FilterEffect::Calculate | FilterEffect::Period), 0) => {
+                        args[1..].iter().any(|&a| self.volatile(b, a, 0))
                     }
                     _ => match function.map(|f| f.iteration()) {
                         Some(Iteration::Rows { table, expressions })
@@ -460,19 +466,31 @@ impl Collector<'_> {
                     },
                 };
             }
-            path.table_input =
-                matches!(
-                    (name, i),
-                    ("SUMX" | "AVERAGEX" | "MAXX" | "FILTER" | "COUNTROWS", 0)
-                ) || (name == "CALCULATE" && i > 0 && matches!(b.call(child), "FILTER" | "VALUES"));
-            if let Some(f) = function
-                && matches!(f.iteration(),Iteration::Rows{expressions,..} if expressions.contains(&i))
-            {
+            let filter = (matches!(name, "CALCULATE" | "CALCULATETABLE") && i > 0)
+                || (name == "KEEPFILTERS" && keep_filter);
+            path.keep_filter = filter && b.call(child) == "KEEPFILTERS";
+            path.table_input = matches!(
+                (name, i),
+                ("SUMX" | "AVERAGEX" | "MAXX" | "FILTER" | "COUNTROWS", 0)
+            ) || (filter && matches!(b.call(child), "FILTER" | "VALUES"));
+            let predicate = filter && scalar(b, child, true, 0);
+            let iterator_body = matches!(
+                function.map(|f| f.iteration()),
+                Some(Iteration::Rows { expressions, .. }) if expressions.contains(&i)
+            );
+            if predicate || iterator_body {
                 path.iterator = true;
                 if iterator {
                     path.unsupported = true;
-                } else if let Some(source) = rows::Source::iterator(self.model, b, id) {
-                    path.frames.push(Frame::Rows(Rc::new(source)));
+                } else {
+                    let source = if predicate {
+                        rows::Source::predicate(self.model, b, child)
+                    } else {
+                        rows::Source::iterator(self.model, b, id)
+                    };
+                    if let Some(source) = source {
+                        path.frames.push(Frame::Rows(Rc::new(source)));
+                    }
                 }
             } else if path.iterator
                 && matches!(b.target(child), Some(Target::Column { .. }))
@@ -480,100 +498,76 @@ impl Collector<'_> {
                     b.kind(id),
                     N::BinaryExpression
                         | N::ParenthesizedExpression
+                        | N::MembershipExpression
                         | N::PrefixUnaryExpression
                         | N::VariableExpression
                 )
-                && !matches!(
-                    name,
-                    "IF" | "SWITCH" | "DIVIDE" | "ISBLANK" | "COALESCE" | "ABS" | "INT" | "MOD"
-                )
+                && role != Some(Kind::Scalar)
             {
                 // A column argument of e.g. SUM is not itself a row-context read.
                 path.unsupported = true;
             }
-            let frame = match (b.kind(id), name, i) {
-                (N::BinaryExpression, _, 1) if b.lazy_boolean(id) => {
-                    path.unsupported = true;
-                    None
+            let frame = if let Some((frame, tests)) = branch(b, id, &children, i) {
+                path.volatile |= tests.iter().any(|&test| self.volatile(b, test, 0));
+                if name == "DIVIDE" {
+                    path.unsupported |= iterator || !constant(b, child);
+                    path.frames.push(Frame::Constant);
                 }
-                (N::VariableExpression, _, _) => {
-                    let start = b.range(id).start;
-                    let mut end = b.range(child).start;
-                    if i + 1 != children.len() {
-                        let decl = tree.declarations(id).nth(i).unwrap();
-                        end = b.range(decl).start;
-                        // A lazy definition used only on a conditional path may not run.
-                        let ret = *children.last().unwrap();
-                        path.unsupported |= !unconditional_use(b, ret, decl);
-                    }
-                    let prefix = if end == start {
-                        String::new()
-                    } else if i + 1 == children.len() {
-                        b.text[start..end].to_owned()
-                    } else {
-                        format!("{}\nRETURN ", &b.text[start..end])
-                    };
-                    Some(Frame::Surround(prefix, String::new()))
-                }
-                (_, "CALCULATE", 0) => Some(Frame::Surround(
-                    b.text[b.range(id).start..b.range(child).start].into(),
-                    b.text[b.range(child).end..b.range(id).end].into(),
-                )),
-                (_, "IF", 1 | 2) => Some(if i == 1 {
-                    Frame::Surround(format!("IF({},", b.raw(args[0])), ",BLANK())".into())
-                } else {
-                    Frame::Surround(format!("IF({},BLANK(),", b.raw(args[0])), ")".into())
-                }),
-                (_, "SWITCH", n) if n > 0 => {
-                    let result = n % 2 == 0 || n + 1 == args.len();
-                    path.unsupported |= !result;
-                    result.then(|| {
-                        let term = |j: usize| {
-                            if j == 0 || (j % 2 == 1 && j + 1 < args.len()) {
-                                b.raw(args[j])
-                            } else {
-                                "BLANK()"
+                Some(frame)
+            } else {
+                match (b.kind(id), name, i) {
+                    (N::VariableExpression, _, _) => {
+                        let start = b.range(id).start;
+                        let mut end = b.range(child).start;
+                        if i + 1 != children.len() {
+                            let decl = tree.declarations(id).nth(i).unwrap();
+                            end = b.range(decl).start;
+                            match demand.get(&decl) {
+                                None => path.unsupported = true,
+                                Some(Demand::Always) => (),
+                                Some(Demand::When(marker)) => {
+                                    path.volatile |= self.volatile(b, id, 0);
+                                    let scope =
+                                        &b.text[start..b.range(*children.last().unwrap()).start];
+                                    path.frames.push(Frame::Surround(
+                                        format!("IF(({scope}{marker})==1,"),
+                                        ",BLANK())".into(),
+                                    ));
+                                }
                             }
-                        };
-                        let mut prefix = (0..n).map(term).collect::<Vec<_>>().join(",");
-                        prefix.push(',');
-                        let mut suffix = String::new();
-                        for j in n + 1..args.len() {
-                            suffix.push(',');
-                            suffix.push_str(term(j))
                         }
-                        Frame::Surround(format!("SWITCH({prefix}"), format!("{suffix})"))
-                    })
+                        let prefix = if end == start {
+                            String::new()
+                        } else if i + 1 == children.len() {
+                            b.text[start..end].to_owned()
+                        } else {
+                            format!("{}\nRETURN ", &b.text[start..end])
+                        };
+                        Some(Frame::Surround(prefix, String::new()))
+                    }
+                    (_, _, 0) if name == "CALCULATE" || effect == Some(FilterEffect::Period) => {
+                        Some(transition(b, id, child))
+                    }
+                    (_, "KEEPFILTERS" | "CALCULATETABLE", _) if !filter => {
+                        path.unsupported = true;
+                        None
+                    }
+                    (N::TableConstructorExpression, _, _) => {
+                        path.unsupported |= !iterator
+                            || b.kind(child) != N::LiteralExpression
+                            || !tree.nodes[id.index()]
+                                .parent
+                                .is_some_and(|n| b.kind(n) == N::MembershipExpression);
+                        None
+                    }
+                    (_, _, _)
+                        if effect == Some(FilterEffect::Period) && role == Some(Kind::Filter) =>
+                    {
+                        path.unsupported = true;
+                        None
+                    }
+                    _ => None,
                 }
-                (_, "COALESCE", n) if n > 0 => Some(Frame::Surround(
-                    format!(
-                        "IF(ISBLANK(COALESCE({},BLANK())),",
-                        args[..n]
-                            .iter()
-                            .map(|&a| b.raw(a))
-                            .collect::<Vec<_>>()
-                            .join(",")
-                    ),
-                    ",BLANK())".into(),
-                )),
-                (_, "DIVIDE", 2)
-                | (_, "AND" | "OR", 1)
-                | (_, "SELECTEDVALUE", 1)
-                | (_, "LOOKUPVALUE", _)
-                | (_, "KEEPFILTERS", _)
-                | (_, "CALCULATETABLE", _)
-                | (N::TableConstructorExpression, _, _) => {
-                    path.unsupported = true;
-                    None
-                }
-                (_, "CALCULATE", _)
-                    if matches!(b.kind(child), N::BinaryExpression | N::MembershipExpression) =>
-                {
-                    // A Boolean filter implies FILTER(ALL(...), ...).
-                    path.unsupported = true;
-                    None
-                }
-                _ => None,
             };
             if let Some(frame) = frame {
                 path.frames.push(frame)
@@ -582,6 +576,7 @@ impl Collector<'_> {
             path.frames.truncate(len);
             path.iterator = iterator;
             path.table_input = table_input;
+            path.keep_filter = keep_filter;
             path.unsupported = unsupported;
             path.volatile = volatile;
             path.inline_scalar = inline;
@@ -620,56 +615,183 @@ fn scalar(b: &Body<'_>, id: Id, iterator: bool, depth: usize) -> bool {
     }
 }
 
-fn unconditional_use(b: &Body<'_>, ret: Id, decl: Id) -> bool {
-    b.preorder(ret).any(|id| {
-        if b.target(id) != Some(&Target::Variable(decl)) {
-            return false;
-        }
-        let mut n = id;
-        while n != ret {
-            let Some(parent) = b.bindings.syntax.nodes[n.index()].parent else {
-                return false;
-            };
-            if b.lazy_boolean(parent)
-                || !matches!(
-                    b.kind(parent),
-                    N::ParenthesizedExpression | N::BinaryExpression | N::PrefixUnaryExpression
-                )
-            {
-                return false;
-            }
-            n = parent;
-        }
-        true
-    })
+fn constant(b: &Body<'_>, id: Id) -> bool {
+    b.preorder(id).all(|n| {
+        matches!(
+            b.kind(n),
+            N::LiteralExpression | N::PrefixUnaryExpression | N::ParenthesizedExpression
+        )
+    }) || b.call(id) == "BLANK"
 }
 
-fn supported(f: &dax_semantics::Function) -> bool {
-    if f.iteration() == Iteration::None
-        && f.filter_effect() == FilterEffect::Unchanged
-        && f.returns == Return::Scalar
-    {
-        return !matches!(f.name, "IFERROR" | "NAMEOF" | "IF.EAGER");
+// Replay the same guard around both the value and the reached marker.
+// Return the actual dependencies too: a volatile skipped result isn't a test.
+fn branch(b: &Body<'_>, id: Id, args: &[Id], i: usize) -> Option<(Frame, Vec<Id>)> {
+    if i == 0 {
+        return None;
     }
-    matches!(
-        f.name,
-        "ALL"
-            | "ALLEXCEPT"
-            | "ALLSELECTED"
-            | "AVERAGEX"
-            | "CALCULATE"
-            | "CALCULATETABLE"
-            | "CROSSFILTER"
-            | "DATESYTD"
-            | "FILTER"
-            | "KEEPFILTERS"
-            | "LOOKUPVALUE"
-            | "MAXX"
-            | "REMOVEFILTERS"
-            | "SAMEPERIODLASTYEAR"
-            | "SUMX"
-            | "TREATAS"
-            | "USERELATIONSHIP"
-            | "VALUES"
+    let name = match b.kind(id) {
+        N::BinaryExpression => b.boolean_call(id)?,
+        N::CallExpression => b.call(id),
+        _ => return None,
+    };
+    let first = b.raw(args[0]);
+    let mut tests = vec![args[0]];
+    let guard = match (name, i) {
+        ("IF" | "AND", 1) => first.to_owned(),
+        ("IF", 2) | ("OR", 1) => {
+            return Some((
+                Frame::Surround(format!("IF({first},BLANK(),"), ")".into()),
+                tests,
+            ));
+        }
+        ("IFERROR", 1) => format!("ISERROR({first})"),
+        ("DIVIDE", 2) => {
+            tests[0] = args[1];
+            format!("({})=0", b.raw(args[1]))
+        }
+        ("SELECTEDVALUE", 1) => format!("NOT HASONEVALUE({first})"),
+        ("CONTAINSROW", 1) => format!("NOT ISEMPTY({first})"),
+        ("COALESCE", _) => {
+            tests = args[..i].to_vec();
+            let prior = tests
+                .iter()
+                .map(|&a| b.raw(a))
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("ISBLANK(COALESCE({prior},BLANK()))")
+        }
+        ("SWITCH", 2..) => {
+            // A later test is the default after all earlier pairs have missed.
+            let mut prefix = format!("SWITCH({first},");
+            for j in (1..i).step_by(2) {
+                tests.push(args[j]);
+                prefix.push_str(b.raw(args[j]));
+                prefix.push(',');
+                if j + 1 < i {
+                    prefix.push_str("BLANK(),");
+                }
+            }
+            return Some((Frame::Surround(prefix, ")".into()), tests));
+        }
+        _ => return None,
+    };
+    Some((
+        Frame::Surround(format!("IF({guard},"), ",BLANK())".into()),
+        tests,
+    ))
+}
+
+fn transition(b: &Body<'_>, id: Id, child: Id) -> Frame {
+    Frame::Surround(
+        b.text[b.range(id).start..b.range(child).start].into(),
+        b.text[b.range(child).end..b.range(id).end].into(),
     )
+}
+
+enum Demand {
+    Always,
+    When(String),
+}
+
+// Walk backwards from RETURN. An eager use proves demand; for a
+// single conditional use, replay only the marker at the use site. The
+// initializer itself must stay outside any intervening context transition.
+fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand> {
+    let mut uses = HashMap::new();
+    for n in b.preorder(id) {
+        if let Some(Target::Variable(decl)) = b.target(n) {
+            *uses.entry(*decl).or_insert(0) += 1;
+        }
+    }
+    let mut demand = HashMap::new();
+    let declarations: Vec<_> = b.bindings.syntax.declarations(id).collect();
+    for (i, &root) in children.iter().enumerate().rev() {
+        if let Some(decl) = declarations.get(i)
+            && !matches!(demand.get(decl), Some(Demand::Always))
+        {
+            continue;
+        }
+        let mut pending = vec![(root, Vec::new(), false)];
+        while let Some((n, frames, conditional)) = pending.pop() {
+            if let Some(Target::Variable(decl)) = b.target(n) {
+                if !conditional {
+                    demand.insert(*decl, Demand::Always);
+                } else if uses[decl] == 1 {
+                    let mut marker = "1".to_string();
+                    for frame in frames.iter().rev() {
+                        if let Frame::Surround(before, after) = frame {
+                            marker = format!("{before}{marker}{after}");
+                        }
+                    }
+                    demand.insert(*decl, Demand::When(marker));
+                }
+                continue;
+            }
+            let function = lookup(b.call(n));
+            let args = match b.kind(n) {
+                N::BinaryExpression | N::ParenthesizedExpression | N::PrefixUnaryExpression => {
+                    b.children(n).collect()
+                }
+                N::CallExpression => {
+                    let args = b.args(n);
+                    if !function.is_some_and(|f| {
+                        f.returns == Return::Scalar
+                            && f.iteration() == Iteration::None
+                            && supported(f, args.len())
+                    }) {
+                        continue;
+                    }
+                    args
+                }
+                _ => continue,
+            };
+            for (i, &arg) in args.iter().enumerate() {
+                if function.is_some_and(|f| {
+                    f.argument(i, args.len())
+                        .is_none_or(|a| a.kind != Kind::Scalar)
+                }) {
+                    continue;
+                }
+                let mut path = frames.clone();
+                let mut guarded = conditional;
+                if let Some((frame, _)) = branch(b, n, &args, i) {
+                    guarded = true;
+                    path.push(frame);
+                } else if i == 0
+                    && function.is_some_and(|f| {
+                        matches!(
+                            f.filter_effect(),
+                            FilterEffect::Calculate | FilterEffect::Period
+                        )
+                    })
+                {
+                    path.push(transition(b, n, arg));
+                }
+                pending.push((arg, path, guarded));
+            }
+        }
+    }
+    demand
+}
+
+fn supported(f: &dax_semantics::Function, count: usize) -> bool {
+    use FilterEffect::*;
+    match f.iteration() {
+        Iteration::None => match f.filter_effect() {
+            Unchanged => match f.name {
+                "NAMEOF" => false,
+                // Later tuple comparisons may not run if earlier columns miss.
+                "CONTAINSROW" => count == 2,
+                "VALUES" => true,
+                _ => f.returns == Return::Scalar,
+            },
+            Calculate | Intersect | Remove | RemoveExcept | RemoveCrossFilters
+            | ActivateRelationship | ChangeDirection | RestoreSelection | Rebind | Lookup
+            | DateSet | Period => true,
+            _ => false,
+        },
+        Iteration::Rows { .. } => matches!(f.name, "AVERAGEX" | "FILTER" | "MAXX" | "SUMX"),
+        _ => false,
+    }
 }

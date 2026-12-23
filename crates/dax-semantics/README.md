@@ -257,14 +257,23 @@ The remaining controls cover [table operations](https://learn.microsoft.com/dax/
 
 ### Coverage and gaps
 
-**333 of 473** built-ins have reviewed behavior, up from 263. In the 48
+**345 of 473** built-ins have reviewed behavior, up from 263. The
+[Desktop debugger controls](../dax-debug/src/tests/everyday.rs) cover nine
+additional scalar type predicates, `NETWORKDAYS`, `ISAFTER` and `CONTAINSROW`.
+No argument of these calls introduces a new row or filter context. That does
+not establish reachability: on Desktop `CONTAINSROW` skipped an error on
+empty input and in the second position of a tuple after a first-column miss.
+`Function::argument` resolves repeated `SWITCH` and `LOOKUPVALUE` pairs
+before the optional fallback.
+
+In the 48
 public folders, calls with unknown iteration, filter effect or volatility
 fell from **3,163 to 640 of 32,435** (9.75% to 1.97%). These are occurrences
 in all 7,034 recovered bodies, not evaluation frequencies. `USERCULTURE`
 (699), `SELECTEDMEASURE` (320), `LOOKUPVALUE` (178) and `DATEADD` (176)
 were the most frequent newly covered calls.
 
-Of the 140 unknowns, 73 are `INFO.*`. The public calls still unknown are:
+Of the 128 unknowns, 73 are `INFO.*`. The public calls still unknown are:
 
 - `EXTERNALMEASURE` (357): the remote definition and execution context
   are outside the local evidence.

@@ -16,6 +16,24 @@ struct Key {
     kind: DataType,
 }
 
+impl Key {
+    fn new(table: &str, column: &dax_model::Column) -> Option<Self> {
+        let kind = column.data_type?;
+        if matches!(kind, DataType::Binary | DataType::Variant) {
+            return None;
+        }
+        Some(Self {
+            label: format!("{table}[{}]", column.name),
+            reference: format!(
+                "{}{}",
+                dax_core::quote_table_name(table),
+                dax_core::quote_bracketed_name(&column.name)
+            ),
+            kind,
+        })
+    }
+}
+
 fn matches_type(value: &Value, kind: DataType) -> bool {
     matches!(
         (value, kind),
@@ -60,21 +78,7 @@ impl Source {
             .columns
             .iter()
             .filter(|c| name.is_none_or(|n| n == &c.name))
-            .map(|c| {
-                let kind = c.data_type?;
-                if matches!(kind, DataType::Binary | DataType::Variant) {
-                    return None;
-                }
-                Some(Key {
-                    label: format!("{table}[{}]", c.name),
-                    reference: format!(
-                        "{}{}",
-                        dax_core::quote_table_name(table),
-                        dax_core::quote_bracketed_name(&c.name)
-                    ),
-                    kind,
-                })
-            })
+            .map(|c| Key::new(table, c))
             .collect::<Option<Vec<_>>>()?;
         if !(1..=16).contains(&keys.len()) {
             return None;
@@ -83,6 +87,82 @@ impl Source {
             table: b.raw(id).into(),
             keys,
             iteration: None,
+        })
+    }
+
+    // A Boolean calculation filter iterates the distinct combinations of
+    // its row reads, not the visible rows or columns consumed by aggregations.
+    pub fn predicate(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
+        use dax_semantics::{FilterEffect, Iteration as Iter, Kind, Return};
+        let mut pending = vec![id];
+        let mut keys = vec![];
+        let mut base = None;
+        let mut seen = HashSet::new();
+        while let Some(n) = pending.pop() {
+            match b.kind(n) {
+                N::BinaryExpression
+                | N::ParenthesizedExpression
+                | N::PrefixUnaryExpression
+                | N::MembershipExpression => pending.extend(b.children(n).rev()),
+                N::LiteralExpression => (),
+                N::TableConstructorExpression
+                    if b.bindings
+                        .syntax
+                        .elements(n)
+                        .all(|e| b.kind(e) == N::LiteralExpression) => {}
+                N::CallExpression => {
+                    let f = lookup(b.call(n))?;
+                    if f.returns != Return::Scalar
+                        || f.iteration() != Iter::None
+                        || f.filter_effect() != FilterEffect::Unchanged
+                    {
+                        return None;
+                    }
+                    let args = b.args(n);
+                    for (i, &arg) in args.iter().enumerate().rev() {
+                        match f.argument(i, args.len())?.kind {
+                            Kind::Scalar => pending.push(arg),
+                            Kind::Column | Kind::Keyword => (),
+                            _ => return None,
+                        }
+                    }
+                }
+                _ => match b.target(n)? {
+                    Target::Variable(_) => (),
+                    Target::Column { table, name } => {
+                        if base.replace(table).is_some_and(|t| t != table) {
+                            return None;
+                        }
+                        if seen.insert(name) {
+                            let t = model.tables.iter().find(|t| &t.name == table)?;
+                            let c = t.columns.iter().find(|c| &c.name == name)?;
+                            keys.push(Key::new(table, c)?);
+                        }
+                    }
+                    _ => return None,
+                },
+            }
+        }
+        if !(1..=16).contains(&keys.len()) {
+            return None;
+        }
+        let columns = keys
+            .iter()
+            .map(|k| k.reference.as_str())
+            .collect::<Vec<_>>()
+            .join(",");
+        let table = format!("ALL({columns})");
+        let body = b.raw(id);
+        Some(Self {
+            iteration: Some(Iteration {
+                name: "FILTER",
+                original: format!("FILTER({table},{body})"),
+                body: body.into(),
+                body_start: b.range(id).start,
+                range: b.range(id),
+            }),
+            table,
+            keys,
         })
     }
 
