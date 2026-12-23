@@ -1,6 +1,6 @@
 use super::*;
 use dax_contract::{Budget, Column, CommandResult, Outcome, ResultSet};
-use dax_live::{Dax, Edits, Runner, Target as Engine};
+use dax_live::{Dax, Edits, LiveModel, Runner, Target as Engine};
 use dax_model::Load;
 
 pub const DEFAULT_BUDGET: Budget = Budget {
@@ -8,6 +8,28 @@ pub const DEFAULT_BUDGET: Budget = Budget {
     rows: 2000,
     time_ms: 30_000,
 };
+
+pub(super) fn setup<'a>(
+    live: &LiveModel,
+    query: &str,
+    cell: &Cell,
+    folder: Option<&'a Load>,
+) -> Result<(Analysis, Edits<'a>)> {
+    check_model(&live.model, query)?;
+    if !live.unavailable.is_empty() {
+        return Err(error(
+            "probe-metadata",
+            "Required security or model metadata is unavailable.",
+        ));
+    }
+    let edits = folder
+        .map(|f| Edits::between(live, f))
+        .transpose()
+        .map_err(|reason| error("probe-edits", &reason))?
+        .unwrap_or_default();
+    let model = folder.map_or(&live.model, |f| &f.model);
+    Ok((analyze_query(model, query, cell)?, edits))
+}
 
 /// `None` lists the occurrence paths without executing a DAX query.
 pub fn probe(
@@ -31,18 +53,7 @@ pub fn probe(
             refusal = Some(*d);
             reason
         };
-        check_model(&live.model, query).map_err(&mut fail)?;
-        if !live.unavailable.is_empty() {
-            return Err("Required security or model metadata is unavailable.".into());
-        }
-        code = "probe-edits";
-        let edits = folder
-            .map(|f| Edits::between(&live, f))
-            .transpose()?
-            .unwrap_or_default();
-        let model = folder.map_or(&live.model, |f| &f.model);
-        let analysis = analyze_query(model, query, cell).map_err(&mut fail)?;
-        code = "probe-metadata";
+        let (analysis, edits) = setup(&live, query, cell, folder).map_err(&mut fail)?;
         let Some(path) = path else {
             nodes = Some(analysis.nodes);
             return Ok(());
@@ -72,11 +83,8 @@ pub fn probe(
         let queries = &r.report().queries;
         let value = plan
             .compare(&queries[0].result_sets, &queries[1].result_sets, cell, row)
-            .map_err(|mut d| {
-                d.span = plan.node.span.clone();
-                fail(d)
-            })?;
-        answer = Some((plan.node.path.last().cloned(), value));
+            .map_err(fail)?;
+        answer = Some((path.last().cloned(), value));
         Ok(())
     });
     let mut result = runner.finish(result);

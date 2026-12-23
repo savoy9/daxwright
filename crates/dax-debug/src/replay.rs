@@ -4,12 +4,24 @@ use dax_contract::{ResultSet, Value};
 use std::collections::BTreeMap;
 
 const DIAGNOSTICS: [&str; 5] = ["value", "reached", "root", "sentinel", "rebuilt"];
+pub(super) const MAX_BATCH: usize = 8;
 
 pub(super) struct Plan<'a> {
     pub dax: String,
-    pub node: &'a ProbeNode,
-    pub analysis: &'a Analysis,
+    analysis: &'a Analysis,
+    probes: Vec<Binding>,
+}
+
+struct Binding {
+    at: usize,
     labels: Vec<String>,
+}
+
+#[derive(Debug)]
+pub(super) struct Sample {
+    pub at: usize,
+    pub column: String,
+    pub value: Result<Value>,
 }
 
 fn measure(defs: &mut String, table: &str, name: &str, value: &str) -> String {
@@ -22,9 +34,8 @@ fn measure(defs: &mut String, table: &str, name: &str, value: &str) -> String {
 }
 
 impl Analysis {
-    pub(super) fn plan(&self, path: &[NodeId]) -> Result<Plan<'_>> {
-        let at = self
-            .nodes
+    pub(super) fn occurrence(&self, path: &[NodeId]) -> Result<usize> {
+        self.nodes
             .iter()
             .position(|n| n.path == path)
             .ok_or_else(|| {
@@ -32,12 +43,63 @@ impl Analysis {
                     "probe-node",
                     "Unknown or stale node path. List nodes for this source and projection.",
                 )
-            })?;
+            })
+    }
+
+    pub(super) fn plan(&self, path: &[NodeId]) -> Result<Plan<'_>> {
+        self.build(&[self.occurrence(path)?], false)
+    }
+
+    pub(super) fn width(&self) -> usize {
+        if self.visual.list { 1 } else { MAX_BATCH }
+    }
+
+    // Indices belong to one analyzed projection: no cross-core or cross-cell plans.
+    pub(super) fn batch(&self, indices: &[usize]) -> Result<Plan<'_>> {
+        self.build(indices, true)
+    }
+
+    fn build(&self, indices: &[usize], label_occurrence: bool) -> Result<Plan<'_>> {
+        if !(1..=self.width()).contains(&indices.len())
+            || indices.iter().collect::<HashSet<_>>().len() != indices.len()
+        {
+            return Err(error("probe-path", "Invalid probe group for this visual."));
+        }
+        let mut defs = String::new();
+        let mut additions = String::new();
+        let mut probes = Vec::new();
+        for &at in indices {
+            let prefix = if label_occurrence {
+                format!("{}p{at}_", self.prefix)
+            } else {
+                self.prefix.clone()
+            };
+            probes.push(self.append_probe(at, &prefix, &mut defs, &mut additions)?);
+        }
+        let mut dax = self.query.clone();
+        dax.insert_str(self.visual.insert, &additions);
+        if self.define == 0 {
+            defs.insert_str(0, "DEFINE")
+        }
+        dax.insert_str(self.define, &defs);
+        Ok(Plan {
+            dax,
+            analysis: self,
+            probes,
+        })
+    }
+
+    fn append_probe(
+        &self,
+        at: usize,
+        prefix: &str,
+        defs: &mut String,
+        additions: &mut String,
+    ) -> Result<Binding> {
         let node = &self.nodes[at];
         if let Some(d) = &node.refusal {
             return Err(Box::new(d.clone()));
         }
-        let mut defs = String::new();
         let mut value = node.expression.clone();
         let mut reached = "1".to_string();
         let mut rebuilt: Option<String> = None;
@@ -50,32 +112,22 @@ impl Analysis {
                     occurrence,
                     ..
                 } => {
-                    value = measure(
-                        &mut defs,
-                        table,
-                        &format!("{}child{i}", self.prefix),
-                        &value,
-                    );
-                    reached = measure(
-                        &mut defs,
-                        table,
-                        &format!("{}ran{i}", self.prefix),
-                        &reached,
-                    );
+                    value = measure(defs, table, &format!("{prefix}child{i}"), &value);
+                    reached = measure(defs, table, &format!("{prefix}ran{i}"), &reached);
                     // Freeze the child before putting it back, so a surrounding
                     // CALCULATE cannot apply the same filters to the probe twice.
                     let mut original = body.to_string();
                     if let Some(reference) = rebuilt.take() {
                         original.replace_range(occurrence.clone(), &reference);
                     } else {
-                        let replacement = format!("{}captured", self.prefix);
+                        let replacement = format!("{prefix}captured");
                         original.replace_range(occurrence.clone(), &replacement);
                         original = format!("VAR {replacement} = {value}\nRETURN\n{original}");
                     }
                     rebuilt = Some(measure(
-                        &mut defs,
+                        defs,
                         table,
-                        &format!("{}rebuild{i}", self.prefix),
+                        &format!("{prefix}rebuild{i}"),
                         &original,
                     ));
                     home = Some(table);
@@ -88,16 +140,15 @@ impl Analysis {
         }
         let table = home.ok_or_else(|| error("probe-path", "Missing root measure."))?;
         let root = measure(
-            &mut defs,
+            defs,
             table,
-            &format!("{}check", self.prefix),
+            &format!("{prefix}check"),
             &self.nodes[0].expression,
         );
-        let sentinel = measure(&mut defs, table, &format!("{}constant", self.prefix), "7");
+        let sentinel = measure(defs, table, &format!("{prefix}constant"), "7");
         let mut labels = vec![];
-        let mut additions = String::new();
         let mut append = |suffix: &str, expr: &str| {
-            let alias = format!("{}{suffix}", self.prefix);
+            let alias = format!("{prefix}{suffix}");
             labels.push(format!("[{alias}]"));
             let expr = if self.visual.list {
                 expr.to_owned()
@@ -116,18 +167,7 @@ impl Analysis {
         if self.visual.padded {
             append("present", "1")
         }
-        let mut dax = self.query.clone();
-        dax.insert_str(self.visual.insert, &additions);
-        if self.define == 0 {
-            defs.insert_str(0, "DEFINE")
-        }
-        dax.insert_str(self.define, &defs);
-        Ok(Plan {
-            dax,
-            node,
-            analysis: self,
-            labels,
-        })
+        Ok(Binding { at, labels })
     }
 }
 
@@ -186,9 +226,9 @@ fn well_formed(sets: &[ResultSet]) -> bool {
     })
 }
 
-impl Plan<'_> {
-    pub fn locate(&self, sets: &[ResultSet], cell: &Cell) -> Result<usize> {
-        let v = &self.analysis.visual;
+impl Analysis {
+    pub(super) fn locate(&self, sets: &[ResultSet], cell: &Cell) -> Result<usize> {
+        let v = &self.visual;
         if sets.len() != v.count || !well_formed(sets) {
             return Err(error(
                 "probe-results",
@@ -250,6 +290,13 @@ impl Plan<'_> {
             )
         })
     }
+}
+
+impl Plan<'_> {
+    pub fn locate(&self, sets: &[ResultSet], cell: &Cell) -> Result<usize> {
+        self.analysis.locate(sets, cell)
+    }
+
     pub fn compare(
         &self,
         base: &[ResultSet],
@@ -257,6 +304,24 @@ impl Plan<'_> {
         cell: &Cell,
         row: usize,
     ) -> Result<Value> {
+        let [probe] = &self.probes[..] else {
+            return Err(error("probe-path", "Expected exactly one probe."));
+        };
+        self.compare_all(base, actual, cell, row)
+            .and_then(|mut samples| samples.pop().unwrap().value)
+            .map_err(|mut d| {
+                d.span = self.analysis.nodes[probe.at].span.clone();
+                d
+            })
+    }
+
+    pub fn compare_all(
+        &self,
+        base: &[ResultSet],
+        actual: &[ResultSet],
+        cell: &Cell,
+        row: usize,
+    ) -> Result<Vec<Sample>> {
         let v = &self.analysis.visual;
         let changed = || {
             error(
@@ -268,10 +333,24 @@ impl Plan<'_> {
             return Err(changed());
         }
         let set = &actual[v.result];
-        let extras = self
-            .labels
+        let mut extras = HashSet::new();
+        let bindings = self
+            .probes
             .iter()
-            .map(|s| index(set, s))
+            .map(|probe| {
+                let columns = probe
+                    .labels
+                    .iter()
+                    .map(|label| {
+                        let column = index(set, label)?;
+                        if !extras.insert(column) {
+                            return Err(error("probe-column", "Duplicate diagnostic label."));
+                        }
+                        Ok(column)
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                Ok((probe, columns))
+            })
             .collect::<Result<Vec<_>>>()?;
         for (i, (a, b)) in base.iter().zip(actual).enumerate() {
             if i != v.result {
@@ -293,40 +372,74 @@ impl Plan<'_> {
                 return Err(changed());
             }
         }
+        let root = index(set, &cell.column)?;
         let values = &set.rows[row];
-        if v.padded && values[extras[5]] != Value::Integer(1) {
-            return Err(error(
-                "probe-padded",
-                "Power BI filled this gap; there is no evaluated core cell.",
-            ));
-        }
-        if values[extras[3]] != Value::Integer(7) {
-            return Err(error(
-                "probe-sentinel",
-                "The constant measure changed in this context.",
-            ));
-        }
-        if values[extras[2]] != values[index(set, &cell.column)?] {
-            return Err(error(
-                "probe-root",
-                "The copied root differs from the original measure.",
-            ));
-        }
-        if values[extras[1]] == Value::Blank {
-            return Err(error("probe-unreached", "The selected branch did not run."));
-        }
-        if values[extras[1]] != Value::Integer(1) {
-            return Err(error(
-                "probe-context",
-                "Cannot establish branch reachability.",
-            ));
-        }
-        if values[extras[4]] != values[extras[2]] {
-            return Err(error(
-                "probe-recombination",
-                "Putting the child back did not reconstruct the original measure.",
-            ));
-        }
-        Ok(values[extras[0]].clone())
+        let mut presence = None;
+        bindings
+            .into_iter()
+            .map(|(probe, columns)| {
+                if v.padded {
+                    let marker = &values[columns[5]];
+                    if !matches!(marker, Value::Blank | Value::Integer(1))
+                        || presence
+                            .replace(marker)
+                            .is_some_and(|prior| prior != marker)
+                    {
+                        return Err(error(
+                            "probe-context",
+                            "Inconsistent core presence markers.",
+                        ));
+                    }
+                }
+                let value = match checked_value(values, root, &columns) {
+                    Err(d) if !matches!(d.code.as_str(), "probe-padded" | "probe-unreached") => {
+                        return Err(d);
+                    }
+                    other => other,
+                };
+                Ok(Sample {
+                    at: probe.at,
+                    column: probe.labels[0].clone(),
+                    value,
+                })
+            })
+            .collect()
     }
+}
+
+fn checked_value(values: &[Value], root: usize, extras: &[usize]) -> Result<Value> {
+    if extras.len() == 6 && values[extras[5]] != Value::Integer(1) {
+        return Err(error(
+            "probe-padded",
+            "Power BI filled this gap; there is no evaluated core cell.",
+        ));
+    }
+    if values[extras[3]] != Value::Integer(7) {
+        return Err(error(
+            "probe-sentinel",
+            "The constant measure changed in this context.",
+        ));
+    }
+    if values[extras[2]] != values[root] {
+        return Err(error(
+            "probe-root",
+            "The copied root differs from the original measure.",
+        ));
+    }
+    if values[extras[1]] == Value::Blank {
+        return Err(error("probe-unreached", "The selected branch did not run."));
+    }
+    if values[extras[1]] != Value::Integer(1) {
+        return Err(error(
+            "probe-context",
+            "Cannot establish branch reachability.",
+        ));
+    }
+    if values[extras[4]] != values[extras[2]] {
+        return Err(error(
+            "probe-recombination",
+            "Putting the child back did not reconstruct the original measure.",
+        ));
+    }
+    Ok(values[extras[0]].clone())
 }

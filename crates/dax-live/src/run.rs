@@ -95,6 +95,7 @@ fn message(query: &Query<'_>, m: &ServerMessage) -> Diagnostic {
 }
 
 /// Metadata read on either side of a replay. Missing versions are not evidence of drift.
+#[derive(Clone)]
 pub struct Snapshot {
     model: Model,
     partitions: Vec<Partition>,
@@ -316,6 +317,38 @@ impl Runner {
         &self.report
     }
 
+    /// Keep attempted text and usage, but let the debugger discard the full visual
+    /// before the next replay. Only query-local errors allow another attempt.
+    pub fn execute_replay(
+        &mut self,
+        connection: &mut Connection,
+        query: Query<'_>,
+    ) -> Result<Vec<ResultSet>, String> {
+        let start = self.diagnostics.len();
+        let dax = query.dax().to_owned();
+        if let Err(reason) = self.execute_side(connection, query) {
+            if self.report.queries.len() < self.report.used.queries as usize {
+                self.report.queries.push(QueryResult {
+                    dax,
+                    result_sets: vec![],
+                });
+            }
+            return Err(reason);
+        }
+        let sets = std::mem::take(&mut self.report.queries.last_mut().unwrap().result_sets);
+        if self.diagnostics[start..]
+            .iter()
+            .any(|d| d.severity == Severity::Warning)
+        {
+            return Ok(vec![]);
+        }
+        Ok(sets)
+    }
+
+    pub fn timed_out(&self) -> bool {
+        self.remaining().is_err()
+    }
+
     pub fn truncated(&self) -> bool {
         self.truncated
     }
@@ -342,6 +375,8 @@ impl Runner {
                 engine: Some(Usage {
                     budget: self.report.budget,
                     used: self.report.used,
+                    queries: None,
+                    nodes: None,
                 }),
             },
             Ok(()) if !self.warnings.is_empty() => Outcome::Degraded {

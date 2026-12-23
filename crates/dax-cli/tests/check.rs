@@ -46,6 +46,44 @@ fn probe_passes_service_target_to_xmla_address_validation() {
 }
 
 #[test]
+fn explain_accepts_a_whole_tree_or_path_and_uses_its_own_budget() {
+    let args = [
+        "--service",
+        "unreachable",
+        "sample",
+        "--query",
+        "EVALUATE {1}",
+        "--cell",
+        r#"{"row":{},"column":"[v]","resultSet":0}"#,
+    ];
+    for extra in [
+        &[][..],
+        &["--node", r#"["id"]"#, "--edits", LAB, "--max-queries", "4"],
+    ] {
+        let result = command("explain", &[&args[..], extra].concat());
+        let dax_contract::Outcome::Refused {
+            engine: Some(usage),
+            reason,
+        } = result.outcome
+        else {
+            panic!()
+        };
+        assert!(reason.starts_with("XMLA connection:"));
+        assert_eq!(usage.budget.queries, if extra.is_empty() { 32 } else { 4 });
+        assert_eq!(usage.used.queries, 0);
+    }
+    for extra in [
+        ["--node", "list"],
+        ["--node", "[]"],
+        ["--max-queries", "0"],
+        ["--cell", "{}"],
+    ] {
+        let result = command("explain", &[&args[..], &extra].concat());
+        assert_eq!(result.diagnostics[0].code, "explain-input");
+    }
+}
+
+#[test]
 fn equiv_rejects_ambiguous_modes_and_invalid_budgets_before_connecting() {
     for args in [
         &[LAB, "1", "2"][..],

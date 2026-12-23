@@ -1,8 +1,8 @@
-# One scalar in a visual cell
+# Probe and explain a visual cell
 
 Use `--desktop <port>` or `--service <workspace XMLA URL> <model>` with full
 metadata access. The same query rules apply to Import, Direct Lake, DirectQuery,
-Dual and composite models. You manage data loads between queries; `probe`
+Dual and composite models. You manage data loads between queries; each command
 reports a change when the available model or partition versions show one.
 On a disposable copy of [DispatchLab](../../benchmarks/agent-eval/),
 this PowerShell 7 example filters to West but reads the child after `REMOVEFILTERS`:
@@ -20,7 +20,7 @@ $result.engine.queries[1].resultSets[0].rows[0][0]  # integer 21, not West's 3
 
 `--query -` reads the original UTF-8 DAX from stdin. `--edits` takes a complete
 [matching TMDL folder](../dax-live/README.md#previewing-edits) on both invocations.
-No deployment or model writes. The command is not an MCP tool.
+No deployment or model writes. Neither command is an MCP tool.
 
 `list` reads metadata but runs no DAX. Each `path` is a JSON array of opaque
 [node IDs](../../docs/adr/0006-shared-json-formats.md): each call site on the
@@ -42,6 +42,39 @@ ordinal in the second replay; other result sets are empty after comparison.
 `ok` (0) and `degraded` (1, with reason) may carry a typed `blank`. `refused`
 (2) carries usage but never values. **Never log stdout:** even discovery and
 replay text can contain private definitions.
+
+## Explain the tree
+
+Using the same `$q`, `$cell` and `$path` as above:
+
+```powershell
+$argsForTree = @('explain','--desktop',$port,'--query',$q,'--cell',$cell)
+$tree = daxwright @argsForTree | ConvertFrom-Json
+$part = daxwright @argsForTree --node $path | ConvertFrom-Json
+```
+
+`engine.nodes` is in preorder. The first node is the selected root; each
+other `parent` is a zero-based index into this list, including across measure
+calls. `--node` takes a full occurrence path from `probe --node list` or a
+previous explanation. It narrows the output, not the original filter context.
+Every step has either `refusal` or `replay`. For a replay, find
+`engine.queries[replay.query].resultSets[replay.resultSet]`, match
+`replay.column` by exact name in `columns` and take that column of `rows[0]`.
+Only verified values are returned. A reached blank is a typed value; a skipped
+branch, padded cell, iterator child or table has no value.
+
+The baseline, batches of up to eight separate typed probes and any retries
+share `--max-queries` (32 DAX requests), `--max-rows` (20,000 across all
+sets) and `--timeout-ms` (90,000 including metadata). Month lists run one
+probe at a time. A changed result, missing column or failed check discards
+the whole batch. On a stable snapshot, the command tries those steps singly
+within the remaining budget. Discarded queries retain their DAX but no rows.
+
+`ok` means every selected step has a value. A partial tree or fallback is
+`degraded` if it still has verified values. A budget stop sets `truncated`
+and marks unfinished nodes. With no verified values, drift or an interrupted
+session (including a deadline that prevents final verification), `refused`
+retains usage, attempted query texts and any available tree without values.
 
 ## Limits
 
@@ -72,13 +105,14 @@ DispatchLab copy (use level 1702 or set `compatibilityLevel` to 1606 in the
 copy before opening), set `DAX_PORT` to that instance only and run:
 
 ```sh
-cargo test --locked -p dax-debug --features live-tests desktop_probe -- --ignored
+cargo test --locked -p dax-debug --features live-tests desktop_ -- --ignored --test-threads=1
 ```
 
 The independent live oracle wraps one occurrence in `EVALUATEANDLOG` in its
 original parent, checks that the original result did not change and compares
-only unambiguous logged cells. Missing logs are not successes. Don't assume
-that sibling probes can be batched; that requires a separate comparison.
+only unambiguous logged cells. Missing logs are not successes. `desktop_explain`
+also compares two calls to the same measure under different filters and a
+fraction against a separate hand-written engine query.
 
 On the eight-row fixture the first CLI comparison matched 16 hand-written and
 80 seeded variations with unique logs. One blank had no log; three skipped

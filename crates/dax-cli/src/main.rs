@@ -9,7 +9,12 @@ use std::{env, fs};
 
 mod mcp;
 
-const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]\n       daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]\n       daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]\n       daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]\n       daxwright mcp <TMDL folder>";
+const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
+       daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright mcp <TMDL folder>";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -30,9 +35,9 @@ fn main() -> ExitCode {
     }
     let result = run(&args).unwrap_or_else(|reason| {
         let mut result = refused(reason.clone());
-        if args.first().is_some_and(|s| s == "probe") {
+        if let Some(command @ ("probe" | "explain")) = args.first().map(String::as_str) {
             result.diagnostics.push(dax_contract::Diagnostic {
-                code: "probe-input".into(),
+                code: format!("{command}-input"),
                 message: reason,
                 severity: dax_contract::Severity::Error,
                 span: dax_contract::SourceSpan {
@@ -65,7 +70,8 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
-    if !matches!(command.as_str(), "check" | "run" | "equiv" | "probe") {
+    let debug = matches!(command.as_str(), "probe" | "explain");
+    if !debug && !matches!(command.as_str(), "check" | "run" | "equiv") {
         return Err(USAGE.into());
     }
     let (target, rest) = match (source.as_str(), args) {
@@ -113,8 +119,8 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
                 .map_err(|_| format!("Expected a positive integer for {flag}."))
         };
         match flag.as_str() {
-            "--cell" if command == "probe" && cell.is_none() => cell = Some(value),
-            "--node" if command == "probe" && node.is_none() => node = Some(value.as_str()),
+            "--cell" if debug && cell.is_none() => cell = Some(value),
+            "--node" if debug && node.is_none() => node = Some(value.as_str()),
             "--expression" if matches!(command.as_str(), "check" | "run") && dax.is_none() => {
                 dax = Some((flag, value))
             }
@@ -124,9 +130,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             "--timeout-ms" if command != "check" && timeout.is_none() => {
                 timeout = Some(positive()?)
             }
-            "--max-queries"
-                if matches!(command.as_str(), "equiv" | "probe") && queries.is_none() =>
-            {
+            "--max-queries" if (debug || command == "equiv") && queries.is_none() => {
                 queries = Some(positive()?)
             }
             "--column" if command == "equiv" => columns.push(value.as_str()),
@@ -159,26 +163,40 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     } else {
         Input::Model
     };
-    if command == "probe" {
+    if debug {
         let Input::Query(query) = input else {
             return Err(USAGE.into());
         };
         let cell = serde_json::from_str(cell.ok_or(USAGE)?)
             .map_err(|_| "Expected a Cell JSON object with resultSet, row and column.")?;
-        let path: Option<Vec<dax_contract::NodeId>> = match node.ok_or(USAGE)? {
-            "list" => None,
-            text => Some(
-                serde_json::from_str(text)
-                    .map_err(|_| "Expected list or a JSON array of node IDs.")?,
-            ),
+        let path: Option<Vec<dax_contract::NodeId>> = match (command.as_str(), node) {
+            ("probe", Some("list")) | ("explain", None) => None,
+            (_, Some(text)) => {
+                let path: Vec<_> = serde_json::from_str(text)
+                    .map_err(|_| "Expected a JSON array of node IDs from probe --node list.")?;
+                if path.is_empty() {
+                    return Err("Expected a nonempty node path.".into());
+                }
+                Some(path)
+            }
+            _ => return Err(USAGE.into()),
         };
-        let defaults = dax_debug::DEFAULT_BUDGET;
+        let defaults = if command == "explain" {
+            dax_debug::EXPLAIN_BUDGET
+        } else {
+            dax_debug::DEFAULT_BUDGET
+        };
         let budget = dax_contract::Budget {
             queries: queries.unwrap_or(defaults.queries),
             rows: rows.unwrap_or(defaults.rows),
             time_ms: timeout.unwrap_or(defaults.time_ms),
         };
-        return Ok(dax_debug::probe(
+        let execute = if command == "explain" {
+            dax_debug::explain
+        } else {
+            dax_debug::probe
+        };
+        return Ok(execute(
             target.ok_or(USAGE)?,
             query,
             &cell,

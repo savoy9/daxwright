@@ -99,7 +99,7 @@ Query results contain real business data. Row caps are on by default and results
 
 ### Batching experiments
 
-Earlier experiments were faster in batches, but did not establish that adding several ignored columns preserves child values. Use **one probe per run**. Before batching `explain`, compare each child against separate probes and engine logs, including sibling filters, blanks, skipped branches, windows and subtotals. Matching only roots or final rows is insufficient.
+On synthetic Desktop visuals, separate typed columns matched single probes in 38,907 comparisons, including 15,536 with unambiguous independent logs. Only two reached blanks had independent confirmation. JSON packing lost numeric precision. `explain` groups up to eight independently eligible occurrences at one visual core, each with its own checks and label. It keeps month lists single and discards a failed batch before retrying individually against a stable baseline. Matching only roots or final rows is insufficient.
 
 ## Command contract
 
@@ -251,7 +251,7 @@ Then ship in this order:
 
 1. **Context analysis and refusal rules** (available independently of execution)
 2. **`probe`** for scalars outside iterators; table and iteration rows remain open
-3. **`explain`** per occurrence. Whether several companion probes can share a query is open.
+3. **[`explain`](../crates/dax-debug/#explain-the-tree)** for a whole measure or selected subtree in one cell. Reports per-occurrence values or refusals and explicit budget stops. Iterator children and table probes remain out of scope.
 4. **`diverge`**, which combines `equiv` with `explain` to find the first difference
 5. **`why_blank`**
 

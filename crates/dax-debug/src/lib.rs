@@ -7,11 +7,13 @@ use std::collections::HashSet;
 
 mod context;
 mod execute;
+mod explain;
 mod replay;
 #[cfg(test)]
 mod tests;
 mod visual;
 pub use execute::{DEFAULT_BUDGET, probe};
+pub use explain::{EXPLAIN_BUDGET, explain};
 
 type Result<T> = std::result::Result<T, Box<Diagnostic>>;
 
