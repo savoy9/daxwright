@@ -1,9 +1,11 @@
 # Probe and explain a visual cell
 
 Use `--desktop <port>` or `--service <workspace XMLA URL> <model>` with full
-metadata access. The same query rules apply to Import, Direct Lake, DirectQuery,
+metadata access. Queries run as the current connection's identity.
+The same query rules apply to Import, Direct Lake, DirectQuery,
 Dual and composite models. You manage data loads between queries; each command
 reports a change when the available model or partition versions show one.
+
 On a disposable copy of [DispatchLab](../../benchmarks/agent-eval/),
 this PowerShell 7 example filters to West but reads the child after `REMOVEFILTERS`:
 
@@ -92,7 +94,6 @@ uncertain lazy variable use is `probe-untested`. `TOPN` does not imply `WINDOW`.
 | `probe-iterator`, `probe-table` | Otherwise unsupported iteration rows or non-scalar nodes. |
 | `probe-calculation-value`, `probe-measure-identity`, `probe-calculation-context` | Calculation items may change values or test identity, or activation cannot be proved. No calculation-group model is certified. |
 | `probe-volatile` | A volatile dependency prevents a stable comparison. |
-| `probe-rls-untested` | The model has roles. |
 | `probe-metadata` | Required model or security metadata is unavailable. [Inapplicable features](../dax-live/README.md#what-is-read) do not count as missing. |
 | `probe-missing`, `probe-ambiguous`, `probe-padded`, `probe-unreached` | No unique evaluated node in the requested cell. |
 | `probe-changed`, `probe-truncated`, `probe-snapshot` | Incomplete or changed evidence; no prefix is an answer. |
