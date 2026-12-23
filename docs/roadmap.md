@@ -176,7 +176,7 @@ Analyze context before sending any probe. In addition to the runtime checks abov
 | The node is inside an iterator and a multi-column filter of the query's `SUMMARIZECOLUMNS` is only partly grouped at **any** level, including subtotals | The engine can use rows from other cells. Do not exempt a leaf, a grand total or a single selected parent. This does not refuse unrelated scalar nodes. |
 | An active calculation item changes the measure's value or tests which measure is selected | The probe is changed too, or no longer matches |
 | The measure or a dependency uses a volatile function such as `RAND` | Every run can give a different value |
-| The construct or composition is untested or not recognised, or a required check is inconclusive | No models with roles, visual calculations or `WINDOW` probes |
+| The construct or composition is untested or not recognised, or a required check is inconclusive | No visual calculations or `WINDOW` probes |
 
 Desktop and service probes use the same rules for Import, Direct Lake, DirectQuery,
 Dual and composite models. Require complete applicable metadata and compare
@@ -230,7 +230,7 @@ The first release an agent can use. On TMDL files it needs no engine access.
 
 ### Phase 3: `run`, `test` and `equiv`
 
-- Batching, budgets, and support for testing as a role or user
+- Batching and budgets. Testing as a chosen role or user is still future work.
 - `find`, the REST helper
 - Testing undeployed edits, as described in "How edited measures are tested"
 - Test files kept beside the model: measure, filter context, expected value, tolerance

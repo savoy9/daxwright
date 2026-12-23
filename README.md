@@ -23,7 +23,7 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | [`dax-live`](crates/dax-live/) | Load models and execute bounded DAX over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
 | [`dax-test`](crates/dax-test/) | Compare measure versions without deployment | Generated filter contexts, query replay and dependent measures |
-| [`dax-debug`](crates/dax-debug/) | Probe a scalar or explain a measure in a visual cell | Desktop and service models without roles |
+| [`dax-debug`](crates/dax-debug/) | Probe a scalar or explain a measure in a visual cell | Desktop and service models |
 | `dax-cli` | Run `daxwright` | `check`, `run`, `equiv`, `probe`, `explain` and a local MCP server for checks and model lookup |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.

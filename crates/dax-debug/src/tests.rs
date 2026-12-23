@@ -105,7 +105,18 @@ fn paths_keep_call_sites_scope_and_filters() {
 #[test]
 fn batch_binds_each_path_to_its_own_native_columns_in_any_order() {
     let q = card("[Total Units] + CALCULATE([Total Units],REMOVEFILTERS(Dispatch[Depot]))");
-    let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+    let mut model = fixture();
+    let plain = analyze(&model, &q, &cell(0)).unwrap();
+    model.roles.push(dax_model::Role {
+        tables: vec![dax_model::TablePermission {
+            table: "Dispatch".into(),
+            filter: Some("Dispatch[Units] > 0".into()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    let a = analyze(&model, &q, &cell(0)).unwrap();
+    assert_eq!(a.nodes(), plain.nodes());
     let calls = a
         .nodes
         .iter()
@@ -119,6 +130,7 @@ fn batch_binds_each_path_to_its_own_native_columns_in_any_order() {
     assert_eq!(a.nodes[east].path.last(), a.nodes[all].path.last());
     assert_ne!(a.nodes[east].path, a.nodes[all].path);
     let p = a.batch(&[all, east]).unwrap();
+    assert_eq!(p.dax, plain.batch(&[all, east]).unwrap().dax);
     assert!(a.batch(&[east, east]).is_err());
     for (at, body) in [
         (east, format!("[__dwp{east}_child1]")),
@@ -198,15 +210,14 @@ fn checks_dependencies_and_all_untested_contexts() {
     assert!(matches!(d.span.source, Source::Model { .. }) && d.span.end == 5);
     m.tables[0].measures[0].expression = None;
     refused(&m, &card("[Total Units]"), "probe-untested");
-    m.roles.push(Default::default());
-    refused(&m, &card("1"), "probe-rls-untested");
     let mut m = fixture();
+    m.roles.push(Default::default());
     m.tables[0].partitions.clear();
     refused(&m, &card("1"), "probe-metadata");
 }
 
 #[test]
-fn storage_does_not_change_the_probe_or_bypass_security() {
+fn storage_and_roles_do_not_change_the_probe() {
     let query = card("[Total Units]+1");
     let plan = |model: &Model| {
         let a = analyze(model, &query, &cell(0)).unwrap();
@@ -221,7 +232,7 @@ fn storage_does_not_change_the_probe_or_bypass_security() {
         m.tables[1].partitions[0].mode = Mode::Default;
         assert_eq!(plan(&m), expected);
         m.roles.push(Default::default());
-        refused(&m, &query, "probe-rls-untested");
+        assert_eq!(plan(&m), expected);
     }
 }
 

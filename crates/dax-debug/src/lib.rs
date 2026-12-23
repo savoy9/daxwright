@@ -177,12 +177,6 @@ impl Body<'_> {
 }
 
 fn check_model(model: &Model, query: &str) -> Result<()> {
-    if !model.roles.is_empty() {
-        return Err(error(
-            "probe-rls-untested",
-            "Roles and row-level security are untested.",
-        ));
-    }
     if model.tables.is_empty() {
         return Err(error("probe-metadata", "Missing model tables."));
     }
