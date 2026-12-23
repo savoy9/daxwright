@@ -65,8 +65,8 @@ fn run(
     request: &Request<'_>,
 ) -> Result<(Comparison, bool), String> {
     prepare(runner, request)?;
-    runner.with_connection(target, |runner, connection| {
-        let live = runner.load(connection)?;
+    runner.with_catalog(target, |runner, connection, catalog| {
+        let live = runner.load(connection, catalog)?;
         let plan = plan(&live, request)?;
         let mut cautions = plan.cautions;
         let mut report = Comparison {

@@ -1,5 +1,5 @@
 use crate::query::{dax_span, diagnostic};
-use crate::{Dax, Edits, LiveModel, Query, Target, failure};
+use crate::{Catalog, Dax, Edits, LiveModel, Query, Target, failure};
 use dax_contract::{
     Budget, Column, CommandResult, Diagnostic, EngineReport, Outcome, QueryResult, ResultSet,
     Severity, Usage, Value,
@@ -7,6 +7,7 @@ use dax_contract::{
 use dax_model::Load;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
+use xmla_rs::tmschema::{Measure, Model, Partition};
 use xmla_rs::{Connection, Error, ResultEvent, ServerMessage, Value as Cell};
 
 pub const DEFAULT_BUDGET: Budget = Budget {
@@ -91,6 +92,47 @@ fn message(query: &Query<'_>, m: &ServerMessage) -> Diagnostic {
         d.code = "engine-warning".into();
     }
     d
+}
+
+/// Metadata read on either side of a probe. Missing versions are not evidence of drift.
+pub struct Snapshot {
+    model: Model,
+    partitions: Vec<Partition>,
+    measures: Vec<Measure>,
+}
+
+fn ignore_missing<T>(before: &mut Option<T>, after: &mut Option<T>) {
+    if before.is_none() || after.is_none() {
+        *before = None;
+        *after = None;
+    }
+}
+
+impl Snapshot {
+    pub fn changed(mut self, mut after: Self) -> bool {
+        let (a, b) = (&mut self.model, &mut after.model);
+        ignore_missing(&mut a.version, &mut b.version);
+        ignore_missing(&mut a.modified_time, &mut b.modified_time);
+        ignore_missing(
+            &mut a.structure_modified_time,
+            &mut b.structure_modified_time,
+        );
+        for (a, b) in self.partitions.iter_mut().zip(&mut after.partitions) {
+            ignore_missing(&mut a.modified_time, &mut b.modified_time);
+            ignore_missing(&mut a.refreshed_time, &mut b.refreshed_time);
+            ignore_missing(&mut a.refresh_bookmark, &mut b.refresh_bookmark);
+        }
+        for (a, b) in self.measures.iter_mut().zip(&mut after.measures) {
+            ignore_missing(&mut a.modified_time, &mut b.modified_time);
+            ignore_missing(
+                &mut a.structure_modified_time,
+                &mut b.structure_modified_time,
+            );
+        }
+        self.model != after.model
+            || self.partitions != after.partitions
+            || self.measures != after.measures
+    }
 }
 
 /// One invocation, sharing a deadline and row allowance across replay queries.
@@ -339,36 +381,49 @@ impl Runner {
                 dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
             return Err("Cannot apply edits from an incomplete TMDL model.".into());
         }
-        self.with_connection(target, |runner, connection| {
-            let query = if let Some(folder) = folder {
-                let live = runner.load(connection)?;
-                let edits = Edits::between(&live, folder).inspect_err(|_| {
-                    runner.diagnostics =
-                        dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
-                })?;
-                runner.prepare(input, &edits)?
-            } else {
-                plain
-            };
+        let Some(folder) = folder else {
+            return self.with_connection(target, |r, c| r.execute(c, plain));
+        };
+        self.with_catalog(target, |runner, connection, catalog| {
+            let live = runner.load(connection, catalog)?;
+            let edits = Edits::between(&live, folder).inspect_err(|_| {
+                runner.diagnostics =
+                    dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
+            })?;
+            let query = runner.prepare(input, &edits)?;
             runner.execute(connection, query)
         })
     }
 
-    pub fn load(&self, connection: &mut Connection) -> Result<LiveModel, String> {
+    /// Bracket all work that relies on a catalog's compatibility level, including replays.
+    pub fn with_catalog<T>(
+        &mut self,
+        target: Target<'_>,
+        work: impl FnOnce(&mut Self, &mut Connection, &Catalog) -> Result<T, String>,
+    ) -> Result<T, String> {
+        self.with_connection(target, |r, c| {
+            let read = |c: &mut Connection| Catalog::read(c, target.catalog());
+            let before = timed(c, r.remaining()?, read)?;
+            let value = work(r, c, &before)?;
+            before.verify(&timed(c, r.remaining()?, read)?)?;
+            Ok(value)
+        })
+    }
+
+    pub fn load(
+        &self,
+        connection: &mut Connection,
+        catalog: &Catalog,
+    ) -> Result<LiveModel, String> {
         timed(connection, self.remaining()?, |c| {
             let (rows, unavailable) =
                 crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
-            crate::assemble(rows, unavailable)
+            catalog.assemble(rows, unavailable)
         })
     }
 
     /// Compare on the same session, bracketing metadata, baseline and replay.
-    /// Missing refresh information cannot establish a stable Import snapshot.
-    pub fn snapshot(
-        &self,
-        connection: &mut Connection,
-    ) -> Result<Option<impl PartialEq + use<>>, String> {
-        use xmla_rs::tmschema::{Measure, Model, Partition};
+    pub fn snapshot(&self, connection: &mut Connection) -> Result<Snapshot, String> {
         timed(connection, self.remaining()?, |c| {
             let models = c
                 .metadata::<Model>()
@@ -381,19 +436,16 @@ impl Runner {
             let mut measures = c
                 .metadata::<Measure>()
                 .map_err(|e| failure("Read measure version", e))?;
-            if models.len() != 1
-                || models[0].modified_time.is_none()
-                || models[0].structure_modified_time.is_none()
-                || partitions.is_empty()
-                || partitions
-                    .iter()
-                    .any(|p| p.refreshed_time.is_none() || p.modified_time.is_none())
-            {
-                return Ok(None);
-            }
+            let [model] = models
+                .try_into()
+                .map_err(|_| "Expected one TMSCHEMA_MODEL row.")?;
             partitions.sort_by_key(|p| p.id);
             measures.sort_by_key(|m| m.id);
-            Ok(Some((models, partitions, measures)))
+            Ok(Snapshot {
+                model,
+                partitions,
+                measures,
+            })
         })
     }
 
@@ -463,6 +515,30 @@ pub fn run(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[cfg(feature = "live-tests")]
+    #[test]
+    #[ignore = "requires the synthetic DispatchLab on DAX_PORT"]
+    fn partial_versions_still_detect_drift() {
+        let target = Target::Desktop(std::env::var("DAX_PORT").unwrap().parse().unwrap());
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        runner
+            .with_connection(target, |r, c| {
+                for changed in [false, true] {
+                    let mut before = r.snapshot(c)?;
+                    let mut after = r.snapshot(c)?;
+                    before.model.modified_time = None;
+                    after.partitions[0].refreshed_time = None;
+                    if changed {
+                        before.model.version = Some(1);
+                        after.model.version = Some(2);
+                    }
+                    assert_eq!(before.changed(after), changed);
+                }
+                Ok(())
+            })
+            .unwrap();
+    }
 
     // Projected Desktop events for this literal-only query, not data from a model.
     const DAX: &str = r#"EVALUATE ROW("blank",BLANK(),"empty","","whole",9007199254740993,"money",CURRENCY(1.2345),"double",1.5,"date",DATE(2024,2,29),"bool",TRUE()) EVALUATE {1,2}"#;
