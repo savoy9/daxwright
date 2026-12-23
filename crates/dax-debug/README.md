@@ -1,7 +1,9 @@
 # Probe and explain a visual cell
 
 Use `--desktop <port>` or `--service <workspace XMLA URL> <model>` with full
-metadata access. Queries run as the current connection's identity.
+metadata access. Queries run as the current connection's identity without
+impersonating the report viewer, so an administrator may see more rows than
+the viewer.
 The same query rules apply to Import, Direct Lake, DirectQuery,
 Dual and composite models. You manage data loads between queries; each command
 reports a change when the available model or partition versions show one.
