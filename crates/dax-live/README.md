@@ -167,8 +167,10 @@ Annotations, translations, lineage and perspectives are not previewed.
 
 `Runner` shares a budget across prepared queries. [Scalar probes](../dax-debug/)
 and [comparisons](../dax-test/) bracket discovery and all executions with `Runner::snapshot` on that
-session. It compares model, partition (including refresh times) and measure
-metadata. A detected change prevents an answer; missing version fields do not.
+session. It compares model, partition and measure metadata. Only comparisons
+also check partition refresh times and bookmarks. Debugging checks the
+original visual results on each replay instead. A detected change prevents
+an answer; missing version fields do not.
 `with_catalog` and `load` keep discovery and execution under one deadline,
 using the [query identity](#query-identity) rules above.
 [`equiv`](../dax-test/README.md) uses `Edits::measures` to enumerate the

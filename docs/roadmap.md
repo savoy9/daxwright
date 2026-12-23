@@ -178,13 +178,14 @@ Analyze context before sending any probe. In addition to the runtime checks abov
 | Refuse when | Why |
 |---|---|
 | The node is inside an iterator and a multi-column filter of the query's `SUMMARIZECOLUMNS` is only partly grouped at **any** level, including subtotals | The engine can use rows from other cells. Do not exempt a leaf, a grand total or a single selected parent. This does not refuse unrelated scalar nodes. |
-| A calculation item at a copied measure boundary tests identity, transforms the scalar or cannot be classified | The probe may receive the transformation too. Check actual selection in the engine. Inactive groups, `SELECTEDMEASURE()` and its tested `REMOVEFILTERS` frame can pass. |
+| A calculation item cannot be proved transparent or [replayed as an application](../crates/dax-debug/#calculation-items) | Check selection at the call. Keep the selection visible and expand all references in scalar captures so the item cannot apply twice. Check the transformed seed, the application and its caller. |
 | The selected value, its filters or branch decision depend on a volatile function such as `RAND` | Stable siblings can still be tried. A changed original result invalidates the replay. |
 | No traceable projection or context, or a required check is inconclusive | No guessing at visual calculations, lossy axis mappings or unknown argument evaluation. |
 
 Desktop and service probes use the same rules for Import, Direct Lake, DirectQuery,
 Dual and composite models. Require complete applicable metadata and compare
-available model and partition versions. Missing versions alone do not show drift.
+available model and partition versions. Missing versions and refresh markers
+alone do not show model drift.
 
 Follow the requested projection through definitions, filters and windows rather than matching a generated query template. The number of `EVALUATE`s, grouping columns, filter arguments, sort directions and words in column names are not gates. Preserve predicates, ordering and all other result sets. A matrix needs matching `SUBSTITUTEWITHINDEX` and axis ordering with all secondary keys and subtotal flags.
 

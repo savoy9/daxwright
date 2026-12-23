@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 #[derive(Clone)]
 pub(super) enum Frame {
+    Applied(Rc<items::Channels>),
     Measure {
         table: Option<String>,
         body: Rc<str>,
@@ -72,6 +73,7 @@ pub(super) fn collect(model: &Model, q: &Body<'_>, out: &mut Analysis) -> Result
     if out.nodes.is_empty() {
         return Err(q.unknown(target, "No scalar expression to probe."));
     }
+    out.overrides = ctx.overrides;
     Ok(())
 }
 
@@ -228,7 +230,26 @@ impl Collector<'_> {
             return Err(caller.unknown(reference, "Cyclic or too deep measure path."));
         }
         let inline = std::mem::take(&mut path.inline_scalar);
-        let result = self.expression(body, root, Some(table), path, out);
+        let start = out.nodes.len();
+        let result = self.expression(body, root, Some(table.clone()), path, out);
+        if result.is_ok()
+            && start < out.nodes.len()
+            && !out.guard.is_empty()
+            && !path.iterator
+            && !path.unsupported
+        {
+            out.calls.push(items::Call {
+                start,
+                end: out.nodes.len(),
+                depth: path.frames.len(),
+                table,
+                reference: caller.raw(reference).into(),
+                identity: match caller.target(reference) {
+                    Some(Target::Measure(id)) => Some(id.name.clone()),
+                    _ => None,
+                },
+            });
+        }
         path.inline_scalar = inline;
         self.active.remove(&key);
         result

@@ -118,6 +118,16 @@ fn ignore_missing<T>(before: &mut Option<T>, after: &mut Option<T>) {
 }
 
 impl Snapshot {
+    /// Debugging compares the visual results directly. A partition refresh
+    /// alone is not a model change; equivalence checks still compare both.
+    pub fn model_changed(mut self, after: Self) -> bool {
+        for partition in &mut self.partitions {
+            partition.refreshed_time = None;
+            partition.refresh_bookmark = None;
+        }
+        self.changed(after)
+    }
+
     pub fn changed(mut self, mut after: Self) -> bool {
         let (a, b) = (&mut self.model, &mut after.model);
         ignore_missing(&mut a.version, &mut b.version);
@@ -628,6 +638,14 @@ mod tests {
         let mut runner = Runner::new(DEFAULT_BUDGET);
         runner
             .with_connection(target, |r, c| {
+                let mut before = r.snapshot(c)?;
+                before.partitions[0].refresh_bookmark = Some("first load".into());
+                let mut after = before.clone();
+                after.partitions[0].refresh_bookmark = Some("new load".into());
+                assert!(before.clone().changed(after.clone()));
+                assert!(!before.clone().model_changed(after.clone()));
+                after.measures.pop();
+                assert!(before.model_changed(after));
                 for changed in [false, true] {
                     let mut before = r.snapshot(c)?;
                     let mut after = r.snapshot(c)?;
