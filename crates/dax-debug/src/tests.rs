@@ -226,6 +226,13 @@ fn unfamiliar_steps_do_not_block_siblings_or_their_parent() {
     let d = node(&a, "NOW()").refusal.as_ref().unwrap();
     assert_eq!(d.code, "probe-volatile");
     assert!(matches!(d.span.source, Source::Model { .. }) && d.span.end == 5);
+    m.tables[0].measures[0].expression = Some("SUM(".into());
+    let a = analyze(&m, &card("[Total Units]+1"), &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "[Total Units]").refusal.as_ref().unwrap().code,
+        "probe-syntax"
+    );
+    assert!(node(&a, "1").refusal.is_none());
     m.tables[0].measures[0].expression = None;
     let a = analyze(&m, &card("[Total Units]+1"), &cell(0)).unwrap();
     assert_eq!(
@@ -1004,6 +1011,33 @@ fn handwritten_queries_keep_the_projection_site() {
             expression: None,
         };
         b.root().unwrap();
+    }
+}
+
+#[test]
+fn outer_tuple_filters_use_the_original_grouping_before_renames() {
+    for (filter, partial) in [
+        (
+            r#"TREATAS({("East","Kit")},Dispatch[Depot],Dispatch[Sku])"#,
+            true,
+        ),
+        (
+            r#"(Dispatch[Depot],Dispatch[Sku]) IN {("East","Kit")}"#,
+            true,
+        ),
+        (r#"Dispatch[Depot]="East""#, false),
+    ] {
+        let q = format!(
+            r#"EVALUATE CALCULATETABLE(
+            SELECTCOLUMNS(SUMMARIZECOLUMNS(Dispatch[Depot],"units",SUMX(Dispatch,Dispatch[Units]+2)+3),
+                "place",Dispatch[Depot],"v",[units]),{filter})"#
+        );
+        let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+        assert!(node(&a, "3").refusal.is_none());
+        assert_eq!(
+            node(&a, "2").refusal.as_ref().map(|r| r.code.as_str()),
+            partial.then_some("probe-partial-group")
+        );
     }
 }
 

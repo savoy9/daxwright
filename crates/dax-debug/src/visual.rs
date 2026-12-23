@@ -31,6 +31,7 @@ struct Projection {
 struct Table {
     filters: Vec<Id>,
     keys: Vec<String>,
+    grouping: Option<(Vec<String>, bool)>,
     projections: Vec<Projection>,
     partial: bool,
     secondary: Vec<String>,
@@ -102,7 +103,10 @@ impl Trace<'_> {
         let q = self.q;
         let select = q.call(id) == "SELECTCOLUMNS";
         let mut output = if select {
-            Table::default()
+            Table {
+                grouping: table.grouping.take(),
+                ..Default::default()
+            }
         } else {
             std::mem::take(&mut table)
         };
@@ -162,6 +166,19 @@ impl Trace<'_> {
             ("FILTER" | "KEEPFILTERS" | "NONVISUAL", [input, ..]) if depth < 64 => {
                 return self.partial(*input, keys, rollup, depth + 1);
             }
+            _ if matches!(
+                self.q.kind(id),
+                N::BinaryExpression | N::MembershipExpression
+            ) =>
+            {
+                self.q
+                    .preorder(id)
+                    .filter(|&c| matches!(self.q.target(c), Some(Target::Column { .. })))
+                    .map(|c| self.key(c).unwrap())
+                    .collect::<HashSet<_>>()
+                    .into_iter()
+                    .collect()
+            }
             _ => match self.table(id, depth + 1) {
                 Ok(t) if !t.partial => t.keys,
                 _ => return true,
@@ -213,6 +230,8 @@ impl Trace<'_> {
         table.partial = filters
             .iter()
             .any(|&f| self.partial(f, &table.keys, rollup, depth));
+        // Outer CALCULATETABLE filters apply before any output renames.
+        table.grouping = Some((table.keys.clone(), rollup));
         table.filters = filters;
         self.named(id, &args[split..], table)
     }
@@ -235,6 +254,11 @@ impl Trace<'_> {
             }
             ("CALCULATETABLE", [from, filters @ ..]) => {
                 let mut t = trace(*from)?;
+                if let Some((keys, rollup)) = &t.grouping {
+                    t.partial |= filters
+                        .iter()
+                        .any(|&f| self.partial(f, keys, *rollup, depth));
+                }
                 t.filters.extend_from_slice(filters);
                 Ok(t)
             }

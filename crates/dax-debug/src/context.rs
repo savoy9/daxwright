@@ -423,7 +423,9 @@ impl Collector<'_> {
             out.frames.push(frames);
         }
         if reference && let Err(problem) = self.measure(b, id, path, out) {
-            if problem.code == "probe-untested" && problem.span == b.span(id) {
+            if problem.code == "probe-syntax"
+                || (problem.code == "probe-untested" && problem.span == b.span(id))
+            {
                 out.nodes[path.parent.unwrap()].refusal = Some(*problem);
             } else {
                 return Err(problem);
