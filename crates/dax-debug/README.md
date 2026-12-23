@@ -43,8 +43,11 @@ An optional `refusal` explains why that occurrence cannot be selected.
 
 Use exact output labels as in `run`, with the zero-based `resultSet` and every
 typed grouping key, e.g. `"row":{"Dispatch[Depot]":{"kind":"string","value":"West"}}`.
-For the supported prefix matrix, specify **both** axes and all Boolean subtotal
-flags, not `[ColumnIndex]`. The command resolves the index through result 0.
+For a matrix, specify **both** axes and all Boolean subtotal flags, not the
+index. The command resolves it through the matching ordered axis result.
+For `EVALUATE { [Total Units] }`, use `[Value]` and `{}`. For
+`EVALUATE ROW("v", [Total Units]+2)`, use `[v]` and `{}`. Inline expressions
+keep their query spans and are not converted to measures.
 
 The baseline and one companion share `--max-queries` (2), `--max-rows` (2,000)
 and `--timeout-ms` (30,000). Both exact DAX texts are in `engine.queries`.
@@ -126,7 +129,8 @@ exact name in `columns` and take that column of `rows[0]`.
 The baseline, batches of up to eight separate typed probes and any retries
 share `--max-queries` (32 DAX requests), `--max-rows` (20,000 across all
 sets) and `--timeout-ms` (90,000 including metadata). Scalars outside
-iterators run first. Row probes and month lists run one probe at a time.
+iterators run first. Row probes and projections outside `SUMMARIZECOLUMNS`
+run one probe at a time.
 A changed result, missing column or failed check discards
 the whole batch. On a stable snapshot, the command tries those steps singly
 within the remaining budget. Discarded queries retain their DAX but no rows.
@@ -141,21 +145,35 @@ retains usage, attempted query texts and any available tree without values.
 
 ## Limits
 
-Only the tested compositions in [visual.rs](src/visual.rs) are candidates:
-ignored cards, deterministic `TOPN` summaries with optional title and padding,
-two count-filtered month lists, and a three-by-two prefix matrix. Month pairs
-need a text month label, an integer sort-by column and a date column on the
-same table. Single-key value filters and the paired month predicate stay in
-place. An unknown composition, unresolved dependency, unsupported function or
-uncertain lazy variable use is `probe-untested`. `TOPN` does not imply `WINDOW`.
+[Projection tracing](src/visual.rs) follows the selected result through
+variables, `TOPN`, `CALCULATETABLE`, `KEEPFILTERS`, `FILTER`, padding and
+renames. It adds native columns beside the expression in `SUMMARIZECOLUMNS`
+(using `IGNORE`), `ROW`, `ADDCOLUMNS`, `SELECTCOLUMNS` or `SUMMARIZE`.
+A single scalar constructor becomes a one-column `ROW` plus diagnostics.
+Multiple evaluations can share a table. Every original column, typed value,
+blank, duplicate and row position must still match in every result.
+
+Ordinary scalar arguments with unchanged context inherit their caller's
+filters. Omitted arguments stay omitted; dynamic formats do not replace
+native values. A returned expression containing an unclassified function is
+`degraded`. An argument whose context or reachability is unknown is refused
+locally. Unknown tuple lineage still blocks row probes. A changed original
+result invalidates even an otherwise stable sibling.
+
+At each copied measure call the engine checks calculation group selection
+in that context. An inactive group, `SELECTEDMEASURE()` or a direct
+`CALCULATE(SELECTEDMEASURE(), REMOVEFILTERS(...))` over ordinary columns can
+pass. Do not strip a group to bypass its transformation: on Desktop the
+original body could still see the selection, but the stripped copy could not.
 
 | Code | Meaning |
 |---|---|
 | `probe-partial-group` | Inside an iterator, a tuple is partly grouped at some level, even if another level was selected. |
 | `probe-iterator`, `probe-table` | Unsupported row context, table input, column shape or modifier. |
 | `probe-row-limit`, `probe-row-count`, `probe-encoding` | No room for a sample, inconsistent count or a value cannot be decoded exactly. |
-| `probe-calculation-value`, `probe-measure-identity`, `probe-calculation-context` | Calculation items may change values or test identity, or activation cannot be proved. No calculation-group model is certified. |
-| `probe-volatile` | A volatile dependency prevents a stable comparison. |
+| `probe-calculation-context` | An active item transforms values, tests identity or cannot be established as transparent. |
+| `probe-volatile` | The selected expression, a filter or its branch decision depends on a volatile call. |
+| `probe-untested`, `probe-projection`, `probe-matrix` | No traceable expression, faithful frame or lossless ordered axis mapping. |
 | `probe-metadata` | Required model or security metadata is unavailable. [Inapplicable features](../dax-live/README.md#what-is-read) do not count as missing. |
 | `probe-missing`, `probe-ambiguous`, `probe-padded`, `probe-unreached` | No unique evaluated node in the requested cell. |
 | `probe-changed`, `probe-truncated`, `probe-snapshot` | Incomplete or changed evidence; no prefix is an answer. |
@@ -183,6 +201,23 @@ branches were refused. Removing the frame in 82 changed replays gave 38
 contradictions, all detected by reconstruction. The gated test includes a
 broken `CALCULATE` replay. These are fixture observations, not evidence for
 service targets or arbitrary visual queries.
+
+`desktop_projections` independently checked 194 cells across generated
+expressions, filtered and renamed tables, a matrix, subtotals and blanks.
+A separate Desktop run matched 180 unique `EVALUATEANDLOG` observations
+from 216 selections; 36 missing or ambiguous logs earned no credit.
+No contradictions. The existing swapped-label control still passes the
+runtime checks but disagrees with independent engine values.
+
+For `scenario_calculation_items`, add a `Scenario` calculation group to the
+disposable model with `Choice` as its name column and precedence 10. Set
+`discourageImplicitMeasures`. Define `Same = SELECTEDMEASURE()`,
+`Overall = CALCULATE(SELECTEDMEASURE(), REMOVEFILTERS(Dispatch[Depot]))`,
+`Triple = SELECTEDMEASURE()*3` and
+`Special = IF(ISSELECTEDMEASURE([Total Units]),99,SELECTEDMEASURE())`.
+Run the command above with `scenario_calculation_items` instead of `desktop_`.
+It checks the first two items at outer and nested calls and requires refusals
+for the other two.
 
 On synthetic Desktop Import data, `EVALUATEANDLOG` independently confirmed
 45 iterator-child selections (101 rows) and 17 table selections (64 rows)

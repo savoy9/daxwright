@@ -1,4 +1,4 @@
-//! A closed set of visual queries, and probes in their original context.
+//! Probe projected expressions in their original DAX context.
 use dax_contract::{Cell, Diagnostic, NodeId, ProbeNode, Severity, Source, SourceSpan};
 use dax_core::{NodeId as Id, NodeKind as N, SourceKind};
 use dax_model::{Expression, Model};
@@ -33,6 +33,8 @@ impl From<dax_contract::Budget> for Limits {
 }
 
 type Result<T> = std::result::Result<T, Box<Diagnostic>>;
+const UNCLASSIFIED: &str =
+    "Replay checks passed, but a function's evaluation behavior is not independently verified.";
 
 fn error(code: &str, message: &str) -> Box<Diagnostic> {
     Box::new(Diagnostic {
@@ -163,134 +165,128 @@ impl Body<'_> {
         tree.root()
             .ok_or_else(|| error("probe-syntax", "Missing syntax tree."))
     }
-    fn check_calls(&self, root: Id) -> Result<()> {
-        for id in self.preorder(root) {
-            if self.kind(id) == N::CallExpression
-                && lookup(self.call(id)).is_some_and(|f| f.volatility() == Volatility::Volatile)
-            {
-                return Err(self.reject(
-                    id,
-                    "probe-volatile",
-                    &format!("{} can change between executions.", self.call(id)),
-                ));
-            }
-            if matches!(
-                self.kind(id),
-                N::OmittedArgument
-                    | N::VariationExpression
-                    | N::LambdaExpression
-                    | N::StartAtClause
-                    | N::VisualShapeClause
-                    | N::DefinitionAnnotation
-            ) {
-                return Err(self.unknown(
-                    id,
-                    "Untested expression, argument omission or query clause.",
-                ));
-            }
-        }
-        Ok(())
-    }
 }
 
-fn check_model(model: &Model, query: &str) -> Result<()> {
+fn check_model(model: &Model) -> Result<()> {
     if model.tables.is_empty() {
         return Err(error("probe-metadata", "Missing model tables."));
     }
     for table in &model.tables {
-        if let Some(group) = &table.calculation_group {
-            // Prefer the selected item's diagnostic to an unrelated sibling's.
-            // Even a literal selection cannot certify the rest of this context.
-            let q = Body {
-                text: query,
-                bindings: bind_query(model, query),
-                source: Source::Dax,
-                expression: None,
-            };
-            let selected = q
-                .preorder(q.root()?)
-                .filter(|&id| q.call(id) == "TREATAS")
-                .find_map(|id| {
-                    let [rows, key] = q.args(id)[..] else {
-                        return None;
-                    };
-                    if !matches!(q.target(key),Some(Target::Column{table:t,..}) if t==&table.name) {
-                        return None;
-                    }
-                    let mut values = q.bindings.syntax.elements(rows);
-                    let first = values.next()?;
-                    (values.next().is_none() && q.kind(first) == N::LiteralExpression)
-                        .then(|| q.name(first))
-                });
-            for item in group.items.iter().filter(|item| {
-                selected
-                    .as_ref()
-                    .is_none_or(|s| item.name.eq_ignore_ascii_case(s))
-            }) {
-                let expr = item.expression.as_ref().ok_or_else(|| {
-                    error(
-                        "probe-calculation-context",
-                        "Missing calculation item expression.",
-                    )
-                })?;
-                let body = Body {
-                    text: expr.text(),
-                    bindings: bind(
-                        model,
-                        expr.text(),
-                        SourceKind::CalculationItem,
-                        Some(&table.name),
-                    ),
-                    source: Source::Model {
-                        table: Some(table.name.clone()),
-                        object: item.name.clone(),
-                        property: "calculationItem.expression".into(),
-                    },
-                    expression: Some(expr),
-                };
-                let root = body.root()?;
-                for id in body.preorder(root) {
-                    if matches!(body.call(id), "ISSELECTEDMEASURE" | "SELECTEDMEASURENAME") {
-                        return Err(body.reject(
-                            id,
-                            "probe-measure-identity",
-                            "A potentially active calculation item tests measure identity.",
-                        ));
-                    }
-                }
-                let value = body
-                    .bindings
-                    .syntax
-                    .expression(root)
-                    .ok_or_else(|| body.unknown(root, "Missing calculation item body."))?;
-                if body.call(value) != "SELECTEDMEASURE" || !body.args(value).is_empty() {
-                    return Err(body.reject(
-                        value,
-                        "probe-calculation-value",
-                        "A potentially active calculation item can change the probe value.",
-                    ));
-                }
-            }
-            return Err(error(
-                "probe-calculation-context",
-                "Cannot establish active calculation items for this visual.",
-            ));
-        }
-        if table.partitions.is_empty() {
+        if table.calculation_group.is_none() && table.partitions.is_empty() {
             return Err(error("probe-metadata", "Missing table partitions."));
         }
     }
     Ok(())
 }
 
+// Check selection in the engine at each measure boundary, not by guessing
+// from one TREATAS literal. Other filters and context transition matter too.
+fn calculation_guard(model: &Model) -> String {
+    let mut guards = vec![];
+    for t in &model.tables {
+        let Some(group) = &t.calculation_group else {
+            continue;
+        };
+        let transparent = |expr: Option<&Expression>| {
+            let Some(expr) = expr else { return false };
+            let b = Body {
+                text: expr.text(),
+                bindings: bind(
+                    model,
+                    expr.text(),
+                    SourceKind::CalculationItem,
+                    Some(&t.name),
+                ),
+                source: Source::Dax,
+                expression: Some(expr),
+            };
+            let Some(v) = b.root().ok().and_then(|r| b.bindings.syntax.expression(r)) else {
+                return false;
+            };
+            let selected = |id| b.call(id) == "SELECTEDMEASURE" && b.args(id).is_empty();
+            // A pure filter frame applies the same context to each fresh
+            // measure. Arithmetic around SELECTEDMEASURE would change it.
+            if selected(v) {
+                return true;
+            }
+            let args = b.args(v);
+            let Some((&first, filters)) = args.split_first() else {
+                return false;
+            };
+            b.call(v) == "CALCULATE"
+                && selected(first)
+                && filters.iter().all(|&f| {
+                    let columns = b.args(f);
+                    b.call(f) == "REMOVEFILTERS"
+                        && !columns.is_empty()
+                        && columns.iter().all(|&c| {
+                            let Some(Target::Column { table, .. }) = b.target(c) else {
+                                return false;
+                            };
+                            model
+                                .tables
+                                .iter()
+                                .any(|t| t.name == *table && t.calculation_group.is_none())
+                        })
+                })
+        };
+        let table = dax_core::quote_table_name(&t.name);
+        let mut allowed = vec![];
+        if group
+            .no_selection
+            .as_ref()
+            .is_none_or(|s| transparent(s.expression.as_ref()))
+        {
+            allowed.push(format!("NOT ISCROSSFILTERED({table})"));
+        }
+        let names: Vec<_> = group
+            .items
+            .iter()
+            .filter(|i| transparent(i.expression.as_ref()))
+            .map(|i| format!("\"{}\"", i.name.replace('"', "\"\"")))
+            .collect();
+        if let Some(col) = t.columns.iter().find(|c| {
+            c.source_column
+                .as_deref()
+                .is_some_and(|s| s.eq_ignore_ascii_case("Name"))
+        }) {
+            let key = format!("{table}{}", dax_core::quote_bracketed_name(&col.name));
+            if !names.is_empty() {
+                allowed.push(format!(
+                    "ISCROSSFILTERED({table}) && SELECTEDVALUE({key}) IN {{{}}}",
+                    names.join(",")
+                ));
+            }
+            if group
+                .multiple_or_empty_selection
+                .as_ref()
+                .is_none_or(|s| transparent(s.expression.as_ref()))
+            {
+                allowed.push(format!(
+                    "ISCROSSFILTERED({table}) && NOT HASONEVALUE({key})"
+                ));
+            }
+        }
+        guards.push(if allowed.is_empty() {
+            "FALSE()".into()
+        } else {
+            format!("({})", allowed.join(" || "))
+        });
+    }
+    guards.join(" && ")
+}
+
 /// One projected occurrence. Analysis never opens a connection or executes DAX.
 pub struct Analysis {
     visual: visual::Visual,
     nodes: Vec<ProbeNode>,
+    unclassified: HashSet<usize>,
     frames: Vec<Vec<context::Frame>>,
     prefix: String,
     query: String,
     define: usize,
+    home: String,
+    guard: String,
 }
 
 impl Analysis {
@@ -301,7 +297,7 @@ impl Analysis {
 
 /// Requires a complete binding model (the edited model when previewing changes).
 pub fn analyze(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
-    check_model(model, query)?;
+    check_model(model)?;
     analyze_query(model, query, cell)
 }
 
@@ -313,7 +309,12 @@ fn analyze_query(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
         expression: None,
     };
     let root = q.root()?;
-    q.check_calls(root)?;
+    if let Some(id) = q
+        .preorder(root)
+        .find(|&id| q.kind(id) == N::VisualShapeClause)
+    {
+        return Err(q.unknown(id, "Visual calculations can change the returned cell."));
+    }
     let visual = visual::recognize(model, &q, root, cell)?;
     let mut names = query.to_lowercase();
     for table in &model.tables {
@@ -342,10 +343,19 @@ fn analyze_query(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
     let mut analysis = Analysis {
         visual,
         nodes: vec![],
+        unclassified: HashSet::new(),
         frames: vec![],
         prefix,
         query: query.into(),
         define,
+        guard: calculation_guard(model),
+        home: model
+            .tables
+            .iter()
+            .find(|t| t.calculation_group.is_none())
+            .ok_or_else(|| error("probe-metadata", "Missing home table for the sentinel."))?
+            .name
+            .clone(),
     };
     context::collect(model, &q, &mut analysis)?;
     Ok(analysis)

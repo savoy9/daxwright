@@ -192,7 +192,7 @@ fn batch_binds_each_path_to_its_own_native_columns_in_any_order() {
 }
 
 #[test]
-fn checks_dependencies_and_all_untested_contexts() {
+fn unfamiliar_steps_do_not_block_siblings_or_their_parent() {
     let mut m = fixture();
     for expr in [
         "[Unknown]",
@@ -200,17 +200,46 @@ fn checks_dependencies_and_all_untested_contexts() {
         "COUNTROWS(WINDOW(1,ABS,2,ABS,Dispatch))",
         "COUNTROWS(GROUPBY(Dispatch,Dispatch[Sku]))",
     ] {
-        refused(&m, &card(expr), "probe-untested");
+        let a = analyze(&m, &card(&format!("({expr})+7")), &cell(0)).unwrap();
+        assert!(node(&a, "7").refusal.is_none());
+        assert!(a.nodes[0].refusal.is_none());
     }
-    refused(&m, &card("IF(TRUE(),1,RAND())"), "probe-volatile");
+    let a = analyze(&m, &card("IF(TRUE(),1,RAND())"), &cell(0)).unwrap();
+    assert!(node(&a, "1").refusal.is_none());
+    assert_eq!(
+        node(&a, "RAND()").refusal.as_ref().unwrap().code,
+        "probe-volatile"
+    );
+    let a = analyze(
+        &m,
+        &card("VAR Noise = RAND() RETURN IF(Noise>0,15,20)+7"),
+        &cell(0),
+    )
+    .unwrap();
+    assert_eq!(
+        node(&a, "15").refusal.as_ref().unwrap().code,
+        "probe-volatile"
+    );
+    assert!(node(&a, "7").refusal.is_none());
     m.tables[0].measures[0].expression = Some("NOW()".into());
-    let d = analyze(&m, &card("[Total Units]+1"), &cell(0))
-        .err()
-        .unwrap();
+    let a = analyze(&m, &card("[Total Units]+1"), &cell(0)).unwrap();
+    let d = node(&a, "NOW()").refusal.as_ref().unwrap();
     assert_eq!(d.code, "probe-volatile");
     assert!(matches!(d.span.source, Source::Model { .. }) && d.span.end == 5);
+    m.tables[0].measures[0].expression = Some("SUM(".into());
+    let a = analyze(&m, &card("[Total Units]+1"), &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "[Total Units]").refusal.as_ref().unwrap().code,
+        "probe-syntax"
+    );
+    assert!(node(&a, "1").refusal.is_none());
     m.tables[0].measures[0].expression = None;
-    refused(&m, &card("[Total Units]"), "probe-untested");
+    let a = analyze(&m, &card("[Total Units]+1"), &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "[Total Units]").refusal.as_ref().unwrap().code,
+        "probe-untested"
+    );
+    assert!(node(&a, "1").refusal.is_none());
     let mut m = fixture();
     m.roles.push(Default::default());
     m.tables[0].partitions.clear();
@@ -238,31 +267,85 @@ fn storage_and_roles_do_not_change_the_probe() {
 }
 
 #[test]
-fn identity_and_value_changes_are_distinct() {
-    for (body, code) in [
-        ("SELECTEDMEASURE()*3", "probe-calculation-value"),
-        ("ISSELECTEDMEASURE([Boxes])", "probe-measure-identity"),
-        ("SELECTEDMEASURENAME()", "probe-measure-identity"),
-        ("SELECTEDMEASURE()", "probe-calculation-context"),
-    ] {
-        let mut m = fixture();
-        m.tables[0].calculation_group = Some(CalculationGroup {
-            items: vec![
-                CalculationItem {
-                    name: "Other".into(),
-                    expression: Some("SELECTEDMEASURE()*2".into()),
-                    ..Default::default()
-                },
-                CalculationItem {
-                    name: "East".into(),
-                    expression: Some(body.into()),
-                    ..Default::default()
-                },
-            ],
-            ..Default::default()
-        });
-        refused(&m, &card("[Boxes]"), code);
-    }
+fn dynamic_format_does_not_change_a_native_value_probe() {
+    let mut m = fixture();
+    let q = "EVALUATE { [Total Units] }";
+    let c = Cell {
+        column: "[Value]".into(),
+        ..cell(0)
+    };
+    let plain = analyze(&m, q, &c).unwrap();
+    m.tables[0].measures[0].format_string_definition =
+        Some(r#"IF(ISFILTERED(Dispatch[Depot]),"000","0")"#.into());
+    let formatted = analyze(&m, q, &c).unwrap();
+    assert_eq!(plain.nodes, formatted.nodes);
+    assert_eq!(
+        plain.batch(&[0]).unwrap().dax,
+        formatted.batch(&[0]).unwrap().dax
+    );
+}
+
+#[test]
+fn unknown_call_does_not_downgrade_a_verified_sibling() {
+    let a = analyze(
+        &fixture(),
+        &card("OpaqueExpression(4)+ROUND([Total Units],0)"),
+        &cell(0),
+    )
+    .unwrap();
+    let opaque = a.occurrence(&node(&a, "OpaqueExpression(4)").path).unwrap();
+    let known = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+    assert!(a.unclassified.contains(&opaque));
+    assert!(!a.unclassified.contains(&known));
+    assert!(a.batch(&[known]).is_ok());
+    assert!(node(&a, "4").refusal.is_some());
+}
+
+#[test]
+fn selection_is_checked_at_each_measure_boundary_not_guessed_from_the_query() {
+    let mut m = fixture();
+    m.tables[1].partitions.clear();
+    m.tables[1].columns[0].source_column = Some("Name".into());
+    m.tables[1].calculation_group = Some(CalculationGroup {
+        items: vec![
+            CalculationItem {
+                name: "Other".into(),
+                expression: Some("SELECTEDMEASURE()*2".into()),
+                ..Default::default()
+            },
+            CalculationItem {
+                name: "East".into(),
+                expression: Some("SELECTEDMEASURE()".into()),
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    });
+    let a = analyze(
+        &m,
+        &card("CALCULATE([Boxes],Period[Month]=\"East\")"),
+        &cell(0),
+    )
+    .unwrap();
+    let p = a.plan(&node(&a, "COUNTROWS(Dispatch)").path).unwrap();
+    assert_eq!(p.dax.matches("IN {\"East\"}").count(), 2);
+    assert!(!p.dax.contains("\"Other\""));
+    let base = [set(&["[v]"], vec![vec![Integer(1)]])];
+    let actual = [set(
+        &[
+            "[v]",
+            "[__dwvalue]",
+            "[__dwreached]",
+            "[__dwroot]",
+            "[__dwsentinel]",
+            "[__dwrebuilt]",
+        ],
+        vec![vec![1, 1, -1, 1, 7, 1].into_iter().map(Integer).collect()],
+    )];
+    assert_eq!(
+        p.compare(&base, &actual, &cell(0), 0).unwrap_err().code,
+        "probe-calculation-context"
+    );
 }
 
 const MATRIX: &str = r#"DEFINE
@@ -691,7 +774,7 @@ EVALUATE TOPN(8,AxisOut,Period[Sequence],1,Period[Month],1)
 ORDER BY Period[Sequence],Period[Month]"#;
 
 #[test]
-fn paired_filter_is_preserved_only_with_known_lineage() {
+fn paired_filters_order_and_padding_survive_without_name_or_type_heuristics() {
     let m = fixture();
     for i in 0..=1 {
         let a = analyze(&m, TREND, &cell(i)).unwrap();
@@ -705,7 +788,8 @@ fn paired_filter_is_preserved_only_with_known_lineage() {
         TREND.replace("Period[Sequence]", "Dispatch[Fee]"),
         TREND.replace("Period[Sequence],1", "Period[Sequence],0"),
     ] {
-        assert!(analyze(&m, &q, &cell(1)).is_err());
+        let a = analyze(&m, &q, &cell(1)).unwrap();
+        assert!(a.plan(&a.nodes[0].path).unwrap().dax.contains("IGNORE(1)"));
     }
 }
 
@@ -836,15 +920,129 @@ EVALUATE TOPN(2,Candidates,[v],0,Dispatch[Depot],1) ORDER BY [v] DESC,Dispatch[D
             .contains(r#"Allowed,"v",[Total Units], "__dwvalue", IGNORE("#)
     );
     assert!(p.dax.ends_with(q.split_once("EVALUATE").unwrap().1));
-    refused(
-        &fixture(),
-        &q.replace(",Dispatch[Depot],1", ""),
-        "probe-untested",
+    let shorter = q.replace(",Dispatch[Depot],1", "");
+    let a = analyze(&fixture(), &shorter, &cell(0)).unwrap();
+    assert!(
+        a.plan(&a.nodes[0].path)
+            .unwrap()
+            .dax
+            .ends_with("TOPN(2,Candidates,[v],0) ORDER BY [v] DESC,Dispatch[Depot]")
     );
 }
 
 #[test]
-fn scalar_sibling_survives_partial_grouping_but_not_a_volatile_dependency() {
+fn follows_selected_output_across_renames_and_shared_evaluations() {
+    let q = r#"DEFINE VAR Other = 7
+VAR CoreRows = SUMMARIZECOLUMNS(Dispatch[Depot],Dispatch[Sku],Dispatch[Rate],
+    TREATAS({1},Dispatch[Units]), TREATAS({0},Dispatch[Fee]), "metric",[Total Units])
+EVALUATE CoreRows
+EVALUATE { 4 }
+EVALUATE SELECTCOLUMNS(FILTER(CoreRows,[metric]>0),"place",Dispatch[Depot],"v",[metric])"#;
+    let a = analyze(&fixture(), q, &cell(2)).unwrap();
+    assert_eq!(a.visual.keys, ["[place]"]);
+    assert_eq!(a.nodes[0].expression, "SUM ( Dispatch[Units] )");
+    let p = a.plan(&a.nodes[0].path).unwrap();
+    assert!(
+        p.dax
+            .contains(r#""metric",[Total Units], "__dwvalue", IGNORE("#)
+    );
+    assert!(p.dax.contains(r#""v",[metric], "__dwvalue", [__dwvalue]"#));
+    let base = vec![
+        set(&["[metric]"], vec![vec![Integer(4)]]),
+        set(&["[Value]"], vec![vec![Integer(4)]]),
+        set(&["[v]"], vec![vec![Integer(4)]]),
+    ];
+    let mut actual = base.clone();
+    for i in [0, 2] {
+        actual[i].columns.extend(
+            ["value", "reached", "root", "sentinel", "rebuilt"].map(|name| Column {
+                name: format!("[__dw{name}]"),
+                node_id: None,
+            }),
+        );
+        actual[i].rows[0].extend([4, 1, 4, 7, 4].map(Integer));
+    }
+    assert_eq!(
+        p.compare(&base, &actual, &cell(2), 0).unwrap(),
+        Scalar(Integer(4))
+    );
+    actual[0].rows[0][0] = Blank;
+    assert_eq!(
+        p.compare(&base, &actual, &cell(2), 0).unwrap_err().code,
+        "probe-changed"
+    );
+}
+
+#[test]
+fn handwritten_queries_keep_the_projection_site() {
+    for (query, column, expected) in [
+        (
+            "EVALUATE { [Total Units] }",
+            "[Value]",
+            r#"ROW("Value", [Total Units] "#,
+        ),
+        (
+            r#"EVALUATE CALCULATETABLE(ROW("v",[Total Units]),Dispatch[Units]>1)"#,
+            "[v]",
+            r#"ROW("v",[Total Units], "__dwvalue", [__dwchild0]"#,
+        ),
+        (
+            r#"EVALUATE ADDCOLUMNS(VALUES(Dispatch[Depot]),"v",SUM(Dispatch[Units])+1)"#,
+            "[v]",
+            r#""__dwvalue", SUM(Dispatch[Units])+1"#,
+        ),
+        (
+            r#"EVALUATE VAR DataOut = SUMMARIZECOLUMNS(Dispatch[Sku],"v",[Total Units]) RETURN DataOut"#,
+            "[v]",
+            r#""v",[Total Units], "__dwvalue", IGNORE("#,
+        ),
+    ] {
+        let c = Cell {
+            column: column.into(),
+            ..cell(0)
+        };
+        let a = analyze(&fixture(), query, &c).unwrap();
+        let plan = a.plan(&a.nodes[0].path).unwrap();
+        assert!(plan.dax.contains(expected), "{}", plan.dax);
+        let b = Body {
+            text: &plan.dax,
+            bindings: bind_query(&fixture(), &plan.dax),
+            source: Source::Dax,
+            expression: None,
+        };
+        b.root().unwrap();
+    }
+}
+
+#[test]
+fn outer_tuple_filters_use_the_original_grouping_before_renames() {
+    for (filter, partial) in [
+        (
+            r#"TREATAS({("East","Kit")},Dispatch[Depot],Dispatch[Sku])"#,
+            true,
+        ),
+        (
+            r#"(Dispatch[Depot],Dispatch[Sku]) IN {("East","Kit")}"#,
+            true,
+        ),
+        (r#"Dispatch[Depot]="East""#, false),
+    ] {
+        let q = format!(
+            r#"EVALUATE CALCULATETABLE(
+            SELECTCOLUMNS(SUMMARIZECOLUMNS(Dispatch[Depot],"units",SUMX(Dispatch,Dispatch[Units]+2)+3),
+                "place",Dispatch[Depot],"v",[units]),{filter})"#
+        );
+        let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+        assert!(node(&a, "3").refusal.is_none());
+        assert_eq!(
+            node(&a, "2").refusal.as_ref().map(|r| r.code.as_str()),
+            partial.then_some("probe-partial-group")
+        );
+    }
+}
+
+#[test]
+fn scalar_sibling_survives_partial_grouping_and_a_volatile_dependency() {
     let q = r#"DEFINE MEASURE Dispatch[Out] = SUMX(Dispatch, Dispatch[Fee] * 2) + 3
 EVALUATE TOPN(5,SUMMARIZECOLUMNS(Dispatch[Depot],TREATAS({("East","Kit")},Dispatch[Depot],Dispatch[Sku]),"v",[Out]),Dispatch[Depot],1)
 ORDER BY Dispatch[Depot]"#;
@@ -867,7 +1065,16 @@ ORDER BY Dispatch[Depot]"#;
     let volatile = q
         .replace("DEFINE", "DEFINE MEASURE Dispatch[Noise] = RAND()")
         .replace("+ 3", "+ [Noise]");
-    refused(&fixture(), &volatile, "probe-volatile");
+    let a = analyze(&fixture(), &volatile, &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "[Noise]").refusal.as_ref().unwrap().code,
+        "probe-volatile"
+    );
+    assert!(
+        node(&a, "SUMX(Dispatch, Dispatch[Fee] * 2)")
+            .refusal
+            .is_none()
+    );
 }
 
 #[test]
@@ -1044,6 +1251,148 @@ fn desktop_explain() {
     ] {
         assert_eq!(find(s).refusal.as_ref().unwrap().code, code);
         assert!(find(s).replay.is_none());
+    }
+}
+
+#[cfg(feature = "live-tests")]
+#[test]
+#[ignore = "requires the synthetic DispatchLab on DAX_PORT"]
+fn desktop_projections() {
+    use dax_contract::Budget;
+    use dax_live::{Dax, Edits, Runner, Target};
+    let target = Target::Desktop(std::env::var("DAX_PORT").unwrap().parse().unwrap());
+    let mut runner = Runner::new(Budget {
+        queries: 500,
+        rows: 10_000,
+        time_ms: 120_000,
+    });
+    let mut checked = 0;
+    runner.with_catalog(target, |r, c, catalog| {
+        let live = r.load(c, catalog)?;
+        let mut check = |q: &str, ordinal, label: &str, child: &str, expected: Option<Value>| {
+            let mut cell = Cell { column: label.into(), ..cell(ordinal) };
+            let a = analyze(&live.model, q, &cell).unwrap();
+            let p = a.plan(&node(&a, child).path).unwrap();
+            let first = r.report().queries.len();
+            for text in [q, &p.dax] {
+                let query = r.prepare(Dax::Query(text), &Edits::default()).unwrap();
+                r.execute(c, query).unwrap_or_else(|e| panic!("{e}: {text}"));
+            }
+            assert!(!r.truncated() && !r.has_engine_warnings());
+            let base = &r.report().queries[first].result_sets;
+            let replay = &r.report().queries[first + 1].result_sets;
+            let set = &base[ordinal as usize];
+            assert!(!set.rows.is_empty(), "{q}");
+            let col = |key: &str| set.columns.iter().position(|c| c.name == key).unwrap();
+            for (i, row) in set.rows.iter().enumerate() {
+                cell.row = a.visual.keys.iter().map(|k| (k.clone(), row[col(k)].clone())).collect();
+                if !a.visual.secondary.is_empty() {
+                    let Integer(n) = row[col("[Col]")] else { panic!() };
+                    let axis = &base[1].rows[n as usize];
+                    cell.row.insert("Dispatch[Sku]".into(), axis[0].clone());
+                    cell.row.insert("[s]".into(), axis[1].clone());
+                }
+                assert_eq!(p.locate(base, &cell).unwrap(), i);
+                let control = expected.clone().unwrap_or_else(|| row[col("[control]")].clone());
+                assert_eq!(p.compare(base, replay, &cell, i).unwrap(), Scalar(control), "{q}");
+                checked += 1;
+            }
+        };
+        for body in [
+            "[Total Units]+2", "ROUND([Total Units],0)", "SEARCH(\"z\",FORMAT([Total Units],\"0\"),,0)",
+            "IF(TRUE(),[Total Units],RAND())", "VAR X = [Total Units] RETURN X+1",
+            "([Total Units],1) IN {(13,1),(21,1)}",
+        ] {
+            let define = format!("DEFINE MEASURE Dispatch[Look] = {body}");
+            // The control scans the fixture, never the instrumented measure.
+            let pair = r#""v",[Look],"control",SUMX(Dispatch,Dispatch[Units])"#;
+            let summary = format!("SUMMARIZECOLUMNS(Dispatch[Depot],{pair})");
+            for table in [
+                format!("ROW({pair})"),
+                format!("SUMMARIZECOLUMNS({pair})"),
+                format!("SUMMARIZECOLUMNS(Dispatch[Depot],Dispatch[Sku],Dispatch[Fee],{pair})"),
+                format!("SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Dispatch[Depot],\"total\"),{pair})"),
+                format!("TOPN(2,{summary},Dispatch[Depot],DESC)"),
+                format!("SELECTCOLUMNS(KEEPFILTERS({summary}),\"key\",Dispatch[Depot],\"v\",[v],\"control\",[control])"),
+                format!("SELECTCOLUMNS({summary},\"'Dispatch'[Depot]\",Dispatch[Depot],\"v\",[v],\"control\",[control])"),
+                r#"ADDCOLUMNS(VALUES(Dispatch[Depot]),"v",[Look],"control",CALCULATE(SUMX(Dispatch,Dispatch[Units])))"#.into(),
+                format!("CALCULATETABLE(ROW({pair}),Dispatch[Depot]=\"East\")"),
+                format!("SUMMARIZECOLUMNS(TREATAS({{\"East\"}},Dispatch[Depot]),TREATAS({{\"Kit\"}},Dispatch[Sku]),{pair})"),
+            ] {
+                check(&format!("{define} EVALUATE {table}"), 0, "[v]", "[Total Units]", None);
+            }
+            for (filter, expected) in [("East", Integer(13)), ("West", Integer(3)), ("Absent", Blank)] {
+                let q = format!(r#"{define} EVALUATE {{1}} EVALUATE {{2}} EVALUATE CALCULATETABLE({{[Look]}},Dispatch[Depot]="{filter}")"#);
+                check(&q, 2, "[Value]", "[Total Units]", Some(expected));
+            }
+        }
+        let matrix = r#"DEFINE MEASURE Dispatch[Look] = [Total Units]+2
+            VAR CoreRows = SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Dispatch[Depot],"d"),
+                ROLLUPADDISSUBTOTAL(Dispatch[Sku],"s"),"v",[Look],"control",SUMX(Dispatch,Dispatch[Units]))
+            VAR H = SUMMARIZE(CoreRows,Dispatch[Sku],[s])
+            VAR R = SUMMARIZE(CoreRows,Dispatch[Depot],[d])
+            EVALUATE {1}
+            EVALUATE H ORDER BY [s] DESC,Dispatch[Sku]
+            EVALUATE NATURALLEFTOUTERJOIN(R,SUBSTITUTEWITHINDEX(CoreRows,"Col",H,[s],DESC,Dispatch[Sku],ASC))
+            ORDER BY [d] DESC,Dispatch[Depot],[Col]"#;
+        check(matrix, 2, "[v]", "[Total Units]", None);
+        let inline = r#"EVALUATE ADDCOLUMNS(VALUES(Dispatch[Depot]),"v",SUM(Dispatch[Units])+[Total Units],"control",CALCULATE(SUMX(Dispatch,Dispatch[Units])))"#;
+        check(inline, 0, "[v]", "SUM(Dispatch[Units])", Some(Integer(21)));
+        check(inline, 0, "[v]", "[Total Units]", None);
+        let tuple = r#"EVALUATE ROW("v",CALCULATE([Total Units],(Dispatch[Depot],Dispatch[Sku]) IN {("East","Kit")}))"#;
+        check(tuple, 0, "[v]", "[Total Units]", Some(Integer(6)));
+        Ok(())
+    }).unwrap();
+    assert!(checked > 100);
+    eprintln!("{checked} independently checked projection cells");
+}
+
+#[cfg(feature = "live-tests")]
+#[test]
+#[ignore = "requires DispatchLab with the optional Scenario group on DAX_PORT"]
+fn scenario_calculation_items() {
+    use dax_contract::Outcome;
+    let target = dax_live::Target::Desktop(std::env::var("DAX_PORT").unwrap().parse().unwrap());
+    for (item, expected) in [
+        ("Same", Some(13)),
+        ("Overall", Some(21)),
+        ("Triple", None),
+        ("Special", None),
+    ] {
+        for nested in [false, true] {
+            let filter = format!(r#"TREATAS({{"{item}"}},Scenario[Choice])"#);
+            let body = if nested {
+                format!("CALCULATE([Total Units],{filter})+2")
+            } else {
+                "[Total Units]+2".into()
+            };
+            let q = if nested {
+                card(&body)
+            } else {
+                card(&body).replace(",\"v\"", &format!(",{filter},\"v\""))
+            };
+            let cell = cell(0);
+            let a = analyze(&fixture(), &q, &cell).unwrap();
+            let path = &node(&a, "SUM ( Dispatch[Units] )").path;
+            let r = probe(target, &q, &cell, Some(path), None, DEFAULT_BUDGET);
+            match (expected, r.outcome) {
+                (
+                    Some(n),
+                    Outcome::Ok {
+                        engine: Some(report),
+                    },
+                ) => assert_eq!(report.queries[1].result_sets[0].rows, [vec![Integer(n)]]),
+                (None, Outcome::Refused { .. }) => assert!(
+                    r.diagnostics
+                        .iter()
+                        .any(|d| d.code == "probe-calculation-context")
+                ),
+                _ => panic!(
+                    "unexpected {item} result (nested: {nested}): {:?}",
+                    r.diagnostics
+                ),
+            }
+        }
     }
 }
 

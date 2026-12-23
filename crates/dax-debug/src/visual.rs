@@ -1,660 +1,464 @@
-//! Match the lineage of the table actually returned, not a call found by name.
+//! Follow a projected expression through the table operators that return it.
 use super::*;
-use dax_model::DataType;
-use std::cell::RefCell;
 
 pub(super) struct Visual {
     pub result: usize,
     pub count: usize,
     pub keys: Vec<String>,
     pub secondary: Vec<String>,
-    pub measures: Vec<Id>,
+    pub axis: usize,
+    pub index: String,
     pub target: Id,
     pub insert: usize,
+    pub carry: Vec<usize>,
+    pub constructor: Option<std::ops::Range<usize>>,
     pub padded: bool,
-    pub list: bool,
+    pub ignored: bool,
     pub partial: bool,
+    pub filters: Vec<Id>,
+}
+
+#[derive(Clone)]
+struct Projection {
+    name: String,
+    core: Id,
+    value: Id,
+    carry: Vec<Id>,
+    padded: bool,
 }
 
 #[derive(Default)]
-struct Core {
-    keys: Vec<String>,
-    secondary: Vec<String>,
+struct Table {
     filters: Vec<Id>,
-    projections: Vec<(String, Id)>,
+    keys: Vec<String>,
+    grouping: Option<(Vec<String>, bool)>,
+    projections: Vec<Projection>,
     partial: bool,
-    ignored: bool,
+    secondary: Vec<String>,
+    axis: usize,
+    index: String,
 }
 
-struct Shape<'a> {
+struct Trace<'a> {
     q: &'a Body<'a>,
     model: &'a Model,
-    used: RefCell<HashSet<Id>>,
-    measures: RefCell<Vec<Id>>,
+    evals: Vec<Id>,
+    remaining: std::cell::Cell<usize>,
 }
 
-type Order = Vec<(String, bool)>;
-
 fn label(name: &str) -> String {
+    if name.ends_with(']') {
+        let tree = dax_core::parse(name, dax_core::ParseOptions::default());
+        if tree.diagnostics().next().is_none()
+            && let Some(reference) = tree.references(name).next()
+            && let Some(table) = reference.qualifier
+        {
+            return format!("{table}[{}]", reference.name);
+        }
+    }
     format!("[{name}]")
 }
 
-impl Shape<'_> {
-    fn resolve(&self, id: Id) -> Id {
-        if let Some(Target::Variable(d)) = self.q.target(id)
-            && self.q.kind(*d) == N::QueryVariableDefinition
-            && let Some(init) = self
-                .q
-                .bindings
-                .syntax
-                .declaration(*d)
-                .and_then(|d| d.initializer)
-        {
-            self.used.borrow_mut().insert(*d);
-            return init;
+impl Trace<'_> {
+    fn resolve(&self, mut id: Id) -> Result<Id> {
+        let q = self.q;
+        let tree = &q.bindings.syntax;
+        for _ in 0..64 {
+            let next = match (q.kind(id), q.target(id)) {
+                (_, Some(Target::Variable(d))) => tree.declaration(*d).and_then(|d| d.initializer),
+                (N::VariableExpression, _) => tree.return_expression(id),
+                (N::ParenthesizedExpression | N::EvaluateStatement, _) => tree.expression(id),
+                _ => return Ok(id),
+            };
+            id = next.ok_or_else(|| q.unknown(id, "Missing table expression."))?;
         }
-        id
+        Err(q.unknown(id, "Cyclic or too deep table definition."))
     }
-    fn call(&self, id: Id, name: &str) -> Result<Vec<Id>> {
-        if self.q.call(id) != name {
-            return Err(self.q.unknown(
-                id,
-                &format!("Expected {name} in the tested visual composition."),
-            ));
-        }
-        Ok(self.q.args(id))
-    }
-    fn single(&self, id: Id, name: &str) -> Result<Id> {
-        match self.call(id, name)?.as_slice() {
-            [arg] => Ok(*arg),
-            _ => Err(self.q.unknown(id, "Expected one argument in this wrapper.")),
-        }
-    }
-    fn column(&self, id: Id) -> Result<String> {
+
+    fn key(&self, id: Id) -> Result<String> {
         if let Some(Target::Column { table, name }) = self.q.target(id) {
             Ok(format!("{table}[{name}]"))
-        } else {
-            Err(self.q.unknown(id, "Expected a bound grouping column."))
-        }
-    }
-    fn key(&self, id: Id) -> Result<String> {
-        if self.q.kind(id) == N::BracketedName {
+        } else if self.q.kind(id) == N::BracketedName {
             Ok(label(&self.q.name(id)))
         } else {
-            self.column(id)
+            Err(self.q.unknown(id, "Cannot identify a grouping column."))
         }
     }
+
     fn literal(&self, id: Id) -> bool {
         self.q.kind(id) == N::LiteralExpression && self.q.raw(id).starts_with('"')
     }
-    fn month(&self, key: &str) -> bool {
-        self.model.tables.iter().any(|t| {
-            t.columns
-                .iter()
-                .any(|c| c.data_type == Some(DataType::DateTime))
-                && t.columns.iter().any(|c| {
-                    format!("{}[{}]", t.name, c.name) == key
-                        && c.data_type == Some(DataType::String)
-                        && c.name.to_lowercase().contains("month")
-                })
-        })
-    }
-    fn pair(&self, keys: &[String]) -> bool {
-        let [first, second] = keys else { return false };
-        self.month(first)
-            && self.model.tables.iter().any(|t| {
-                let find = |key: &str| {
-                    t.columns
-                        .iter()
-                        .find(|c| format!("{}[{}]", t.name, c.name) == key)
-                };
-                let (Some(a), Some(b)) = (find(first), find(second)) else {
-                    return false;
-                };
-                b.data_type == Some(DataType::Int64) && a.sort_by_column.as_ref() == Some(&b.name)
-            })
-    }
-    fn projections(&self, id: Id, items: &[Id], c: &mut Core) -> Result<()> {
-        let q = self.q;
-        c.ignored = true;
-        if items.is_empty() || !items.len().is_multiple_of(2) {
-            return Err(q.unknown(id, "Expected named measure projections."));
+
+    fn projection(&self, core: Id, name: String, value: Id) -> Projection {
+        Projection {
+            name,
+            core,
+            value,
+            carry: vec![],
+            padded: false,
         }
-        for pair in items.as_chunks::<2>().0 {
-            let name = label(&q.name(pair[0]));
-            if !self.literal(pair[0])
-                || c.projections
+    }
+
+    fn named(&self, id: Id, args: &[Id], mut table: Table) -> Result<Table> {
+        let q = self.q;
+        let select = q.call(id) == "SELECTCOLUMNS";
+        let mut output = if select {
+            Table {
+                grouping: table.grouping.take(),
+                ..Default::default()
+            }
+        } else {
+            std::mem::take(&mut table)
+        };
+        output.partial |= table.partial;
+        output.filters.append(&mut table.filters);
+        let (pairs, rest) = args.as_chunks::<2>();
+        if !rest.is_empty() {
+            return Err(q.unknown(id, "Expected name and expression pairs."));
+        }
+        for &[alias, expr] in pairs {
+            if !self.literal(alias) {
+                return Err(q.unknown(alias, "Expected a literal projection name."));
+            }
+            let name = label(&q.name(alias));
+            if select && let Ok(key) = self.key(expr) {
+                if table.keys.iter().any(|k| k.eq_ignore_ascii_case(&key)) {
+                    output.keys.push(name);
+                    continue;
+                }
+                if let Some(source) = table
+                    .projections
                     .iter()
-                    .any(|(n, _)| n.eq_ignore_ascii_case(&name))
-                || c.keys.contains(&name)
-                || c.secondary.contains(&name)
-            {
-                return Err(q.unknown(pair[0], "Missing or ambiguous projection alias."));
+                    .find(|p| p.name.eq_ignore_ascii_case(&key))
+                {
+                    let mut p = source.clone();
+                    p.name = name;
+                    p.carry.push(id);
+                    output.projections.push(p);
+                    continue;
+                }
             }
-            let value = if q.call(pair[1]) == "IGNORE" {
-                self.single(pair[1], "IGNORE")?
-            } else {
-                c.ignored = false;
-                pair[1]
+            let value = match q.args(expr).as_slice() {
+                [inner] if q.call(expr) == "IGNORE" => *inner,
+                _ => expr,
             };
-            if !matches!(
-                q.target(value),
-                Some(Target::Measure(_) | Target::QueryMeasure(_))
-            ) {
-                return Err(q.unknown(
-                    value,
-                    "Only a direct measure or IGNORE of a measure can be probed.",
-                ));
-            }
-            self.measures.borrow_mut().push(value);
-            c.projections.push((name, value));
+            output.projections.push(self.projection(id, name, value));
         }
-        Ok(())
+        Ok(output)
     }
-    fn summary(&self, id: Id, inner: bool) -> Result<Core> {
+
+    // A filter with unknown lineage cannot certify iterator rows. It does
+    // not prevent scalar replay in the untouched grouping context.
+    fn partial(&self, filter: Id, keys: &[String], rollup: bool, depth: usize) -> bool {
+        let Ok(id) = self.resolve(filter) else {
+            return true;
+        };
+        let args = self.q.args(id);
+        let tuple = match (self.q.call(id), args.as_slice()) {
+            ("TREATAS", [_, cols @ ..]) | ("ALL", cols)
+                if !cols.is_empty()
+                    && cols
+                        .iter()
+                        .all(|&c| matches!(self.q.target(c), Some(Target::Column { .. }))) =>
+            {
+                cols.iter().map(|&c| self.key(c).unwrap()).collect()
+            }
+            ("FILTER" | "KEEPFILTERS" | "NONVISUAL", [input, ..]) if depth < 64 => {
+                return self.partial(*input, keys, rollup, depth + 1);
+            }
+            _ if matches!(
+                self.q.kind(id),
+                N::BinaryExpression | N::MembershipExpression
+            ) =>
+            {
+                self.q
+                    .preorder(id)
+                    .filter(|&c| matches!(self.q.target(c), Some(Target::Column { .. })))
+                    .map(|c| self.key(c).unwrap())
+                    .collect::<HashSet<_>>()
+                    .into_iter()
+                    .collect()
+            }
+            _ => match self.table(id, depth + 1) {
+                Ok(t) if !t.partial => t.keys,
+                _ => return true,
+            },
+        };
+        let grouped = tuple.iter().filter(|k| keys.contains(k)).count();
+        tuple.len() > 1 && grouped > 0 && (rollup || grouped != tuple.len())
+    }
+
+    fn summary(&self, id: Id, args: &[Id], depth: usize) -> Result<Table> {
         let q = self.q;
-        let mut c = Core::default();
-        let mut axes = 0;
-        let args = self.call(id, "SUMMARIZECOLUMNS")?;
+        let mut table = Table::default();
+        let mut filters = vec![];
+        let mut rollup = false;
         let split = args
             .iter()
             .position(|&a| self.literal(a))
-            .ok_or_else(|| q.unknown(id, "Missing measure projection."))?;
-        for &arg in &args[..split] {
-            if q.call(arg) == "ROLLUPADDISSUBTOTAL" && !inner && c.filters.is_empty() {
-                let axis = match axes {
-                    0 if c.keys.is_empty() => &mut c.keys,
-                    1 => &mut c.secondary,
-                    _ => return Err(q.unknown(arg, "Expected exactly two rollup axes.")),
-                };
-                axes += 1;
-                let pairs = q.args(arg);
-                if !axis.is_empty() || !matches!(pairs.len(), 4 | 6) {
-                    return Err(q.unknown(arg, "Unknown matrix prefix levels."));
-                }
-                for p in pairs.as_chunks::<2>().0 {
-                    if !self.literal(p[1]) {
-                        return Err(q.unknown(p[1], "Unknown subtotal flag."));
-                    }
-                    axis.extend([self.column(p[0])?, label(&q.name(p[1]))]);
-                }
-            } else if axes == 0
-                && matches!(q.target(arg), Some(Target::Column { .. }))
-                && c.filters.is_empty()
-            {
-                c.keys.push(self.column(arg)?);
-            } else {
-                c.filters.push(self.resolve(arg))
-            }
-        }
-        let matrix = axes == 2;
-        if axes == 1
-            || (matrix && (c.keys.len() != 6 || c.secondary.len() != 4))
-            || (!matrix && c.keys.len() > 2)
-            || c.keys
-                .iter()
-                .chain(&c.secondary)
-                .collect::<HashSet<_>>()
-                .len()
-                != c.keys.len() + c.secondary.len()
-        {
-            return Err(q.unknown(id, "Unsupported or ambiguous grouping levels."));
-        }
-        self.projections(id, &args[split..], &mut c)?;
-        let kinds = c.filters.iter().map(|&f| q.call(f)).collect::<Vec<_>>();
-        if !matches!(
-            kinds.as_slice(),
-            [] | ["TREATAS"] | ["FILTER"] | ["TREATAS", "FILTER"]
-        ) || (matrix && !matches!(kinds.as_slice(), [] | ["TREATAS"]))
-        {
-            return Err(q.unknown(id, "Untested combination of visual filters."));
-        }
-        for &filter in &c.filters {
-            let tuple = self.filter(filter, inner)?;
-            let grouped = tuple
-                .iter()
-                .filter(|key| c.keys.contains(key) || c.secondary.contains(key))
-                .count();
-            if tuple.len() > 1 && grouped > 0 {
-                if q.call(filter) != "TREATAS" && (grouped != tuple.len() || matrix) {
-                    return Err(q.unknown(
-                        filter,
-                        "Month value filter must group both keys or neither.",
-                    ));
-                }
-                // Both matrix axes have every prefix, including the empty prefix.
-                c.partial |= matrix || grouped != tuple.len();
-            }
-        }
-        Ok(c)
-    }
-    fn predicate(&self, id: Id, aliases: &[(String, Id)], op: &str, n: &str) -> Result<()> {
-        let q = self.q;
-        let parts: Vec<_> = q.children(id).collect();
-        if q.kind(id) == N::BinaryExpression
-            && let [lhs, rhs] = parts[..]
-            && q.kind(lhs) == N::BracketedName
-            && aliases.iter().any(|(a, _)| *a == label(&q.name(lhs)))
-            && q.text[q.range(lhs).end..q.range(rhs).start].trim() == op
-            && q.raw(rhs) == n
-        {
-            return Ok(());
-        }
-        Err(q.unknown(id, "Unknown value filter or count predicate."))
-    }
-    fn filter(&self, id: Id, inner: bool) -> Result<Vec<String>> {
-        let q = self.q;
-        let args = q.args(id);
-        match (q.call(id), args.as_slice()) {
-            ("TREATAS", [rows, keys @ ..])
-                if !keys.is_empty()
-                    && keys.len() <= 2
-                    && q.kind(*rows) == N::TableConstructorExpression =>
-            {
-                for row in q.bindings.syntax.elements(*rows) {
-                    if !(keys.len() == 1 && q.kind(row) == N::LiteralExpression
-                        || q.kind(row) == N::RowConstructorExpression
-                            && q.bindings.syntax.elements(row).count() == keys.len()
-                            && q.bindings
-                                .syntax
-                                .elements(row)
-                                .all(|e| q.kind(e) == N::LiteralExpression))
-                    {
-                        return Err(q.unknown(row, "Expected literal TREATAS tuples."));
-                    }
-                }
-                let columns = keys
-                    .iter()
-                    .map(|&k| self.column(k))
-                    .collect::<Result<Vec<_>>>()?;
-                if columns.len() == 2 && columns[0] == columns[1] {
-                    return Err(q.unknown(id, "Duplicate TREATAS column."));
-                }
-                Ok(columns)
-            }
-            ("FILTER", [input, predicate]) if !inner => {
-                let source = self.single(*input, "KEEPFILTERS")?;
-                if q.call(source) == "VALUES" {
-                    let key = self.column(self.single(source, "VALUES")?)?;
-                    let tests = if q.call(*predicate) == "AND" {
-                        q.args(*predicate)
-                    } else {
-                        vec![*predicate]
-                    };
-                    for (i, &test) in tests.iter().enumerate() {
-                        let parts: Vec<_> = q.children(test).collect();
-                        if let [lhs, rhs] = parts[..]
-                            && q.kind(test) == N::BinaryExpression
-                            && self.column(lhs)? == key
-                        {
-                            let op = q.text[q.range(lhs).end..q.range(rhs).start].trim();
-                            if (tests.len() == 1
-                                && op == "="
-                                && q.raw(rhs).eq_ignore_ascii_case("true"))
-                                || (tests.len() == 2
-                                    && op == [">=", "<="][i]
-                                    && q.call(rhs) == "DATE"
-                                    && q.args(rhs).len() == 3
-                                    && q.args(rhs)
-                                        .iter()
-                                        .all(|&a| q.kind(a) == N::LiteralExpression))
-                            {
-                                continue;
+            .unwrap_or(args.len());
+        for &a in &args[..split] {
+            if q.call(a) == "ROLLUPADDISSUBTOTAL" {
+                rollup = true;
+                let levels = q.args(a);
+                let mut i = 0;
+                while i < levels.len() {
+                    let level = levels[i];
+                    if let Some(&flag) = levels.get(i + 1).filter(|&&f| self.literal(f)) {
+                        if q.call(level) == "ROLLUPGROUP" {
+                            for col in q.args(level) {
+                                table.keys.push(self.key(col)?);
                             }
+                        } else {
+                            table.keys.push(self.key(level)?);
                         }
-                        return Err(
-                            q.unknown(test, "Expected a date range or a Boolean flag filter.")
-                        );
+                        table.keys.push(label(&q.name(flag)));
+                        i += 2;
+                    } else {
+                        filters.push(level);
+                        i += 1;
                     }
-                    if tests.is_empty() {
-                        return Err(q.unknown(*predicate, "Missing date bounds."));
-                    }
-                    return Ok(vec![key]);
                 }
-                let core = self.summary(source, true)?;
-                if core.keys.len() == 1 {
-                    self.predicate(*predicate, &core.projections, ">", "0")?;
-                } else if self.pair(&core.keys)
-                    && core.projections.len() == 1
-                    && core.ignored
-                    && core.filters.is_empty()
-                {
-                    self.predicate(*predicate, &core.projections, "=", "1")?;
-                } else {
-                    return Err(q.unknown(
-                        source,
-                        "Only a single key or a proven date label and sort-key pair is supported.",
-                    ));
-                }
-                Ok(core.keys)
-            }
-            _ => Err(q.unknown(id, "Unknown visual filter lineage.")),
-        }
-    }
-    fn list(&self, id: Id) -> Result<(Id, Core)> {
-        let q = self.q;
-        let mut c = Core::default();
-        let [source, predicate] = q.args(id)[..] else {
-            return Err(q.unknown(id, "Unknown list filter."));
-        };
-        let table = self.single(source, "KEEPFILTERS")?;
-        let single = q.call(table) == "CALCULATETABLE";
-        let add = if single {
-            let [add, f] = q.args(table)[..] else {
-                return Err(q.unknown(table, "Unknown list context."));
-            };
-            let filter = self.resolve(self.single(f, "KEEPFILTERS")?);
-            if q.call(filter) != "FILTER"
-                || self.filter(filter, false)?.len() != 1
-                || q.call(self.single(q.args(filter)[0], "KEEPFILTERS")?) != "VALUES"
+            } else if matches!(q.target(a), Some(Target::Column { .. }))
+                || q.kind(a) == N::BracketedName
             {
-                return Err(q.unknown(f, "Unknown list flag."));
-            }
-            add
-        } else {
-            table
-        };
-        let args = self.call(add, "ADDCOLUMNS")?;
-        let [base, name, measure] = args[..] else {
-            return Err(q.unknown(add, "Expected one added count."));
-        };
-        let keys = self.single(base, "KEEPFILTERS")?;
-        if single {
-            let key = self.column(self.single(keys, "VALUES")?)?;
-            if !self.month(&key) {
-                return Err(q.unknown(keys, "Expected a month label on a date table."));
-            }
-            c.keys.push(key)
-        } else {
-            let cols = self.call(keys, "SUMMARIZE")?;
-            let [rows, a, b] = cols[..] else {
-                return Err(q.unknown(keys, "Expected a month list."));
-            };
-            c.keys = vec![self.column(a)?, self.column(b)?];
-            if !self.pair(&c.keys)
-                || !matches!((q.target(self.single(rows,"VALUES")?),q.target(a)),(Some(Target::Table(t)),Some(Target::Column{table,..})) if t==table)
-            {
-                return Err(q.unknown(keys, "Unknown month-list lineage."));
+                table.keys.push(self.key(a)?);
+            } else {
+                filters.push(a);
             }
         }
-        self.projections(add, &[name, measure], &mut c)?;
-        if c.ignored {
-            return Err(q.unknown(measure, "IGNORE is not a list projection."));
-        }
-        self.predicate(predicate, &c.projections, ">", "0")?;
-        Ok((add, c))
-    }
-    fn order(&self, eval: Id) -> Result<Order> {
-        let tree = &self.q.bindings.syntax;
-        tree.order_by_items(eval)
-            .map(|id| {
-                let item = tree
-                    .order_by_item(id)
-                    .ok_or_else(|| self.q.unknown(id, "Unknown ORDER BY item."))?;
-                Ok((
-                    self.key(item.expression)?,
-                    item.direction_token.is_none_or(|t| {
-                        tree.tokens[t.index()]
-                            .value_text(self.q.text)
-                            .eq_ignore_ascii_case("asc")
-                    }),
-                ))
-            })
-            .collect()
-    }
-    fn sorts(&self, id: Id, args: &[Id], words: bool) -> Result<Order> {
-        if args.is_empty() || !args.len().is_multiple_of(2) {
-            return Err(self.q.unknown(id, "Missing sort keys."));
-        }
-        args.as_chunks::<2>()
-            .0
+        table.partial = filters
             .iter()
-            .map(|p| {
-                let asc = match (words, self.q.raw(p[1]).to_ascii_uppercase().as_str()) {
-                    (false, "1") | (true, "ASC") => true,
-                    (false, "0") => false,
-                    _ => return Err(self.q.unknown(p[1], "Unknown sort direction.")),
-                };
-                Ok((self.key(p[0])?, asc))
-            })
-            .collect()
+            .any(|&f| self.partial(f, &table.keys, rollup, depth));
+        // Outer CALCULATETABLE filters apply before any output renames.
+        table.grouping = Some((table.keys.clone(), rollup));
+        table.filters = filters;
+        self.named(id, &args[split..], table)
     }
-    fn top(&self, id: Id) -> Result<(Id, Order)> {
-        let args = self.call(id, "TOPN")?;
-        if let [limit, input, rest @ ..] = args.as_slice()
-            && self.q.raw(*limit).parse::<u32>().is_ok_and(|n| n > 0)
-        {
-            return Ok((self.resolve(*input), self.sorts(id, rest, false)?));
-        }
-        Err(self
-            .q
-            .unknown(id, "Expected a literal TOPN limit and deterministic order."))
-    }
-    fn window(&self, id: Id, eval: Id) -> Result<(Id, Core, bool, bool)> {
+
+    fn table(&self, input: Id, depth: usize) -> Result<Table> {
         let q = self.q;
-        let (input, sort) = self.top(id)?;
-        let padded = q.call(input) == "ADDMISSINGITEMS";
-        let list = q.call(input) == "FILTER";
-        let (core, c) = if list {
-            self.list(input)?
-        } else if padded {
-            let args = q.args(input);
-            let pos = args
-                .iter()
-                .position(|&a| q.call(self.resolve(a)) == "SUMMARIZECOLUMNS")
-                .ok_or_else(|| q.unknown(input, "Missing padded core."))?;
-            let core = self.resolve(args[pos]);
-            let c = self.summary(core, false)?;
-            if pos != c.keys.len()
-                || args.len() != 2 * pos + 1 + c.filters.len()
-                || args[..pos]
-                    .iter()
-                    .chain(&args[pos + 1..2 * pos + 1])
-                    .map(|&a| self.column(a))
-                    .collect::<Result<Vec<_>>>()?
-                    != [c.keys.as_slice(), c.keys.as_slice()].concat()
-                || !args[2 * pos + 1..]
-                    .iter()
-                    .map(|&a| self.resolve(a))
-                    .eq(c.filters.iter().copied())
-            {
-                return Err(q.unknown(input, "ADDMISSINGITEMS changed grouping or filter lineage."));
+        let id = self.resolve(input)?;
+        if depth > 64 || self.remaining.get() == 0 {
+            return Err(q.unknown(id, "Cyclic or too deep table path."));
+        }
+        self.remaining.set(self.remaining.get() - 1);
+        let args = q.args(id);
+        let trace = |arg| self.table(arg, depth + 1);
+        match (q.call(id), args.as_slice()) {
+            ("SUMMARIZECOLUMNS", _) => self.summary(id, &args, depth),
+            ("SUMMARIZE", [_, cols @ ..]) => self.summary(id, cols, depth),
+            ("ROW", _) => self.named(id, &args, Table::default()),
+            ("ADDCOLUMNS" | "SELECTCOLUMNS", [from, pairs @ ..]) => {
+                self.named(id, pairs, trace(*from)?)
             }
-            (core, c)
-        } else {
-            (input, self.summary(input, false)?)
-        };
-        let mut expected: Order = c.keys.iter().rev().map(|s| (s.clone(), true)).collect();
-        if !padded && !list && sort.len() == 2 && c.projections.iter().any(|(n, _)| *n == sort[0].0)
-        {
-            expected.insert(0, (sort[0].0.clone(), false))
+            ("CALCULATETABLE", [from, filters @ ..]) => {
+                let mut t = trace(*from)?;
+                if let Some((keys, rollup)) = &t.grouping {
+                    t.partial |= filters
+                        .iter()
+                        .any(|&f| self.partial(f, keys, *rollup, depth));
+                }
+                t.filters.extend_from_slice(filters);
+                Ok(t)
+            }
+            ("TOPN", [_, from, ..]) | ("FILTER" | "KEEPFILTERS", [from, ..]) => trace(*from),
+            ("ADDMISSINGITEMS", _) => {
+                let from = args
+                    .iter()
+                    .find(|&&a| !matches!(q.target(a), Some(Target::Column { .. })))
+                    .ok_or_else(|| q.unknown(id, "Missing input to ADDMISSINGITEMS."))?;
+                let mut table = trace(*from)?;
+                for p in &mut table.projections {
+                    p.padded = true;
+                }
+                Ok(table)
+            }
+            ("VALUES" | "DISTINCT" | "ALL", [col])
+                if matches!(q.target(*col), Some(Target::Column { .. })) =>
+            {
+                Ok(Table {
+                    keys: vec![self.key(*col)?],
+                    ..Default::default()
+                })
+            }
+            ("NATURALLEFTOUTERJOIN", [left, right]) => {
+                self.matrix(id, *left, self.resolve(*right)?, depth)
+            }
+            _ if q.kind(id) == N::TableConstructorExpression => {
+                let mut items = q.bindings.syntax.elements(id);
+                if let Some(value) = items.next()
+                    && items.next().is_none()
+                    && q.kind(value) != N::RowConstructorExpression
+                {
+                    Ok(Table {
+                        projections: vec![self.projection(id, label("Value"), value)],
+                        ..Default::default()
+                    })
+                } else {
+                    Err(q.unknown(id, "Cannot map a multi-cell constructor to one expression."))
+                }
+            }
+            _ => {
+                if let Some(Target::Table(name)) = q.target(id)
+                    && let Some(t) = self.model.tables.iter().find(|t| &t.name == name)
+                {
+                    return Ok(Table {
+                        keys: t
+                            .columns
+                            .iter()
+                            .map(|c| format!("{name}[{}]", c.name))
+                            .collect(),
+                        ..Default::default()
+                    });
+                }
+                Err(q.unknown(
+                    id,
+                    "Cannot trace the projected column through this table operator.",
+                ))
+            }
         }
-        if !c.secondary.is_empty()
-            || c.keys.is_empty()
-            || (padded && !self.month(&c.keys[0]))
-            || (c.keys.len() == 2 && (!self.pair(&c.keys) || (!padded && !list)))
-            || sort != expected
-            || self.order(eval)? != sort
-        {
-            return Err(q.unknown(
-                id,
-                "Window needs the tested ordering with all grouping keys and matching ORDER BY.",
-            ));
-        }
-        Ok((core, c, padded, list))
     }
-    fn matrix(&self, join: Id, evals: &[Id]) -> Result<(Id, Core)> {
+
+    fn matrix(&self, join: Id, left: Id, sub: Id, depth: usize) -> Result<Table> {
         let q = self.q;
-        let fail = || {
-            q.unknown(
-                join,
-                "Cannot establish ordered matrix prefixes and ColumnIndex mapping.",
-            )
-        };
-        let [first, second] = evals else {
-            return Err(fail());
-        };
-        let [rows, sub] = q.args(join)[..] else {
-            return Err(fail());
-        };
-        let args = self.call(sub, "SUBSTITUTEWITHINDEX")?;
+        let fail = || q.unknown(join, "Cannot establish an ordered, lossless matrix index.");
+        let args = q.args(sub);
         let [core, index, columns, sort @ ..] = args.as_slice() else {
             return Err(fail());
         };
-        let core = self.resolve(*core);
-        let c = self.summary(core, false)?;
-        let columns = self.resolve(*columns);
-        if c.secondary.is_empty()
+        if q.call(sub) != "SUBSTITUTEWITHINDEX"
             || !self.literal(*index)
-            || q.name(*index) != "ColumnIndex"
-            || self.resolve(q.bindings.syntax.expression(*first).ok_or_else(fail)?) != columns
+            || sort.is_empty()
+            || !sort.len().is_multiple_of(2)
         {
             return Err(fail());
         }
-        for (window, keys, eval, secondary) in [
-            (columns, &c.secondary, *first, true),
-            (self.resolve(rows), &c.keys, *second, false),
-        ] {
-            let (base, order) = self.top(window)?;
-            let summary = self.call(base, "SUMMARIZE")?;
-            let Some((&from, cols)) = summary.split_first() else {
-                return Err(fail());
-            };
-            let mut expected: Order = keys
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .flat_map(|p| [(p[1].clone(), secondary), (p[0].clone(), true)])
-                .collect();
-            if self.resolve(from) != core
-                || cols
-                    .iter()
-                    .map(|&a| self.key(a))
-                    .collect::<Result<Vec<_>>>()?
-                    != *keys
-                || order != expected
+        let columns = self.resolve(*columns)?;
+        let axis = self
+            .evals
+            .iter()
+            .position(|&e| self.resolve(e) == Ok(columns))
+            .ok_or_else(fail)?;
+        let tree = &q.bindings.syntax;
+        let mut order = tree.order_by_items(self.evals[axis]);
+        let mut sorted = HashSet::new();
+        for &[key, dir] in sort.as_chunks::<2>().0 {
+            let item = tree
+                .order_by_item(order.next().ok_or_else(fail)?)
+                .ok_or_else(fail)?;
+            let asc = item.direction_token.is_none_or(|t| {
+                tree.tokens[t.index()]
+                    .value_text(q.text)
+                    .eq_ignore_ascii_case("asc")
+            });
+            let key = self.key(key)?;
+            if self.key(item.expression)? != key
+                || !sorted.insert(key)
+                || !matches!(
+                    (q.raw(dir).to_ascii_uppercase().as_str(), asc),
+                    ("ASC" | "1", true) | ("DESC" | "0", false)
+                )
             {
                 return Err(fail());
             }
-            if secondary {
-                if self.sorts(sub, sort, true)? != order {
-                    return Err(fail());
-                }
-            } else {
-                expected.push(("[ColumnIndex]".into(), true))
+        }
+        let core = self.resolve(*core)?;
+        let mut table = self.table(core, depth + 1)?;
+        // Each axis must be a projection of this same core. An unrelated
+        // left table can contribute a lookalike alias or an unevaluated row.
+        let axis_keys = |input| {
+            let mut id = self.resolve(input)?;
+            if self.q.call(id) == "TOPN" {
+                id = self.resolve(*self.q.args(id).get(1).ok_or_else(fail)?)?;
             }
-            if self.order(eval)? != expected {
+            let args = q.args(id);
+            let (source, keys) = args.split_first().ok_or_else(fail)?;
+            if q.call(id) != "SUMMARIZE" || self.resolve(*source)? != core || keys.is_empty() {
                 return Err(fail());
             }
+            keys.iter()
+                .map(|&a| self.key(a))
+                .collect::<Result<Vec<_>>>()
+        };
+        let heads = axis_keys(columns)?;
+        if order.next().is_some()
+            || sorted.len() != heads.len()
+            || !heads
+                .iter()
+                .all(|k| sorted.contains(k) && table.keys.contains(k))
+        {
+            return Err(fail());
         }
-        Ok((core, c))
+        table.keys.retain(|k| !sorted.contains(k));
+        if axis_keys(left)? != table.keys {
+            return Err(fail());
+        }
+        table.secondary = heads;
+        table.axis = axis;
+        table.index = label(&q.name(*index));
+        Ok(table)
     }
 }
 
 pub(super) fn recognize(model: &Model, q: &Body<'_>, root: Id, cell: &Cell) -> Result<Visual> {
-    let shape = Shape {
+    let trace = Trace {
         q,
         model,
-        used: RefCell::default(),
-        measures: RefCell::default(),
+        remaining: std::cell::Cell::new(10_000),
+        evals: q
+            .children(root)
+            .filter(|&id| q.kind(id) == N::EvaluateStatement)
+            .collect(),
     };
-    let tree = &q.bindings.syntax;
-    let evals: Vec<_> = q
-        .children(root)
-        .filter(|&id| q.kind(id) == N::EvaluateStatement)
-        .collect();
-    let target = cell.result_set as usize;
-    if !(1..=2).contains(&evals.len()) || target >= evals.len() {
-        return Err(q.reject(
-            root,
-            "probe-result",
-            "Expected an explicit existing result ordinal in a one- or two-result visual.",
-        ));
-    }
-    let tables = evals
+    let result = cell.result_set as usize;
+    let eval = trace
+        .evals
+        .get(result)
+        .ok_or_else(|| q.reject(root, "probe-result", "No such result ordinal."))?;
+    let table = trace.table(*eval, 0)?;
+    let mut names = HashSet::new();
+    if !table
+        .keys
         .iter()
-        .map(|&id| {
-            tree.expression(id)
-                .map(|e| shape.resolve(e))
-                .ok_or_else(|| q.unknown(id, "Missing result expression."))
-        })
-        .collect::<Result<Vec<_>>>()?;
-    let matrix = q.call(*tables.last().unwrap()) == "NATURALLEFTOUTERJOIN";
-    let mut selected = None;
-    let mut partial = false;
-    for (i, &table) in tables.iter().enumerate() {
-        if matrix && i == 0 {
-            continue;
-        }
-        let (core, c, padded, list) = match q.call(table) {
-            "SUMMARIZECOLUMNS" if i == 0 => {
-                let c = shape.summary(table, false)?;
-                if !c.keys.is_empty() || !c.ignored || !shape.order(evals[i])?.is_empty() {
-                    return Err(q.unknown(
-                        table,
-                        "Only an all-ignored card or title is supported without a window.",
-                    ));
-                }
-                (table, c, false, false)
-            }
-            "TOPN" if i + 1 == tables.len() => shape.window(table, evals[i])?,
-            "NATURALLEFTOUTERJOIN" => {
-                let (core, c) = shape.matrix(table, &evals)?;
-                (core, c, false, false)
-            }
-            _ => return Err(q.unknown(table, "Unknown visual result or composition.")),
-        };
-        if list && tables.len() != 1 {
-            return Err(q.unknown(table, "List windows must be single-result."));
-        }
-        partial |= c.partial;
-        if i == target {
-            let value = c
-                .projections
-                .iter()
-                .find(|(n, _)| n == &cell.column)
-                .ok_or_else(|| {
-                    q.reject(
-                        core,
-                        "probe-projection",
-                        "No unique direct measure with that output label.",
-                    )
-                })?
-                .1;
-            let insert = tree
-                .delimiters(core)
-                .ok_or_else(|| q.unknown(core, "No insertion point."))?
-                .1
-                .start as usize;
-            selected = Some(Visual {
-                result: i,
-                count: tables.len(),
-                keys: c.keys,
-                secondary: c.secondary,
-                measures: vec![],
-                target: value,
-                insert,
-                padded,
-                list,
-                partial: false,
-            });
-        }
-    }
-    for section in q
-        .children(root)
-        .filter(|&id| q.kind(id) == N::DefineSection)
+        .chain(&table.secondary)
+        .chain(table.projections.iter().map(|p| &p.name))
+        .all(|n| names.insert(n.to_lowercase()))
     {
-        for id in tree.declarations(section) {
-            match q.kind(id) {
-                N::QueryVariableDefinition if shape.used.borrow().contains(&id) => (),
-                N::MeasureDefinition => (),
-                _ => return Err(q.unknown(id, "Unexpected or unaccounted query definition.")),
-            }
-        }
+        return Err(q.unknown(*eval, "Ambiguous output labels."));
     }
-    let mut visual = selected
-        .ok_or_else(|| q.unknown(root, "Matrix measures are in the second result only."))?;
-    visual.measures = shape.measures.into_inner();
-    visual.partial = partial;
-    Ok(visual)
+    let p = table
+        .projections
+        .iter()
+        .find(|p| p.name == cell.column)
+        .ok_or_else(|| {
+            q.reject(
+                *eval,
+                "probe-projection",
+                "No projected expression with that output label.",
+            )
+        })?;
+    let insert = |id| {
+        q.bindings
+            .syntax
+            .delimiters(id)
+            .map(|d| d.1.start as usize)
+            .ok_or_else(|| q.unknown(id, "No insertion point."))
+    };
+    Ok(Visual {
+        result,
+        count: trace.evals.len(),
+        keys: table.keys,
+        secondary: table.secondary,
+        axis: table.axis,
+        index: table.index,
+        target: p.value,
+        insert: insert(p.core)?,
+        carry: p.carry.iter().copied().map(insert).collect::<Result<_>>()?,
+        constructor: (q.kind(p.core) == N::TableConstructorExpression).then(|| q.range(p.core)),
+        padded: p.padded,
+        ignored: q.call(p.core) == "SUMMARIZECOLUMNS",
+        partial: table.partial,
+        filters: table.filters,
+    })
 }

@@ -161,9 +161,9 @@ SUMMARIZECOLUMNS (
 )
 ```
 
-This illustrates the insertion point, not a complete supported visual. The [CLI](../crates/dax-debug/) addresses one result by zero-based ordinal, output alias and typed grouping keys including subtotal flags. Decode a matrix column through the ordered first result. Never rebuild a cell as filters: one `ALLSELECTED` ratio was 0.79 in the visual and 1 with explicit filters.
+The [CLI](../crates/dax-debug/) addresses one result by zero-based ordinal, output alias and typed grouping keys including subtotal flags. Decode a matrix column through its ordered axis result. Never rebuild a cell as filters: one `ALLSELECTED` ratio was 0.79 in the visual and 1 with explicit filters.
 
-Copy only the measure path under fresh names. Keep earlier variables, `CALCULATE` filters, context transition and branch conditions. Add the ignored column inside the targeted core, before any window. The two tested `ADDCOLUMNS` lists use an ordinary added column and keep the original count predicate. With `ADDMISSINGITEMS`, add an ignored presence marker to the core. A padded cell and a skipped branch are distinct refusals, not an evaluated blank.
+Copy only the measure path under fresh names. Keep earlier variables, `CALCULATE` filters, context transition and branch conditions. Keep inline expressions inline. Add an ignored column inside `SUMMARIZECOLUMNS`, an ordinary column in row projections, and carry diagnostics through `SELECTCOLUMNS`. With `ADDMISSINGITEMS`, add a presence marker to the core. A padded cell and a skipped branch are distinct refusals, not an evaluated blank.
 
 Strip only diagnostic columns and compare **all** original sets, columns, row order, multiplicity and typed values, including blanks. Refuse incomplete, changed or ambiguous results and model drift. Check the root, constant sentinel and reconstruction as extra safeguards.
 
@@ -176,19 +176,17 @@ Analyze context before sending any probe. In addition to the runtime checks abov
 | Refuse when | Why |
 |---|---|
 | The node is inside an iterator and a multi-column filter of the query's `SUMMARIZECOLUMNS` is only partly grouped at **any** level, including subtotals | The engine can use rows from other cells. Do not exempt a leaf, a grand total or a single selected parent. This does not refuse unrelated scalar nodes. |
-| An active calculation item changes the measure's value or tests which measure is selected | The probe is changed too, or no longer matches |
-| The measure or a dependency uses a volatile function such as `RAND` | Every run can give a different value |
-| The construct or composition is untested or not recognised, or a required check is inconclusive | No visual calculations or `WINDOW` probes |
+| A calculation item at a copied measure boundary tests identity, transforms the scalar or cannot be classified | The probe may receive the transformation too. Check actual selection in the engine. Inactive groups, `SELECTEDMEASURE()` and its tested `REMOVEFILTERS` frame can pass. |
+| The selected value, its filters or branch decision depend on a volatile function such as `RAND` | Stable siblings can still be tried. A changed original result invalidates the replay. |
+| No traceable projection or context, or a required check is inconclusive | No guessing at visual calculations, lossy axis mappings or unknown argument evaluation. |
 
 Desktop and service probes use the same rules for Import, Direct Lake, DirectQuery,
 Dual and composite models. Require complete applicable metadata and compare
 available model and partition versions. Missing versions alone do not show drift.
 
-Power BI generation is not itself a refusal. Allow the tested single-result `SUMMARIZECOLUMNS`/`IGNORE` cards, ordered one- or two-result `SUMMARIZECOLUMNS` windows (including the tested `ADDMISSINGITEMS` forms), and ordered month-list `ADDCOLUMNS`/`FILTER` windows only when the original projections, filter lineage, grouping keys, ordering, result-set mapping and probe insertion point are known.
+Follow the requested projection through definitions, filters and windows rather than matching a generated query template. The number of `EVALUATE`s, grouping columns, filter arguments, sort directions and words in column names are not gates. Preserve predicates, ordering and all other result sets. A matrix needs matching `SUBSTITUTEWITHINDEX` and axis ordering with all secondary keys and subtotal flags.
 
-Allow the observed `FILTER(KEEPFILTERS(SUMMARIZECOLUMNS(...)))` value filters: one grouping key, or the paired month label and sort key from the same date table with both grouped, or neither grouped, at the requested projection. Preserve the defining measure predicate unchanged. Do not generalize to arbitrary non-`TREATAS` tuples. For the tested two-axis `ROLLUPADDISSUBTOTAL` matrix, require known prefix levels, subtotal flags, secondary keys and a lossless `ColumnIndex` mapping; apply the iterator rule before probing.
-
-If a probe cannot be added without changing the original results, if its cell is missing, ambiguous, padded or truncated, or if a required model or context check cannot be established, do not report a value. Keep all other untested constructs out.
+If the cell is missing, ambiguous, padded or truncated, do not report a value. A checked value containing an unclassified call is `degraded`, not evidence for the call's arguments. See [ADR 0009](adr/0009-probe-the-projection.md).
 
 ## Phases
 
@@ -247,7 +245,7 @@ The first release an agent can use. On TMDL files it needs no engine access.
 
 ### Phase 4: the debugger
 
-The first generated-query screen admitted 57 ordinary texts covering 31 shapes to a probe attempt. That is not verified child coverage. Measure cell-level refusals on independent reports before widening support.
+Widen coverage by testing each context rule against independent engine values, including blanks and totals. Admission to a probe attempt alone does not establish child coverage.
 
 Then ship in this order:
 
@@ -286,7 +284,7 @@ Our own DAX engine, a full IDE, model authoring or deployment, and a general Pow
 | Question | Why it matters | When to answer it |
 |---|---|---|
 | What can a user with only Build permission do? | The documentation says they can query but not read model metadata. If so, live `check` and `debug` won't work for them without the TMDL files. | Early in phase 1 |
-| How often do real visuals hit the main refusal rule? | It decides how useful the debugger is on reports | Start of phase 4 |
+| How can iterators retain all rows under partial grouping? | A matching total can hide missing rows | Phase 4 |
 | How are fixture tests run against an engine? | Fixture data has to be loaded into some model before DAX can query it | Before phase 3 |
 | What is the minimum permission for traces? | All testing was as a workspace admin | Before phase 5 |
 | What does the first load of Direct Lake columns cost? | Our "cold" runs only cleared cached results. The columns were already in memory. | Phase 5 |
@@ -305,8 +303,8 @@ Our own DAX engine, a full IDE, model authoring or deployment, and a general Pow
 
 | Risk | Response |
 |---|---|
-| Context analysis misses a case, so values mislead | Refuse anything unrecognised, and keep running random comparisons against a local engine |
-| The debugger refuses too many real visuals | Measure this at the start of phase 4, before building the rest |
+| Context analysis misses a case, so values mislead | Keep independent comparisons and deliberately broken rewrites in the local engine suite |
+| The debugger refuses too many real visuals | Add general context rules and prove them with synthetic variants of those shapes |
 | Microsoft changes the undocumented service calls | One isolated module, a scheduled live test, and the .NET helper as fallback |
 | Microsoft supports only its own client libraries | Accept it, and compare against ADOMD.NET in tests |
 | The driver's scope grows | Hold it to what daxwright needs. No MDX, model writes or remote Analysis Services at first. |
