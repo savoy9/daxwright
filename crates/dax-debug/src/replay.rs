@@ -196,6 +196,7 @@ impl Analysis {
         let mut rebuilt: Option<String> = None;
         let mut count: Option<String> = None;
         let mut capture: Option<(&rows::Source, String)> = None;
+        let mut constant = false;
         let mut home = None;
         for (i, frame) in self.frames[at].iter().enumerate().rev() {
             match frame {
@@ -234,7 +235,17 @@ impl Analysis {
                     } else {
                         let replacement = format!("{prefix}captured");
                         original.replace_range(occurrence.clone(), &replacement);
-                        original = format!("VAR {replacement} = {value}\nRETURN\n{original}");
+                        original = if constant {
+                            // DIVIDE requires a compile-time constant. Bind the literal
+                            // and verify the captured value before recombining it.
+                            constant = false;
+                            format!(
+                                "VAR {replacement} = {}\nRETURN IF(ISBLANK({reached}) || ({value}) == {replacement},\n({original}),ERROR(\"Probe constant changed\"))",
+                                node.expression
+                            )
+                        } else {
+                            format!("VAR {replacement} = {value}\nRETURN\n{original}")
+                        };
                     }
                     rebuilt = Some(match table {
                         Some(table) => {
@@ -244,6 +255,7 @@ impl Analysis {
                     });
                     home = table.as_deref();
                 }
+                Frame::Constant => constant = true,
                 Frame::Surround(before, after) => {
                     value = format!("{before}{value}{after}");
                     reached = format!("{before}{reached}{after}");

@@ -7,6 +7,9 @@ use dax_contract::{
 use dax_model::{CalculationGroup, CalculationItem, DataType, Measure, Mode, Table};
 use replay::Answer::Scalar;
 
+#[cfg(feature = "live-tests")]
+mod everyday;
+
 pub(super) fn fixture() -> Model {
     let load = dax_model::load_tmdl([(
         "Dispatch.tmdl",
@@ -1078,16 +1081,87 @@ ORDER BY Dispatch[Depot]"#;
 }
 
 #[test]
-fn unsupported_table_and_lazy_positions_cannot_be_selected() {
-    let q = card(
-        "VAR SetX = VALUES(Dispatch[Sku]) VAR Weak = 42 RETURN IF(FALSE(),Weak,COUNTROWS(SetX))",
+fn everyday_steps_have_checked_plans() {
+    for body in [
+        "VAR a = 7 VAR b = 2 RETURN DIVIDE(a,b)",
+        "VAR a = 7 VAR b = ABS(a) RETURN IF(b>0,1,2)",
+        "VAR a = 7 RETURN CALCULATE(a)",
+        "VAR a = 7 RETURN IF([Total Units]>0,a,0)",
+        "TRUE() && 7>0",
+        "FALSE() || 7>0",
+        "AND(TRUE(),7>0)",
+        "OR(FALSE(),7>0)",
+        "DIVIDE(1,0,7)",
+        "SELECTEDVALUE(Dispatch[Units],7)",
+        "SWITCH(2,1,3,7,4)",
+        "IFERROR(1/2,7)",
+        "IF.EAGER(TRUE(),1,7)",
+        "LOOKUPVALUE(Dispatch[Fee],Dispatch[Units],7)",
+        "CALCULATE([Total Units],Dispatch[Units]=7)",
+        "CALCULATE([Total Units],KEEPFILTERS(Dispatch[Units] IN {7,4}))",
+        "COUNTROWS(CALCULATETABLE(Dispatch,Dispatch[Units]=7 || Dispatch[Units]=3))",
+        "TOTALYTD(7,'Period'[Day])",
+        "ISINT64(7)",
+        "NETWORKDAYS(DATE(2025,1,1),DATE(2025,1,7))",
+        "CONTAINSROW({1,2},7)",
+        "ISAFTER(7,1,ASC)",
+    ] {
+        let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
+        let path = &node(&a, "7").path;
+        assert!(!a.unclassified.contains(&a.occurrence(path).unwrap()));
+        a.plan(path).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+    }
+}
+
+#[test]
+fn guard_dependencies_and_predicate_lineage_are_required() {
+    for body in [
+        "RAND()>0 && 7>0",
+        "DIVIDE(1,RAND(),7)",
+        "IFERROR(RAND(),7)",
+        "SWITCH(2,RAND(),3,7,4)",
+    ] {
+        let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
+        assert_eq!(
+            node(&a, "7").refusal.as_ref().unwrap().code,
+            "probe-volatile"
+        );
+    }
+    for body in [
+        "CALCULATE([Total Units],Dispatch[Units]+Period[Sequence]=7)",
+        "SUMX(Dispatch,CALCULATE([Total Units],Dispatch[Units]=7))",
+        "CALCULATE([Total Units],Opaque(Dispatch[Units])=7)",
+    ] {
+        let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
+        assert!(node(&a, "7").refusal.is_some(), "{body}");
+    }
+    let q = card("CALCULATE([Total Units], Dispatch[Units]=7)").replace(
+        "TREATAS({\"East\"},Dispatch[Depot])",
+        "Dispatch[Depot],TREATAS({(\"East\",\"Kit\")},Dispatch[Depot],Dispatch[Sku])",
     );
+    let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "7").refusal.as_ref().unwrap().code,
+        "probe-partial-group"
+    );
+}
+
+#[test]
+fn unsupported_tables_and_unused_definitions_cannot_be_selected() {
+    let q = card("VAR SetX = VALUES(Dispatch[Sku]) VAR Weak = 42 RETURN COUNTROWS(SetX)");
     let a = analyze(&fixture(), &q, &cell(0)).unwrap();
     for text in ["VALUES(Dispatch[Sku])", "SetX", "42"] {
         let n = node(&a, text);
         assert!(n.refusal.is_some() && a.plan(&n.path).is_err())
     }
-    assert!(a.plan(&node(&a, "Weak").path).is_ok());
+    for body in [
+        "VAR a=42 RETURN IF([Total Units]>1,a,IF([Total Units]<0,a,1))",
+        "VAR a=42 RETURN SUMX(Dispatch,a)",
+        "CONTAINSROW({(1,2)},3,42)",
+    ] {
+        let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
+        assert!(node(&a, "42").refusal.is_some(), "{body}");
+    }
 }
 
 #[cfg(feature = "live-tests")]

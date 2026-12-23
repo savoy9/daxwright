@@ -88,11 +88,20 @@ command's `truncated`, even on `ok`. The visual itself must never be truncated.
 Supported inputs are a model table, single-argument `VALUES` or `ALL`, or
 one `FILTER` over those inputs, with 1–16 known scalar columns. Look for
 them in `COUNTROWS`, two-argument `SUMX`, `AVERAGEX`, `MAXX` or `FILTER`,
-or a direct `FILTER` or `VALUES` filter of `CALCULATE`. The `FILTER` predicate
+or a direct `FILTER` or `VALUES` filter of `CALCULATE` or `CALCULATETABLE`. The `FILTER` predicate
 shows all input rows; the `FILTER` table shows only survivors. Nested row
 contexts, extension columns without known lineage, modifiers as tables and
 matrix row probes are not certified. A branch skipped on a displayed row
 refuses that child, not its siblings. A reached blank stays in the sample.
+
+Boolean calculation filters, including inside `KEEPFILTERS`, are row probes
+too. For `CALCULATE([Total Units], Dispatch[Depot]="West")`, select the
+comparison to see every distinct depot and its Boolean result, even in an
+East cell. The replay uses `FILTER(ALL(Dispatch[Depot]), ...)` in the original
+filter slot. Multiple columns from one table produce existing combinations,
+not a cross join. Scalar aggregation arguments do not add row keys.
+Literal `IN` lists and `&&`/`||` predicates work with the same checks.
+Select the whole predicate if the right side is skipped on some rows.
 
 The companion keeps the whole input and original body in `ADDCOLUMNS`.
 It checks the count, re-aggregates the full bodies (counts matches for
@@ -154,7 +163,22 @@ Multiple evaluations can share a table. Every original column, typed value,
 blank, duplicate and row position must still match in every result.
 
 Ordinary scalar arguments with unchanged context inherit their caller's
-filters. Omitted arguments stay omitted; dynamic formats do not replace
+filters. Variable definitions keep their declaration context even when used
+inside `CALCULATE`. The debugger follows eager uses through other variables
+and can check a single conditional use in the engine. Unused definitions,
+multiple conditional uses without an eager use and demand through an
+unproven row context still have no certified value.
+
+The engine checks reachability for `&&`, `||`, `AND`, `OR`, `IF`, `IFERROR`,
+`SWITCH` tests and results, `COALESCE`, `SELECTEDVALUE`, single-value
+`CONTAINSROW` and literal `DIVIDE` fallbacks outside iterators. `IF.EAGER`
+arguments and `LOOKUPVALUE` search and alternate values run in the caller.
+A thrown error is not a scalar value. An unreached step is not a blank.
+
+Period calculations such as `TOTALYTD` retain the call around argument zero;
+explicit date-set bounds run in the caller. A filter modifier or date table
+can supply context without being a selectable scalar or supported table.
+Omitted arguments stay omitted; dynamic formats do not replace
 native values. A returned expression containing an unclassified function is
 `degraded`. An argument whose context or reachability is unknown is refused
 locally. Unknown tuple lineage still blocks row probes. A changed original
@@ -194,6 +218,18 @@ original parent, checks that the original result did not change and compares
 only unambiguous logged cells. Missing logs are not successes. `desktop_explain`
 also compares two calls to the same measure under different filters and a
 fraction against a separate hand-written engine query.
+
+The [everyday measure controls](src/tests/everyday.rs) use hand-written
+engine queries, not logs. To include `calendar_steps`, add a calculated
+`Period` table to the disposable copy with expression
+`SELECTCOLUMNS(CALENDAR(DATE(2024,1,1),DATE(2025,12,31)), "Day", [Date])`,
+refresh, and replace `desktop_` in the command with `everyday`.
+On Desktop, 176 scalar values (19 blanks) and 84 predicate selections
+(360 rows) matched, including filtered cells, empty selections and totals.
+Another 33 scalar selections were correctly skipped, not counted as values.
+No missing or ambiguous logs were counted. Removing guards or changing
+context, constants or row domains exposed 215 differences in 237 damaged
+comparisons; the other 22 coincided and provide no negative evidence.
 
 On the eight-row fixture the first CLI comparison matched 16 hand-written and
 80 seeded variations with unique logs. One blank had no log; three skipped

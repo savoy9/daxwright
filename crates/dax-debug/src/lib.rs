@@ -100,22 +100,18 @@ impl Body<'_> {
             })
             .unwrap_or_default()
     }
-    fn lazy_boolean(&self, id: Id) -> bool {
-        self.kind(id) == N::BinaryExpression
-            && self
-                .bindings
-                .syntax
-                .children(id)
-                .iter()
-                .filter_map(|c| c.token())
-                .any(|t| {
-                    matches!(
-                        self.bindings.syntax.tokens[t.index()]
-                            .value_text(self.text)
-                            .as_ref(),
-                        "&&" | "||"
-                    )
-                })
+    fn boolean_call(&self, id: Id) -> Option<&'static str> {
+        let tree = &self.bindings.syntax;
+        tree.children(id)
+            .iter()
+            .filter_map(|c| c.token())
+            .find_map(
+                |t| match tree.tokens[t.index()].value_text(self.text).as_ref() {
+                    "&&" => Some("AND"),
+                    "||" => Some("OR"),
+                    _ => None,
+                },
+            )
     }
     fn span(&self, id: Id) -> SourceSpan {
         self.location(self.range(id))

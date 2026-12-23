@@ -188,6 +188,15 @@ pub enum Volatility {
 }
 
 impl Function {
+    /// Formal slot for a supplied argument, where the signature alone
+    /// determines it. Handles trailing repeats and search/result pairs.
+    pub fn argument(&self, index: usize, count: usize) -> Option<&Argument> {
+        if index >= count {
+            return None;
+        }
+        self.arguments.get(bind::formal(self, index, count)?)
+    }
+
     /// Lower bound on supplied arguments. Not all counts above it are valid:
     /// e.g. ADDCOLUMNS needs complete name/expression pairs.
     pub fn min_args(&self) -> usize {
@@ -315,8 +324,10 @@ impl Function {
             "ADDMISSINGITEMS"
             | "CALENDAR"
             | "CONTAINS"
+            | "CONTAINSROW"
             | "ERROR"
             | "IGNORE"
+            | "ISAFTER"
             | "ISONORAFTER"
             | "MATCHBY"
             | "NAMEOF"
@@ -338,8 +349,8 @@ impl Function {
             | "ROUNDDOWN" | "ROUNDUP" | "SIGN" | "SIN" | "SINH" | "SQRT" | "SQRTPI" | "TAN"
             | "TANH" | "TRUNC" => ordinary,
             "DATE" | "DATEVALUE" | "DATEDIFF" | "DAY" | "EDATE" | "EOMONTH" | "HOUR" | "MINUTE"
-            | "MONTH" | "QUARTER" | "SECOND" | "TIME" | "TIMEVALUE" | "WEEKDAY" | "WEEKNUM"
-            | "YEAR" | "YEARFRAC" => ordinary,
+            | "MONTH" | "NETWORKDAYS" | "QUARTER" | "SECOND" | "TIME" | "TIMEVALUE" | "WEEKDAY"
+            | "WEEKNUM" | "YEAR" | "YEARFRAC" => ordinary,
             "ACCRINT" | "ACCRINTM" | "AMORDEGRC" | "AMORLINC" | "COUPDAYBS" | "COUPDAYS"
             | "COUPDAYSNC" | "COUPNCD" | "COUPNUM" | "COUPPCD" | "CUMIPMT" | "CUMPRINC" | "DB"
             | "DDB" | "DISC" | "DOLLARDE" | "DOLLARFR" | "DURATION" | "EFFECT" | "FV"
@@ -401,6 +412,8 @@ impl Function {
             | "IFERROR" | "ISBLANK" | "ISEMPTY" | "ISERROR" | "ISEVEN" | "ISLOGICAL"
             | "ISNONTEXT" | "ISNUMBER" | "ISODD" | "ISTEXT" | "NOT" | "OR" | "PI" | "ROUND"
             | "SWITCH" | "TRUE" => ordinary,
+            "ISBOOLEAN" | "ISCURRENCY" | "ISDATETIME" | "ISDECIMAL" | "ISDOUBLE" | "ISINT64"
+            | "ISINTEGER" | "ISNUMERIC" | "ISSTRING" => ordinary,
             "CROSSJOIN" | "DATATABLE" | "DISTINCT" | "EXCEPT" | "FILTERS" | "GENERATESERIES"
             | "HASONEFILTER" | "HASONEVALUE" | "INTERSECT" | "ISCROSSFILTERED" | "ISFILTERED"
             | "ISINSCOPE" | "ROW" | "SELECTEDVALUE" | "UNION" | "VALUES" => ordinary,

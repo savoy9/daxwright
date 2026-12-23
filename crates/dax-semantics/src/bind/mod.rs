@@ -599,8 +599,8 @@ impl Binder<'_> {
 // Fold repeated slots only for a single trailing group. A signature with
 // several groups (e.g. SUMMARIZECOLUMNS) needs its own shape rule.
 pub(crate) fn formal(f: &Function, index: usize, count: usize) -> Option<usize> {
-    // The optional fallback follows *all* search column/value pairs.
-    if f.name == "LOOKUPVALUE" && index > 0 {
+    // The optional fallback follows *all* search or test/result pairs.
+    if matches!(f.name, "LOOKUPVALUE" | "SWITCH") && index > 0 {
         return Some(if index + 1 == count && count.is_multiple_of(2) {
             3
         } else {
