@@ -6,7 +6,7 @@ use dax_contract::{
 };
 use dax_model::{CalculationGroup, CalculationItem, DataType, Measure, Mode, Table};
 
-fn fixture() -> Model {
+pub(super) fn fixture() -> Model {
     let load = dax_model::load_tmdl([(
         "Dispatch.tmdl",
         include_str!(
@@ -45,14 +45,14 @@ fn fixture() -> Model {
     m
 }
 
-fn cell(result_set: u32) -> Cell {
+pub(super) fn cell(result_set: u32) -> Cell {
     Cell {
         result_set,
         column: "[v]".into(),
         row: Default::default(),
     }
 }
-fn card(body: &str) -> std::string::String {
+pub(super) fn card(body: &str) -> std::string::String {
     format!(
         r#"DEFINE MEASURE Dispatch[Look] = {body}
 EVALUATE SUMMARIZECOLUMNS(TREATAS({{"East"}},Dispatch[Depot]),"v",IGNORE([Look]))"#
@@ -100,6 +100,82 @@ fn paths_keep_call_sites_scope_and_filters() {
     assert_eq!(again.nodes(), a.nodes());
     let stale = analyze(&fixture(), &(q + " "), &cell(0)).unwrap();
     assert_eq!(stale.plan(&calls[0].path).err().unwrap().code, "probe-node");
+}
+
+#[test]
+fn batch_binds_each_path_to_its_own_native_columns_in_any_order() {
+    let q = card("[Total Units] + CALCULATE([Total Units],REMOVEFILTERS(Dispatch[Depot]))");
+    let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+    let calls = a
+        .nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| n.expression == "SUM ( Dispatch[Units] )")
+        .map(|(i, _)| i)
+        .collect::<Vec<_>>();
+    let [east, all] = calls[..] else {
+        panic!("expected two measure bodies")
+    };
+    assert_eq!(a.nodes[east].path.last(), a.nodes[all].path.last());
+    assert_ne!(a.nodes[east].path, a.nodes[all].path);
+    let p = a.batch(&[all, east]).unwrap();
+    assert!(a.batch(&[east, east]).is_err());
+    for (at, body) in [
+        (east, format!("[__dwp{east}_child1]")),
+        (
+            all,
+            format!("CALCULATE([__dwp{all}_child2],REMOVEFILTERS(Dispatch[Depot]))"),
+        ),
+    ] {
+        assert!(p.dax.contains(&format!("[__dwp{at}_child0] =\n{body}\n")));
+        assert!(
+            p.dax
+                .contains(&format!(r#""__dwp{at}_value", IGNORE([__dwp{at}_child0])"#))
+        );
+    }
+    let base = vec![set(&["[v]"], vec![vec![Integer(34)]])];
+    let mut replay = base.clone();
+    for (at, value) in [(east, 13), (all, 21)] {
+        for (name, n) in [
+            ("root", 34),
+            ("sentinel", 7),
+            ("rebuilt", 34),
+            ("value", value),
+            ("reached", 1),
+        ] {
+            replay[0].columns.push(Column {
+                name: format!("[__dwp{at}_{name}]"),
+                node_id: None,
+            });
+            replay[0].rows[0].push(Integer(n));
+        }
+    }
+    let compare = |sets: &[ResultSet]| p.compare_all(&base, sets, &cell(0), 0);
+    let values = compare(&replay).unwrap();
+    for (at, expected) in [(east, 13), (all, 21)] {
+        let sample = values.iter().find(|s| s.at == at).unwrap();
+        assert_eq!(sample.column, format!("[__dwp{at}_value]"));
+        assert_eq!(sample.value, Ok(Integer(expected)));
+    }
+    for col in [0, 3, 7] {
+        let mut bad = replay.clone();
+        bad[0].rows[0][col] = Integer(0);
+        assert!(
+            compare(&bad).is_err(),
+            "one failed check invalidates both values"
+        );
+    }
+    replay[0].rows[0][5] = Blank;
+    let samples = compare(&replay).unwrap();
+    assert_eq!(
+        samples[1].value.as_ref().unwrap_err().code,
+        "probe-unreached"
+    );
+    assert_eq!(samples[0].value, Ok(Integer(21)));
+    replay[0].columns[4].name = "other".into();
+    assert_eq!(compare(&replay).unwrap_err().code, "probe-column");
+    replay[0].columns[4].name = replay[0].columns[9].name.clone();
+    assert!(compare(&replay).is_err());
 }
 
 #[test]
@@ -354,6 +430,36 @@ fn complete_comparison_precedes_reading_a_child() {
             4 => bad[1].rows[1][2] = String("".into()),
             _ => bad.truncate(1),
         }
+        let q = TREND
+            .replace("DEFINE", "DEFINE MEASURE Dispatch[Look] = [Total Units]+1")
+            .replace(r#""v",[Total Units]"#, r#""v",[Look]"#);
+        let a = analyze(&fixture(), &q, &c).unwrap();
+        let batch = a.batch(&[0, 1]).unwrap();
+        let mut padded = base.clone();
+        for at in 0..2 {
+            padded[1].columns.extend(
+                ["value", "reached", "root", "sentinel", "rebuilt", "present"].map(|suffix| {
+                    Column {
+                        name: format!("[__dwp{at}_{suffix}]"),
+                        node_id: None,
+                    }
+                }),
+            );
+            for row in &mut padded[1].rows {
+                row.extend(vec![Blank; 6]);
+            }
+        }
+        let samples = batch.compare_all(&base, &padded, &c, row).unwrap();
+        assert!(
+            samples
+                .iter()
+                .all(|s| s.value.as_ref().unwrap_err().code == "probe-padded")
+        );
+        padded[1].rows[0][14] = Integer(1);
+        assert_eq!(
+            batch.compare_all(&base, &padded, &c, row).unwrap_err().code,
+            "probe-context"
+        );
         assert_eq!(
             p.compare(&base, &bad, &c, row).unwrap_err().code,
             "probe-changed"
@@ -379,6 +485,7 @@ EVALUATE TOPN(3,Eligible,Period[Month],1) ORDER BY Period[Month]"#,
 EVALUATE TOPN(3,Eligible,Period[Sequence],1,Period[Month],1) ORDER BY Period[Sequence],Period[Month]"#,
     ] {
         let a = analyze(&fixture(), q, &cell(0)).unwrap();
+        assert_eq!(a.width(), 1);
         let p = a.plan(&a.nodes[0].path).unwrap();
         assert!(
             p.dax.contains(r#""v",[Boxes], "__dwvalue", [__dwchild0]"#)
@@ -415,6 +522,16 @@ ORDER BY Dispatch[Depot]"#;
     let a = analyze(&fixture(), q, &cell(0)).unwrap();
     assert!(node(&a, "3").refusal.is_none());
     assert_eq!(
+        a.batch(&[
+            a.occurrence(&node(&a, "3").path).unwrap(),
+            a.occurrence(&node(&a, "2").path).unwrap()
+        ])
+        .err()
+        .unwrap()
+        .code,
+        "probe-partial-group"
+    );
+    assert_eq!(
         node(&a, "2").refusal.as_ref().unwrap().code,
         "probe-partial-group"
     );
@@ -435,6 +552,168 @@ fn unsupported_table_and_lazy_positions_cannot_be_selected() {
         assert!(n.refusal.is_some() && a.plan(&n.path).is_err())
     }
     assert!(a.plan(&node(&a, "Weak").path).is_ok());
+}
+
+#[cfg(feature = "live-tests")]
+#[test]
+#[ignore = "requires the synthetic DispatchLab on DAX_PORT"]
+fn desktop_explain() {
+    use dax_contract::{Budget, EngineReport, Outcome};
+    use dax_live::{Dax, Target};
+
+    fn value<'a>(report: &'a EngineReport, node: &ProbeNode) -> &'a Value {
+        let replay = node.replay.as_ref().unwrap();
+        let set = &report.queries[replay.query].result_sets[replay.result_set];
+        let i = set
+            .columns
+            .iter()
+            .position(|c| c.name == replay.column)
+            .unwrap();
+        assert_eq!(set.columns[i].node_id.as_ref(), node.path.last());
+        &set.rows[0][i]
+    }
+
+    let target = Target::Desktop(std::env::var("DAX_PORT").unwrap().parse().unwrap());
+    // Independent projections, not copies of the probe expressions or their frames.
+    let oracle = r#"EVALUATE ROW(
+        "east", SUMX(FILTER(Dispatch, Dispatch[Depot]="East"), Dispatch[Units]),
+        "all", SUMX(Dispatch, Dispatch[Units]), "ratio", DIVIDE(1,3))"#;
+    let Outcome::Ok {
+        engine: Some(control),
+    } = dax_live::run(target, Dax::Query(oracle), None, dax_live::DEFAULT_BUDGET).outcome
+    else {
+        panic!("expected control values")
+    };
+    let expected = &control.queries[0].result_sets[0].rows[0];
+    assert_ne!(expected[0], expected[1]);
+    let q = card("[Total Units]+CALCULATE([Total Units],REMOVEFILTERS(Dispatch[Depot]))+1/3");
+    let run = |path: Option<&[NodeId]>, budget| explain(target, &q, &cell(0), path, None, budget);
+    let full = run(None, EXPLAIN_BUDGET);
+    assert!(!full.truncated);
+    let Outcome::Degraded {
+        engine: Some(report),
+        ..
+    } = full.outcome
+    else {
+        panic!()
+    };
+    let nodes = report.nodes.as_ref().unwrap();
+    let calls: Vec<_> = nodes.iter().filter(|n| n.path.len() == 2).collect();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(report.used.queries, 3);
+    for (call, expected) in calls.iter().zip(expected) {
+        assert_eq!(value(&report, call), expected);
+        assert_eq!(value(&report, &nodes[call.parent.unwrap()]), expected);
+    }
+    let ratio = nodes.iter().find(|n| n.expression == "1/3").unwrap();
+    assert_eq!(value(&report, ratio), &expected[2]);
+
+    // Swap only the aliases, not the independent checks. The replay still
+    // passes those checks, but the independent projections catch the error.
+    let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+    let mut plan = a
+        .batch(&[
+            a.occurrence(&calls[0].path).unwrap(),
+            a.occurrence(&calls[1].path).unwrap(),
+        ])
+        .unwrap();
+    let alias = |i: usize| {
+        calls[i]
+            .replay
+            .as_ref()
+            .unwrap()
+            .column
+            .trim_matches(['[', ']'])
+    };
+    plan.dax = plan
+        .dax
+        .replace(alias(0), "__swap")
+        .replace(alias(1), alias(0))
+        .replace("__swap", alias(1));
+    let mut runner = dax_live::Runner::new(DEFAULT_BUDGET);
+    runner
+        .with_connection(target, |r, c| {
+            for text in [&q, &plan.dax] {
+                let prepared = r.prepare(Dax::Query(text), &dax_live::Edits::default())?;
+                r.execute(c, prepared)?;
+            }
+            Ok(())
+        })
+        .unwrap();
+    let queries = &runner.report().queries;
+    let wrong = plan
+        .compare_all(
+            &queries[0].result_sets,
+            &queries[1].result_sets,
+            &cell(0),
+            0,
+        )
+        .unwrap();
+    assert_eq!(wrong[0].value.as_ref().unwrap(), &expected[1]);
+    assert_eq!(wrong[1].value.as_ref().unwrap(), &expected[0]);
+    let Outcome::Ok {
+        engine: Some(part), ..
+    } = run(Some(&calls[1].path), EXPLAIN_BUDGET).outcome
+    else {
+        panic!()
+    };
+    let [selected] = part.nodes.as_deref().unwrap() else {
+        panic!()
+    };
+    assert_eq!(selected.parent, None);
+    assert_eq!(value(&part, selected), &expected[1]);
+    for budget in [
+        Budget {
+            queries: 2,
+            ..EXPLAIN_BUDGET
+        },
+        Budget {
+            rows: 2,
+            ..EXPLAIN_BUDGET
+        },
+    ] {
+        let short = run(None, budget);
+        assert!(short.truncated);
+        let Outcome::Degraded {
+            engine: Some(report),
+            ..
+        } = short.outcome
+        else {
+            panic!()
+        };
+        assert_eq!(report.used.queries, 2);
+        let nodes = report.nodes.unwrap();
+        assert_eq!(nodes.iter().filter(|n| n.replay.is_some()).count(), 8);
+        assert_eq!(
+            nodes.last().unwrap().refusal.as_ref().unwrap().code,
+            "explain-budget"
+        );
+    }
+    let q = card("IF(TRUE(),BLANK(),SUMX(Dispatch,Dispatch[Units]+5))");
+    let Outcome::Degraded {
+        engine: Some(report),
+        ..
+    } = explain(target, &q, &cell(0), None, None, EXPLAIN_BUDGET).outcome
+    else {
+        panic!()
+    };
+    let find = |s| {
+        report
+            .nodes
+            .as_ref()
+            .unwrap()
+            .iter()
+            .find(|n| n.expression == s)
+            .unwrap()
+    };
+    assert_eq!(value(&report, find("BLANK()")), &Blank);
+    for (s, code) in [
+        ("SUMX(Dispatch,Dispatch[Units]+5)", "probe-unreached"),
+        ("5", "probe-iterator"),
+    ] {
+        assert_eq!(find(s).refusal.as_ref().unwrap().code, code);
+        assert!(find(s).replay.is_none());
+    }
 }
 
 #[cfg(feature = "live-tests")]

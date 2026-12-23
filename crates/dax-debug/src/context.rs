@@ -27,6 +27,7 @@ struct Collector<'a> {
 #[derive(Default)]
 struct Path {
     ids: Vec<NodeId>,
+    parent: Option<usize>,
     frames: Vec<Frame>,
     iterator: bool,
     unsupported: bool,
@@ -265,6 +266,7 @@ impl Collector<'_> {
             N::LiteralExpression => (),
             _ => return Err(b.unknown(id, "Untested measure expression.")),
         }
+        let parent = path.parent;
         if listing {
             if let Some(Frame::Measure {
                 start, occurrence, ..
@@ -304,10 +306,13 @@ impl Collector<'_> {
             } else {
                 None
             };
+            path.parent = Some(out.nodes.len());
             out.nodes.push(ProbeNode {
                 path: path.ids.clone(),
+                parent,
                 span: b.span(id),
                 expression: b.raw(id).into(),
+                replay: None,
                 refusal: refusal.map(|d| *d),
             });
             out.frames.push(path.frames.clone());
@@ -415,6 +420,7 @@ impl Collector<'_> {
             path.iterator = iterator;
             path.unsupported = unsupported;
         }
+        path.parent = parent;
         Ok(())
     }
 }

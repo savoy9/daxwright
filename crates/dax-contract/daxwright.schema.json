@@ -486,6 +486,15 @@
         "expression": {
           "type": "string"
         },
+        "parent": {
+          "description": "Zero-based index in the returned preorder, absent at the selected root.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
         "path": {
           "type": "array",
           "items": {
@@ -502,6 +511,16 @@
             }
           ]
         },
+        "replay": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProbeReplay"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "span": {
           "$ref": "#/$defs/SourceSpan"
         }
@@ -511,6 +530,32 @@
         "path",
         "span",
         "expression"
+      ]
+    },
+    "ProbeReplay": {
+      "type": "object",
+      "properties": {
+        "column": {
+          "description": "Exact diagnostic output label within that result set.",
+          "type": "string"
+        },
+        "query": {
+          "description": "Zero-based index in engine.queries.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "resultSet": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "query",
+        "resultSet",
+        "column"
       ]
     },
     "QueryCell": {
@@ -595,6 +640,18 @@
       "required": [
         "dax",
         "resultSets"
+      ]
+    },
+    "ReplayText": {
+      "type": "object",
+      "properties": {
+        "dax": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "dax"
       ]
     },
     "ResultSet": {
@@ -724,6 +781,25 @@
       "properties": {
         "budget": {
           "$ref": "#/$defs/Budget"
+        },
+        "nodes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ProbeNode"
+          }
+        },
+        "queries": {
+          "description": "Explain retains attempted replay texts even when no values can be returned.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ReplayText"
+          }
         },
         "used": {
           "$ref": "#/$defs/Budget"

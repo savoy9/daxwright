@@ -184,10 +184,25 @@ pub struct EngineReport {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProbeNode {
     pub path: Vec<NodeId>,
+    /// Zero-based index in the returned preorder, absent at the selected root.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<usize>,
     pub span: SourceSpan,
     pub expression: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub replay: Option<ProbeReplay>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub refusal: Option<Diagnostic>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProbeReplay {
+    /// Zero-based index in engine.queries.
+    pub query: usize,
+    pub result_set: usize,
+    /// Exact diagnostic output label within that result set.
+    pub column: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -257,6 +272,17 @@ pub enum DifferenceKind {
 pub struct Usage {
     pub budget: Budget,
     pub used: Budget,
+    /// Explain retains attempted replay texts even when no values can be returned.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub queries: Option<Vec<ReplayText>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nodes: Option<Vec<ProbeNode>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReplayText {
+    pub dax: String,
 }
 
 /// Limits or actual consumption across the invocation, including retries.
