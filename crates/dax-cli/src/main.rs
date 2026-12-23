@@ -14,9 +14,11 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright diverge (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <template|->] [--cell <JSON>] [explain limits]
+       daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--edits <TMDL folder>] [explain limits]
        daxwright mcp <TMDL folder>
 
-For run, equiv, probe and explain, append [--role <name>]... [--as-user <UPN>].
+For engine commands, append [--role <name>]... [--as-user <UPN>].
 Desktop requires at least one role with --as-user.";
 
 fn main() -> ExitCode {
@@ -38,7 +40,9 @@ fn main() -> ExitCode {
     }
     let result = run(&args).unwrap_or_else(|reason| {
         let mut result = refused(reason.clone());
-        if let Some(command @ ("probe" | "explain")) = args.first().map(String::as_str) {
+        if let Some(command @ ("probe" | "explain" | "diverge" | "why_blank")) =
+            args.first().map(String::as_str)
+        {
             result.diagnostics.push(dax_contract::Diagnostic {
                 code: format!("{command}-input"),
                 message: reason,
@@ -73,7 +77,11 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
-    let debug = matches!(command.as_str(), "probe" | "explain");
+    let debug = matches!(
+        command.as_str(),
+        "probe" | "explain" | "diverge" | "why_blank"
+    );
+    let paired = matches!(command.as_str(), "equiv" | "diverge");
     if !debug && !matches!(command.as_str(), "check" | "run" | "equiv") {
         return Err(USAGE.into());
     }
@@ -108,7 +116,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let mut user = None;
     let mut rest = rest;
     while let [flag, tail @ ..] = rest {
-        if command == "equiv" && expressions.is_none() && !flag.starts_with("--") {
+        if paired && expressions.is_none() && !flag.starts_with("--") {
             let (right, tail) = match tail {
                 [b, tail @ ..] if !b.starts_with("--") => (Some(b), tail),
                 _ => (None, tail),
@@ -131,9 +139,11 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             "--as-user" if command != "check" && user.is_none() && !value.starts_with("--") => {
                 user = Some(value.clone())
             }
-            _ if command == "equiv" && expressions.is_none() => return Err(USAGE.into()),
+            _ if paired && expressions.is_none() => return Err(USAGE.into()),
             "--cell" if debug && cell.is_none() => cell = Some(value),
-            "--node" if debug && node.is_none() => node = Some(value.as_str()),
+            "--node" if matches!(command.as_str(), "probe" | "explain") && node.is_none() => {
+                node = Some(value.as_str())
+            }
             "--row-limit" if debug && row_limit.is_none() => {
                 let n = positive()?;
                 if n > 1000 {
@@ -153,8 +163,8 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             "--max-queries" if (debug || command == "equiv") && queries.is_none() => {
                 queries = Some(positive()?)
             }
-            "--column" if command == "equiv" => columns.push(value.as_str()),
-            "--filter" if command == "equiv" => filters.push(value.as_str()),
+            "--column" if paired => columns.push(value.as_str()),
+            "--filter" if paired => filters.push(value.as_str()),
             "--tolerance" if command == "equiv" && tolerance.is_none() => {
                 tolerance = Some(value.parse().map_err(|_| "Expected a numeric tolerance.")?);
             }
@@ -162,7 +172,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         }
         rest = tail;
     }
-    if (command == "equiv" && expressions.is_none())
+    if (paired && expressions.is_none())
         || (command == "run" && (target.is_none() || dax.is_none()))
     {
         return Err(USAGE.into());
@@ -190,12 +200,37 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             .ok_or(USAGE)
             .map(|target| target.view_as(roles, user))
     };
-    if debug {
+    let cell = cell
+        .map(|s| {
+            serde_json::from_str(s)
+                .map_err(|_| "Expected a Cell JSON object with resultSet, row and column.")
+        })
+        .transpose()?;
+    let limits = |defaults: dax_contract::Budget| {
+        let mut limits = dax_debug::Limits::from(dax_contract::Budget {
+            queries: queries.unwrap_or(defaults.queries),
+            rows: rows.unwrap_or(defaults.rows),
+            time_ms: timeout.unwrap_or(defaults.time_ms),
+        });
+        if let Some(n) = row_limit {
+            limits.row_limit = n;
+        }
+        limits
+    };
+    if debug && !paired {
         let Input::Query(query) = input else {
             return Err(USAGE.into());
         };
-        let cell = serde_json::from_str(cell.ok_or(USAGE)?)
-            .map_err(|_| "Expected a Cell JSON object with resultSet, row and column.")?;
+        let cell = cell.ok_or(USAGE)?;
+        if command == "why_blank" {
+            return Ok(dax_debug::why_blank(
+                execution()?,
+                query,
+                &cell,
+                folder.map(load).transpose()?.as_ref(),
+                limits(dax_debug::EXPLAIN_BUDGET),
+            ));
+        }
         let path: Option<Vec<dax_contract::NodeId>> = match (command.as_str(), node) {
             ("probe", Some("list")) | ("explain", None) => None,
             (_, Some(text)) => {
@@ -213,15 +248,6 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         } else {
             dax_debug::DEFAULT_BUDGET
         };
-        let budget = dax_contract::Budget {
-            queries: queries.unwrap_or(defaults.queries),
-            rows: rows.unwrap_or(defaults.rows),
-            time_ms: timeout.unwrap_or(defaults.time_ms),
-        };
-        let mut limits = dax_debug::Limits::from(budget);
-        if let Some(n) = row_limit {
-            limits.row_limit = n;
-        }
         let execute = if command == "explain" {
             dax_debug::explain
         } else {
@@ -233,7 +259,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             &cell,
             path.as_deref(),
             folder.map(load).transpose()?.as_ref(),
-            limits,
+            limits(defaults),
         ));
     }
     if let Some((left, right)) = expressions {
@@ -259,13 +285,19 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             },
             tolerance: tolerance.unwrap_or(dax_test::DEFAULT_TOLERANCE),
         };
-        let defaults = dax_test::DEFAULT_BUDGET;
-        let budget = dax_contract::Budget {
-            queries: queries.unwrap_or(defaults.queries),
-            rows: rows.unwrap_or(defaults.rows),
-            time_ms: timeout.unwrap_or(defaults.time_ms),
-        };
-        return Ok(dax_test::equiv(target, &request, budget));
+        if command == "diverge" {
+            return Ok(dax_debug::diverge(
+                target,
+                &request,
+                cell.as_ref(),
+                limits(dax_debug::EXPLAIN_BUDGET),
+            ));
+        }
+        return Ok(dax_test::equiv(
+            target,
+            &request,
+            limits(dax_test::DEFAULT_BUDGET).budget,
+        ));
     }
     if command == "run" {
         let input = match input {

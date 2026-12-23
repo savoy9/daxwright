@@ -13,6 +13,18 @@
     }
   ],
   "$defs": {
+    "BlankCause": {
+      "type": "string",
+      "enum": [
+        "noRows",
+        "missingMatch",
+        "zeroDenominator",
+        "blankDenominator",
+        "branch",
+        "blankOperand",
+        "explicitBlank"
+      ]
+    },
     "Budget": {
       "description": "Limits or actual consumption across the invocation, including retries.",
       "type": "object",
@@ -369,6 +381,16 @@
             }
           ]
         },
+        "finding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Finding"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "identity": {
           "anyOf": [
             {
@@ -403,6 +425,89 @@
         "budget",
         "used",
         "queries"
+      ]
+    },
+    "Finding": {
+      "description": "The selected occurrence(s) are in engine.nodes, left before right.\nA gap makes this a verified boundary, not a claim about the origin.",
+      "type": "object",
+      "properties": {
+        "cause": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlankCause"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cell": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cell"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contexts": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "evidence": {
+          "description": "Checked denominator or ISEMPTY companion supporting the blank cause.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProbeReplay"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Diagnostic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "iteration": {
+          "description": "Indices of the differing iteration in the respective node replays.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "kind": {
+          "$ref": "#/$defs/FindingKind"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "contexts"
+      ]
+    },
+    "FindingKind": {
+      "type": "string",
+      "enum": [
+        "difference",
+        "noDifferenceFound",
+        "blank",
+        "notBlank"
       ]
     },
     "Fix": {

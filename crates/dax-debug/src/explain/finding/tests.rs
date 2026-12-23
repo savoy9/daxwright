@@ -1,0 +1,169 @@
+//! Kind: fixture. Invented DAX and independent observations in preorder.
+use super::*;
+use crate::tests::{card, cell, fixture};
+use Value::{Blank, Boolean, Double, Integer};
+use dax_contract::{Column, ProbeRows};
+
+fn observed(body: &str, values: &[Option<Value>]) -> Tree {
+    let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
+    let mut tree = Explanation::default();
+    tree.select(&a, None).unwrap();
+    assert_eq!(tree.nodes.len(), values.len(), "{body}");
+    for (i, v) in values.iter().enumerate() {
+        if let Some(v) = v {
+            assert!(tree.nodes[i].refusal.is_none(), "{body}: {i}");
+            tree.values
+                .push((i, 1, "value".into(), Answer::Scalar(v.clone())));
+        } else if tree.nodes[i].refusal.is_none() {
+            refuse(
+                &mut tree.nodes[i],
+                *error("explain-budget", "Not attempted."),
+            );
+        }
+    }
+    Tree::new(&a, tree).unwrap()
+}
+
+fn difference(a: Tree, b: Tree) -> (String, String, Finding) {
+    let mut f = Report::new(Some(cell(0)), 1, FindingKind::Difference).finding;
+    let (i, j) = difference::locate(&a.steps, &b.steps, &mut f).unwrap();
+    (
+        a.steps[i].node.expression.clone(),
+        b.steps[j].node.expression.clone(),
+        f,
+    )
+}
+
+#[test]
+fn only_follow_verified_blank_propagation() {
+    let diagnose = |tree: Tree| {
+        let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
+        let at = blank::locate(&fixture(), &tree.steps, &mut f);
+        (tree.steps[at].node.expression.clone(), f)
+    };
+    for (denominator, cause) in [
+        (Blank, BlankCause::BlankDenominator),
+        (Double(-0.0), BlankCause::ZeroDenominator),
+    ] {
+        let (_, f) = diagnose(observed(
+            "DIVIDE(1, [Total Units])",
+            &[
+                Some(Blank),
+                Some(Integer(1)),
+                Some(denominator.clone()),
+                Some(denominator),
+            ],
+        ));
+        assert_eq!(f.cause, Some(cause));
+    }
+    for v in [Integer(0), Value::String(String::new())] {
+        let (_, f) = diagnose(observed(
+            "IF(FALSE(),BLANK(),0)",
+            &[Some(v.clone()), Some(Boolean(false)), None, Some(v)],
+        ));
+        assert_eq!(f.kind, FindingKind::NotBlank);
+    }
+    let mut branch = observed("IF(FALSE(),1)", &[Some(Blank), Some(Boolean(false)), None]);
+    let (_, f) = diagnose(observed(
+        "IF(FALSE(),1)",
+        &[Some(Blank), Some(Boolean(false)), None],
+    ));
+    assert_eq!(f.gap.unwrap().code, "explain-budget");
+    branch.steps[2].node.refusal.as_mut().unwrap().code = "probe-unreached".into();
+    assert_eq!(diagnose(branch).1.cause, Some(BlankCause::Branch));
+    let (step, f) = diagnose(observed(
+        "VAR x=BLANK() RETURN x*3",
+        &[
+            Some(Blank),
+            Some(Blank),
+            Some(Blank),
+            Some(Blank),
+            Some(Integer(3)),
+        ],
+    ));
+    assert_eq!(step, "BLANK()");
+    assert_eq!(f.cause, Some(BlankCause::BlankOperand));
+}
+
+#[test]
+fn align_pure_alias_and_prune_cancelled_errors() {
+    let a = observed("(1-1)+3", &[3, 0, 0, 1, 1, 3].map(|v| Some(Integer(v))));
+    let b = observed("(2-2)+4", &[4, 0, 0, 2, 2, 4].map(|v| Some(Integer(v))));
+    let (x, y, f) = difference(a, b);
+    assert_eq!((x.as_str(), y.as_str()), ("3", "4"));
+    assert!(f.gap.is_none());
+    let a = observed("1+3", &[4, 1, 3].map(|v| Some(Integer(v))));
+    let b = observed(
+        "VAR k=1+4 RETURN k",
+        &[5, 5, 1, 4, 5].map(|v| Some(Integer(v))),
+    );
+    let (x, y, f) = difference(a, b);
+    assert_eq!((x.as_str(), y.as_str()), ("3", "4"));
+    assert!(f.gap.is_none());
+}
+
+#[test]
+fn incomplete_or_unaligned_is_not_first() {
+    let a = observed("1+3", &[Some(Integer(4)), None, Some(Integer(3))]);
+    let b = observed("2+4", &[6, 2, 4].map(|v| Some(Integer(v))));
+    let (_, _, f) = difference(a, b);
+    assert_eq!(f.gap.unwrap().code, "explain-budget");
+    let a = observed("1+3", &[4, 1, 3].map(|v| Some(Integer(v))));
+    let b = observed("MAX(2,5)", &[5, 2, 5].map(|v| Some(Integer(v))));
+    let (x, y, f) = difference(a, b);
+    assert_eq!((x.as_str(), y.as_str()), ("1+3", "MAX(2,5)"));
+    assert_eq!(f.gap.unwrap().code, "debug-unmatched");
+}
+
+#[test]
+fn compare_typed_rows_by_input_not_order() {
+    let bag = |rows: Vec<Vec<Value>>, truncated| {
+        let mut t = observed("1", &[Some(Integer(1))]);
+        t.steps[0].sample.as_mut().unwrap().2 = Answer::Rows(
+            ResultSet {
+                columns: vec![
+                    Column {
+                        name: "key".into(),
+                        node_id: None,
+                    },
+                    Column {
+                        name: "scalar".into(),
+                        node_id: Some(NodeId::new("1", 0)),
+                    },
+                ],
+                rows,
+            },
+            ProbeRows {
+                row_count: 2,
+                truncated,
+                limit: 2,
+                skipped: vec![],
+                children: None,
+            },
+        );
+        t
+    };
+    let x = bag(
+        vec![vec![Integer(1), Blank], vec![Integer(2), Double(-0.0)]],
+        false,
+    );
+    let y = bag(
+        vec![
+            vec![Integer(2), Double(0.0)],
+            vec![Integer(1), Value::String(String::new())],
+        ],
+        false,
+    );
+    let mut f = Report::new(Some(cell(0)), 1, FindingKind::Difference).finding;
+    // A real row-valued step has a scalar ancestor.
+    let mut a = observed("COUNTROWS(Dispatch)", &[Some(Integer(2)), None]);
+    let mut b = observed("COUNTROWS(Dispatch)", &[Some(Integer(1)), None]);
+    a.steps[1] = x.steps.into_iter().next().unwrap();
+    b.steps[1] = y.steps.into_iter().next().unwrap();
+    difference::locate(&a.steps, &b.steps, &mut f).unwrap();
+    assert_eq!(f.iteration, Some([0, 1]));
+    if let Some((_, _, Answer::Rows(_, info))) = &mut a.steps[1].sample {
+        info.truncated = true;
+    }
+    assert!(difference(a, b).2.gap.is_some());
+}

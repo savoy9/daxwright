@@ -34,6 +34,11 @@ fn live_commands_pass_the_whole_identity_to_the_driver_before_any_query() {
             &["--query", "EVALUATE {1}", "--cell", cell, "--node", "list"],
         ),
         ("explain", &["--query", "EVALUATE {1}", "--cell", cell]),
+        ("diverge", &["1", "2"]),
+        (
+            "why_blank",
+            &["--query", "EVALUATE {BLANK()}", "--cell", cell],
+        ),
     ] {
         for (options, expected) in [
             (&["--role", "One,Two", "--role", "Reader"][..], "role names"),

@@ -16,6 +16,7 @@ dax-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.2.0" }
 dax-live = { path = "../dax-live" }
 dax-model = { path = "../dax-model" }
 dax-semantics = { path = "../dax-semantics" }
+dax-test = { path = "../dax-test" }
 
 [lints]
 workspace = true
