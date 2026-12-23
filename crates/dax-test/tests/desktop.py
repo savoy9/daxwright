@@ -1,6 +1,7 @@
 """Opt-in CLI checks against a disposable synthetic Power BI Desktop project."""
 import argparse
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -78,14 +79,35 @@ def view_as(command, root):
         assert engine["queries"][1]["resultSets"][0]["rows"][0][0]["value"] == "3"
 
 
+def response_formats(command):
+    query = ('EVALUATE ROW("blank",BLANK(),"empty","","whole",9007199254740993,'
+             '"amount",CONVERT("900719925474099.1234",CURRENCY),"date",CONVERT(-7.75,DATETIME),'
+             '"tick",DATE(2024,2,29)+1/86400/300,"flag",TRUE(),"zero",-CONVERT(0,DOUBLE))')
+    env = os.environ.copy()
+    env.pop("DAXWRIGHT_NO_BINARY_XML", None)
+    # The sign of zero distinguishes Desktop's binary and text responses.
+    for options, zero in [(env, "-0"), (dict(env, DAXWRIGHT_NO_BINARY_XML="1"), "0")]:
+        data = command("run", "--query", query, env=options)
+        assert data["status"] == "ok"
+        assert data["engine"]["queries"][0]["resultSets"][0]["rows"] == [[
+            {"kind": "blank"}, {"kind": "string", "value": ""},
+            {"kind": "integer", "value": "9007199254740993"},
+            {"kind": "currency", "value": "9007199254740991234"},
+            {"kind": "dateTime", "value": "1899-12-23T18:00:00"},
+            {"kind": "dateTime", "value": "2024-02-29T00:00:00.003333"},
+            {"kind": "boolean", "value": True}, {"kind": "double", "value": zero},
+        ]]
+
+
 def verify(root, port, binary):
-    def command(name, *args):
-        process = subprocess.run([binary, name, "--desktop", port, *args], capture_output=True, timeout=60)
+    def command(name, *args, env=None):
+        process = subprocess.run([binary, name, "--desktop", port, *args], capture_output=True, timeout=60, env=env)
         assert not process.stderr
         data = json.loads(process.stdout)
         assert process.returncode == {"ok": 0, "degraded": 1, "refused": 2}[data["status"]]
         return data
 
+    response_formats(command)
     view_as(command, root)
     axes = ["--column", "Dispatch[Depot]", "--column", "Dispatch[Sku]"]
 

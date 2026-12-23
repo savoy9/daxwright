@@ -141,7 +141,10 @@ uv run --no-project python crates\dax-test\tests\desktop.py $lab --port $port
 ```
 
 The synthetic copy adds a blank depot, a caller that filters a rate not
-in the leaf's sample and four read roles. The identity checks cover separate
+in the leaf's sample and four read roles. The test checks typed literals
+in both response formats, including the sign of zero. Set
+`$env:DAXWRIGHT_NO_BINARY_XML = '1'` to run the remaining checks with
+text XML instead of binary. The identity checks cover separate
 and combined roles, a dynamic user, a dropped role, a hidden column, edited
 measures, restricted samples and both debugger commands. Close without
 saving. On Desktop, **9/9 correct**
