@@ -423,7 +423,7 @@ impl Collector<'_> {
             } else {
                 false
             };
-            if path.iterator && matches!(name, "SUMX" | "MAXX" | "AVERAGEX") {
+            if path.iterator && matches!(name, "SUMX" | "MAXX" | "MINX" | "AVERAGEX") {
                 frames.push(Frame::CheckRows);
             }
             let levels: Vec<_> = frames
@@ -435,6 +435,9 @@ impl Collector<'_> {
                 .collect();
             let rows = matches!(&levels[..], [_])
                 || matches!(&levels[..], [outer, inner] if outer.parent() && inner.nestable());
+            // Context transition can turn the outer key into a tuple filter.
+            let split_parent = matches!(&levels[..], [outer, _]
+                if out.visual.grouping.as_ref().is_some_and(|g| outer.split_parent(g)));
             let refusal = if problem.is_some() {
                 problem
             } else if path.volatile || self.volatile(b, id, 0) {
@@ -444,7 +447,7 @@ impl Collector<'_> {
                     "The value or its evaluation context depends on a volatile expression.",
                 ))
             } else if (path.iterator || (table && path.table_input))
-                && (out.visual.partial || path.partial || partial_table)
+                && (out.visual.partial || path.partial || partial_table || split_parent)
             {
                 Some(b.reject(
                     id,
@@ -562,7 +565,10 @@ impl Collector<'_> {
             path.keep_filter = filter && b.call(child) == "KEEPFILTERS";
             path.table_input = matches!(
                 (name, i),
-                ("SUMX" | "AVERAGEX" | "MAXX" | "FILTER" | "COUNTROWS", 0)
+                (
+                    "SUMX" | "AVERAGEX" | "MAXX" | "MINX" | "FILTER" | "COUNTROWS",
+                    0
+                )
             ) || (filter && matches!(b.call(child), "FILTER" | "VALUES"));
             let predicate = filter && scalar(b, child, true, 0);
             let iterator_body = matches!(
@@ -910,7 +916,10 @@ fn supported(f: &dax_semantics::Function, count: usize) -> bool {
             | DateSet | Period => true,
             _ => false,
         },
-        Iteration::Rows { .. } => matches!(f.name, "AVERAGEX" | "FILTER" | "MAXX" | "SUMX"),
+        Iteration::Rows { .. } => {
+            matches!(f.name, "AVERAGEX" | "FILTER" | "MAXX" | "SUMX")
+                || (f.name == "MINX" && count == 2)
+        }
         _ => false,
     }
 }

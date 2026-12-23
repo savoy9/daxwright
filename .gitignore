@@ -26,5 +26,7 @@ rustc-ice-*.txt
 # .NET test oracle and fetched models
 /oracle/bin/
 /oracle/obj/
+/crates/dax-debug/tests/trace/bin/
+/crates/dax-debug/tests/trace/obj/
 /fixtures/corpus/
 

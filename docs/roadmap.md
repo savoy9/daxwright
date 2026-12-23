@@ -253,12 +253,14 @@ Widen coverage by testing each context rule against independent engine values, i
 Then ship in this order:
 
 1. **Context analysis and refusal rules** (available independently of execution)
-2. **`probe`** for scalars, known table inputs and per-row children of `SUMX`, `AVERAGEX`, `MAXX` or `FILTER`, including implicit Boolean filters in `CALCULATE` and `CALCULATETABLE`. [Checked row probes](../crates/dax-debug/#inspect-rows) cover conditional variable uses, two levels with unique outer keys and ordered, unpadded matrices. Deeper nesting, unknown lineage and partial grouping remain out.
+2. **`probe`** for scalars, known table inputs and per-row children of `SUMX`, `AVERAGEX`, `MINX`, `MAXX` or `FILTER`, including implicit Boolean filters in `CALCULATE` and `CALCULATETABLE`. [Checked row probes](../crates/dax-debug/#inspect-rows) cover conditional variable uses, two levels with unique outer keys (including grouped tuples and ranked subsets) and ordered, unpadded matrices. Deeper nesting, unknown lineage and partial grouping remain out.
 3. **[`explain`](../crates/dax-debug/#explain-the-tree)** for a whole measure or selected subtree in one cell. Reports per-occurrence values, bounded row sets or refusals and explicit budget stops. Scalar batches run before single row probes.
 4. **[`diverge`](../crates/dax-debug/#find-a-difference-or-a-blank)** combines `equiv` cell selection with paired explanations. Unchecked steps and structural gaps qualify the result.
 5. **[`why_blank`](../crates/dax-debug/#find-a-difference-or-a-blank)** traces a reached blank in the selected cell.
 
 **Move on when:** random comparison against values logged by a local engine finds no wrong value and no incomplete breakdown that wasn't refused, and `diverge` finds the planted difference in a set of broken rewrites.
+
+**Still open.** The [composed Desktop comparison](../crates/dax-debug/#composed-queries-against-desktop-logs) checked 230 selections against unambiguous logs without a wrong value or missing row. Of 958 selections across two seeds, 429 were refused and 299 returned values without sufficient log evidence. Those 299 are not passes. [`diverge` localized 9 of 13 planted differences](../crates/dax-debug/#reproduce-the-findings); four still reported gaps.
 
 ### Phase 5: `profile` and optimization hints
 
