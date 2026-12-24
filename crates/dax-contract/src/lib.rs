@@ -8,6 +8,8 @@ use sha2::{Digest, Sha256};
 
 mod value;
 pub use value::Value;
+mod tests;
+pub use tests::*;
 
 /// One command invocation. Truncation is independent of a fallback.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -20,6 +22,8 @@ pub struct CommandResult {
     /// Present only for a successful model lookup, including an empty page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub objects: Option<Vec<ModelObject>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tests: Option<TestReport>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

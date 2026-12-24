@@ -15,7 +15,7 @@ pub use cache::ServiceCache;
 pub use edits::Edits;
 pub use query::{Dax, Query};
 pub use rows::Catalog;
-pub use run::{Cancellation, DEFAULT_BUDGET, Runner, Sessions, Snapshot, run};
+pub use run::{Cancellation, DEFAULT_BUDGET, Runner, Sessions, Snapshot, TypedResult, run};
 #[cfg(test)]
 mod tests;
 

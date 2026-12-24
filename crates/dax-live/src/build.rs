@@ -252,6 +252,8 @@ fn columns(tables: &mut Index<Table>, rows: Vec<rows::Column>) -> Result<Columns
             data_type: data_type(c.explicit_data_type)?.or(data_type(c.inferred_data_type)?),
             is_hidden: required(c.is_hidden, "column visibility")?,
             is_key: required(c.is_key, "column key flag")?,
+            is_unique: c.is_unique.unwrap_or(false),
+            is_nullable: c.is_nullable,
             is_calculated_table_column: c.type_ == Some(4),
             source_column: c.source_column,
             expression,

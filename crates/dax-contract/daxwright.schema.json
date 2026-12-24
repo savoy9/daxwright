@@ -123,6 +123,16 @@
             "$ref": "#/$defs/ModelObject"
           }
         },
+        "tests": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "truncated": {
           "type": "boolean"
         }
@@ -914,6 +924,72 @@
         "rows"
       ]
     },
+    "RowComparison": {
+      "type": "object",
+      "properties": {
+        "changed": {
+          "description": "Zero-based (expected, actual) row indices.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0
+              },
+              {
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0
+              }
+            ]
+          }
+        },
+        "extra": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
+        "matched": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "matched",
+        "changed",
+        "missing",
+        "extra"
+      ]
+    },
+    "ScalarType": {
+      "type": "string",
+      "enum": [
+        "string",
+        "integer",
+        "double",
+        "currency",
+        "boolean",
+        "dateTime",
+        "variant"
+      ]
+    },
     "Severity": {
       "type": "string",
       "enum": [
@@ -1007,6 +1083,95 @@
         "source",
         "start",
         "end"
+      ]
+    },
+    "TestKind": {
+      "type": "string",
+      "enum": [
+        "dev model",
+        "fixture"
+      ]
+    },
+    "TestReport": {
+      "type": "object",
+      "properties": {
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestResult"
+          }
+        },
+        "comparisons": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "comparisons",
+        "cases"
+      ]
+    },
+    "TestResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/TestKind"
+        },
+        "message": {
+          "description": "A value-free explanation suitable for CI.",
+          "type": "string"
+        },
+        "query": {
+          "description": "Index into engine.queries, absent on refusal and for offline checks.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RowComparison"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScalarType"
+          }
+        },
+        "verdict": {
+          "$ref": "#/$defs/TestVerdict"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "verdict",
+        "types",
+        "message"
+      ]
+    },
+    "TestVerdict": {
+      "type": "string",
+      "enum": [
+        "checked",
+        "notRun",
+        "recorded",
+        "passed",
+        "failed"
       ]
     },
     "Usage": {

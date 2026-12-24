@@ -2,13 +2,13 @@ use crate::query::{dax_span, diagnostic};
 use crate::{Catalog, Dax, Edits, Execution, LiveModel, Query, failure};
 use dax_contract::{
     Budget, Column, CommandResult, Diagnostic, EngineReport, Outcome, QueryResult, ResultSet,
-    Severity, Usage, Value,
+    ScalarType, Severity, Usage, Value,
 };
 use dax_model::Load;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 use xmla_rs::tmschema::{Measure, Model, Partition};
-use xmla_rs::{Connection, Error, ResultEvent, ServerMessage, Value as Cell};
+use xmla_rs::{ColumnType, Connection, Error, ResultEvent, ServerMessage, Value as Cell};
 
 pub const DEFAULT_BUDGET: Budget = Budget {
     queries: 1,
@@ -39,7 +39,7 @@ fn scalar(cell: Cell) -> Result<Value, String> {
 }
 
 enum Event {
-    Start(Vec<String>),
+    Start(Vec<(String, ColumnType)>),
     Row(Vec<Cell>),
     End,
     Warning(ServerMessage),
@@ -48,13 +48,31 @@ enum Event {
 fn event(item: xmla_rs::Result<ResultEvent>) -> xmla_rs::Result<Event> {
     Ok(match item? {
         ResultEvent::RowsetStart(columns) => {
-            Event::Start(columns.into_iter().map(|c| c.name).collect())
+            Event::Start(columns.into_iter().map(|c| (c.name, c.data_type)).collect())
         }
         ResultEvent::Row(row) => Event::Row(row),
         ResultEvent::RowsetEnd => Event::End,
         ResultEvent::Warning(message) => Event::Warning(message),
         _ => return Err(Error::Protocol("Unrecognized result event".into())),
     })
+}
+
+fn declared_type(ty: ColumnType) -> Result<ScalarType, String> {
+    Ok(match ty {
+        ColumnType::Variant => ScalarType::Variant,
+        ColumnType::Text => ScalarType::String,
+        ColumnType::Integer => ScalarType::Integer,
+        ColumnType::Decimal => ScalarType::Currency,
+        ColumnType::Double => ScalarType::Double,
+        ColumnType::Boolean => ScalarType::Boolean,
+        ColumnType::DateTime => ScalarType::DateTime,
+        _ => return Err("Unsupported engine column type.".into()),
+    })
+}
+
+pub enum TypedResult<'a> {
+    Rows(&'a ResultSet, Vec<ScalarType>),
+    Rejected(Vec<String>),
 }
 
 fn message(query: &Query<'_>, m: &ServerMessage, impersonating: bool) -> Diagnostic {
@@ -175,6 +193,7 @@ pub struct Runner {
     warnings: Vec<String>,
     truncated: bool,
     rejected: Option<String>,
+    last_types: Vec<ColumnType>,
 }
 
 impl Runner {
@@ -199,6 +218,7 @@ impl Runner {
             warnings: Vec::new(),
             truncated: false,
             rejected: None,
+            last_types: Vec::new(),
         }
     }
 
@@ -259,13 +279,17 @@ impl Runner {
         for item in stream {
             self.remaining()?;
             match item.map_err(|e| self.engine_error(&query, e))? {
-                Event::Start(names) if current.is_none() => {
+                Event::Start(columns) if current.is_none() => {
+                    self.last_types.clear();
                     current = Some(ResultSet {
-                        columns: names
+                        columns: columns
                             .into_iter()
-                            .map(|name| Column {
-                                name,
-                                node_id: None,
+                            .map(|(name, ty)| {
+                                self.last_types.push(ty);
+                                Column {
+                                    name,
+                                    node_id: None,
+                                }
                             })
                             .collect(),
                         rows: Vec::new(),
@@ -320,6 +344,40 @@ impl Runner {
         query: Query<'_>,
     ) -> Result<(), String> {
         self.execute_inner(connection, query, true)
+    }
+
+    /// Preserve declared XMLA types even for a zero-row result. Only query-local
+    /// rejections are data; a session failure can never satisfy a negative test.
+    pub fn execute_typed(
+        &mut self,
+        connection: &mut Sessions,
+        query: Query<'_>,
+    ) -> Result<TypedResult<'_>, String> {
+        if query.evaluations != 1 {
+            return Err("Expected one result set.".into());
+        }
+        let start = self.diagnostics.len();
+        self.execute_side(connection, query)?;
+        if self.truncated || self.has_engine_warnings() {
+            return Err("Incomplete test result: row cap or engine warning.".into());
+        }
+        match &self.report.queries.last().unwrap().result_sets[..] {
+            [set] => Ok(TypedResult::Rows(
+                set,
+                self.last_types
+                    .drain(..)
+                    .map(declared_type)
+                    .collect::<Result<_, _>>()?,
+            )),
+            [] => Ok(TypedResult::Rejected(
+                self.diagnostics[start..]
+                    .iter()
+                    .filter(|d| d.code == "engine-error")
+                    .map(|d| d.message.clone())
+                    .collect(),
+            )),
+            _ => Err("Expected one result set.".into()),
+        }
     }
 
     fn execute_inner(
@@ -447,6 +505,7 @@ impl Runner {
             diagnostics: self.diagnostics,
             truncated: self.truncated,
             objects: None,
+            tests: None,
         }
     }
 
@@ -767,7 +826,7 @@ mod tests {
                 [
                     "[blank]", "[empty]", "[whole]", "[money]", "[double]", "[date]", "[bool]",
                 ]
-                .map(String::from)
+                .map(|name| (name.into(), ColumnType::Variant))
                 .into(),
             ),
             Event::Row(vec![
@@ -780,7 +839,7 @@ mod tests {
                 Cell::Boolean(true),
             ]),
             Event::End,
-            Event::Start(vec!["[Value]".into()]),
+            Event::Start(vec![("[Value]".into(), ColumnType::Integer)]),
             Event::Row(vec![Cell::Integer(1)]),
             Event::Row(vec![Cell::Integer(2)]),
             Event::End,

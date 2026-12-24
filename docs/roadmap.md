@@ -248,15 +248,18 @@ The first release an agent can use. On TMDL files it needs no engine access.
 - Batching and budgets. All live tools use the caller's access unless asked to [test as a role or user](../crates/dax-live/README.md#query-identity) with `--role` or `--as-user` (`roles` and `asUser` over MCP).
 - `find`, the REST helper (planned; supply the target explicitly today)
 - Testing undeployed edits, as described in "How edited measures are tested"
-- Test files kept beside the model: measure, filter context, expected value, tolerance
-- Every test marked as one of two kinds: **fixture**, using made-up data kept in git, or **dev model**, using real data in a deployed development model. The exact design is still to be written down.
-- Snapshots: record values before a change and compare after
+- [Typed JSON cases](../crates/dax-test/#run-a-suite) beside the model: a measure and filters or a query, with scalar, table, expected error, structure or snapshot assertions. Check bindings and input types offline before authentication.
+- Every case names its kind: **fixture**, using made-up rows kept in Git, or **dev model**, querying an existing development model. [Fixture management](../crates/dax-test/#fixtures-and-targets) checks typed inputs, stale schema, keys and relationships offline. The target (local Desktop or hosted workspace) is configurable independently of the cases.
+- **Still planned in phase 3:** load a validated fixture set into a temporary, run-owned test model, verify it, share it across cases and clean it up on both targets. Until then fixture execution reports `notRun`, never a dev-model fallback.
+- [Private snapshots](../crates/dax-test/#snapshots-and-reports): record selected values outside Git before a change and compare after
 - `equiv`: compare two versions over a generated set of contexts, always including totals, blanks and single-value filters
-- JUnit output and an example CI workflow
+- Value-free summaries and JUnit, with [GitHub Actions](../crates/dax-test/examples/github.yml) and [Azure Pipelines](../crates/dax-test/examples/azure-pipelines.yml) examples for existing hosted models
 
 `equiv` can only report "no difference found in N contexts". That is strong evidence, not proof, and the output must say so.
 
 **Move on when:** an agent can rewrite a measure without deploying it, catch a deliberately introduced regression, including one that only shows in a dependent measure, and pass a correct rewrite, using only the CLI.
+
+**Exit test met on synthetic Desktop data.** The [CLI control](../crates/dax-test/#reproduce-on-desktop) recorded a leaf of 22 and caller of 2. A direct regression failed both. A filtered regression left the leaf at 22 but changed the caller to 3. Both matched for the correct rewrite and for the untouched live model. This proves the edit loop, not temporary model provisioning.
 
 ### Phase 4: the debugger
 
@@ -296,7 +299,7 @@ Language server, best-practice linting beyond correctness, model-wide safe renam
 
 ### Not planned
 
-Our own DAX engine, a full IDE, model authoring or deployment, and a general Power BI MCP server.
+Our own DAX engine, a full IDE, authoring or deploying users' own models, and a general Power BI MCP server. Temporary models owned by a fixture run are in scope.
 
 ## Still unknown
 
@@ -304,7 +307,7 @@ Our own DAX engine, a full IDE, model authoring or deployment, and a general Pow
 |---|---|---|
 | What can a user with only Build permission do? | The documentation says they can query but not read model metadata. If so, live `check` and `debug` won't work for them without the TMDL files. | Early in phase 1 |
 | How can we observe a transition that replaces only part of a grouped filter tuple without materializing the iterator? | Even a keyed table log can lose a nonwinning row while every visual result still matches | Phase 4 |
-| How are fixture tests run against an engine? | Fixture data has to be loaded into some model before DAX can query it | Before phase 3 |
+| How do local and hosted providers load and verify fixture rows and guarantee cleanup? | Fixture tests must never query live data by mistake | Phase 3 |
 | What is the minimum permission for traces? | All testing was as a workspace admin | Before phase 5 |
 | What does the first load of Direct Lake columns cost? | Our "cold" runs only cleared cached results. The columns were already in memory. | Phase 5 |
 

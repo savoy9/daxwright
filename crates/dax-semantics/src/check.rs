@@ -100,6 +100,7 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
         diagnostics: report.diagnostics,
         truncated: false,
         objects: None,
+        tests: None,
     }
 }
 

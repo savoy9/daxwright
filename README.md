@@ -13,7 +13,7 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results, `probe` reads a subexpression and `explain` follows a measure step by step. `diverge` locates a difference and `why_blank` traces a blank. All six live commands work from the CLI and over MCP on Desktop or the service, including previews of TMDL edits.
+Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results, `probe` reads a subexpression and `explain` follows a measure step by step. `diverge` locates a difference and `why_blank` traces a blank. These six live commands work from the CLI and over MCP on Desktop or the service, including previews of TMDL edits. The CLI also runs [typed tests and private snapshots](crates/dax-test/#run-a-suite) with `test`.
 
 | Crate | Purpose | State |
 |---|---|---|
@@ -22,7 +22,7 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | `dax-model` | Typed model for DAX binding, with file positions and diagnostics | TMDL folders |
 | [`dax-live`](crates/dax-live/) | Load models and execute bounded DAX over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
-| [`dax-test`](crates/dax-test/) | Compare measure versions without deployment | Generated filter contexts, query replay and dependent measures |
+| [`dax-test`](crates/dax-test/) | Test measures without deployment | Typed cases, offline fixture checks, private snapshots, generated contexts and dependent measures |
 | [`dax-debug`](crates/dax-debug/) | Probe a scalar or explain a measure in a visual cell | Desktop and service models |
 | `dax-cli` | Run `daxwright` | CLI and [stdio MCP server](#register-the-mcp-server) with offline checks, model lookup and live tools |
 
@@ -88,7 +88,7 @@ and a reason. `refused` (2) has no values, even after a late engine error.
 
 ## Test as a role or user
 
-`run`, `equiv` and the debugger commands use your own access by default. To
+`run`, `test`, `equiv` and the debugger commands use your own access by default. To
 test a different view, add `--role <name>` once per role, `--as-user <UPN>`
 once, or both. Use exact role names, not a comma-separated list.
 

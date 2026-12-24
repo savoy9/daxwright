@@ -20,6 +20,7 @@ pub fn lookup_model(
             diagnostics: load_diagnostics(load),
             truncated: false,
             objects: None,
+            tests: None,
         };
     }
     let mut objects = Vec::new();
@@ -110,5 +111,6 @@ pub fn lookup_model(
         diagnostics: load_diagnostics(load),
         truncated,
         objects: Some(objects),
+        tests: None,
     }
 }

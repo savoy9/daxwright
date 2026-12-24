@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "leaf", "kind": "dev model",
+      "input": {"measure": {"name": "[Sample]"}},
+      "expect": {"snapshot": [{"name": "[value]", "type": "integer"}]}
+    },
+    {
+      "id": "caller", "kind": "dev model",
+      "input": {"measure": {"name": "[Caller]"}},
+      "expect": {"snapshot": [{"name": "[value]", "type": "integer"}]}
+    },
+    {
+      "id": "east", "kind": "dev model",
+      "input": {"measure": {"name": "[Sample]", "filters": ["Dispatch[Depot] = \"East\""]}},
+      "expect": {"value": {"kind": "integer", "value": "13"}}
+    },
+    {
+      "id": "empty", "kind": "dev model",
+      "input": {"query": "EVALUATE FILTER(VALUES(Dispatch[Units]),FALSE())"},
+      "expect": {"structure": {"columns": [{"name": "Dispatch[Units]", "type": "integer"}], "maxRows": 0}}
+    },
+    {
+      "id": "negative", "kind": "dev model",
+      "input": {"query": "EVALUATE ROW(\"value\",ERROR(\"invalid dispatch\"))"},
+      "expect": {"error": "invalid dispatch"}
+    }
+  ]
+}

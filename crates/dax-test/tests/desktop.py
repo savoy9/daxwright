@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import uuid
 from pathlib import Path
 
 LAB = Path(__file__).resolve().parents[3] / "benchmarks" / "agent-eval"
@@ -36,10 +37,46 @@ def stage(root):
                 f"role {name}\n\tmodelPermission: read\n\n\ttablePermission Dispatch{permission}\n", "utf-8")
     for folder, expression in [
         ("good", "SUMX(Dispatch, Dispatch[Units])"),
+        ("wrong", "[Total Units] + 1"),
         ("broken", "IF(HASONEFILTER(Dispatch[Rate]) && SELECTEDVALUE(Dispatch[Rate]) == 15, [Total Units] + 1, [Total Units])"),
     ]:
         shutil.copytree(root / DEFINITION, root / folder)
         (root / folder / table).write_text(text.replace(LEAF, "measure Sample = " + expression), "utf-8")
+
+
+def verify_suite(root, port, binary):
+    suite = Path(__file__).with_name("dispatch.json")
+    snapshot = root / f"before-{uuid.uuid4()}.json"
+
+    def run(folder, *extra, code=0):
+        model = ["--edits", root / folder] if folder else ["--model", root / DEFINITION]
+        process = subprocess.run([binary, "test", suite, "--desktop", port, *model, *extra],
+                                 capture_output=True, timeout=60)
+        data = json.loads(process.stdout)
+        assert process.returncode == code, (process.returncode, data)
+        return data
+
+    cases = ["--case", "leaf", "--case", "caller"]
+    recorded = run(None, *cases, "--record", snapshot)
+    assert recorded["tests"]["comparisons"] == 0
+    assert [c["verdict"] for c in recorded["tests"]["cases"]] == ["recorded"] * 2
+    for folder, verdicts in [
+        ("wrong", ["failed", "failed"]),
+        ("broken", ["passed", "failed"]),
+        ("good", ["passed", "passed"]),
+        (None, ["passed", "passed"]),
+    ]:
+        data = run(folder, *cases, "--snapshot", snapshot, code=int("failed" in verdicts))
+        assert data["tests"]["comparisons"] == 2
+        assert [c["verdict"] for c in data["tests"]["cases"]] == verdicts
+        for query in data["engine"]["queries"]:
+            for name in ("Sample", "Caller"):
+                assert (f"MEASURE 'Dispatch'[{name}]" in query["dax"]) == bool(folder)
+        print(folder or "unchanged live", *verdicts)
+    run(None, "--case", "east", "--role", "East")
+    run(None, "--case", "empty", "--case", "negative")
+    run(None, "--case", "empty", "--case", "negative", "--max-queries", "1", code=2)
+    snapshot.unlink()
 
 
 def view_as(command, root):
@@ -108,6 +145,7 @@ def verify(root, port, binary):
         return data
 
     response_formats(command)
+    verify_suite(root, port, binary)
     view_as(command, root)
     axes = ["--column", "Dispatch[Depot]", "--column", "Dispatch[Sku]"]
 

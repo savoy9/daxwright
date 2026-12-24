@@ -1,0 +1,61 @@
+use dax_contract::{CommandResult, Outcome, TestVerdict};
+use std::{fs, process::Command};
+
+#[test]
+fn offline_fixture_checks_never_execute_against_the_supplied_dev_target() {
+    let root = std::env::temp_dir().join(format!("daxwright-suite-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    fs::write(
+        root.join("model.tmdl"),
+        "table T\n\tcolumn K\n\t\tdataType: int64\n\tmeasure N = COUNTROWS(T)\n",
+    )
+    .unwrap();
+    fs::write(root.join("cases.json"), r#"{"cases":[{"id":"A & B","kind":"fixture","input":{"measure":{"name":"[N]"}},"expect":{"value":{"kind":"integer","value":"1"}}}]}"#).unwrap();
+    fs::write(root.join("data.json"), r#"{"tables":[{"name":"T","columns":[{"name":"K","type":"integer"}],"rows":[[{"kind":"integer","value":"9007199254740993"}]]}]}"#).unwrap();
+    let run = |options: &[&str], code| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(&root)
+            .args([
+                "test",
+                "cases.json",
+                "--model",
+                ".",
+                "--fixtures",
+                "data.json",
+                "--service",
+                "invalid",
+                "lab",
+            ])
+            .args(options)
+            .output()
+            .unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(code), "{text}");
+        assert!(!text.contains("9007199254740993"));
+        text
+    };
+    let checked: CommandResult = serde_json::from_str(&run(&["--check"], 0)).unwrap();
+    assert_eq!(
+        checked.tests.unwrap().cases[0].verdict,
+        TestVerdict::Checked
+    );
+    let result: CommandResult = serde_json::from_str(&run(&[], 2)).unwrap();
+    assert!(
+        matches!(result.outcome,Outcome::Refused {engine:Some(ref e),..} if e.used.queries == 0)
+    );
+    let tests = result.tests.unwrap();
+    assert_eq!(tests.comparisons, 0);
+    assert_eq!(tests.cases[0].verdict, TestVerdict::NotRun);
+    let xml = run(&["--format", "junit"], 2);
+    assert!(xml.contains("A &amp; B") && xml.contains("<skipped") && xml.contains("<error"));
+    assert!(run(&["--format", "summary"], 2).contains("0 comparisons"));
+    fs::create_dir(root.join(".git")).unwrap();
+    assert!(run(&["--record", "private.json"], 2).contains("outside Git"));
+    assert!(!root.join("private.json").exists());
+    fs::write(root.join("cases.json"), r#"{"cases":[{"id":"bad","kind":"fixture","input":{"measure":{"name":"[N]"}},"expect":{"error":"private-pattern("}}]}"#).unwrap();
+    assert!(run(&["--check"], 2).contains("private-pattern"));
+    for format in ["summary", "junit"] {
+        assert!(!run(&["--check", "--format", format], 2).contains("private-pattern"));
+    }
+    fs::remove_dir_all(root).unwrap();
+}

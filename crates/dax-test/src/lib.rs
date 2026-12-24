@@ -8,6 +8,7 @@ use plan::{generate, plan};
 
 mod compare;
 mod plan;
+pub mod suite;
 pub use compare::first_cell;
 pub use plan::{debug_pair, substitute};
 #[cfg(test)]

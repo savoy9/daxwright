@@ -1,0 +1,31 @@
+# Copy into .github/workflows. Use a trusted runner with daxwright and az on PATH.
+name: Measure tests
+on: workflow_dispatch
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  test:
+    runs-on: [self-hosted, linux, daxwright]
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check cases and fixture rows before sign-in
+        run: daxwright test tests/cases.json --model definition --fixtures tests/data.json --check --format summary
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Run the selected dev model case without deploying edits
+        run: |
+          daxwright test tests/cases.json --edits definition --config tests/targets.json \
+            --target hosted --case units --format junit > "$RUNNER_TEMP/measures.xml"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measure-junit
+          path: ${{ runner.temp }}/measures.xml
+          if-no-files-found: warn

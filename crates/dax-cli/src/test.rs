@@ -1,0 +1,296 @@
+use super::{USAGE, load, refused};
+use dax_contract::{CommandResult, Identity, Outcome, TestReport, TestVerdict};
+use dax_test::suite::{Config, Fixtures, Location, Mode, Run, Suite};
+use std::collections::BTreeSet;
+use std::fmt::Write;
+use std::fs::{self, OpenOptions};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+pub fn command(args: &[String]) -> ExitCode {
+    let format = args
+        .windows(2)
+        .find(|p| p[0] == "--format")
+        .map_or("json", |p| p[1].as_str());
+    let result = run(args).unwrap_or_else(refused);
+    match format {
+        "summary" => print!("{}", summary(&result)),
+        "junit" => println!("{}", junit(&result)),
+        _ => println!("{}", serde_json::to_string(&result).unwrap()),
+    }
+    ExitCode::from(result.outcome.exit_code())
+}
+
+fn read(path: &str) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))
+}
+
+fn destination(path: &str) -> Result<PathBuf, String> {
+    let path = Path::new(path);
+    let name = path.file_name().ok_or("Expected a new snapshot file.")?;
+    let dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+        .canonicalize()
+        .map_err(|e| format!("Snapshot directory: {e}"))?;
+    for ancestor in dir.ancestors() {
+        if ancestor
+            .join(".git")
+            .try_exists()
+            .map_err(|e| e.to_string())?
+        {
+            return Err("Snapshots contain private values. Choose a path outside Git.".into());
+        }
+    }
+    let output = dir.join(name);
+    if output.try_exists().map_err(|e| e.to_string())? {
+        return Err("Snapshot already exists. Choose a new path.".into());
+    }
+    Ok(output)
+}
+
+fn save(path: &Path, snapshot: &dax_test::suite::Snapshot) -> Result<(), String> {
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let mut file = options
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(|e| format!("Snapshot: {e}"))?;
+    let result = serde_json::to_writer(&mut file, snapshot)
+        .map_err(std::io::Error::other)
+        .and_then(|_| file.sync_all());
+    if let Err(e) = result {
+        drop(file);
+        fs::remove_file(path)
+            .map_err(|cleanup| format!("Snapshot: {e}; incomplete file: {cleanup}"))?;
+        return Err(format!("Snapshot: {e}"));
+    }
+    Ok(())
+}
+
+fn run(mut args: &[String]) -> Result<CommandResult, String> {
+    let mut suite = None;
+    let mut folder = None;
+    let mut config_file = None;
+    let mut fixtures_file = None;
+    let mut target = None;
+    let mut port = None;
+    let mut service = None;
+    let mut selected = Vec::new();
+    let mut identity = Identity {
+        roles: vec![],
+        user: None,
+    };
+    let mut budget = dax_test::DEFAULT_BUDGET;
+    let mut seen = BTreeSet::new();
+    let mut record = None;
+    let mut snapshot = None;
+    while let [flag, tail @ ..] = args {
+        args = tail;
+        if !flag.starts_with("--") && suite.is_none() {
+            suite = Some(flag.as_str());
+            continue;
+        }
+        if !seen.insert(flag.as_str()) && !matches!(flag.as_str(), "--case" | "--role") {
+            return Err(format!("Duplicate option: {flag}."));
+        }
+        if flag == "--check" {
+            continue;
+        }
+        let [value, tail @ ..] = args else {
+            return Err(USAGE.into());
+        };
+        if value.starts_with("--") {
+            return Err(format!("Missing value for {flag}."));
+        }
+        args = tail;
+        let positive = || {
+            value
+                .parse::<std::num::NonZeroU32>()
+                .map(|n| n.get())
+                .map_err(|_| format!("Expected a positive integer for {flag}."))
+        };
+        match flag.as_str() {
+            "--format" if matches!(value.as_str(), "json" | "summary" | "junit") => {}
+            "--model" | "--edits" if folder.is_none() => folder = Some(Path::new(value)),
+            "--config" => config_file = Some(value.as_str()),
+            "--fixtures" => fixtures_file = Some(value.as_str()),
+            "--target" if target.is_none() => {
+                target = Some(match value.as_str() {
+                    "local" => Location::Local,
+                    "hosted" => Location::Hosted,
+                    _ => return Err("Expected --target local or hosted.".into()),
+                })
+            }
+            "--desktop" if target.is_none() => {
+                target = Some(Location::Local);
+                port = Some(
+                    value
+                        .parse()
+                        .map_err(|_| "Expected a Desktop port from 1 to 65535.")?,
+                );
+            }
+            "--service" if target.is_none() => {
+                let [model, tail @ ..] = args else {
+                    return Err(USAGE.into());
+                };
+                if model.starts_with("--") {
+                    return Err(USAGE.into());
+                }
+                args = tail;
+                target = Some(Location::Hosted);
+                service = Some((value, model));
+            }
+            "--case" => selected.push(value.clone()),
+            "--record" => record = Some(value.as_str()),
+            "--snapshot" => snapshot = Some(value.as_str()),
+            "--role" => identity.roles.push(value.clone()),
+            "--as-user" => identity.user = Some(value.clone()),
+            "--max-queries" => budget.queries = positive()?,
+            "--max-rows" => budget.rows = positive()?,
+            "--timeout-ms" => budget.time_ms = positive()?,
+            _ => return Err(USAGE.into()),
+        }
+    }
+    if [
+        seen.contains("--check"),
+        record.is_some(),
+        snapshot.is_some(),
+    ]
+    .into_iter()
+    .filter(|&v| v)
+    .count()
+        > 1
+    {
+        return Err("Choose one of --check, --record or --snapshot.".into());
+    }
+    let load = load(folder.ok_or(USAGE)?)?;
+    let mut config: Config = match config_file {
+        Some(path) => serde_json::from_str(&read(path)?).map_err(|e| format!("{path}: {e}"))?,
+        None => Config::default(),
+    };
+    config.target = target.or(config.target);
+    config.local_port = port.or(config.local_port);
+    if let Some((workspace, model)) = service {
+        config.workspace = Some(workspace.clone());
+        config.model = Some(model.clone());
+    }
+    let fixtures = fixtures_file
+        .map(|path| Fixtures::parse(&read(path)?, &load).map_err(|e| format!("{path}: {e}")))
+        .transpose()?;
+    let suite = Suite::parse(&read(suite.ok_or(USAGE)?)?, &load, &selected)?;
+    if suite.needs_fixtures() && fixtures.is_none() {
+        return Err("Fixture cases need --fixtures <file>; not run.".into());
+    }
+    if seen.contains("--check") {
+        return Ok(CommandResult {
+            outcome: Outcome::Ok { engine: None },
+            diagnostics: vec![],
+            truncated: false,
+            objects: None,
+            tests: Some(suite.checked()),
+        });
+    }
+    let output = record.map(destination).transpose()?;
+    let mode = match snapshot {
+        Some(path) => Mode::Compare(serde_json::from_str(&read(path)?).map_err(|e| {
+            format!(
+                "{path}: invalid snapshot at line {}, column {}.",
+                e.line(),
+                e.column()
+            )
+        })?),
+        None if output.is_some() => Mode::Record,
+        None => Mode::Test,
+    };
+    let (result, recording) = suite.run(Run {
+        config: &config,
+        fixtures: fixtures.as_ref(),
+        edits: seen.contains("--edits").then_some(&load),
+        identity,
+        budget,
+        mode,
+    })?;
+    if let (Some(path), Some(recording)) = (output, recording) {
+        save(&path, &recording)?;
+    }
+    Ok(result)
+}
+
+fn report(result: &CommandResult) -> (usize, &[dax_contract::TestResult]) {
+    match &result.tests {
+        Some(TestReport { comparisons, cases }) => (*comparisons, cases),
+        None => (0, &[]),
+    }
+}
+
+fn summary(result: &CommandResult) -> String {
+    let (count, cases) = report(result);
+    let mut text = format!(
+        "{count} comparison{}, {} case{}\n",
+        if count == 1 { "" } else { "s" },
+        cases.len(),
+        if cases.len() == 1 { "" } else { "s" }
+    );
+    for case in cases {
+        writeln!(text, "{:?} {}: {}", case.verdict, case.id, case.message).unwrap();
+    }
+    match &result.outcome {
+        Outcome::Refused { .. } => text.push_str("Run incomplete. See private JSON diagnostics.\n"),
+        Outcome::Degraded { .. } if !cases.iter().any(|c| c.verdict == TestVerdict::Failed) => {
+            text.push_str("Run degraded. See private JSON diagnostics.\n")
+        }
+        _ => {}
+    }
+    text
+}
+
+fn xml(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn junit(result: &CommandResult) -> String {
+    use TestVerdict::*;
+    let (count, cases) = report(result);
+    let failures = cases.iter().filter(|c| c.verdict == Failed).count();
+    let skipped = cases
+        .iter()
+        .filter(|c| !matches!(c.verdict, Failed | Passed))
+        .count();
+    let errors = usize::from(
+        matches!(result.outcome, Outcome::Refused { .. })
+            || (result.outcome.exit_code() == 1 && failures == 0),
+    );
+    let mut text = format!(
+        r#"<testsuite name="daxwright" tests="{}" failures="{failures}" errors="{errors}" skipped="{skipped}"><properties><property name="comparisons" value="{count}"/></properties>"#,
+        cases.len() + errors
+    );
+    for case in cases {
+        write!(
+            text,
+            r#"<testcase classname="daxwright" name="{}">"#,
+            xml(&case.id)
+        )
+        .unwrap();
+        let element = match case.verdict {
+            Passed => None,
+            Failed => Some("failure"),
+            Checked | Recorded | NotRun => Some("skipped"),
+        };
+        if let Some(tag) = element {
+            write!(text, r#"<{tag} message="{}"/>"#, xml(&case.message)).unwrap();
+        }
+        text.push_str("</testcase>");
+    }
+    if errors != 0 {
+        text.push_str(r#"<testcase name="runner"><error message="Run incomplete. See private diagnostics."/></testcase>"#);
+    }
+    text.push_str("</testsuite>");
+    text
+}

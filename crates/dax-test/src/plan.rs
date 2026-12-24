@@ -20,7 +20,7 @@ fn qualified(table: &str, name: &str) -> String {
     format!("{}{}", quote_table_name(table), quote_bracketed_name(name))
 }
 
-fn reference(model: &Model, text: &str) -> Result<Target, String> {
+pub(crate) fn reference(model: &Model, text: &str) -> Result<Target, String> {
     let b = bind_expression(model, text);
     let target = b.syntax.references(text).find_map(|r| {
         let at = b.syntax.trimmed_span(r.node);

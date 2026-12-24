@@ -9,10 +9,12 @@ use std::{env, fs};
 
 mod live;
 mod mcp;
+mod test;
 use live::{Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright test <suite.json> (--model <TMDL folder> | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -25,6 +27,11 @@ Desktop requires at least one role with --as-user.";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "test"
+    {
+        return test::command(rest);
+    }
     if let [command, folders @ ..] = args.as_slice()
         && command == "mcp"
         && folders.len() <= 1
@@ -76,6 +83,7 @@ fn refused(reason: String) -> CommandResult {
         diagnostics: Vec::new(),
         truncated: false,
         objects: None,
+        tests: None,
     }
 }
 

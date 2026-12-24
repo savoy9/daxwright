@@ -1,4 +1,192 @@
-# Compare two versions of a measure
+# Test DAX without deploying changes
+
+`test` checks explicit expectations. `equiv` compares two versions over
+generated filter contexts. Both use Power BI for every value. Neither writes
+to the model. Keep the suite and synthetic inputs beside the model in Git.
+Keep live results, connection details and snapshots private.
+
+## Run a suite
+
+```powershell
+daxwright test tests/cases.json --model definition --fixtures tests/data.json --check --format summary
+daxwright test tests/cases.json --model definition --desktop 12345 --case units --format summary
+daxwright test tests/cases.json --edits definition --config tests/targets.json --target hosted --case units --format junit
+```
+
+`--model` binds the tests to local TMDL, then queries the **deployed**
+definitions. `--edits` binds to the candidate folder and injects its changed
+measures, functions and all dependent measures with the same
+[safety checks as run](../dax-live/README.md#previewing-edits). Use a complete
+matching folder. Like `equiv`, `--edits` checks for model changes around
+the run. A refresh marker alone, storage mode or the presence of roles
+does not gate `test`. `--model` needs only query access.
+One connection serves all dev cases. Repeat `--role` and/or use `--as-user`
+to [override query identity](../dax-live/README.md#query-identity); otherwise
+the caller's permissions apply.
+
+`--check` needs no sign-in or Desktop, including on Linux and macOS. It
+checks the whole JSON catalog before applying any repeated `--case` selectors
+(exact IDs, catalog order). Unknown keys, duplicate IDs, invalid types,
+unbound measures or columns diagnosed by `check`, and invalid expectations
+stop execution before connection. This isn't proof of engine acceptance.
+One case has one `EVALUATE`, even for a negative test. A measure takes one
+reference and optional DAX filter expressions intersected with `KEEPFILTERS`;
+it returns `[value]`. Use a full query for other contexts or projections.
+
+Example `tests/cases.json` for a model with `[Units]` and `Lines[Qty]`:
+
+```json
+{
+  "cases": [
+    {
+      "id": "units", "kind": "dev model",
+      "input": {"measure": {"name": "[Units]", "filters": ["Lines[Qty] > 0"]}},
+      "expect": {"structure": {"columns": [{"name": "[value]", "type": "integer"}], "minRows": 1, "maxRows": 1}}
+    },
+    {
+      "id": "total", "kind": "fixture",
+      "input": {"measure": {"name": "[Units]"}},
+      "expect": {"value": {"kind": "integer", "value": "4"}}
+    },
+    {
+      "id": "byQty", "kind": "fixture",
+      "input": {"query": "EVALUATE SUMMARIZECOLUMNS(Lines[Qty], \"n\", [Units])"},
+      "expect": {"table": {
+        "columns": [{"name": "Lines[Qty]", "type": "integer", "key": true}, {"name": "[n]", "type": "integer"}],
+        "rows": [[{"kind": "integer", "value": "2"}, {"kind": "integer", "value": "4"}]]
+      }}
+    },
+    {
+      "id": "reject", "kind": "dev model",
+      "input": {"query": "EVALUATE ROW(\"n\", ERROR(\"invalid quantity\"))"},
+      "expect": {"error": "invalid quantity"}
+    }
+  ]
+}
+```
+
+**Assertions.** `value` requires one row and one column. `table` and
+`snapshot` check count, exact XMLA labels and declared types by position
+before matching values. `structure` checks just the required named columns
+and/or inclusive bounds, including metadata on empty results. `error` is a
+Rust regex against a query-local engine diagnostic (including its code if
+present); success or a different rejection fails. Syntax, connection,
+identity and budget failures never satisfy it. Under impersonation error
+text is withheld, so engine rejections refuse the run.
+
+Use [tagged cells](../../docs/adr/0006-shared-json-formats.md#cells-and-values)
+everywhere: `integer` and `currency` are signed 64-bit **strings**, the latter
+in ten-thousandths, `double` is round-trippable text, `dateTime` is the
+engine's zone-free ISO text (e.g. `2025-01-01T00:00:00.003333`), `boolean`
+is a JSON Boolean and `string` is text. A `variant` column can contain
+different tagged types. `{"kind":"blank"}`, zero, empty text and **no row**
+are distinct. A table with `rows: []` asserts an empty result; NaN cannot
+establish equality. No untyped numbers or implicit conversions.
+
+By default, group by exact typed `key` columns (none means one group).
+Match duplicates one-to-one, maximizing matching pairs before classifying
+leftovers as changed, missing or extra. For positional comparison, omit keys
+and set `"compare":{"ordered":true}` on the case. Use `ORDER BY` for a
+stable order. Defaults are exact. `"compare":{"currency":"2","double":"1e-9"}`
+allows an absolute difference of 0.0002 in currency and a relative difference
+of `1e-9` times the larger absolute double. Keys never use tolerance.
+Exact matches use typed row counts. Tolerant matching allows four million
+candidate slots per case, charging a full key group per search step. If it
+exhausts that allowance the run is incomplete, not a mismatch. Add exact
+keys or use ordered results to narrow the search.
+
+## Fixtures and targets
+
+`--fixtures tests/data.json` supplies **one complete input set per invocation**
+for selected `fixture` cases. For the example, `Lines` has one physical
+whole-number column; `Units = SUM(Lines[Qty])`.
+
+```json
+{
+  "tables": [{
+    "name": "Lines",
+    "columns": [{"name": "Qty", "type": "integer"}],
+    "rows": [[{"kind": "integer", "value": "2"}], [{"kind": "integer", "value": "2"}]]
+  }]
+}
+```
+
+Use exact TMDL **model names**, not source names. Include a typed header
+even for empty tables. Don't supply calculated columns, calculated tables
+or calculation groups. Use `integer` for Int64 and `currency` for Decimal.
+`--check` reports stale tables and columns by file and name, mismatched
+types and widths, blanks in keys or `isNullable: false` columns, and
+duplicates in keys, unique columns and relationship one-sides. Nonblank
+foreign keys must exist on the one-side, including for inactive relationships.
+For intentional orphans add `"allowOrphans":["relationship-name"]` beside
+`tables`. This does not waive uniqueness. For one-to-one relationships the
+`from` side must reference `to`; many-to-many has no required parent.
+Offline checks compare strings in lowercase, not with the engine's full
+collation, and cannot verify membership against calculated data.
+Use another fixture file for another set of inputs.
+
+**Fixture execution is not available yet.** A selected fixture is `notRun`
+and makes a live run incomplete (2), never a pass or a query against the
+dev model. Offline success says `checked`, not `passed`.
+
+Example `--config tests/targets.json` (no tokens or credentials):
+
+```json
+{
+  "target": "local", "localPort": 12345,
+  "workspace": "powerbi://api.powerbi.com/v1.0/myorg/Example", "model": "Development"
+}
+```
+
+`--target local` selects Windows Desktop; `--target hosted` selects the
+service using the existing Azure CLI session. `--desktop <port>` and
+`--service <workspace URL> <model>` override both the setting and address.
+Targets belong to the provider, not the catalog. Keep real addresses out of
+public examples. The [GitHub Actions workflow](examples/github.yml) uses
+OIDC; the [Azure Pipelines example](examples/azure-pipelines.yml) runs inside
+an Azure CLI service-connection task. Both assume a trusted runner with
+`daxwright` and `az` installed and an identity allowed to query the model
+and read metadata for edits. They check fixtures before login, run only
+`units` on an existing hosted dev model and publish JUnit. Both are examples,
+not run on those CI services. Never run untrusted changes with model access.
+
+## Snapshots and reports
+
+Use `"expect":{"snapshot":[{"name":"[value]","type":"integer"}]}` in a
+case. [DispatchLab](tests/dispatch.json) includes two such cases. On the
+[disposable project below](#reproduce-on-desktop):
+
+```powershell
+$before = Join-Path $env:TEMP "before-$([guid]::NewGuid()).json"
+$cases = @('crates/dax-test/tests/dispatch.json', '--desktop', $port, '--case', 'leaf', '--case', 'caller', '--format', 'summary')
+daxwright test @cases --model "$lab/DispatchLab.SemanticModel/definition" --record $before
+daxwright test @cases --edits "$lab/broken" --snapshot $before
+daxwright test @cases --edits "$lab/good" --snapshot $before
+Remove-Item -LiteralPath $before
+```
+
+No default write. `--record` requires a **new file outside Git** in an
+existing private directory. Only selected snapshot cases are recorded,
+and only after a successful run. Other selected assertions still run.
+The snapshot contains actual rows, exact replay DAX, types and identity
+overrides. `--snapshot` checks IDs, kind, input query, schema and overrides
+before connecting. Use the same model and caller. A snapshot is private,
+not a deployment artifact. Never upload it or raw JSON to CI logs.
+
+`--format json` (default) includes private `engine.queries` replays and
+`tests.cases` verdicts, observed types, query indices and zero-based
+changed `[expected,actual]`, missing (expected) and extra (actual) indices.
+`--format summary` and `--format junit` omit rows, queries and engine
+messages. Use private JSON for detailed offline refusals too: invalid input
+can include DAX or literals. `tests.comparisons` counts assertions evaluated, including failed,
+structural, negative and empty-table assertions. Checks, recordings and
+unavailable cases don't count and are skipped in JUnit. Exit **0** means
+no failure (check or record alone is not a test pass), **1** a failed
+assertion and **2** incomplete, including a clipped result. For a regression
+gate require exit 0 **and** positive comparisons. The whole invocation shares
+`--max-queries 16 --max-rows 1000 --timeout-ms 30000` unless overridden.
+
+## Compare two versions of a measure
 
 `equiv` asks the engine for each version separately. It never puts two
 measures in the same row to save a request. A blank on one side cannot
@@ -140,6 +328,9 @@ to [its port](../../benchmarks/agent-eval/README.md#run-a-trial), then run:
 uv run --no-project python crates\dax-test\tests\desktop.py $lab --port $port
 ```
 
+The `test` control records 22 for the leaf and 2 for the caller. Adding one
+fails both; the rate-specific change keeps 22 but changes the caller to 3.
+The `SUMX` rewrite and the untouched live model both match both snapshots.
 The synthetic copy adds a blank depot, a caller that filters a rate not
 in the leaf's sample and four read roles. The test checks typed literals
 in both response formats, including the sign of zero. Set
