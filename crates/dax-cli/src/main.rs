@@ -15,7 +15,7 @@ use live::{Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright test <suite.json> (--model <TMDL folder> | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright test <suite.json> (--model <TMDL folder> [--edits <candidate>] | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -23,6 +23,7 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--edits <TMDL folder>] [explain limits]
        daxwright profile (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> [--compare <DAX|-> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright cleanup (--desktop <port> | --service <workspace URL> <model>) [--id <trace ID>] [--timeout-ms <ms>]
+       daxwright cleanup --fixture <run ID>
        daxwright mcp [TMDL folder]
 
 Profile defaults to 5 warm runs after one discarded warm-up per version.
@@ -30,7 +31,7 @@ Profile defaults to 5 warm runs after one discarded warm-up per version.
 not columns already in memory. Traces may need more permissions than queries.
 Profile and cleanup do not support View As (--role or --as-user).
 --equiv uses a [__equiv] placeholder and an output named value.
-Cleanup only removes locally owned traces with no active owner.
+Cleanup only removes inactive, locally owned traces or a verified fixture model.
 
 For other query commands, append [--role <name>]... [--as-user <UPN>].
 Desktop requires at least one role with --as-user.";
@@ -42,7 +43,7 @@ fn main() -> ExitCode {
         Some("profile" | "cleanup")
     ) {
         std::panic::set_hook(Box::new(|_| {
-            eprintln!("Internal trace error. Run daxwright cleanup.")
+            eprintln!("Internal error. Check ownership records before retrying cleanup.")
         }));
     }
     if let [command, rest @ ..] = args.as_slice()
@@ -111,6 +112,12 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
+    if command == "cleanup"
+        && source == "--fixture"
+        && let [id] = args
+    {
+        return profile::cleanup_fixture(id);
+    }
     let debug = matches!(
         command.as_str(),
         "probe" | "explain" | "diverge" | "why_blank"

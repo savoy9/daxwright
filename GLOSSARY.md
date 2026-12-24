@@ -61,6 +61,12 @@ _Avoid_: False negative
 **Snapshot**:
 Recorded engine values for a set of measures and contexts, compared again after a change.
 
+**Fixture**:
+One complete set of synthetic input rows for testing a model's answers, independent of its real sources.
+
+**Fixture model**:
+A temporary, disconnected model owned by one test run. A dev model, by contrast, already exists and supplies its own data.
+
 **Equivalence**:
 Two measures agreeing across a stated set of filter contexts. It is evidence, not proof, so a result reads "no difference found in N contexts".
 _Avoid_: Equality, "the same"

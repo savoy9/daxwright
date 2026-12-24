@@ -1,6 +1,8 @@
-use super::{Provider, Reply, ScalarType, Value, scalar_type, validate};
+use super::{ScalarType, Value, scalar_type, validate};
+use crate::compare;
+use dax_live::{Dax, Edits, Runner, Sessions, TypedResult};
 use dax_model::{Cardinality, ColumnRef, DataType, Load, PartitionKind};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU16;
 
@@ -46,19 +48,8 @@ impl Config {
     }
 }
 
-pub struct FixtureProvider<'a> {
-    pub config: &'a Config,
-    pub fixtures: &'a Fixtures,
-}
-
-impl Provider for FixtureProvider<'_> {
-    fn query(&mut self, _: &str) -> Result<Reply<'_>, String> {
-        Ok(Reply::Unavailable)
-    }
-}
-
 /// One complete set of synthetic input tables. A header is required even for zero rows.
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Fixtures {
     tables: Vec<Table>,
@@ -66,7 +57,7 @@ pub struct Fixtures {
     allow_orphans: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Table {
     name: String,
@@ -74,7 +65,7 @@ struct Table {
     rows: Vec<Vec<Value>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Header {
     name: String,
@@ -129,11 +120,70 @@ impl Field<'_> {
 }
 
 impl Fixtures {
+    pub(super) fn verify(
+        &self,
+        load: &Load,
+        runner: &mut Runner,
+        sessions: &mut Sessions,
+    ) -> Result<(), String> {
+        for table in &load.model.tables {
+            let name = &table.name;
+            let quoted = dax_core::quote_table_name(name);
+            let input = self.tables.iter().find(|t| t.name == *name);
+            let mut fields = Vec::new();
+            if let Some(t) = input {
+                fields.extend(t.columns.iter().map(|c| &c.name));
+                fields.extend(
+                    table
+                        .columns
+                        .iter()
+                        .filter(|c| c.expression.is_some())
+                        .map(|c| &c.name),
+                );
+            }
+            // Read the calculated columns too. For derived tables, force a
+            // materialized row without downloading an entire calendar.
+            let dax = if fields.is_empty() {
+                format!("EVALUATE SAMPLE(1, {quoted}, 1)")
+            } else {
+                let mut query = format!("EVALUATE SELECTCOLUMNS({quoted}");
+                for (i, field) in fields.iter().enumerate() {
+                    let column = dax_core::quote_bracketed_name(field);
+                    query.push_str(&format!(", \"v{i}\", {quoted}{column}"));
+                }
+                query.push(')');
+                query
+            };
+            let query = runner.prepare(Dax::Query(&dax), &Edits::default())?;
+            let TypedResult::Rows(set, types) = runner.execute_typed(sessions, query)? else {
+                return Err(format!("{name}: cannot read fixture calculations."));
+            };
+            if let Some(t) = input {
+                let width = t.columns.len();
+                if types.len() != fields.len()
+                    || t.columns.iter().zip(types).any(|(a, b)| a.ty != b)
+                {
+                    return Err(format!("{name}: loaded fixture types differ."));
+                }
+                let actual: Vec<_> = set.rows.iter().map(|r| r[..width].to_vec()).collect();
+                let diff = compare::rows(&t.rows, &actual, &[], false, Default::default())?;
+                if diff.matched != t.rows.len() || diff.matched != actual.len() {
+                    return Err(format!("{name}: loaded fixture rows differ."));
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn parse(text: &str, load: &Load) -> Result<Self, String> {
         if load.has_errors() {
             return Err("Cannot check fixtures against incomplete TMDL.".into());
         }
-        let data: Self = serde_json::from_str(text).map_err(super::input_error)?;
+        let data: Self = serde_json::from_str(text).map_err(|error| {
+            // An out-of-i64 string fails before a typed Value even exists.
+            // Recover its model coordinates without echoing the input.
+            invalid_cell(text).unwrap_or_else(|| super::input_error(error))
+        })?;
         let mut issues = BTreeSet::new();
         data.check(load, &mut issues);
         if issues.is_empty() {
@@ -189,12 +239,23 @@ impl Fixtures {
                     ));
                 }
                 let field = Field { table, index };
-                for (i, value) in field.values().enumerate() {
+                for (i, row) in table.rows.iter().enumerate() {
+                    let Some(value) = row.get(index) else {
+                        continue;
+                    };
                     let reason = match value {
                         Value::Blank if col.is_key || col.is_nullable == Some(false) => {
                             "blank not allowed"
                         }
                         Value::Double(x) if !x.is_finite() => "non-finite double",
+                        Value::Integer(i64::MIN | i64::MAX)
+                        | Value::Currency(i64::MIN | i64::MAX) => {
+                            "outside Power BI storage range (-9223372036854775807..9223372036854775806 in integer or currency units)"
+                        }
+                        Value::String(text) if text.contains('\0') => "NUL in text",
+                        Value::DateTime(text) if !fixture_date(text) => {
+                            "expected a Power BI date and a 1/300 second clock tick"
+                        }
                         _ if validate(value).is_err() => "invalid value",
                         _ if header.ty != ScalarType::Variant
                             && scalar_type(value).is_some_and(|ty| ty != header.ty) =>
@@ -259,11 +320,71 @@ impl Fixtures {
     }
 }
 
+fn invalid_cell(text: &str) -> Option<String> {
+    let raw = serde_json::from_str::<serde_json::Value>(text).ok()?;
+    for table in raw.get("tables")?.as_array()? {
+        for (i, row) in table.get("rows")?.as_array()?.iter().enumerate() {
+            for (j, cell) in row.as_array()?.iter().enumerate() {
+                if Value::deserialize(cell).is_err() {
+                    let name = table.get("name")?.as_str()?;
+                    let column = table.get("columns")?.get(j)?.get("name")?.as_str()?;
+                    return Some(format!("{name}[{column}] row {i}: invalid typed value"));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn fixture_date(text: &str) -> bool {
+    use chrono::{Datelike, Timelike};
+    let Ok(date) = text.parse::<chrono::NaiveDateTime>() else {
+        return false;
+    };
+    // XMLA returns microseconds, including repeating fractions such as .003333.
+    let nanos = u64::from(date.nanosecond());
+    let remainder = (nanos * 300) % 1_000_000_000;
+    ((1900..=9999).contains(&date.year()) || text.starts_with("1899-12-30T"))
+        && nanos < 1_000_000_000
+        && nanos.is_multiple_of(1000)
+        && remainder.min(1_000_000_000 - remainder) <= 100_000
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
     const MODEL: &str = "table Items\n\tcolumn Id\n\t\tdataType: int64\n\t\tisKey\n\tcolumn Label = \"x\"\ntable Sales\n\tcolumn Item\n\t\tdataType: int64\n\t\tisNullable: false\nrelationship link\n\tfromColumn: Sales.Item\n\ttoColumn: Items.Id\n";
+
+    #[test]
+    fn storage_limits_are_checked_by_cell_before_provisioning() {
+        let model = dax_model::load_tmdl([(
+            "T.tmdl",
+            "table T\n\tcolumn Amount\n\t\tdataType: decimal\n",
+        )]);
+        let check = |units: &str| {
+            let data = json!({"tables":[{"name":"T","columns":[{"name":"Amount","type":"currency"}],
+                "rows":[[Value::Blank],[{"kind":"currency","value":units}]]}]});
+            Fixtures::parse(&data.to_string(), &model).err()
+        };
+        for units in [
+            "-9223372036854775807",
+            "9223372036854775806",
+            "9007199254740991234",
+        ] {
+            assert_eq!(check(units), None);
+        }
+        for units in [
+            "-9223372036854775808",
+            "9223372036854775807",
+            "9223372036854775808",
+        ] {
+            assert!(check(units).unwrap().contains("T[Amount] row 1"));
+        }
+        assert!(fixture_date("2024-02-29T00:00:00.003333"));
+        assert!(fixture_date("1899-12-30T01:02:03"));
+        assert!(!fixture_date("2024-02-29T00:00:00.001"));
+    }
 
     #[test]
     fn routing_is_independent_of_the_cases_and_rejects_secrets() {

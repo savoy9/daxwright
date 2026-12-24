@@ -7,6 +7,28 @@ use std::{
     path::Path,
 };
 
+pub fn cleanup_fixture(id: &str) -> Result<CommandResult, String> {
+    let runner = dax_live::Runner::new(dax_contract::Budget {
+        queries: 0,
+        rows: 0,
+        time_ms: 120_000,
+    });
+    dax_test::suite::cleanup(id)?;
+    let mut result = runner.finish(Ok(()));
+    if let dax_contract::Outcome::Ok {
+        engine: Some(report),
+    } = &mut result.outcome
+    {
+        report.cleanup = Some(Box::new(dax_contract::profile::Cleanup {
+            models: Some(dax_contract::profile::ModelCleanup {
+                confirmed_absent: vec![id.to_owned()],
+            }),
+            ..Default::default()
+        }));
+    }
+    Ok(result)
+}
+
 pub fn run(
     command: &str,
     target: Target<'_>,

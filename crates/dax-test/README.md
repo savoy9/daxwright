@@ -2,7 +2,7 @@
 
 `test` checks explicit expectations. `equiv` compares two versions over
 generated filter contexts. Both use Power BI for every value. Neither writes
-to the model. Keep the suite and synthetic inputs beside the model in Git.
+to a dev model. Hosted fixtures create their own temporary model. Keep the suite and synthetic inputs beside the model in Git.
 Keep live results, connection details and snapshots private.
 
 ## Run a suite
@@ -13,7 +13,7 @@ daxwright test tests/cases.json --model definition --desktop 12345 --case units 
 daxwright test tests/cases.json --edits definition --config tests/targets.json --target hosted --case units --format junit
 ```
 
-`--model` binds the tests to local TMDL, then queries the **deployed**
+For **dev model** cases `--model` binds the tests to local TMDL, then queries the **deployed**
 definitions. `--edits` binds to the candidate folder and injects its changed
 measures, functions and all dependent measures with the same
 [safety checks as run](../dax-live/README.md#previewing-edits). Use a complete
@@ -114,6 +114,9 @@ whole-number column; `Units = SUM(Lines[Qty])`.
 Use exact TMDL **model names**, not source names. Include a typed header
 even for empty tables. Don't supply calculated columns, calculated tables
 or calculation groups. Use `integer` for Int64 and `currency` for Decimal.
+Fixture integers and currency units must be in `-9223372036854775807`
+through `9223372036854775806` inclusive. Use 1900–9999 for calendar years,
+1899-12-30 for time only and engine ticks (1/300 second) for fractions.
 `--check` reports stale tables and columns by file and name, mismatched
 types and widths, blanks in keys or `isNullable: false` columns, and
 duplicates in keys, unique columns and relationship one-sides. Nonblank
@@ -125,9 +128,9 @@ Offline checks compare strings in lowercase, not with the engine's full
 collation, and cannot verify membership against calculated data.
 Use another fixture file for another set of inputs.
 
-**Fixture execution is not available yet.** A selected fixture is `notRun`
-and makes a live run incomplete (2), never a pass or a query against the
-dev model. Offline success says `checked`, not `passed`.
+**Local fixtures are not available yet.** A selected local fixture is
+`notRun` and makes a live run incomplete (2), never a pass or a query
+against the dev model. Offline success says `checked`, not `passed`.
 
 Example `--config tests/targets.json` (no tokens or credentials):
 
@@ -149,6 +152,83 @@ an Azure CLI service-connection task. Both assume a trusted runner with
 and read metadata for edits. They check fixtures before login, run only
 `units` on an existing hosted dev model and publish JUnit. Both are examples,
 not run on those CI services. Never run untrusted changes with model access.
+
+### Hosted fixtures
+
+Supply a complete TOM-readable `definition` folder, including `database.tmdl`,
+and a config such as `{"target":"hosted","workspace":"powerbi://api.powerbi.com/v1.0/myorg/Example"}`.
+Use the unique, exact workspace name. Only selected dev cases need `model`.
+Use a dedicated trusted workspace: **this writes a temporary model** and
+other workspace users may see the synthetic rows and model logic.
+
+From the repo root with the .NET 8 SDK or newer, publish the optional helper
+and keep its output together. It restores Microsoft.AnalysisServices from
+NuGet. Run with a compatible .NET runtime (8 or newer), Azure CLI signed in
+with `az login`, and the Rust CLI. No Desktop, Tabular Editor, gateway,
+lakehouse or source credentials. On Linux/macOS set `DAXWRIGHT_HELPER` to
+the absolute DLL path with `export` instead of `$env:`.
+
+```powershell
+dotnet publish helper -c Release -o target/fixture-helper
+$env:DAXWRIGHT_HELPER = (Resolve-Path target/fixture-helper/Daxwright.Helper.dll).Path
+daxwright test tests/cases.json --model definition --fixtures tests/data.json --config tests/targets.json --target hosted --case total --case byQty
+```
+
+Use an XMLA **Read Write** capacity with tenant XMLA access enabled,
+workspace discovery and create/process/read/delete permissions. For a
+[user](https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-connect-tools)
+start with Contributor, workspace read and dataset read/write access
+(`Workspace.Read.All`, `Dataset.ReadWrite.All` for delegated REST).
+Build alone is insufficient. Memberships are removed, not role filters:
+use a user Admin for `--role` with unassigned roles. For
+[service principals](https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-service-principal)
+enable Fabric API access for the identity and grant Member or Admin on a
+dedicated capacity workspace. Don't use app-only identities for impersonation.
+The live checks used a user Admin, not an app or a least-privilege account.
+
+One model serves all selected fixtures. TOM replaces physical partitions,
+source expressions, data sources and refresh policies with constant DAX
+calculated tables. Existing calculations, relationships and roles stay.
+Unrecognized source shapes are refused. XMLA `create` (never replace) and
+model-wide `calculate` precede an owner readback of typed rows including
+duplicates, empty inputs and blanks. The runner also checks calculated object
+states and reads derived columns and tables before assertions. Verification
+consumes query and row budgets, but owner rows never appear in case replays.
+Use `--model definition --edits candidate` to compare complete folders
+and inject supported changes with `DEFINE MEASURE` rather than deploying
+the candidate. A case can also supply query-local definitions directly.
+Use small inputs for correctness only: these tables don't reproduce
+ingestion, compression, folding or Direct Lake performance.
+
+The helper prints the run ID and phase timings to stderr. It locks a private
+intent in `~/.daxwright/models` before creating anything. Keep that directory
+on persistent storage for a CI runner; never upload it as a public artifact.
+On success, failure, interrupt or timeout it checks the workspace, exact
+service ID and independent owner annotation, deletes by ID and confirms
+absence. Cleanup can outlast the test deadline. If killed or cleanup is
+unconfirmed, use the run ID (the `.json` stem) on the same account:
+
+```powershell
+daxwright cleanup --fixture <run-id>
+```
+
+Recovery takes the same lock. `engine.cleanup.models.confirmedAbsent`
+lists the recovered run ID, not a service ID. If interrupted before ID capture, it reconciles
+the exact random name with the marker and service ID. An unknown outcome or
+identity mismatch keeps the record and exits 2. Investigate rather than
+pruning by name. No token or fixture data is in the ledger.
+
+Run `dotnet run --project helper/tests -c Release` offline. With a dedicated
+workspace and the helper configured, `uv run --no-project python crates/dax-test/tests/hosted.py --workspace <XMLA-URL>`
+runs the opt-in service controls. Correct and Direct Lake shaped inputs
+returned one red and two total orders. An inactive relationship gave two
+red; counting lines instead of distinct orders gave three total. The
+memberless role saw one order. The same readback checked empty and all-blank
+columns, Int64 limits, currency in ten-thousandths (including
+`9007199254740991234`), floats, timestamps, Booleans and blank versus empty
+text. This engine rejected positive currency `9223372036854775807` at
+materialization, despite successful Calculate; `9223372036854775806` and
+`-9223372036854775807` loaded exactly. Never round an unsupported value.
 
 ## Snapshots and reports
 
@@ -185,6 +265,7 @@ no failure (check or record alone is not a test pass), **1** a failed
 assertion and **2** incomplete, including a clipped result. For a regression
 gate require exit 0 **and** positive comparisons. The whole invocation shares
 `--max-queries 16 --max-rows 1000 --timeout-ms 30000` unless overridden.
+The default timeout is 120000 ms when running hosted fixtures.
 
 ## Compare two versions of a measure
 

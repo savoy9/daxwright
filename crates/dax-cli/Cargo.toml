@@ -12,6 +12,7 @@ name = "daxwright"
 path = "src/main.rs"
 
 [dependencies]
+ctrlc = "3.4"
 dax-debug = { path = "../dax-debug" }
 dax-test = { path = "../dax-test" }
 dax-contract = { path = "../dax-contract" }

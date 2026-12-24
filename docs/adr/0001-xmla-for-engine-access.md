@@ -1,6 +1,6 @@
-# XMLA for engine access, REST only for finding models
+# XMLA for engine access, REST for discovery and fixture deletion
 
-Everything that touches a model goes over XMLA. The Power BI REST API is used only to find workspaces and models. Query speed was about equal in our tests, but XMLA also gives metadata, traces, cancellation and access to local Desktop.
+Engine work goes over XMLA. The Power BI REST API is used to find workspaces and models and, under [0010](0010-disconnected-fixture-models.md), delete a verified fixture by ID. Query speed was about equal in our tests, but XMLA also gives metadata, traces, cancellation and access to local Desktop.
 
 ## Consequences
 

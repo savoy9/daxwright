@@ -493,6 +493,50 @@ impl Runner {
         self.charge_rows(used.rows)
     }
 
+    /// Owner-only setup must consume the same budget but never publish
+    /// unrestricted rows or diagnostics in a view-as report.
+    pub fn preflight(
+        &mut self,
+        execution: &Execution<'_>,
+        work: impl FnOnce(&mut Runner) -> Result<(), String>,
+    ) -> Result<(), String> {
+        if self.report.used.queries != 0 {
+            return Err("Setup must precede query execution.".into());
+        }
+        self.report.identity = execution.identity.clone();
+        let mut setup = Self::new(self.report.budget);
+        setup.start = self.start;
+        let result = work(&mut setup);
+        self.charge_usage(setup.report.used)?;
+        self.truncated |= setup.truncated;
+        result?;
+        if !setup.warnings.is_empty() || setup.has_engine_warnings() {
+            return Err("Setup produced engine warnings.".into());
+        }
+        Ok(())
+    }
+
+    /// Recheck the marker on the connected catalog before sending any DAX.
+    pub fn verify_annotation(
+        &self,
+        sessions: &mut Sessions,
+        name: &str,
+        expected: &str,
+    ) -> Result<(), String> {
+        self.cancellation.timed(sessions.metadata(), self.remaining()?, |c| {
+            let rows = c.discover(&xmla_rs::DiscoverRequest::new("TMSCHEMA_ANNOTATIONS"))
+                .map_err(|_| "Cannot verify the model annotation.")?;
+            let key = rows.column_index("Name").ok_or("Missing annotation name.")?;
+            let value = rows.column_index("Value").ok_or("Missing annotation value.")?;
+            let mut found = rows.rows.iter().filter(|row| matches!(row.get(key), Some(Cell::Text(n)) if n == name));
+            if !matches!(found.next().and_then(|row| row.get(value)), Some(Cell::Text(v)) if v == expected)
+                || found.next().is_some() {
+                return Err("Missing, changed or ambiguous model annotation.".into());
+            }
+            Ok(())
+        })
+    }
+
     /// Row probes unpack a bounded table from one cell of a verified visual.
     pub fn charge_rows(&mut self, rows: u32) -> Result<(), String> {
         if rows > self.report.budget.rows - self.report.used.rows {

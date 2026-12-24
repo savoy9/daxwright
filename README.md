@@ -22,7 +22,7 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | `dax-model` | Typed model for DAX binding, with file positions and diagnostics | TMDL folders |
 | [`dax-live`](crates/dax-live/) | Load models and execute bounded DAX over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
-| [`dax-test`](crates/dax-test/) | Test measures without deployment | Typed cases, offline fixture checks, private snapshots, generated contexts and dependent measures |
+| [`dax-test`](crates/dax-test/) | Test measures without changing a dev model | Typed cases, temporary hosted fixtures, private snapshots, generated contexts and dependent measures |
 | [`dax-debug`](crates/dax-debug/) | Probe a scalar or explain a measure in a visual cell | Desktop and service models |
 | `dax-cli` | Run `daxwright` | CLI and [stdio MCP server](#register-the-mcp-server) with offline checks, model lookup and live tools |
 
@@ -85,6 +85,16 @@ Defaults: one request, 100 rows total (`--max-rows`), 30 seconds
 (`--timeout-ms 30000`). `engine.budget` and `engine.used` report those
 units. Check `truncated` even on `ok` (0). `degraded` (1) has values
 and a reason. `refused` (2) has no values, even after a late engine error.
+
+## Run a synthetic fixture
+
+`daxwright test tests/cases.json --model definition --fixtures tests/data.json --config tests/targets.json --target hosted --case total`
+creates one disconnected model, verifies the loaded rows and calculations,
+runs the selected fixture cases and deletes it. Only the workspace is needed,
+not an existing model. See [setup, write permissions and recovery](crates/dax-test/#hosted-fixtures)
+before running it. Only hosted fixtures and their cleanup need the optional
+.NET helper. Add `--check` for an offline check without sign-in or writes.
+Desktop fixture execution is not available yet.
 
 ## Test as a role or user
 
