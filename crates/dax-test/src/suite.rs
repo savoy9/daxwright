@@ -591,6 +591,26 @@ mod tests {
     }
 
     #[test]
+    fn duplicate_heavy_exact_rows_keep_multiplicities_without_tolerant_search() {
+        let a = vec![vec![Double(-0.), Integer(i64::MAX)]; 2_500];
+        let mut b = vec![vec![Double(0.), Integer(i64::MAX)]; 1_250];
+        b.extend(vec![vec![Double(0.), Currency(i64::MAX)]; 1_250]);
+        let diff = compare::rows(&a, &b, &[], false, Tolerance::default()).unwrap();
+        assert_eq!(diff.matched, 1_250);
+        assert_eq!(diff.changed.len(), 1_250);
+        assert_eq!(diff.changed[0], (1_250, 1_250));
+        let tolerant = Tolerance {
+            relative: 1e-9,
+            ..Default::default()
+        };
+        assert!(
+            compare::rows(&a, &b, &[], false, tolerant)
+                .unwrap_err()
+                .contains("budget")
+        );
+    }
+
+    #[test]
     fn duplicate_matching_reassigns_tolerant_pairs_and_keeps_key_multiplicity() {
         let row = |k, x| vec![Integer(k), Currency(x), Double(1e10)];
         let a = vec![row(1, 2), row(1, 1), row(2, 5), row(3, 0)];

@@ -29,21 +29,76 @@ impl Tolerance {
 }
 
 fn key_cell(cell: &Value) -> Result<&Value, String> {
-    match cell {
-        Value::Double(n) if !n.is_finite() => Err("Non-finite row key.".into()),
-        Value::Double(0.0) => Ok(&Value::Double(0.0)),
-        cell => Ok(cell),
+    if matches!(cell, Value::Double(n) if !n.is_finite()) {
+        return Err("Non-finite row key.".into());
     }
+    Ok(normalized(cell))
+}
+
+fn normalized(cell: &Value) -> &Value {
+    match cell {
+        Value::Double(0.0) => &Value::Double(0.0),
+        cell => cell,
+    }
+}
+
+fn leftovers(
+    diff: &mut RowComparison,
+    unmatched: Vec<usize>,
+    mut extra: impl Iterator<Item = usize>,
+) {
+    for i in unmatched {
+        if let Some(j) = extra.next() {
+            diff.changed.push((i, j));
+        } else {
+            diff.missing.push(i);
+        }
+    }
+    diff.extra.extend(extra);
+}
+
+fn exact_group(
+    left: &[usize],
+    right: &[usize],
+    expected: &[Vec<Value>],
+    actual: &[Vec<Value>],
+    diff: &mut RowComparison,
+) -> Result<(), String> {
+    let key = |row: &[Value]| {
+        serde_json::to_vec(&row.iter().map(normalized).collect::<Vec<_>>())
+            .map_err(|e| e.to_string())
+    };
+    let mut positions = BTreeMap::<_, Vec<usize>>::new();
+    for &j in right.iter().rev() {
+        positions.entry(key(&actual[j])?).or_default().push(j);
+    }
+    let mut unmatched = Vec::new();
+    for &i in left {
+        if positions
+            .get_mut(&key(&expected[i])?)
+            .and_then(Vec::pop)
+            .is_some()
+        {
+            diff.matched += 1;
+        } else {
+            unmatched.push(i);
+        }
+    }
+    let mut extra: Vec<_> = positions.into_values().flatten().collect();
+    extra.sort_unstable();
+    leftovers(diff, unmatched, extra.into_iter());
+    Ok(())
 }
 
 // Greedy pairing can steal the only match for another row within tolerance.
 // Find an augmenting path, iteratively so large duplicate groups cannot overflow the stack.
-fn pair_group(
+fn tolerant_group(
     left: &[usize],
     right: &[usize],
     equal: impl Fn(usize, usize) -> bool,
     diff: &mut RowComparison,
-) {
+    remaining: &mut usize,
+) -> Result<(), String> {
     let mut owner: Vec<Option<usize>> = vec![None; right.len()];
     let mut unmatched = Vec::new();
     for &start in left {
@@ -53,6 +108,9 @@ fn pair_group(
             let Some((i, previous)) = queue.pop_front() else {
                 break false;
             };
+            *remaining = remaining.checked_sub(right.len()).ok_or(
+                "Tolerance matching budget exhausted. Add exact keys or use ordered results.",
+            )?;
             for (j, &row) in right.iter().enumerate() {
                 if via[j].is_some() || !equal(i, row) {
                     continue;
@@ -77,18 +135,12 @@ fn pair_group(
             unmatched.push(start);
         }
     }
-    let mut extra = right
+    let extra = right
         .iter()
         .zip(owner)
         .filter_map(|(&j, i)| i.is_none().then_some(j));
-    for i in unmatched {
-        if let Some(j) = extra.next() {
-            diff.changed.push((i, j));
-        } else {
-            diff.missing.push(i);
-        }
-    }
-    diff.extra.extend(extra);
+    leftovers(diff, unmatched, extra);
+    Ok(())
 }
 
 pub(crate) fn rows(
@@ -120,8 +172,13 @@ pub(crate) fn rows(
             .all(|(x, y)| tolerance.equal(x, y))
     };
     let mut diff = RowComparison::default();
+    let mut remaining = 4_000_000;
     for [left, right] in groups.values() {
-        pair_group(left, right, equal, &mut diff);
+        if tolerance.relative == 0. && tolerance.currency == 0 && tolerance.absolute == 0. {
+            exact_group(left, right, expected, actual, &mut diff)?;
+        } else {
+            tolerant_group(left, right, equal, &mut diff, &mut remaining)?;
+        }
     }
     Ok(diff)
 }
