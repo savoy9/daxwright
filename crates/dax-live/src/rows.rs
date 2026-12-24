@@ -142,7 +142,8 @@ projection! {
         default_detail_rows_definition_id: Ref, calculation_group_id: Ref }
     columns: Column { id: Id, table_id: Id, type_: Number, explicit_name: Text,
         inferred_name: Text, explicit_data_type: Number, inferred_data_type: Number,
-        description: Text, is_hidden: Flag, is_key: Flag, source_column: Text, expression: Text,
+        description: Text, is_hidden: Flag, is_key: Flag, is_unique: Flag, is_nullable: Flag,
+        source_column: Text, expression: Text,
         sort_by_column_id: Ref, format_string: Text, display_folder: Text }
     measures: Measure { id: Id, table_id: Id, name: String, description: Text,
         is_hidden: Flag, data_type: Number, expression: Text, format_string: Text,

@@ -205,6 +205,10 @@ impl<'a> Query<'a> {
         &self.dax
     }
 
+    pub fn evaluations(&self) -> usize {
+        self.evaluations
+    }
+
     fn append(&mut self, text: &str, original: usize, body: Option<&'a Expression>) {
         let start = self.dax.len();
         self.dax.push_str(text);

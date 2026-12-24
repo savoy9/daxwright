@@ -22,9 +22,9 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | `dax-model` | Typed model for DAX binding, with file positions and diagnostics | TMDL folders |
 | [`dax-live`](crates/dax-live/) | Load models and execute bounded DAX over XMLA | Power BI Desktop on Windows and the service |
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
-| [`dax-test`](crates/dax-test/) | Compare measure versions without deployment | Generated filter contexts, query replay and dependent measures |
+| [`dax-test`](crates/dax-test/) | Test measures without deployment | Typed cases, offline fixture checks, private snapshots, generated contexts and dependent measures |
 | [`dax-debug`](crates/dax-debug/) | Probe a scalar or explain a measure in a visual cell | Desktop and service models |
-| `dax-cli` | Run `daxwright` | `check`, `run`, `equiv`, `probe`, `explain`, `diverge`, `why_blank` and a local MCP server for checks and model lookup |
+| `dax-cli` | Run `daxwright` | `check`, `run`, `test`, `equiv`, `probe`, `explain`, `diverge`, `why_blank` and a local MCP server for checks and model lookup |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -86,7 +86,7 @@ and a reason. `refused` (2) has no values, even after a late engine error.
 
 ## Test as a role or user
 
-`run`, `equiv` and the debugger commands use your own access by default. To
+`run`, `test`, `equiv` and the debugger commands use your own access by default. To
 test a different view, add `--role <name>` once per role, `--as-user <UPN>`
 once, or both. Use exact role names, not a comma-separated list.
 

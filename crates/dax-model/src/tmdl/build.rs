@@ -54,6 +54,8 @@ impl Loader {
                     data_type: c.decoded("datatype"),
                     is_hidden: c.flag("ishidden"),
                     is_key: c.flag("iskey"),
+                    is_unique: c.flag("isunique"),
+                    is_nullable: c.text("isnullable").map(|_| c.flag("isnullable")),
                     is_calculated_table_column: calculated && !c.fields.contains_key("expression"),
                     source_column: c.string("sourcecolumn"),
                     expression: c.expression("expression"),

@@ -86,6 +86,8 @@ pub struct Column {
     pub data_type: Option<DataType>,
     pub is_hidden: bool,
     pub is_key: bool,
+    pub is_unique: bool,
+    pub is_nullable: Option<bool>,
     pub is_calculated_table_column: bool,
     pub source_column: Option<String>,
     pub expression: Option<Expression>,

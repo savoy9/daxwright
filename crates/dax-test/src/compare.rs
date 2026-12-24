@@ -1,7 +1,130 @@
 use dax_contract::{
-    Cell, Coverage, Difference, DifferenceKind, QueryPair, QueryResult, ResultSet, Value,
+    Cell, Coverage, Difference, DifferenceKind, QueryPair, QueryResult, ResultSet, RowComparison,
+    Value,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+#[derive(Default, Clone, Copy)]
+pub(crate) struct Tolerance {
+    pub absolute: f64,
+    pub relative: f64,
+    pub currency: u64,
+}
+
+impl Tolerance {
+    fn equal(self, x: &Value, y: &Value) -> bool {
+        if x == y {
+            return true;
+        }
+        match (x, y) {
+            (Value::Currency(a), Value::Currency(b)) => a.abs_diff(*b) <= self.currency,
+            (Value::Double(a), Value::Double(b)) if a.is_finite() && b.is_finite() => {
+                let delta = (a - b).abs();
+                let scale = a.abs().max(b.abs());
+                delta <= self.absolute || (self.relative > 0. && delta / scale <= self.relative)
+            }
+            _ => false,
+        }
+    }
+}
+
+fn key_cell(cell: &Value) -> Result<&Value, String> {
+    match cell {
+        Value::Double(n) if !n.is_finite() => Err("Non-finite row key.".into()),
+        Value::Double(0.0) => Ok(&Value::Double(0.0)),
+        cell => Ok(cell),
+    }
+}
+
+// Greedy pairing can steal the only match for another row within tolerance.
+// Find an augmenting path, iteratively so large duplicate groups cannot overflow the stack.
+fn pair_group(
+    left: &[usize],
+    right: &[usize],
+    equal: impl Fn(usize, usize) -> bool,
+    diff: &mut RowComparison,
+) {
+    let mut owner: Vec<Option<usize>> = vec![None; right.len()];
+    let mut unmatched = Vec::new();
+    for &start in left {
+        let mut queue = VecDeque::from([(start, None)]);
+        let mut via = vec![None; right.len()];
+        let found = 'search: loop {
+            let Some((i, previous)) = queue.pop_front() else {
+                break false;
+            };
+            for (j, &row) in right.iter().enumerate() {
+                if via[j].is_some() || !equal(i, row) {
+                    continue;
+                }
+                via[j] = Some((i, previous));
+                if let Some(other) = owner[j] {
+                    queue.push_back((other, Some(j)));
+                } else {
+                    let mut next = Some(j);
+                    while let Some(k) = next {
+                        let (i, prev) = via[k].unwrap();
+                        owner[k] = Some(i);
+                        next = prev;
+                    }
+                    break 'search true;
+                }
+            }
+        };
+        if found {
+            diff.matched += 1;
+        } else {
+            unmatched.push(start);
+        }
+    }
+    let mut extra = right
+        .iter()
+        .zip(owner)
+        .filter_map(|(&j, i)| i.is_none().then_some(j));
+    for i in unmatched {
+        if let Some(j) = extra.next() {
+            diff.changed.push((i, j));
+        } else {
+            diff.missing.push(i);
+        }
+    }
+    diff.extra.extend(extra);
+}
+
+pub(crate) fn rows(
+    expected: &[Vec<Value>],
+    actual: &[Vec<Value>],
+    keys: &[usize],
+    ordered: bool,
+    tolerance: Tolerance,
+) -> Result<RowComparison, String> {
+    let mut groups = BTreeMap::<String, [Vec<usize>; 2]>::new();
+    for (side, rows) in [expected, actual].iter().enumerate() {
+        for (i, row) in rows.iter().enumerate() {
+            let key = if ordered {
+                i.to_string()
+            } else {
+                let key = keys
+                    .iter()
+                    .map(|&k| key_cell(&row[k]))
+                    .collect::<Result<Vec<_>, _>>()?;
+                serde_json::to_string(&key).map_err(|e| e.to_string())?
+            };
+            groups.entry(key).or_default()[side].push(i);
+        }
+    }
+    let equal = |i: usize, j: usize| {
+        expected[i]
+            .iter()
+            .zip(&actual[j])
+            .all(|(x, y)| tolerance.equal(x, y))
+    };
+    let mut diff = RowComparison::default();
+    for [left, right] in groups.values() {
+        pair_group(left, right, equal, &mut diff);
+    }
+    Ok(diff)
+}
 
 fn index(set: &ResultSet) -> Result<(usize, BTreeMap<String, usize>), String> {
     let mut columns = BTreeMap::new();
@@ -23,12 +146,7 @@ fn index(set: &ResultSet) -> Result<(usize, BTreeMap<String, usize>), String> {
         }
         let mut key = BTreeMap::new();
         for (name, &column) in &columns {
-            let cell = match &row[column] {
-                Value::Double(n) if !n.is_finite() => return Err("Non-finite row key.".into()),
-                Value::Double(0.0) => &Value::Double(0.0),
-                cell => cell,
-            };
-            key.insert(name, cell);
+            key.insert(name, key_cell(&row[column])?);
         }
         // The wire encoding distinguishes types and preserves all integer digits.
         let key = serde_json::to_string(&key).map_err(|e| e.to_string())?;
@@ -99,6 +217,10 @@ pub(crate) fn compare(
     contexts: &[String],
     tolerance: f64,
 ) -> Result<QueryPair, String> {
+    let tolerance = Tolerance {
+        absolute: tolerance,
+        ..Default::default()
+    };
     let a = &queries[left].result_sets;
     let b = &queries[left + 1].result_sets;
     let mut pair = QueryPair {
@@ -155,9 +277,7 @@ pub(crate) fn compare(
                     coverage.both_blank += usize::from(*x == Value::Blank);
                     continue;
                 }
-                if let (Value::Double(x), Value::Double(y)) = (x, y)
-                    && (x - y).abs() <= tolerance
-                {
+                if tolerance.equal(x, y) {
                     coverage.tolerated += 1;
                     continue;
                 }

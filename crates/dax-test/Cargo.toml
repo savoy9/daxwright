@@ -13,6 +13,9 @@ dax-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.2.0" }
 dax-live = { path = "../dax-live" }
 dax-model = { path = "../dax-model" }
 dax-semantics = { path = "../dax-semantics" }
+chrono = { version = "0.4", default-features = false }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [lints]

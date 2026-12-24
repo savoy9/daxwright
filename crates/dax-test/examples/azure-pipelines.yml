@@ -1,0 +1,26 @@
+# Use a trusted Linux agent with daxwright and az on PATH.
+trigger: none
+pr: none
+pool:
+  name: daxwright
+steps:
+  - checkout: self
+    persistCredentials: false
+  - bash: daxwright test tests/cases.json --model definition --fixtures tests/data.json --check --format summary
+    displayName: Check cases and fixture rows before sign-in
+  - task: AzureCLI@2
+    displayName: Run the selected dev model case without deploying edits
+    inputs:
+      azureSubscription: dev-federated-service-connection
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        daxwright test tests/cases.json --edits definition --config tests/targets.json \
+          --target hosted --case units --format junit > "$AGENT_TEMPDIRECTORY/measures.xml"
+  - task: PublishTestResults@2
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      searchFolder: $(Agent.TempDirectory)
+      testResultsFiles: measures.xml
+      failTaskOnFailedTests: true
