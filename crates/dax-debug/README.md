@@ -45,14 +45,19 @@ An optional `refusal` explains why that occurrence cannot be selected.
 Use exact output labels as in `run`, with the zero-based `resultSet` and every
 typed grouping key, e.g. `"row":{"Dispatch[Depot]":{"kind":"string","value":"West"}}`.
 For a matrix, specify **both** axes and all Boolean subtotal flags, not the
-index. The command resolves it through the matching ordered axis result.
-For `EVALUATE { [Total Units] }`, use `[Value]` and `{}`. For
+index. If the header result has no `ORDER BY`, the debugger asks the engine
+to verify the index instead of trusting the order in which headers arrived.
+For `EVALUATE { [Total Units], 0 }`, use `[Value]` and `{}`. For
+`EVALUATE { (1, [Total Units]), (2, 0) }`, use `[Value2]` and `{}`.
+The selected constructor column must have just one nonliteral expression,
+whose uncoerced value identifies exactly one row. For
 `EVALUATE ROW("v", [Total Units]+2)`, use `[v]` and `{}`. Inline expressions
 keep their query spans and are not converted to measures.
 
-The baseline, optional calculation group selection, independent row check
+The baseline, optional address check, calculation group selection, independent row check
 when required and companion share `--max-queries` (4), `--max-rows` (2,000)
-and `--timeout-ms` (30,000).
+and `--timeout-ms` (30,000). Unsorted headers and multi-cell constructors
+cost one extra request per cell, shared across steps in `explain`.
 The exact DAX texts are in `engine.queries`.
 Only the selected value or row set is returned, at the original result
 ordinal in the last replay; other result sets are empty after comparison.
@@ -86,7 +91,9 @@ join two samples by position. An empty table has columns and zero rows.
 `--row-limit` defaults to 100 per bag (1–1,000). The effective `limit` can
 be lower: `--max-rows` pays for the complete visual replays and the decoded
 rows returned. A shorter list sets **both** `replay.rows.truncated` and the
-command's `truncated`, even on `ok`. The visual itself must never be truncated.
+command's `truncated`, even on `ok`. Multi-cell constructors, unsorted
+matrices and three-level steps instead refuse a clipped bag with
+`probe-row-limit`. The visual itself must never be truncated.
 
 Inputs need 1–16 known scalar columns. They include model tables, `VALUES`,
 `DISTINCT`, `FILTER`, grouping-only `SUMMARIZE`, same-table `ALL` (existing
@@ -112,14 +119,17 @@ parent at index `i`, `replay.rows.children[i]` is part of that same record:
 `{kind:"reached",data,rows}` holds the child result set and its own count,
 limit and truncation metadata, or `{kind:"skipped"}` means the inner
 iterator did not run. An empty `data.rows` is a reached empty domain.
-Look up `replay.column` in the child columns. The outer input must give
+At three levels, follow `children` again for each middle row. Look up
+`replay.column` in the leaf columns. Both parent inputs must give
 unique keys: `VALUES` or `DISTINCT` of one column, `ALL` of one or more
 columns, or grouping-only `SUMMARIZE`. `FILTER`, `TOPN` and `CALCULATETABLE`
 can wrap these domains without duplicating a key. The replay keeps the
 original expression, including boundary ties and the distinction between
 `VALUES` and `DISTINCT` on a blank key. Each child stays with the **whole**
 parent tuple. Splitting its columns across grouping levels, nesting more
-than two deep, duplicate-prone parents and unproven demand are refused.
+than three deep, duplicate-prone parents and unproven demand are refused.
+For an iterator in a `VAR` initializer, the independent check accepts
+direct eager uses such as `RETURN n+1`, not `RETURN IF(test,n,0)`.
 
 Boolean calculation filters, including inside `KEEPFILTERS`, are row probes
 too. For `CALCULATE([Total Units], Dispatch[Depot]="West")`, select the
@@ -136,7 +146,7 @@ It checks the count, re-aggregates the full bodies (counts matches for
 floating-point change can refuse the node. Simple legacy probes bound
 `TOCSV`, not the iteration.
 
-Nested, conditional, extended-input and matrix row steps cost **one extra
+Nested, conditional, extended-input, multi-cell constructor and matrix row steps cost **one extra
 query** each (normally three requests for `probe`, two per such step after
 the shared baseline in `explain`). The [independent check](src/rows/proof.rs)
 rebinds the source path and span, walks out through the original calls,
@@ -148,7 +158,12 @@ each parent. A missing check or a mismatch refuses the step.
 
 Matrix checks enumerate all groups at the chosen grain without rollups,
 with a keep marker. They need unpadded axes over the same `SUMMARIZECOLUMNS`
-and a lossless ordered index. A tuple must be wholly grouped or wholly
+and a lossless ordered index. With no header order, replay the original
+results plus two witnesses: headers sorted by every `SUBSTITUTEWITHINDEX`
+term and a copy of each key carried through `SUBSTITUTEWITHINDEX` itself.
+Require a permutation of the complete axis and matching contiguous indices
+starting at zero. Conflicting or incomplete explicit orders still refuse.
+A tuple must be wholly grouped or wholly
 ungrouped at **every** possible level. An original `ROLLUPGROUP` with a
 shared flag can meet that rule; the debugger never converts split levels.
 
@@ -376,6 +391,10 @@ variables, `TOPN`, `CALCULATETABLE`, `KEEPFILTERS`, `FILTER`, padding and
 renames. It adds native columns beside the expression in `SUMMARIZECOLUMNS`
 (using `IGNORE`), `ROW`, `ADDCOLUMNS`, `SELECTCOLUMNS` or `SUMMARIZE`.
 A single scalar constructor becomes a one-column `ROW` plus diagnostics.
+For a direct multi-cell constructor the replay keeps the whole table,
+checks the expression independently in a `ROW` and uses `CROSSJOIN` with
+one diagnostic row, without introducing a row context for the expression.
+No selection by source order, output position or approximate equality.
 Multiple evaluations can share a table. Every original column, typed value,
 blank, duplicate and row position must still match in every result.
 
@@ -420,6 +439,7 @@ original body could still see the selection, but the stripped copy could not.
 | `probe-calculation-context` | The selection, item, chosen branch or complete capture cannot be established. |
 | `probe-volatile` | The selected expression, a filter or its branch decision depends on a volatile call. |
 | `probe-untested`, `probe-projection`, `probe-matrix` | No traceable expression, faithful frame or lossless ordered axis mapping. |
+| `probe-constructor` | The expression cannot be identified or its type or value changed in the constructor. |
 | `probe-metadata` | Required model or security metadata is unavailable. [Inapplicable features](../dax-live/README.md#what-is-read) do not count as missing. |
 | `probe-missing`, `probe-ambiguous`, `probe-padded`, `probe-unreached` | No unique evaluated node in the requested cell. |
 | `probe-changed`, `probe-truncated`, `probe-snapshot` | Incomplete or changed evidence; no prefix is an answer. |
@@ -670,3 +690,72 @@ random counts, **five** focused comparisons matched, including ranked
 filtered-context ranked subset. The random sample alone did not verify a
 multi-column parent. Neither suite establishes correctness for arbitrary
 models, skipped evaluations or service targets.
+
+### Unsorted axes, third levels and constructors
+
+The [focused comparison](tests/coverage.py) uses the same two seeds and
+unmodified disposable DispatchLab as above. Build the trace reader, then:
+
+```powershell
+cargo build --release --locked -p dax-cli
+uv run --no-project python -B crates\dax-debug\tests\coverage.py $port --controls
+```
+
+We tried matrices first because Power BI generates indexed axes. Nested
+iterators come next: a third level can be hidden behind a measure call.
+Direct `EVALUATE` constructors are more characteristic of hand-written
+queries than visuals. This is a priority judgment, not a frequency estimate.
+
+* **Headers are not positions.** Desktop returned Kit, Box, Bag for the
+  unsorted header result but assigned ascending indices to Bag, Box, Kit.
+  Index zero in North was Bag (4 units), not Kit (1). Even equal cell
+  values would not establish the mapping.
+* **Totals are not rows.** The third level needs its own separators,
+  count, reachability and complete records under each middle key.
+  Replacing a nonwinning blank by zero or changing its key can preserve
+  every maximum. [Damaged replays](src/tests/iteration.rs) also change
+  indices, headers, siblings, parentage, skips and multiplicities, including
+  rows beyond the display limit. All must fail.
+* **Constructors are not source-ordered.** `{[Total Units],0}` returned
+  0 before 21. A text sibling converted 21 to text, a fractional sibling
+  made it double, and `{[Total Units],21}` produced two indistinguishable
+  matches. These controls refuse rather than guess.
+
+Numbers are **refused / logged match / native-only match**. Unverified
+was **zero in every row before and after**. The first three rows are the
+entire three original pattern buckets, 233 selections. The rest cover the
+additional affected cases: ordered matrices with three levels and row or
+table selections inside generated outer `VAR` initializers. Each selection
+counts once per seed. Before is `d1d089a` with the same evidence criteria.
+
+| Pattern | 4107 before | 4107 after | 17639 before | 17639 after |
+|---|---:|---:|---:|---:|
+| Unsorted matrix | 29/0/0 | 4/5/20 | 28/0/0 | 0/9/19 |
+| Three levels | 36/0/0 | 7/0/29 | 38/0/0 | 3/0/35 |
+| Multi-cell constructor | 54/0/0 | 3/23/28 | 48/0/0 | 4/20/24 |
+| Ordered matrix subset | 7/0/0 | 0/1/6 | 10/0/1 | 1/1/9 |
+| Derived parent subset | 7/1/2 | 1/2/7 | 4/1/2 | 0/1/6 |
+| Duplicate-prone subset | 1/0/2 | 1/0/2 | 0/0/4 | 0/0/4 |
+| `MINX` subset | 5/1/3 | 1/3/5 | 1/0/4 | 0/0/5 |
+| Multi-column parent subset | 5/0/2 | 1/2/4 | 10/0/0 | 6/1/3 |
+| Plain nested subset | 3/0/1 | 1/0/3 | 2/0/1 | 0/0/3 |
+| Other row subset | 6/7/7 | 0/8/12 | 6/3/3 | 0/8/4 |
+| Table subset | 3/2/0 | 0/4/1 | 5/2/0 | 0/7/0 |
+| **Focused total** | **156/11/17** | **19/48/117** | **152/6/15** | **14/47/112** |
+
+Both `probe` and the selected `explain` step had to match. For all returned
+values, native DAX derived from the generator's original marked source
+projects each depth separately with `GENERATE` and `CALCULATETABLE`. A
+single flattened result would lose empty parents. Compare typed fields,
+body values, skips and duplicates keyed by the complete ancestor path.
+The native query uses explicit cell filters **only** for this fixed grammar
+without `ALLSELECTED`, shadow filters, relationships or rollups. It never
+uses the debugger's query or packet. Credit a log first when the original
+instrumentation is conclusive. Neither comparison found a wrong value or
+missing row.
+
+Of 357 focused selections, **308 refusals fell to 33**: 17 split parent
+tuples, 9 unreached steps and 7 ambiguous constructors. Separately, all
+89 partly grouped tuple-filter row/table controls (45 and 44) still
+refused. These numbers do not reclassify the other unverified selections
+in the historical 958-selection run.

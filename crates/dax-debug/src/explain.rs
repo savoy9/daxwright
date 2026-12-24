@@ -272,12 +272,6 @@ impl Session<'_> {
             edited,
         } = subject;
         let Limits { budget, row_limit } = self.limits;
-        let selection = analysis.selection_plan(model);
-        let ordinary = if selection.is_none() {
-            Some(tree.select(analysis, path)?)
-        } else {
-            None
-        };
         let original;
         let base = match baseline {
             Some(sets) => sets,
@@ -285,6 +279,16 @@ impl Session<'_> {
                 original = self.baseline(&analysis.query, edits)?;
                 &original
             }
+        };
+        if let Some(query) = analysis.address_query() {
+            let sets = self.baseline(&query, edits)?;
+            analysis.check_address(base, &sets)?;
+        }
+        let selection = analysis.selection_plan(model);
+        let ordinary = if selection.is_none() {
+            Some(tree.select(analysis, path)?)
+        } else {
+            None
         };
         let row = analysis.locate(base, cell)?;
         let rows = base.iter().map(|s| s.rows.len() as u32).sum();
