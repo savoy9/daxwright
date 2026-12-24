@@ -7,9 +7,9 @@ keep a row alive on the other. Use full metadata access.
 The same rules apply to Import, Direct Lake, DirectQuery, Dual and composite
 models. You manage data loads between queries: an XMLA session is **not**
 a snapshot. `equiv` checks available model, partition and measure metadata
-before loading the model and after the last query. If it detects a change,
-it refuses the comparison. Run it again once the model is stable. Missing
-version fields alone cause no warning or refusal.
+before loading the model and after the last query. If it detects a model
+change, it refuses the comparison. Missing version fields and partition
+refresh timestamps or bookmarks alone cause no warning or refusal.
 
 ```powershell
 daxwright equiv --desktop 12345 '[Total Units]' 'SUMX(Dispatch, Dispatch[Units])'
@@ -156,8 +156,6 @@ caller before and after, blank suppression, errors and budget cuts. The
 `LOOKUPVALUE` comparison previously had unverified volatility; it now
 reports no difference found in 15 contexts on this model.
 
-MCP remains offline. Live `run` and `equiv` would need a server-configured
-approved target and edit root, credentials outside tool arguments, enforced
-budget ceilings and cancellation, explicit consent to return rows and
-definitions, and no result logging. Reuse these operations and the shared
-`CommandResult`; expose the verdict separately from protocol errors.
+[`run` and `equiv` over MCP](../../README.md#register-the-mcp-server) use
+the same operations and `CommandResult`. Pass `target` on each call and
+use `edits: true` instead of a path for the server's startup folder.

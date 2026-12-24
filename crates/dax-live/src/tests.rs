@@ -3,7 +3,7 @@ use dax_model::{Model, load_tmdl};
 use std::{fs, path::Path};
 
 #[test]
-fn only_desktop_requests_binary_xml_unless_disabled() {
+fn both_targets_request_binary_xml_unless_disabled() {
     use crate::Target;
     use xmla_rs::Encoding;
 
@@ -14,7 +14,7 @@ fn only_desktop_requests_binary_xml_unless_disabled() {
     };
     assert_eq!(desktop.encoding(false), Encoding::SxXpress);
     assert_eq!(desktop.encoding(true), Encoding::Xpress);
-    assert_eq!(service.encoding(false), Encoding::Xpress);
+    assert_eq!(service.encoding(false), Encoding::SxXpress);
     assert_eq!(service.encoding(true), Encoding::Xpress);
 }
 

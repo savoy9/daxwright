@@ -32,7 +32,8 @@ $result.engine.queries[-1].resultSets[0].rows[0][0]  # integer 21, not West's 3
 
 `--query -` reads the original UTF-8 DAX from stdin. `--edits` takes a complete
 [matching TMDL folder](../dax-live/README.md#previewing-edits) on both invocations.
-No deployment or model writes. No debugger command is an MCP tool.
+No deployment or model writes. All four commands also work [over MCP](../../README.md#register-the-mcp-server)
+with `edits: true` for the startup folder.
 
 `list` reads metadata but runs no DAX. Each `path` is a JSON array of opaque
 [node IDs](../../docs/adr/0006-shared-json-formats.md): each call site on the

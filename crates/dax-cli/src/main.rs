@@ -1,5 +1,5 @@
 use dax_contract::{CommandResult, Outcome};
-use dax_live::{DEFAULT_BUDGET, Dax, Target};
+use dax_live::{Dax, Target};
 use dax_model::{Load, load_tmdl};
 use dax_semantics::{Input, check};
 use std::io::{self, Read};
@@ -7,7 +7,9 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, fs};
 
+mod live;
 mod mcp;
+use live::{Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -16,17 +18,20 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright diverge (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <template|->] [--cell <JSON>] [explain limits]
        daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--edits <TMDL folder>] [explain limits]
-       daxwright mcp <TMDL folder>
+       daxwright mcp [TMDL folder]
 
 For engine commands, append [--role <name>]... [--as-user <UPN>].
 Desktop requires at least one role with --as-user.";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
-    if let [command, folder] = args.as_slice()
+    if let [command, folders @ ..] = args.as_slice()
         && command == "mcp"
+        && folders.len() <= 1
     {
-        return match mcp::serve(Path::new(folder)) {
+        // A panic payload could contain private DAX or engine data.
+        std::panic::set_hook(Box::new(|_| eprintln!("MCP internal error.")));
+        return match mcp::serve(folders.first().map(Path::new)) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("MCP stdio: {error}");
@@ -38,27 +43,28 @@ fn main() -> ExitCode {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
     }
-    let result = run(&args).unwrap_or_else(|reason| {
-        let mut result = refused(reason.clone());
-        if let Some(command @ ("probe" | "explain" | "diverge" | "why_blank")) =
-            args.first().map(String::as_str)
-        {
-            result.diagnostics.push(dax_contract::Diagnostic {
-                code: format!("{command}-input"),
-                message: reason,
-                severity: dax_contract::Severity::Error,
-                span: dax_contract::SourceSpan {
-                    source: dax_contract::Source::Dax,
-                    start: 0,
-                    end: 0,
-                },
-                fix: None,
-            });
-        }
-        result
-    });
+    let result =
+        run(&args).unwrap_or_else(|reason| input_error(args.first().map(String::as_str), reason));
     println!("{}", serde_json::to_string(&result).unwrap());
     ExitCode::from(result.outcome.exit_code())
+}
+
+fn input_error(command: Option<&str>, reason: String) -> CommandResult {
+    let mut result = refused(reason.clone());
+    if let Some(command @ ("probe" | "explain" | "diverge" | "why_blank")) = command {
+        result.diagnostics.push(dax_contract::Diagnostic {
+            code: format!("{command}-input"),
+            message: reason,
+            severity: dax_contract::Severity::Error,
+            span: dax_contract::SourceSpan {
+                source: dax_contract::Source::Dax,
+                start: 0,
+                end: 0,
+            },
+            fix: None,
+        });
+    }
+    result
 }
 
 fn refused(reason: String) -> CommandResult {
@@ -145,11 +151,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
                 node = Some(value.as_str())
             }
             "--row-limit" if debug && row_limit.is_none() => {
-                let n = positive()?;
-                if n > 1000 {
-                    return Err("Expected --row-limit from 1 to 1000.".into());
-                }
-                row_limit = Some(n);
+                row_limit = Some(positive()?);
             }
             "--expression" if matches!(command.as_str(), "check" | "run") && dax.is_none() => {
                 dax = Some((flag, value))
@@ -195,87 +197,47 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     } else {
         Input::Model
     };
-    let execution = || {
-        target
-            .ok_or(USAGE)
-            .map(|target| target.view_as(roles, user))
-    };
     let cell = cell
         .map(|s| {
             serde_json::from_str(s)
                 .map_err(|_| "Expected a Cell JSON object with resultSet, row and column.")
         })
         .transpose()?;
-    let limits = |defaults: dax_contract::Budget| {
-        let mut limits = dax_debug::Limits::from(dax_contract::Budget {
-            queries: queries.unwrap_or(defaults.queries),
-            rows: rows.unwrap_or(defaults.rows),
-            time_ms: timeout.unwrap_or(defaults.time_ms),
-        });
-        if let Some(n) = row_limit {
-            limits.row_limit = n;
-        }
-        limits
+    let execute = |op: Operation<'_>| {
+        op.execute(
+            target.ok_or(USAGE)?.view_as(roles, user),
+            folder,
+            Limits {
+                queries,
+                rows,
+                timeout,
+                row_limit,
+            },
+        )
     };
     if debug && !paired {
         let Input::Query(query) = input else {
             return Err(USAGE.into());
         };
         let cell = cell.ok_or(USAGE)?;
-        if command == "why_blank" {
-            return Ok(dax_debug::why_blank(
-                execution()?,
-                query,
-                &cell,
-                folder.map(load).transpose()?.as_ref(),
-                limits(dax_debug::EXPLAIN_BUDGET),
-            ));
-        }
         let path: Option<Vec<dax_contract::NodeId>> = match (command.as_str(), node) {
-            ("probe", Some("list")) | ("explain", None) => None,
-            (_, Some(text)) => {
-                let path: Vec<_> = serde_json::from_str(text)
-                    .map_err(|_| "Expected a JSON array of node IDs from probe --node list.")?;
-                if path.is_empty() {
-                    return Err("Expected a nonempty node path.".into());
-                }
-                Some(path)
-            }
+            ("probe", Some("list")) | ("explain" | "why_blank", None) => None,
+            (_, Some(text)) => Some(
+                serde_json::from_str(text)
+                    .map_err(|_| "Expected a JSON array of node IDs from probe --node list.")?,
+            ),
             _ => return Err(USAGE.into()),
         };
-        let defaults = if command == "explain" {
-            dax_debug::EXPLAIN_BUDGET
-        } else {
-            dax_debug::DEFAULT_BUDGET
-        };
-        let execute = if command == "explain" {
-            dax_debug::explain
-        } else {
-            dax_debug::probe
-        };
-        return Ok(execute(
-            execution()?,
-            query,
-            &cell,
-            path.as_deref(),
-            folder.map(load).transpose()?.as_ref(),
-            limits(defaults),
-        ));
+        return execute(match command.as_str() {
+            "why_blank" => Operation::WhyBlank { query, cell },
+            "explain" => Operation::Explain { query, cell, path },
+            _ => Operation::Probe { query, cell, path },
+        });
     }
     if let Some((left, right)) = expressions {
-        let target = execution()?;
-        let loaded;
-        let candidate = match (right, folder) {
-            (Some(text), None) => dax_test::Candidate::Expression(text),
-            (None, Some(path)) => {
-                loaded = load(path)?;
-                dax_test::Candidate::Edits(&loaded)
-            }
-            _ => return Err(USAGE.into()),
-        };
-        let request = dax_test::Request {
+        let pair = live::Pair {
             left,
-            candidate,
+            right: right.map(String::as_str),
             columns,
             filters,
             query: if let Input::Query(text) = input {
@@ -283,21 +245,12 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             } else {
                 None
             },
-            tolerance: tolerance.unwrap_or(dax_test::DEFAULT_TOLERANCE),
         };
-        if command == "diverge" {
-            return Ok(dax_debug::diverge(
-                target,
-                &request,
-                cell.as_ref(),
-                limits(dax_debug::EXPLAIN_BUDGET),
-            ));
-        }
-        return Ok(dax_test::equiv(
-            target,
-            &request,
-            limits(dax_test::DEFAULT_BUDGET).budget,
-        ));
+        return execute(if command == "diverge" {
+            Operation::Diverge { pair, cell }
+        } else {
+            Operation::Equiv { pair, tolerance }
+        });
     }
     if command == "run" {
         let input = match input {
@@ -305,17 +258,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             Input::Expression(text) => Dax::Expression(text),
             Input::Model => return Err(USAGE.into()),
         };
-        let budget = dax_contract::Budget {
-            rows: rows.unwrap_or(DEFAULT_BUDGET.rows),
-            time_ms: timeout.unwrap_or(DEFAULT_BUDGET.time_ms),
-            ..DEFAULT_BUDGET
-        };
-        return Ok(dax_live::run(
-            execution()?,
-            input,
-            folder.map(load).transpose()?.as_ref(),
-            budget,
-        ));
+        return execute(Operation::Run(input));
     }
     let (loaded, unavailable) = match target {
         None => (load(Path::new(source))?, Vec::new()),

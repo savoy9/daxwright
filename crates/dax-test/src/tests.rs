@@ -163,7 +163,7 @@ fn a_version_change_prevents_both_agreement_and_difference() {
         let Outcome::Refused { reason, .. } = result.outcome else {
             panic!("returned a comparison across versions");
         };
-        assert!(reason.contains("model or its data changed"));
+        assert!(reason.contains("model changed"));
     }
 }
 

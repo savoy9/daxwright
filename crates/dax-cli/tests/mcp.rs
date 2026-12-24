@@ -14,6 +14,7 @@ fn session(requests: &[Value]) -> Vec<Value> {
         .args(["mcp", LAB])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let mut input = child.stdin.take().unwrap();
@@ -32,6 +33,7 @@ fn session(requests: &[Value]) -> Vec<Value> {
     drop(input);
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success());
+    assert!(out.stderr.is_empty());
     let lines = String::from_utf8(out.stdout).unwrap();
     let mut replies: Vec<Value> = lines
         .lines()
@@ -39,6 +41,7 @@ fn session(requests: &[Value]) -> Vec<Value> {
         .collect();
     assert_eq!(replies.len(), requests.len() + 1);
     assert_eq!(replies.remove(0)["result"]["protocolVersion"], "2025-06-18");
+    replies.sort_by_key(|reply| reply["id"].as_u64().unwrap());
     for (req, reply) in requests.iter().zip(&replies) {
         assert_eq!(reply["id"], req["id"]);
         assert_eq!(reply["jsonrpc"], "2.0");
@@ -92,8 +95,37 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
     }
     let replies = session(&requests);
     let tools = replies[0]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 2);
-    for tool in tools {
+    let names = [
+        "check",
+        "lookup",
+        "run",
+        "equiv",
+        "probe",
+        "explain",
+        "diverge",
+        "why_blank",
+    ];
+    assert_eq!(tools.len(), names.len());
+    for (tool, name) in tools.iter().zip(names) {
+        assert_eq!(tool["name"], name);
+        let live = !matches!(name, "check" | "lookup");
+        assert_eq!(
+            tool["annotations"],
+            json!({"readOnlyHint":true,"openWorldHint":live})
+        );
+        if live {
+            let schema = &tool["inputSchema"];
+            assert_eq!(schema["additionalProperties"], false);
+            assert!(
+                schema["required"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!("target"))
+            );
+            for field in ["target", "roles", "asUser", "maxRows", "timeoutMs", "edits"] {
+                assert!(schema["properties"].get(field).is_some(), "{name}: {field}");
+            }
+        }
         assert_eq!(
             tool["outputSchema"],
             json!(schemars::schema_for!(CommandResult))
@@ -116,6 +148,106 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
             result["structuredContent"],
             serde_json::from_slice::<Value>(&cli.stdout).unwrap()
         );
+    }
+}
+
+#[test]
+fn every_live_tool_reaches_the_shared_runner_with_limits_and_identity() {
+    let visual =
+        json!({"query":"EVALUATE ROW(\"v\",1)","cell":{"row":{},"resultSet":0,"column":"[v]"}});
+    let mut probe = visual.clone();
+    probe["node"] = json!("list");
+    let pair = json!({"left":"1","right":"2","columns":[],"filters":[]});
+    let mut calls = Vec::new();
+    for (name, mut args) in [
+        ("run", json!({"expression":"1"})),
+        ("equiv", pair.clone()),
+        ("probe", probe),
+        ("explain", visual.clone()),
+        ("diverge", pair),
+        ("why_blank", visual),
+    ] {
+        // The real driver rejects this identity before token acquisition or I/O.
+        args["target"] = json!({"workspace":"invalid","model":"lab"});
+        args["roles"] = json!(["One,Two", "Reader"]);
+        args["asUser"] = json!("test@example.invalid");
+        args["maxRows"] = json!(17);
+        args["timeoutMs"] = json!(4281);
+        if name != "run" {
+            args["maxQueries"] = json!(3);
+        }
+        if !matches!(name, "run" | "equiv") {
+            args["rowLimit"] = json!(2);
+        }
+        calls.push(request(
+            calls.len() as u32 + 1,
+            "tools/call",
+            json!({"name":name,"arguments":args}),
+        ));
+    }
+    for (i, reply) in session(&calls).iter().enumerate() {
+        let result = &reply["result"];
+        let body = &result["structuredContent"];
+        assert_eq!(body["status"], "refused", "{reply}");
+        assert_eq!(result["isError"], true);
+        assert!(
+            body["reason"].as_str().unwrap().contains("role names"),
+            "{body}"
+        );
+        assert_eq!(
+            body["engine"]["budget"],
+            json!({"queries":if i == 0 {1} else {3},"rows":17,"timeMs":4281})
+        );
+        assert_eq!(body["engine"]["used"]["queries"], 0);
+        assert!(body["engine"].get("identity").is_none());
+        assert_eq!(
+            serde_json::from_str::<Value>(result["content"][0]["text"].as_str().unwrap()).unwrap(),
+            *body
+        );
+    }
+}
+
+#[test]
+fn no_paths_flags_stdin_or_credential_arguments_and_useful_target_errors() {
+    let calls = [
+        json!({"expression":"1"}),
+        json!({"target":{"desktop":1,"workspace":"other","model":"other"},"expression":"1"}),
+        json!({"target":{"desktop":1},"expression":"1","edits":".."}),
+        json!({"target":{"desktop":1},"expression":"1","path":"other"}),
+        json!({"target":{"desktop":1},"expression":"1","maxRows":0}),
+        json!({"target":{"desktop":1},"expression":"1","token":"secret-example"}),
+        json!({"target":{"desktop":1},"query":"-"}),
+        json!({"target":{"desktop":1},"query":"CREATE TABLE T","edits":true}),
+    ];
+    let requests = calls
+        .iter()
+        .enumerate()
+        .map(|(i, args)| {
+            request(
+                i as u32 + 1,
+                "tools/call",
+                json!({"name":"run","arguments":args}),
+            )
+        })
+        .collect::<Vec<_>>();
+    let replies = session(&requests);
+    for reply in &replies[..2] {
+        assert!(
+            reply["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("powerbi://")
+        );
+    }
+    for reply in &replies[..6] {
+        assert_eq!(reply["error"]["code"], -32602);
+        assert!(!reply.to_string().contains("secret-example"));
+    }
+    for reply in &replies[6..] {
+        let body = &reply["result"]["structuredContent"];
+        assert_eq!(body["status"], "refused");
+        assert_eq!(body["engine"]["used"]["queries"], 0);
+        assert!(body["reason"].as_str().unwrap().contains("read-only"));
     }
 }
 

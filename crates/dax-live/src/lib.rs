@@ -5,15 +5,17 @@ use std::{process::Command, time::Duration};
 use xmla_rs::{AccessToken, ConnectOptions, Connection, Encoding, Error};
 
 mod build;
+mod cache;
 mod edits;
 mod query;
 mod rows;
 mod run;
 
+pub use cache::ServiceCache;
 pub use edits::Edits;
 pub use query::{Dax, Query};
 pub use rows::Catalog;
-pub use run::{DEFAULT_BUDGET, Runner, Sessions, Snapshot, run};
+pub use run::{Cancellation, DEFAULT_BUDGET, Runner, Sessions, Snapshot, run};
 #[cfg(test)]
 mod tests;
 
@@ -68,10 +70,11 @@ fn failure(step: &str, error: Error) -> String {
             "unsupported engine edition or model compatibility level".into()
         }
         Error::Token(_) => "cannot get a Power BI token; install Azure CLI and run az login".into(),
-        Error::Server(_)
-        | Error::Http {
+        Error::WorkspaceNotFound(_) => "workspace not found; check the XMLA URL in workspace settings and the account used by az login".into(),
+        Error::Http {
             status: 401 | 403, ..
-        } => format!("engine refused the request; check model metadata permissions: {error}"),
+        } => "access denied; check az login, the XMLA URL, model name and metadata permissions".into(),
+        Error::Server(_) => format!("engine refused the request; check model metadata permissions: {error}"),
         _ => error.to_string(),
     };
     format!("{step}: {reason}")
@@ -88,6 +91,8 @@ pub enum Target<'a> {
 pub struct Execution<'a> {
     target: Target<'a>,
     identity: Option<Identity>,
+    cancellation: Cancellation,
+    cache: Option<&'a ServiceCache>,
 }
 
 impl<'a> From<Target<'a>> for Execution<'a> {
@@ -95,11 +100,23 @@ impl<'a> From<Target<'a>> for Execution<'a> {
         Self {
             target,
             identity: None,
+            cancellation: Cancellation::default(),
+            cache: None,
         }
     }
 }
 
-impl Execution<'_> {
+impl<'a> Execution<'a> {
+    pub fn reuse_service(mut self, cache: &'a ServiceCache) -> Self {
+        self.cache = Some(cache);
+        self
+    }
+
+    pub fn cancellable(mut self, cancellation: Cancellation) -> Self {
+        self.cancellation = cancellation;
+        self
+    }
+
     fn connect(&self, timeout: Duration) -> Result<Connection, String> {
         self.target
             .connect_with_timeout(timeout, self.identity.as_ref())
@@ -127,7 +144,7 @@ impl Execution<'_> {
     }
 }
 
-fn token() -> Result<AccessToken, Box<dyn std::error::Error + Send + Sync>> {
+fn token() -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
     let output = Command::new(if cfg!(windows) { "az.cmd" } else { "az" })
         .args([
             "account",
@@ -144,14 +161,14 @@ fn token() -> Result<AccessToken, Box<dyn std::error::Error + Send + Sync>> {
     if !output.status.success() || text.is_empty() {
         return Err("Azure CLI did not return an access token".into());
     }
-    Ok(AccessToken::new(text))
+    Ok(text.to_owned())
 }
 
 impl<'a> Target<'a> {
     pub fn view_as(self, roles: Vec<String>, user: Option<String>) -> Execution<'a> {
         Execution {
-            target: self,
             identity: (!roles.is_empty() || user.is_some()).then_some(Identity { roles, user }),
+            ..self.into()
         }
     }
 
@@ -176,17 +193,14 @@ impl<'a> Target<'a> {
     }
 
     fn encoding(self, disable_binary: bool) -> Encoding {
-        match self {
-            Self::Desktop(_) if !disable_binary => Encoding::SxXpress,
-            Self::Desktop(_) | Self::Service { .. } => Encoding::Xpress,
+        if disable_binary {
+            Encoding::Xpress
+        } else {
+            Encoding::SxXpress
         }
     }
 
-    fn connect_with_timeout(
-        self,
-        timeout: Duration,
-        identity: Option<&Identity>,
-    ) -> Result<Connection, Error> {
+    fn options(self, timeout: Duration, identity: Option<&Identity>) -> ConnectOptions {
         let disable_binary = std::env::var_os("DAXWRIGHT_NO_BINARY_XML").is_some();
         let mut options = ConnectOptions::default()
             .encoding(self.encoding(disable_binary))
@@ -201,9 +215,18 @@ impl<'a> Target<'a> {
                 options = options.effective_user(user);
             }
         }
+        options
+    }
+
+    fn connect_with_timeout(
+        self,
+        timeout: Duration,
+        identity: Option<&Identity>,
+    ) -> Result<Connection, Error> {
+        let options = self.options(timeout, identity);
         match self {
             Self::Service { workspace, model } => {
-                Connection::service(workspace, model, token, &options)
+                Connection::service(workspace, model, || token().map(AccessToken::new), &options)
             }
             #[cfg(windows)]
             Self::Desktop(port) => Connection::desktop(port, &options),

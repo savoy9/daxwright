@@ -13,7 +13,7 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results, `probe` reads a subexpression and `explain` follows a measure step by step. `diverge` locates a difference and `why_blank` traces a blank. Engine commands accept Desktop or service targets and can preview TMDL edits. MCP is offline only.
+Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results, `probe` reads a subexpression and `explain` follows a measure step by step. `diverge` locates a difference and `why_blank` traces a blank. All six live commands work from the CLI and over MCP on Desktop or the service, including previews of TMDL edits.
 
 | Crate | Purpose | State |
 |---|---|---|
@@ -24,7 +24,7 @@ Early development. `check` works offline or reads metadata from Power BI. `run` 
 | [`dax-semantics`](crates/dax-semantics/) | Bind and check DAX against a model | Function catalog, names, argument counts, some type and row-context errors, measure cycles |
 | [`dax-test`](crates/dax-test/) | Compare measure versions without deployment | Generated filter contexts, query replay and dependent measures |
 | [`dax-debug`](crates/dax-debug/) | Probe a scalar or explain a measure in a visual cell | Desktop and service models |
-| `dax-cli` | Run `daxwright` | `check`, `run`, `equiv`, `probe`, `explain`, `diverge`, `why_blank` and a local MCP server for checks and model lookup |
+| `dax-cli` | Run `daxwright` | CLI and [stdio MCP server](#register-the-mcp-server) with offline checks, model lookup and live tools |
 
 The [roadmap](docs/roadmap.md) describes the planned crates and the order they arrive in. The [decision records](docs/adr/) explain the main choices, and the [glossary](GLOSSARY.md) defines the terms.
 
@@ -50,9 +50,11 @@ daxwright check --desktop 12345 --expression 'SUM(Dispatch[Units])'
 daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --query 'EVALUATE { [Billed] }'
 ```
 
-Desktop requests compressed binary XML responses. Set `$env:DAXWRIGHT_NO_BINARY_XML = '1'`
-before running a command to use compressed text XML instead. Remove the variable
-to restore the default. The service always uses compressed text XML.
+Desktop and the service request compressed binary XML (`SxXpress`) for queries
+and metadata. Set `$env:DAXWRIGHT_NO_BINARY_XML = '1'` before running a
+command or starting the MCP server to use compressed text XML (`Xpress`).
+Remove the variable to restore the default. A failed request is never
+replayed automatically in the other format.
 
 Live model spans identify the `object`, `property` and, where applicable, `table` in `source` (`kind: model`). Offsets are bytes within that DAX body, not a file. An unavailable versioned rowset is named in `reason` and makes an otherwise successful check `degraded`, except for calendars below level 1701 and functions below 1702. See [coverage and comparison](crates/dax-live/README.md).
 
@@ -114,7 +116,7 @@ the path to a scalar. For the service, replace `--desktop <port>` with
 `--service <workspace URL> <model>`. Pass that JSON path to `--node` with the same query,
 cell and optional `--edits` folder. The [example and refusal codes](crates/dax-debug/)
 show how to distinguish a blank from a padded cell or a skipped branch.
-This is CLI-only. Never log the result, definitions or replay text.
+Never log the result, definitions or replay text.
 
 Use [`diverge` and `why_blank`](crates/dax-debug/#find-a-difference-or-a-blank)
 for a short answer instead of a tree. Read `engine.finding` and `engine.nodes`.
@@ -147,7 +149,7 @@ See [sampling, budgets and replay](crates/dax-test/README.md).
 
 ## Register the MCP server
 
-Use the same installation. `daxwright mcp <TMDL folder>` speaks MCP over
+Use the same installation. `daxwright mcp [TMDL folder]` speaks MCP over
 stdio (2025-11-25 or 2025-06-18). Let the agent launch it. For Copilot CLI,
 save this as `daxwright.json`, replacing the example folder with the absolute
 path to your model's `definition` folder:
@@ -159,21 +161,61 @@ path to your model's `definition` folder:
       "type": "local",
       "command": "daxwright",
       "args": ["mcp", "C:\\Reports\\Example.SemanticModel\\definition"],
-      "tools": ["check", "lookup"]
+      "tools": ["check", "lookup", "run", "equiv", "probe", "explain", "diverge", "why_blank"]
     }
   }
 }
 ```
 
 Start `copilot --additional-mcp-config=@daxwright.json`. For another stdio
-client, register the same command and arguments. Use a trusted folder:
-the server reads it afresh on every call and returns definitions to the
-client. Tools cannot select another folder. No engine or sign-in is needed.
+client, register the same command and arguments. Omit the folder for live-only
+use. `check` and `lookup` always work offline with the startup folder, without
+sign-in. They read it afresh and return definitions to the agent. No tool
+accepts a file path. To expose only offline tools, list just `check` and `lookup`
+in your client configuration.
+
+**Choose models in your team's instructions.** Live calls can read any
+model the signed-in user can reach. The server doesn't enforce a model
+list or prompt for consent. Results, definitions and exact replay DAX go
+back to the agent. Use a client permitted to handle this data and disable
+transcript and tool logging. Example guidance for `AGENTS.md` or a skill:
+
+> For this project query only the DispatchLab model in the Example development
+> workspace. If the target is unclear, ask for the workspace XMLA URL and model
+> name before running DAX. Never paste query results into issues or commits.
+
+Supply `target` on **each** live call. For Desktop on Windows, use
+`"target":{"desktop":12345}` with the open model's port. For the service,
+run `az login` first and use the XMLA URL from workspace settings and the
+model name. The server doesn't discover models or accept tokens. For example,
+pass these arguments to `run`:
+
+```json
+{
+  "target": {"workspace": "powerbi://api.powerbi.com/v1.0/myorg/Example", "model": "DispatchLab"},
+  "query": "EVALUATE ROW(\"v\", [Billed])",
+  "maxRows": 5
+}
+```
 
 | Tool | Example arguments | Result |
 |---|---|---|
 | `check` | `{}`, `{"expression":"[Billed]"}` or `{"query":"EVALUATE { [Billed] }"}` | Same result as the CLI. Omit both fields to check the whole model. |
 | `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | Matching `objects` with declarations, DAX and source spans where available. |
+| `run` | `{"target":{"desktop":12345},"expression":"[Billed]"}` | Get typed rows. For debugging, run the original `query` and note the exact output labels. |
+| `equiv` | `{"target":{"desktop":12345},"left":"[Billed]","edits":true}` | Compare with local edits or supply `right` instead. Inspect `engine.comparison`. |
+| `diverge` | `{"target":{"desktop":12345},"left":"[Billed]","right":"[Billed]+1"}` | Follow a difference to a checked step. Optionally select a `cell`. |
+| `probe` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"v\", [Billed])","cell":{"resultSet":0,"row":{},"column":"[v]"},"node":"list"}` | Discover paths, then replace `"list"` with an `engine.nodes` path array to inspect one occurrence. |
+| `explain` | Same as `probe`, omitting `node` or supplying a path | Inspect the whole tree or a subtree, including refusals. |
+| `why_blank` | Same as `probe`, omitting `node` | Trace a typed blank. A gap in `engine.finding` isn't a proven cause. |
+
+Live tools accept `roles` (array), `asUser`, `maxRows` and `timeoutMs`.
+All except `run` take `maxQueries`. The four debugger tools take `rowLimit`
+(1 to 1,000). Both comparisons take `columns` and `filters` arrays and an
+optional `query` template; `equiv` also takes `tolerance`. Use `edits: true`
+to preview the complete startup folder against the matching live model.
+As on the CLI, changed definitions and their callers are scoped to the query.
+Nothing is deployed. Keep the same target, identity and edits across steps.
 
 All lookup filters are optional. `kind` is `table`, `column` or `measure`;
 `table` matches a whole name and `name` a substring, both case insensitive.
@@ -182,9 +224,19 @@ the number returned to `offset` (initially 0) for the next page of up to
 100. Physical columns can have a `sourceColumn` and `dataType` instead of
 DAX. Lookup does not return M or SQL partition expressions.
 
-Both tools return the shared `CommandResult` as `structuredContent` and as
-compact JSON text. `isError` marks a refusal. Protocol errors such as unknown
-tools or conflicting inputs are JSON-RPC errors, not DAX diagnostics.
+All tools return the CLI's `CommandResult` as `structuredContent` and as
+compact JSON text. `isError` marks `refused`, not `degraded`. Invalid tool
+arguments are JSON-RPC errors. CLI budgets apply by default, including 100
+rows for `run`. **Check `truncated` even on `ok`.** Each compact result is
+limited to 64 KiB before the two MCP encodings. Lookup can return a shorter
+page. Other oversized answers are refused with `truncated: true` rather than
+cutting a value or its evidence. Narrow the query or select a subtree.
+
+Up to eight calls can run concurrently. Match replies by ID, not order.
+`notifications/cancelled` with the original `requestId` interrupts the
+active engine request and stops further replays. Cancelled calls have no
+tool reply. The server keeps at most one idle service session for reuse
+with the same target, sign-in and timeout; impersonated calls are isolated.
 
 ## Related projects
 
