@@ -80,20 +80,30 @@ def verify(root, port, binary):
          "SUMX(VALUES(Dispatch[Sku]),[Total Units]+3)", "2", "3", False),
         ("minimum", "MINX(VALUES(Dispatch[Sku]),[Total Units]+2)",
          "MINX(VALUES(Dispatch[Sku]),[Total Units]+3)", "2", "3", False),
-        ("refused child", "MEDIANX(Dispatch,Dispatch[Units]+2)", "MEDIANX(Dispatch,Dispatch[Units]+3)",
-         "MEDIANX(Dispatch,Dispatch[Units]+2)", "MEDIANX(Dispatch,Dispatch[Units]+3)", True),
+        ("median", "MEDIANX(Dispatch,Dispatch[Units]+2)", "MEDIANX(Dispatch,Dispatch[Units]+3)",
+         "2", "3", False),
         ("new shape", "SUM(Dispatch[Units])", "SUMX(Dispatch,Dispatch[Units]+1)",
-         "SUM(Dispatch[Units])", "SUMX(Dispatch,Dispatch[Units]+1)", True),
+         "SUM(Dispatch[Units])", "SUMX(Dispatch,Dispatch[Units]+1)", False),
         ("changed filter form", 'CALCULATE([Total Units],FILTER(Dispatch,Dispatch[Depot]="East"))',
          'CALCULATE([Total Units],Dispatch[Depot]="West")',
-         "SUM ( Dispatch[Units] )", "SUM ( Dispatch[Units] )", True),
+         '"East"', '"West"', False),
+        # Separate gap controls, not planted successes.
+        ("refused child", "PRODUCTX(Dispatch,Dispatch[Units]+2)", "PRODUCTX(Dispatch,Dispatch[Units]+3)",
+         "PRODUCTX(Dispatch,Dispatch[Units]+2)", "PRODUCTX(Dispatch,Dispatch[Units]+3)", True),
+        ("different column", "SUM(Dispatch[Units])", "SUMX(Dispatch,Dispatch[Fee]+1)",
+         "SUM(Dispatch[Units])", "SUMX(Dispatch,Dispatch[Fee]+1)", True),
     ]:
         data = run("diverge", card(a), card(b), "--cell", CELL)
         f, nodes = check(label, data, [x, y], uncertain)
         assert f["kind"] == "difference"
-        if label == "iterator":
+        if label in ("iterator", "median"):
             assert len(f["iteration"]) == 2
-        if not uncertain:
+        if label == "new shape":
+            assert [node["values"][0]["value"] for node in nodes] == ["22", "31"]
+        elif label == "changed filter form":
+            for node, value in zip(nodes, ["East", "West"]):
+                assert node["values"] and all(v == {"kind": "string", "value": value} for v in node["values"])
+        elif not uncertain:
             for n, value in zip(nodes, [x, y]):
                 assert n["values"] and all(v == {"kind": "integer", "value": value} for v in n["values"]), label
 
@@ -102,12 +112,39 @@ def verify(root, port, binary):
     f, _ = check("only West", data, ["2", "3"])
     assert f["cell"]["row"]["Dispatch[Depot]"]["value"] == "West"
     data = run("diverge", "[Caller]", "--edits", root / "broken", "--column", "Dispatch[Depot]")
-    assert data["engine"]["finding"]["kind"] == "difference" and "gap" in data["engine"]["finding"]
+    finding, nodes = check("edited dependent", data, ["[Total Units]", "[Total Units] + 1"])
+    assert finding["kind"] == "difference"
+    assert [n["values"][0]["value"] for n in nodes] == ["2", "3"]
     assert [n["span"]["source"]["kind"] for n in data["engine"]["nodes"]] == ["model", "tmdl"]
     edited = data["engine"]["queries"][1]["dax"]
     assert "MEASURE 'Dispatch'[Caller]" in edited and "MEASURE 'Dispatch'[Sample]" in edited
     assert run("run", "--expression", "[Caller]")["engine"]["queries"][0]["resultSets"][0]["rows"][0][0]["value"] == "2"
-    print("edited dependent uncertain")
+
+    # Additional plants beyond the original thirteen.
+    for label, a, b, steps in [
+        ("else arm", "IF(FALSE(),91,8*4)", "8*5", ["4", "5"]),
+        ("reverse filter", 'CALCULATE([Billed],Dispatch[Sku]="Bag")',
+         'CALCULATE([Billed],FILTER(Dispatch,Dispatch[Sku]="Kit"))', ['"Bag"', '"Kit"']),
+        ("grouped body", "AVERAGEX(VALUES(Dispatch[Rate]),[Total Units]*4)",
+         "AVERAGEX(VALUES(Dispatch[Rate]),[Total Units]*7)", ["4", "7"]),
+        ("nested alias", "VAR x=4 RETURN DIVIDE(12,x)", "VAR y=6 RETURN DIVIDE(12,y)", ["4", "6"]),
+    ]:
+        f, _ = check(label, run("diverge", card(a), card(b), "--cell", CELL), steps)
+        assert f["kind"] == "difference"
+
+    for label, a, b in [
+        ("clipped rows", "SUM(Dispatch[Units])", "SUMX(Dispatch,Dispatch[Units]-1)"),
+        ("clipped predicate", 'CALCULATE([Total Units],FILTER(Dispatch,Dispatch[Depot]="East"))',
+         'CALCULATE([Total Units],Dispatch[Depot]="North")'),
+    ]:
+        data = run("diverge", card(a), card(b), "--cell", CELL, "--row-limit", "1")
+        assert data["status"] == "degraded" and data["truncated"] and "gap" in data["engine"]["finding"], label
+    filtered = 'SUMMARIZECOLUMNS(TREATAS({"East"},Dispatch[Depot]),'
+    explicit = card('CALCULATE([Total Units],FILTER(Dispatch,Dispatch[Depot]="East"))')
+    implicit = card('CALCULATE([Total Units],Dispatch[Depot]="West")')
+    data = run("diverge", explicit.replace("SUMMARIZECOLUMNS(", filtered),
+               implicit.replace("SUMMARIZECOLUMNS(", filtered), "--cell", CELL)
+    assert data["status"] == "degraded" and "gap" in data["engine"]["finding"]
 
     data = run("diverge", "1+2", "1+3", "--query", 'EVALUATE ROW("value",[__equiv])', "--max-queries", "4")
     assert data["status"] == "degraded" and data["truncated"]

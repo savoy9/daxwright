@@ -26,7 +26,7 @@ fn observed(body: &str, values: &[Option<Value>]) -> Tree {
 
 fn difference(a: Tree, b: Tree) -> (String, String, Finding) {
     let mut f = Report::new(Some(cell(0)), 1, FindingKind::Difference).finding;
-    let (i, j) = difference::locate(&a.steps, &b.steps, &mut f).unwrap();
+    let (i, j) = difference::locate(&a.steps, &b.steps, &mut f, ["", ""]).unwrap();
     (
         a.steps[i].node.expression.clone(),
         b.steps[j].node.expression.clone(),
@@ -103,6 +103,44 @@ fn align_pure_alias_and_prune_cancelled_errors() {
 }
 
 #[test]
+fn a_new_if_needs_a_checked_branch_before_following_an_adjustment() {
+    let original = || observed("[Total Units]", &[Some(Integer(2)), Some(Integer(2))]);
+    let mut edited = observed(
+        "IF(FALSE(),9,[Total Units]+1)",
+        &[
+            Some(Integer(3)),
+            Some(Boolean(false)),
+            None,
+            Some(Integer(3)),
+            Some(Integer(2)),
+            Some(Integer(2)),
+            Some(Integer(1)),
+        ],
+    );
+    edited.steps[2].node.refusal.as_mut().unwrap().code = "probe-unreached".into();
+    let (x, y, f) = difference(original(), edited);
+    assert_eq!(
+        (x.as_str(), y.as_str()),
+        ("[Total Units]", "[Total Units]+1")
+    );
+    assert!(f.gap.is_none());
+    let mut edited = observed(
+        "IF(TRUE(),[Total Units]+1,9)",
+        &[
+            Some(Integer(5)),
+            Some(Boolean(true)),
+            Some(Integer(5)),
+            Some(Integer(4)),
+            Some(Integer(4)),
+            Some(Integer(1)),
+            None,
+        ],
+    );
+    edited.steps[6].node.refusal.as_mut().unwrap().code = "probe-unreached".into();
+    assert!(difference(original(), edited).2.gap.is_some());
+}
+
+#[test]
 fn incomplete_or_unaligned_is_not_first() {
     let a = observed("1+3", &[Some(Integer(4)), None, Some(Integer(3))]);
     let b = observed("2+4", &[6, 2, 4].map(|v| Some(Integer(v))));
@@ -119,6 +157,7 @@ fn incomplete_or_unaligned_is_not_first() {
 fn compare_typed_rows_by_input_not_order() {
     let bag = |rows: Vec<Vec<Value>>, truncated| {
         let mut t = observed("1", &[Some(Integer(1))]);
+        let row_count = rows.len() as u64;
         t.steps[0].sample.as_mut().unwrap().2 = Answer::Rows(
             ResultSet {
                 columns: vec![
@@ -134,9 +173,9 @@ fn compare_typed_rows_by_input_not_order() {
                 rows,
             },
             ProbeRows {
-                row_count: 2,
+                row_count,
                 truncated,
-                limit: 2,
+                limit: 10,
                 skipped: vec![],
                 children: None,
             },
@@ -160,10 +199,25 @@ fn compare_typed_rows_by_input_not_order() {
     let mut b = observed("COUNTROWS(Dispatch)", &[Some(Integer(1)), None]);
     a.steps[1] = x.steps.into_iter().next().unwrap();
     b.steps[1] = y.steps.into_iter().next().unwrap();
-    difference::locate(&a.steps, &b.steps, &mut f).unwrap();
+    difference::locate(&a.steps, &b.steps, &mut f, ["", ""]).unwrap();
     assert_eq!(f.iteration, Some([0, 1]));
     if let Some((_, _, Answer::Rows(_, info))) = &mut a.steps[1].sample {
         info.truncated = true;
     }
     assert!(difference(a, b).2.gap.is_some());
+
+    let with_duplicate = |value, unique| {
+        let mut tree = observed("COUNTROWS(Dispatch)", &[Some(Integer(value)), None]);
+        let mut rows = vec![vec![Integer(1), Integer(value)]; 2];
+        if unique {
+            rows.push(vec![Integer(2), Integer(value)]);
+        }
+        tree.steps[1] = bag(rows, false).steps.remove(0);
+        tree
+    };
+    let (_, _, f) = difference(with_duplicate(2, true), with_duplicate(3, true));
+    assert_eq!(f.iteration, Some([2, 2]));
+    assert!(f.gap.is_none());
+    let (_, _, f) = difference(with_duplicate(2, false), with_duplicate(3, false));
+    assert!(f.gap.is_some());
 }

@@ -18,6 +18,7 @@ class Case:
     source: str
     cell: dict
     depth: int = 0
+    instrumented: str | None = None
 
     def render(self, logged):
         # Annotations delimit occurrences, not expression text: the same
@@ -33,6 +34,36 @@ class Case:
         prefix, rest = self.source.split("<step>")
         start = len(re.sub(r"</?\w+>", "", prefix))
         return start, start + len(rest.split("</step>")[0])
+
+    def keyed(self):
+        # Capture cell keys before any local transition can replace them.
+        keys = list(self.cell["row"])
+        bindings = "".join(f"VAR __cell{i}=SELECTEDVALUE({key}) " for i, key in enumerate(keys))
+        fields = "".join(f'"__cell{i}",__cell{i},' for i in range(len(keys)))
+        measure = self.instrumented.replace("@cell", fields)
+        if bindings:
+            measure = bindings + "RETURN " + measure
+        return f"DEFINE MEASURE Dispatch[Generated]={measure}\n" + self.source.split("\n", 1)[1]
+
+
+def logged_rows(table, fields, label="bag", tags=""):
+    # One ROW per original input, even for indistinguishable duplicates.
+    # The original iterator consumes the values from the logged table.
+    # GENERATEALL emits one marked context even when there is no input.
+    # Remove its blank sentinel before the original operation sees it.
+    context = f'ROW(@cell{tags}"__{label}",1)'
+    rows = f'GENERATE({table},ROW("__live",1{fields}))'
+    return f'FILTER(EVALUATEANDLOG(GENERATEALL({context},{rows}),"{label}",100),[__live]=1)'
+
+
+def parent_tags(count):
+    return "".join(f'"__parent{i}",__parent{i},' for i in range(count))
+
+
+def logged_parent(op, table, cols, child, label, offset):
+    parents = "".join(f"VAR __parent{i}={col} " for i, col in enumerate(cols, offset))
+    rows = logged_rows(table, f',"__body",{parents}RETURN CALCULATE({child})', label, parent_tags(offset))
+    return f"{op}({rows},[__body])"
 
 
 def generate(rng):
@@ -71,10 +102,12 @@ def generate(rng):
     depth = {"scalar": 0, "table": 0, "nested": 2, "deep": 3}.get(kind, 1)
     step = scalar(rng.randrange(3))
     body = f"<step>{step}</step>"
+    instrumented = f'MAXX(EVALUATEANDLOG(ROW(@cell"__value",{step}),"bag",100),[__value])'
     if kind == "table":
         table = pick(["Dispatch", f"FILTER(Dispatch,Dispatch[Units]>={k % 5})",
                       domain([SKU], 2), domain([DEPOT, SKU], 1)])
         body = f"COUNTROWS(<step>{table}</step>)"
+        instrumented = "COUNTROWS(" + logged_rows(table, "") + ")"
     elif kind != "scalar":
         if kind == "duplicate":
             inner = "Dispatch"
@@ -84,20 +117,43 @@ def generate(rng):
         if kind in ("nested", "deep"):
             # Integral parent bodies let the trace establish exact types.
             op = pick(["SUMX", "MAXX"])
-        body = f"{op}(<domain>{inner}</domain>,{frame(body, rng.randrange(2))})"
+        marked = body
+        leaf = frame(marked, rng.randrange(2))
+        body = f"{op}(<domain>{inner}</domain>,{leaf})"
+        # The grammar puts at most one frame between the iterator and
+        # selection. Keep CALCULATE around it; log IF demand explicitly.
+        reached = "1"
+        value = step
+        consume = leaf.replace(marked, "[__value]")
+        if leaf.startswith(("CALCULATE(", "IF(")):
+            value = leaf.replace(marked, step)
+            consume = "[__value]"
+            if leaf.startswith("IF("):
+                reached = leaf.replace(marked, "1")
+        fields = f',"__ran",{reached},"__value",{value}'
+        tags = ""
         if kind in ("nested", "deep"):
             cols = pick([[DEPOT], [SKU], [DEPOT, SKU]])
             outer = domain(cols, rng.randrange(3))
             body = f"SUMX(<outer>{outer}</outer>,<body>CALCULATE({body})</body>)"
+            offset = depth - 2
+            tags = parent_tags(len(cols) + offset)
+        instrumented = f"{op}({logged_rows(inner, fields, tags=tags)},{consume})"
+        if kind in ("nested", "deep"):
+            instrumented = logged_parent("SUMX", outer, cols, instrumented, "parents", offset)
             if kind == "deep":
                 body = f"MAXX(VALUES(Dispatch[Units]),CALCULATE({body}))"
+                instrumented = logged_parent("MAXX", "VALUES(Dispatch[Units])", ["Dispatch[Units]"],
+                                             instrumented, "grand", 0)
             elif len(cols) == 2:
                 kind = "multi-key"
             elif not outer.startswith(("VALUES(", "DISTINCT(")):
                 kind = "derived"
         elif op == "MINX":
             kind = "minx"
-    body = frame(body, rng.randrange(3))
+    core = body
+    body = frame(core, rng.randrange(3))
+    instrumented = body.replace(core, instrumented)
     define = f"DEFINE MEASURE Dispatch[Generated]={body}\n"
     cell = {"resultSet": 0, "column": "[v]", "row": {}}
     visual = pick(["card", "card", "card", "group", "window", "padded", "tuple", "matrix", "constructor"])
@@ -129,30 +185,32 @@ VAR Heads=SUMMARIZE(CoreRows,{SKU})
 VAR AxisRows=SUMMARIZE(CoreRows,{DEPOT})
 EVALUATE Heads {order}
 EVALUATE NATURALLEFTOUTERJOIN(AxisRows,SUBSTITUTEWITHINDEX(CoreRows,"ColumnIndex",Heads,{SKU},ASC))
-ORDER BY {DEPOT},[ColumnIndex]""", cell, depth)
+ORDER BY {DEPOT},[ColumnIndex]""", cell, depth, instrumented)
         q += f" ORDER BY {DEPOT}"
-    return Case(visual if visual in ("constructor", "tuple") else kind, define + "EVALUATE " + q, cell, depth)
+    return Case(visual if visual in ("constructor", "tuple") else kind, define + "EVALUATE " + q,
+                cell, depth, instrumented)
 
 
-def trace(port, pairs):
+def trace(port, pairs, scalar_type=False):
     project = Path(__file__).with_name("trace")
     proc = subprocess.run(["dotnet", "run", "--no-build", "--project", project, "--", str(port)],
                           input=json.dumps(pairs), stdout=subprocess.PIPE, text=True, check=True)
     for line in proc.stdout.splitlines():
         reply = json.loads(line)
         try:
-            yield [json.loads(log) for log in reply] if reply else None
+            logs = [json.loads(log) for log in reply["logs"]] if reply else None
         except json.JSONDecodeError:
-            yield None
+            logs = None
+        yield (reply["ScalarType"], logs) if scalar_type and reply else logs
 
 
 class Unverified(Exception):
     pass
 
 
-def require(test):
+def require(test, reason="malformed"):
     if not test:
-        raise Unverified
+        raise Unverified(reason)
 
 
 def typed(value):
@@ -164,7 +222,7 @@ def typed(value):
         return ("integer", str(value))
     if type(value) is str:
         return ("string", value)
-    raise Unverified
+    raise Unverified("inexact type")
 
 
 def native(value):
@@ -172,7 +230,11 @@ def native(value):
 
 
 def expected(case, logs):
-    require(case.depth <= 2 and logs and all("data" in e and "inputs" in e and "notice" not in e for e in logs))
+    require(case.depth <= 2, "unsupported depth")
+    require(logs, "changed or missing")
+    notices = sorted(e["label"] for e in logs if "notice" in e)
+    require(not notices, "notice: " + "+".join(notices))
+    require(all("data" in e and "inputs" in e for e in logs))
     by_label = {event["label"]: event for event in logs}
     require(len(by_label) == len(logs))
     context = {key: native(v) for key, v in case.cell["row"].items()}
@@ -183,27 +245,30 @@ def expected(case, logs):
         require(label in by_label)
         event = by_label[label]
         names = [name.replace("'", "") for name in event["inputs"]]
-        require(len(names) == len(keys) and set(names) == keys.keys())
+        require(len(names) == len(keys) and set(names) == keys.keys(), "context keys")
         found = []
         for entry in event["data"]:
             require(len(entry["input"]) == len(names))
             if all(typed(x) == keys[name] for name, x in zip(names, entry["input"])):
                 found.append(entry)
-        require(len(found) == 1 and "output" in found[0])
+        require(found, "missing context")
+        require(len(found) == 1 and "output" in found[0], "ambiguous context")
         consumed[label] += 1
         return found[0]
 
     def table(label, event):
         names = tuple(n.replace("'", "") for n in by_label[label]["outputs"])
         rows = event["output"]
-        require(event.get("rowCount") == len(rows) and len(set(names)) == len(names))
+        require(event.get("rowCount") == len(rows), "short table")
+        require(len(set(names)) == len(names))
         require(all(len(row) == len(names) for row in rows))
         return names, [tuple(map(typed, row)) for row in rows]
 
     def iteration(label, keys):
         names, rows = table(label, lookup(label, keys))
         # A cached evaluation for one key cannot prove another iteration.
-        require(not keys.keys() & set(names) and len(set(rows)) == len(rows))
+        require(not keys.keys() & set(names), "overlapping keys")
+        require(len(set(rows)) == len(rows), "duplicate rows")
         bag = []
         for row in rows:
             at = keys | dict(zip(names, row))
@@ -230,19 +295,103 @@ def expected(case, logs):
     return typed(step["output"])
 
 
+def keyed_expected(case, logs):
+    require(logs, "changed or missing")
+    events = {e["label"]: e for e in logs if "data" in e and "notice" not in e}
+    labels = ["bag", "parents", "grand"][:max(1, case.depth)]
+    require(len(events) == len(logs) and set(events) == set(labels),
+            "missing or ambiguous event")
+    cell = tuple(map(native, case.cell["row"].values()))
+    cell_names = tuple(f"[__cell{i}]" for i in range(len(cell)))
+
+    def entries(label, tags):
+        event = events[label]
+        names = tuple(n.replace("'", "") for n in event["outputs"])
+        require(names[:len(tags)] == tags and len(set(names)) == len(names))
+        groups = {}
+        for record in event["data"]:
+            rows = record["output"]
+            require(rows and record.get("rowCount") == len(rows), "short table")
+            require(all(len(row) == len(names) for row in rows))
+            keys = {tuple(map(typed, row[:len(tags)])) for row in rows}
+            require(len(keys) == 1, "mixed context")
+            key = keys.pop()
+            if key[:len(cell)] == cell:
+                require(key not in groups, "repeated context")
+                groups[key[len(cell):]] = [row[len(tags):] for row in rows]
+        return names[len(tags):], groups
+
+    if not case.depth and "COUNTROWS(<step>" not in case.source:
+        names, groups = entries("bag", cell_names)
+        require(names == ("[__value]",) and () in groups and len(groups[()]) == 1, "missing scalar")
+        return typed(groups[()][0][0])
+
+    def tables(label, parent_names, fields):
+        tags = cell_names + tuple(f"[__parent{i}]" for i in range(len(parent_names)))
+        names, groups = entries(label, tags)
+        tail = ("[__live]", *fields)
+        require(names[:1] == (f"[__{label}]",) and names[-len(tail):] == tail)
+        columns = names[1:-len(tail)]
+        require(columns)
+        result = {}
+        for key, rows in groups.items():
+            records = []
+            for row in rows:
+                require(row[0] == 1)
+                live = row[-len(tail)]
+                if live is None:
+                    require(len(rows) == 1 and all(x is None for x in row[1:]))
+                    continue
+                require(live == 1)
+                inputs = tuple(map(typed, row[1:-len(tail)]))
+                if label != "bag":
+                    inputs += (typed(row[-1]),)
+                elif fields:
+                    require(row[-2] in (0, 1))
+                    if row[-2]:
+                        inputs += (typed(row[-1]),)
+                records.append(inputs)
+            result[key] = records
+        return columns, result
+
+    levels = []
+    parents = ()
+    for label in reversed(labels):
+        fields = ("[__body]",) if label != "bag" else ("[__ran]", "[__value]") if case.depth else ()
+        columns, groups = tables(label, parents, fields)
+        levels.append((columns, groups))
+        parents += columns
+
+    def bag(level, key):
+        columns, groups = levels[level]
+        require(key in groups, "missing iteration")
+        rows = groups.pop(key)
+        return columns, tuple(sorted(
+            (row, bag(level + 1, key + row[:-1]) if level + 1 < len(levels) else None)
+            for row in rows
+        ))
+
+    result = bag(0, ())
+    require(not any(groups for _, groups in levels), "unpaired child")
+    return result
+
+
 def actual(engine, replay):
     def bag(data, meta):
         rows = data["rows"]
-        assert not meta["truncated"] and not meta.get("skipped")
-        assert len(rows) == int(meta["rowCount"])
+        skipped = meta.get("skipped", [])
+        assert not meta["truncated"] and len(rows) + len(skipped) == int(meta["rowCount"])
         children = meta.get("children", [None] * len(rows))
         names = [c["name"] for c in data["columns"]]
         if "column" in replay:
             assert names.pop() == replay["column"] + (".body" if "children" in meta else "")
-        return tuple(names), tuple(sorted(
+        # A skipped record lacks a scalar field, unlike a reached blank.
+        records = [
             (tuple(map(native, row)), None if child is None else bag(child["data"], child["rows"]))
             for row, child in zip(rows, children, strict=True)
-        ))
+        ]
+        records.extend((tuple(map(native, row)), None) for row in skipped)
+        return tuple(names), tuple(sorted(records))
 
     result = engine["queries"][replay["query"]]["resultSets"][replay["resultSet"]]
     if "rows" in replay:
@@ -252,7 +401,7 @@ def actual(engine, replay):
     return native(row[index])
 
 
-def check(args, case, logs):
+def check_value(args, case, oracle):
     q = case.render(False)
 
     def command(name, node=None):
@@ -274,10 +423,6 @@ def check(args, case, logs):
     node, = [n for n in listing["engine"]["nodes"]
              if n["span"]["source"]["kind"] == "dax" and (n["span"]["start"], n["span"]["end"]) == case.span()]
     assert node["expression"] == q[slice(*case.span())]
-    try:
-        oracle = expected(case, logs)
-    except Unverified:
-        oracle = None
     outcomes = []
     for name in ("probe", "explain"):
         answer = command(name, json.dumps(node["path"]))
@@ -311,32 +456,60 @@ def check(args, case, logs):
     return outcomes[0] if outcomes[0] == outcomes[1] else "/".join(outcomes)
 
 
+def check(args, case, logs, keyed=None, reasons=None):
+    direct_gap = keyed_gap = None
+    try:
+        oracle = expected(case, logs)
+    except Unverified as problem:
+        direct_gap = str(problem)
+        oracle = None
+    if case.instrumented:
+        try:
+            tagged = keyed_expected(case, keyed)
+        except Unverified as problem:
+            keyed_gap = str(problem)
+        else:
+            assert oracle is None or oracle == tagged, (oracle, tagged)
+            oracle = tagged
+    outcome = check_value(args, case, oracle)
+    if reasons is not None and direct_gap and not outcome.startswith("probe-"):
+        reasons[direct_gap] += 1
+        if oracle is None:
+            print("unverified:", keyed_gap or direct_gap)
+    return outcome
+
+
 def compare(args):
     rng = random.Random(args.seed)
     counts = Counter()
     totals = Counter()
+    reasons = Counter()
     seen = {}
     for i in range(args.cases):
         case = generate(rng)
         seen.setdefault((case.source, json.dumps(case.cell)), (i, case))
     pairs = [(case.render(False), case.render(True)) for _, case in seen.values()]
+    tagged = [(i, case) for i, case in seen.values() if case.instrumented]
+    instruments = [(case.render(False), case.keyed()) for _, case in tagged]
+    keyed = dict(zip((i for i, _ in tagged), trace(args.port, instruments), strict=True))
     for (i, case), logs in zip(seen.values(), trace(args.port, pairs), strict=True):
         try:
-            outcome = check(args, case, logs)
+            outcome = check(args, case, logs, keyed.get(i), reasons)
         except Exception:
             print(args.seed, i, case.source, flush=True)
             raise
         counts[case.pattern, outcome] += 1
         totals[outcome] += 1
-        if "wrong" in outcome:
+        if "wrong" in outcome or "unverified" in outcome:
             print(args.seed, i, case.source, flush=True)
         if (i + 1) % 25 == 0:
             print(i + 1, "trials", flush=True)
     print("seed", args.seed, "unique", len(seen), "of", args.cases)
     print("outcomes", totals)
+    print("direct log gaps for returned values", reasons)
     for pair, n in sorted(counts.items()):
         print(*pair, n)
-    assert totals["match"] and not any("wrong" in code for code in totals)
+    assert totals["match"] and not any("wrong" in code or "unverified" in code or "/" in code for code in totals)
 
 
 def regressions(args):
@@ -357,6 +530,48 @@ def regressions(args):
     for case, logs in zip(cases, trace(args.port, pairs), strict=True):
         outcome = check(args, case, logs)
         assert outcome == "match", (case.source, outcome)
+    medians(args, cell)
+
+
+def medians(args, cell):
+    # Facts from the eight-row model. A scalar event can suppress a blank,
+    # so log the original result ROW too. Only these exact halves are used.
+    controls = [
+        ("Dispatch", "Dispatch[Units]", "Int64", 2),
+        ("Dispatch", RATE, "Double", 8.5),
+        ("Dispatch", f"IF({RATE}=8,BLANK(),{RATE})", "Double", 7.5),
+        ("FILTER(Dispatch,Dispatch[Units]<0)", "Dispatch[Units]", "Blank", None),
+        (f"VALUES({RATE})", RATE, "Int64", 9),
+        ("Dispatch", "Dispatch[Units]+2", "Int64", 4),
+        ("Dispatch", "Dispatch[Units]+3", "Int64", 5),
+    ]
+    prefix = "DEFINE MEASURE Dispatch[Generated]="
+    visual = 'ROW("v",[Generated])'
+    pairs = []
+    cases = []
+    for table, value, kind, result in controls:
+        body = f"MEDIANX({table},{value})"
+        root = Case("median", f"{prefix}<step>{body}</step>\nEVALUATE {visual}", cell)
+        marked = f"MEDIANX(<domain>{table}</domain>,<step>{value}</step>)"
+        rows = logged_rows(table, f',"__ran",1,"__value",{value}')
+        child = Case("median", f"{prefix}{marked}\nEVALUATE {visual}", cell, 1,
+                     f"MEDIANX({rows},[__value])")
+        original = root.render(False)
+        assert original == child.render(False)
+        pairs.append((original, original.replace(visual, f'EVALUATEANDLOG({visual},"root",100)')))
+        pairs.append((original, child.keyed()))
+        cases.append((root, child, kind, result))
+    replies = iter(trace(args.port, pairs, scalar_type=True))
+    for root, child, kind, result in cases:
+        observed, (event,) = next(replies)
+        assert observed == kind and event["label"] == "root" and event["outputs"] == ["[v]"]
+        assert event["data"] == [{"input": [], "rowCount": 1, "output": [[result]]}]
+        value = event["data"][0]["output"][0][0]
+        oracle = ("double", str(value)) if kind == "Double" else typed(value)
+        assert check_value(args, root, oracle) == "match", root.source
+        observed, logs = next(replies)
+        assert observed == kind
+        assert check_value(args, child, keyed_expected(child, logs)) == "match", child.source
 
 
 def calibrate(port):
@@ -386,6 +601,26 @@ def calibrate(port):
         except Unverified:
             continue
         raise AssertionError("ambiguous log counted")
+
+    # The original fallback is zero. A reached blank must still have
+    # a value field and the repeated North row must survive twice.
+    body = "IF(Dispatch[Units]>0,BLANK(),0)"
+    table = logged_rows("Dispatch", f',"__ran",IF(Dispatch[Units]>0,1,0),"__value",{body}')
+    case = Case("control", f'DEFINE MEASURE Dispatch[Generated]=SUMX(Dispatch,{body})\n'
+                'EVALUATE ROW("v",[Generated])', {"row": {}}, 1, f"SUMX({table},[__value])")
+    logs, = trace(port, [(case.render(False), case.keyed())])
+    names, bag = keyed_expected(case, logs)
+    assert len(bag) == 8 and len(set(bag)) == 7
+    assert sum(len(row) == len(names) for row, _ in bag) == 1
+    assert sum(row[-1] == ("blank", None) for row, _ in bag) == 7
+    event, = logs
+    entry, = event["data"]
+    for data in [[], [entry, entry], [dict(entry, output=entry["output"][:-1])]]:
+        try:
+            keyed_expected(case, [dict(event, data=data)])
+        except Unverified:
+            continue
+        raise AssertionError("missing, repeated or short keyed log counted")
 
 
 if __name__ == "__main__":

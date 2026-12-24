@@ -96,7 +96,7 @@ related date functions. `ADDCOLUMNS` and `SELECTCOLUMNS` need explicit
 name/expression pairs. A direct rename and a computed field can filter very
 differently: the probe reads the materialized aliases from the original
 table, never replacing them with like-named model columns. Look for
-them in `COUNTROWS`, two-argument `SUMX`, `AVERAGEX`, `MINX`, `MAXX` or `FILTER`,
+them in `COUNTROWS`, two-argument `SUMX`, `AVERAGEX`, `MINX`, `MAXX`, `MEDIANX` or `FILTER`,
 or a direct `FILTER` or `VALUES` filter of `CALCULATE` or `CALCULATETABLE`. The `FILTER` predicate
 shows all input rows; the `FILTER` table shows only survivors.
 
@@ -244,13 +244,23 @@ or on interrupted verification the result is `refused` (2), without values.
   the expression they affect. Prune equal subtrees. Follow checked `RETURN`
   values and variable uses back to their initializers, not declaration order.
   Parentheses and verified aliases need not match. Pair like operations by
-  position, never by text search. Changed iterator shapes or a `FILTER`
-  replaced by a Boolean filter can leave a gap; report the checked boundary
-  or next observed difference with the gap, not a guessed correspondence.
+  position, never by text search. Follow a new three-argument `IF` only with
+  a checked Boolean test, a matching returned arm and a skipped other arm.
+  A new arithmetic operation on the same checked scalar has no counterpart
+  for its extra literal: report the operation and the original scalar.
+- For `SUM(t[c])` versus `SUMX(t,t[c]+1)` in an otherwise identical query,
+  report the two aggregates, not an invented row step inside `SUM`. Check
+  the complete input, column read, literal and changed body first. For a
+  direct column comparison inside `FILTER` versus a Boolean calculation
+  filter, compare the projected key domains and predicate results. Only
+  identify unequal, row-invariant literals when the same operator changed
+  truth on a shared key and no key is missing. Other changes of shape can
+  leave a gap.
 - Compare complete row bags with multiplicity. For scalar row differences
   `iteration` gives the two zero-based replay row indices for the same
   typed input. Follow only that row. Truncation, nested bags and ambiguous
-  duplicates cannot identify a first differing row. Calculation items stay
+  duplicates cannot identify a first differing row. A different unique
+  input can still witness a change if all multiplicities agree. Calculation items stay
   in the explanation at their application sites; trace aligned item bodies
   only when checked, not through unrelated transformations.
 
@@ -606,7 +616,9 @@ create a temporary trace. From the repository root:
 cargo build --locked -p dax-cli
 dotnet build crates\dax-debug\tests\trace
 uv run --no-project python crates\dax-debug\tests\logged.py $port --regressions
-uv run --no-project python crates\dax-debug\tests\logged.py $port --seed 4107 --cases 480
+foreach ($seed in 4107,17639,82123) {
+    uv run --no-project python crates\dax-debug\tests\logged.py $port --seed $seed --cases 480
+}
 ```
 
 The [generator](tests/logged.py) composes scalar calls, local variables,
@@ -620,12 +632,24 @@ the debugger nor the replay supplies the expected value.
 
 One event can hold many contexts. Match by all grouping and iteration keys,
 never by position. Compare complete multisets with duplicates, parent values
-and children. A repeated key cannot establish per-iteration scalar values.
+and children. A repeated key cannot establish per-iteration scalar values
+from separate scalar and domain events.
 The calibration saw `rowCount` 8 with only 2 rows under a limit of 2,
 three contexts in one scalar event, a skipped arm without an event, an
 optimization notice without data and `1/3` rounded to `0.3333`. Missing,
 ambiguous, shortened or changed evidence earns no match. The grammar uses
 small integers, text keys and blanks, not rounded numeric or date logs.
+
+The second instrumented copy logs a **table**, not one scalar per key.
+The generator binds cell keys before local filter changes and the full
+parent tuple before transition. `GENERATE` pairs each original input with
+one `ROW` containing the selected expression and its `IF` reachability.
+The original iterator consumes the logged values. `GENERATEALL` supplies
+a marked context for an empty input; a filter removes the sentinel before
+aggregation. Thus two identical inputs produce two records, a skipped
+arm lacks a value and a reached blank has a value field. This uses neither
+the debugger's generated DAX nor its codec. Both log forms must preserve
+the original results to count, and must agree when both are conclusive.
 
 Seeds **4107** and **17639**, 480 trials each, gave 479 selections each
 after excluding repeats within a seed (four overlap across seeds). Compare
@@ -668,5 +692,21 @@ optimize away the outer log even when child logs exist. Separately from the
 random counts, **five** focused comparisons matched, including ranked
 `SUMMARIZE`, a tied `TOPN(1,ALL(...))` returning two parent tuples, and a
 filtered-context ranked subset. The random sample alone did not verify a
-multi-column parent. Neither suite establishes correctness for arbitrary
-models, skipped evaluations or service targets.
+multi-column parent with the first log form.
+
+**Resolving the 299 unverified selections.** By first failed check, 134
+events lacked the exact context keys, 50 reused a key across scopes and
+19 had duplicate inputs. Optimization notices accounted for 89 (53 input
+tables, 24 outer tables, 12 both). Seven lacked a context entry: five
+skipped arms and two reached blanks. None was a short table. The keyed
+logs confirmed **all 299**, including all 14 returned multi-column parents
+and 45 previously unverified `MINX` selections. No separately derived native
+queries are counted. These results concern this synthetic model, not
+arbitrary models or the service.
+
+`--regressions` also checks `MEDIANX` separately from the seeded totals.
+The trace logs the original result row (including a blank on empty input)
+and an instrumented bag; ADOMD supplies the original scalar type. On the
+eight rows, median units is integer 2. Median rate is double 8.5, not the
+integer 9 from seven distinct rates. Replacing both occurrences of rate 8
+with blanks gives double 7.5: dropping blanks would change the answer.

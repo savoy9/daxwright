@@ -344,7 +344,7 @@ pub fn diverge<'a>(
         let (right, right_count) = trees.pop().unwrap();
         let (left, left_count) = trees.pop().unwrap();
         let mut report = Report::new(Some(cell), contexts, FindingKind::Difference);
-        let (i, j) = difference::locate(&left.steps, &right.steps, &mut report.finding)?;
+        let (i, j) = difference::locate(&left.steps, &right.steps, &mut report.finding, [&a, &b])?;
         if report.finding.kind == FindingKind::NoDifferenceFound && generated {
             return Err(error(
                 "probe-changed",
