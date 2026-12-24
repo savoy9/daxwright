@@ -141,9 +141,9 @@ impl Analysis {
                         .as_ref()
                         .is_some_and(|g| g.columns.iter().any(|(_, _, flag)| flag.is_some())))
                 || self.sources(at).nth(1).is_some()
-                || self.frames[at]
-                    .iter()
-                    .any(|f| matches!(f, Frame::CheckRows))
+                || self.frames[at].iter().any(|f| {
+                    matches!(f, Frame::CheckRows | Frame::Consumed(_) | Frame::Applied(_))
+                })
                 || self.sources(at).any(|s| s.extended))
     }
 
@@ -248,7 +248,10 @@ impl Analysis {
         if let Some(d) = &node.refusal {
             return Err(Box::new(d.clone()));
         }
-        let mut value = node.expression.clone();
+        let mut value = match self.frames[at].first() {
+            Some(Frame::Consumed(item)) => item.value.clone(),
+            _ => node.expression.clone(),
+        };
         let mut reached = "1".to_string();
         let mut rebuilt: Option<String> = None;
         let mut captures: Vec<(&rows::Source, String, String)> = Vec::new();
@@ -259,15 +262,36 @@ impl Analysis {
         let mut home = None;
         let mut applied_root = None;
         let mut local = Vec::new();
+        let mut row_item = None;
         for (i, frame) in self.frames[at].iter().enumerate().rev() {
             match frame {
+                Frame::Consumed(item) => {
+                    let seed = measure(defs, &self.home, &format!("{prefix}seed"), "7");
+                    // Let the engine apply the item to each closed measure.
+                    // Inline BLANK AVERAGEX + 5 is double; the item returns Int64.
+                    applied_root = Some((
+                        measure(defs, &self.home, &format!("{prefix}check"), &item.body),
+                        format!("IF({seed}==({}),7,-1)", item.seed),
+                    ));
+                    value = item
+                        .application
+                        .clone()
+                        .unwrap_or_else(|| item.context(&value));
+                    reached = format!("IF({}, {}, -1)", item.guard, item.context(&reached));
+                    count = count.map(|c| item.context(&c));
+                    rebuilt =
+                        rebuilt.map(|x| measure(defs, &self.home, &format!("{prefix}rebuild"), &x));
+                }
                 Frame::Applied(item) => {
                     let seed = format!("{prefix}seed");
                     measure(defs, &item.table, &seed, "7");
                     value = item.value.clone();
                     reached = format!("IF({},1,-1)", item.guard);
                     rebuilt = Some(item.rebuilt.clone());
-                    if i == 0 {
+                    if item.row.is_some() {
+                        row_item = Some(item);
+                        reached = item.row_check(&format!("{prefix}item"), &seed);
+                    } else if i == 0 {
                         applied_root = Some((item.root.clone(), item.sentinel(&seed)));
                     } else {
                         local = vec![
@@ -289,7 +313,7 @@ impl Analysis {
                     if let Some(table) = table {
                         value = measure(defs, table, &format!("{prefix}child{i}"), &value);
                         reached = measure(defs, table, &format!("{prefix}ran{i}"), &reached);
-                        let guard = if local.is_empty() {
+                        let guard = if local.is_empty() && row_item.is_none() {
                             &self.guard
                         } else {
                             &self.inactive
@@ -393,12 +417,21 @@ impl Analysis {
                 Some(table) => measure(defs, table, &format!("{prefix}check"), &self.original),
                 None => self.original.clone(),
             };
-            let sentinel = measure(
-                defs,
-                home.unwrap_or(&self.home),
-                &format!("{prefix}constant"),
-                "7",
-            );
+            let name = format!("{prefix}constant");
+            let mut sentinel = measure(defs, home.unwrap_or(&self.home), &name, "7");
+            // An inline iterator isn't itself a measure. A fresh measure
+            // beside it, however, is subject to the visual's active items.
+            if home.is_none()
+                && let Some(item) = row_item
+            {
+                sentinel = format!(
+                    "IF({}, {}, IF({}, {}, -1))",
+                    self.inactive,
+                    sentinel,
+                    item.guard,
+                    item.sentinel(&name)
+                );
+            }
             (root, sentinel)
         };
         let mut labels = vec![];
@@ -749,6 +782,12 @@ impl Plan<'_> {
                             let count = &values[columns[checked.len()]];
                             let checked = self.analysis.needs_proof(probe.at);
                             let inner = self.analysis.sources(probe.at).nth(1);
+                            let item = self.analysis.frames[probe.at].iter().any(|f|
+                                matches!(f, Frame::Applied(_) | Frame::Consumed(_)));
+                            if item && matches!(&value, Value::String(s) if s.contains("|X|!")) {
+                                return Err(error("probe-calculation-context",
+                                    "A row failed the item selection, seed, reconstruction or value encoding check."));
+                            }
                             if checked {
                                 rows::Proof::compare(&value, count, proof, inner.is_some())?;
                             }
@@ -763,6 +802,9 @@ impl Plan<'_> {
                                 &probe.labels[0],
                                 node,
                             )?;
+                            if item && info.truncated {
+                                return Err(error("probe-row-limit","The complete calculation-item row set exceeds the display limit."));
+                            }
                             Ok(Answer::Rows(set, info))
                         } else {
                             Ok(Answer::Scalar(value))

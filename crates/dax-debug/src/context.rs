@@ -18,6 +18,7 @@ pub(super) enum Operation {
 #[derive(Clone)]
 pub(super) enum Frame {
     Applied(Rc<items::Channels>),
+    Consumed(Rc<items::Consumed>),
     Measure {
         table: Option<String>,
         body: Rc<str>,
@@ -248,7 +249,13 @@ impl Collector<'_> {
         if result.is_ok()
             && start < out.nodes.len()
             && !out.guard.is_empty()
-            && !path.iterator
+            && (!path.iterator
+                || path
+                    .frames
+                    .iter()
+                    .filter(|f| matches!(f, Frame::Rows(_)))
+                    .count()
+                    == 1)
             && !path.unsupported
         {
             out.calls.push(items::Call {

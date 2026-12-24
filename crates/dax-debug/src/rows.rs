@@ -204,6 +204,11 @@ impl Source {
         format!("COALESCE(COUNTROWS({}),0)", self.table)
     }
 
+    pub fn selection(&self, expr: &str) -> String {
+        // Only propose a candidate. Each reached row must verify it again.
+        format!("MAXX({},{expr})", self.table)
+    }
+
     pub fn parent(&self) -> bool {
         self.unique && self.nestable()
     }
@@ -447,7 +452,7 @@ fn incomplete() -> Box<Diagnostic> {
 // FORMAT rounds doubles, and Power BI may coalesce case variants in a text
 // column. Encode before materialization, using only small integer limbs for
 // doubles and ordinal character codes for text. Unknowns never become blanks.
-fn encode(p: &str, expr: &str, kind: Option<DataType>) -> String {
+pub(super) fn encode(p: &str, expr: &str, kind: Option<DataType>) -> String {
     use DataType::*;
     let mut s = format!("VAR {p}x = ({expr}) RETURN SWITCH(TRUE(),ISBLANK({p}x),\"B\"");
     for (ty, test, result) in [

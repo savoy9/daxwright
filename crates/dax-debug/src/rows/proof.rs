@@ -1,7 +1,9 @@
 //! Independent row projection. Rebind the original occurrence, not the
 //! companion's expression, frames, domain or reconstruction.
 use super::*;
+use context::Frame;
 use dax_semantics::{FilterEffect, Iteration, Return};
+use items::RowStep;
 
 fn unsupported() -> Box<Diagnostic> {
     error(
@@ -33,8 +35,27 @@ impl Analysis {
             source: crate::Source::Dax,
             expression: None,
         };
-        let mut sites = vec![&self.nodes[at]];
-        let mut parent = self.nodes[at].parent;
+        let consumed = self.frames[at].iter().find_map(|f| match f {
+            Frame::Consumed(item) => Some(item),
+            _ => None,
+        });
+        let row = self.frames[at].iter().find_map(|f| match f {
+            Frame::Applied(item) => item.row.as_ref(),
+            _ => None,
+        });
+        // Item nodes have metadata spans, not DAX spans. Bind their original
+        // measure reference, skipping the other items in the same stack.
+        let mut site = &self.nodes[at];
+        if matches!(row, Some(RowStep::Application | RowStep::Lower(..))) {
+            while !self
+                .operations
+                .contains_key(site.path.last().ok_or_else(unsupported)?)
+            {
+                site = &self.nodes[site.parent.ok_or_else(unsupported)?];
+            }
+        }
+        let mut sites = vec![site];
+        let mut parent = site.parent;
         while let Some(i) = parent {
             let n = &self.nodes[i];
             if n.path.len() < sites.last().unwrap().path.len() {
@@ -48,6 +69,11 @@ impl Analysis {
             model,
             query: &q,
             prefix: &prefix,
+            expand: consumed.is_some() || matches!(row, Some(RowStep::Body | RowStep::Lower(..))),
+            lower: match row {
+                Some(RowStep::Lower(op, n)) => Some((op, n)),
+                _ => None,
+            },
         };
         let target = self.visual.target;
         let expr = if matches!(
@@ -62,6 +88,9 @@ impl Analysis {
             return Err(unsupported());
         }
         let mut value = expr.text;
+        if let Some(filter) = consumed.and_then(|c| c.filter.as_ref()) {
+            value = format!("CALCULATE({value},{filter})");
+        }
         if self.visual.matrix {
             let groups = self.visual.grouping.as_ref().ok_or_else(unsupported)?;
             // Enumerate every native group at this grain. Never re-filter to
@@ -125,6 +154,8 @@ struct Scan<'a> {
     model: &'a Model,
     query: &'a Body<'a>,
     prefix: &'a str,
+    expand: bool,
+    lower: Option<(&'a str, &'a str)>,
 }
 
 struct Expr {
@@ -133,6 +164,53 @@ struct Expr {
 }
 
 impl Scan<'_> {
+    // Walk the original bound span, independently of the companion's
+    // expanded text, occurrence offsets and variable prefixes.
+    fn read(&self, b: &Body<'_>, root: Id, range: Range<usize>, depth: usize) -> Result<String> {
+        if !self.expand {
+            return Ok(b.text[range].into());
+        }
+        let mut text = String::new();
+        let mut cursor = range.start;
+        for id in b.preorder(root) {
+            let Some(Target::Measure(m)) = b.target(id) else {
+                continue;
+            };
+            let r = b.range(id);
+            if r.start < cursor || r.end > range.end {
+                continue;
+            }
+            if depth >= 24 {
+                return Err(unsupported());
+            }
+            let e = self
+                .model
+                .tables
+                .iter()
+                .find(|t| t.name == m.table)
+                .and_then(|t| t.measures.iter().find(|v| v.name == m.name))
+                .and_then(|v| v.expression.as_ref())
+                .ok_or_else(unsupported)?;
+            let body = Body {
+                text: e.text(),
+                bindings: bind(self.model, e.text(), SourceKind::Measure, Some(&m.table)),
+                source: crate::Source::Dax,
+                expression: Some(e),
+            };
+            let child = body
+                .bindings
+                .syntax
+                .expression(body.root()?)
+                .ok_or_else(unsupported)?;
+            let inner = self.read(&body, child, body.range(child), depth + 1)?;
+            text.push_str(&b.text[cursor..r.start]);
+            text.push_str(&format!("CALCULATE({inner})"));
+            cursor = r.end;
+        }
+        text.push_str(&b.text[cursor..range.end]);
+        Ok(text)
+    }
+
     fn call(&self, b: &Body<'_>, id: Id, sites: &[&ProbeNode]) -> Result<Expr> {
         let mut expr = match b.target(id) {
             Some(Target::QueryMeasure(decl)) => {
@@ -196,10 +274,14 @@ impl Scan<'_> {
         let expr = if !rest.is_empty() {
             self.call(b, id, rest)?
         } else if let Some(source) = Source::table(self.model, b, id) {
-            self.project(b, id, source, None, None)
+            self.project(b, id, source, None, None)?
         } else {
+            let mut value = self.read(b, id, b.range(id), 0)?;
+            if let Some((op, n)) = self.lower {
+                value = format!("({value}){op}{n}");
+            }
             Expr {
-                text: encode(self.prefix, b.raw(id), None),
+                text: encode(self.prefix, &value, None),
                 levels: 0,
             }
         };
@@ -259,8 +341,8 @@ impl Scan<'_> {
                     return Err(unsupported());
                 }
                 let start = b.range(scope).start;
-                let prefix = &b.text[start..b.range(returned).start];
-                let earlier = &b.text[start..b.range(parent).start];
+                let prefix = self.read(b, scope, start..b.range(returned).start, 0)?;
+                let earlier = self.read(b, scope, start..b.range(parent).start, 0)?;
                 if !earlier.is_empty() {
                     expr.text = format!("{earlier}\nRETURN {}", expr.text);
                 }
@@ -282,7 +364,7 @@ impl Scan<'_> {
                         {
                             let source =
                                 Source::table(self.model, b, args[0]).ok_or_else(unsupported)?;
-                            expr = self.project(b, args[0], source, Some(child), Some(expr));
+                            expr = self.project(b, args[0], source, Some(child), Some(expr))?;
                         }
                         ("SUMX" | "MAXX" | "MINX" | "AVERAGEX" | "FILTER" | "COUNTROWS", 0)
                             if expr.levels > 0 => {}
@@ -317,8 +399,10 @@ impl Scan<'_> {
                 N::VariableExpression
                     if b.bindings.syntax.return_expression(parent) == Some(child) =>
                 {
-                    expr.text
-                        .insert_str(0, &b.text[b.range(parent).start..b.range(child).start]);
+                    expr.text.insert_str(
+                        0,
+                        &self.read(b, parent, b.range(parent).start..b.range(child).start, 0)?,
+                    );
                 }
                 N::BinaryExpression if b.boolean_call(parent).is_none() => (),
                 N::ParenthesizedExpression | N::PrefixUnaryExpression | N::MembershipExpression => {
@@ -342,7 +426,7 @@ impl Scan<'_> {
         source: Source,
         body: Option<Id>,
         child: Option<Expr>,
-    ) -> Expr {
+    ) -> Result<Expr> {
         let p = self.prefix;
         let mut fields: Vec<_> = source
             .keys
@@ -355,7 +439,8 @@ impl Scan<'_> {
             if child.levels == 0 {
                 fields.push(child.text);
             } else {
-                fields.push(encode(p, b.raw(body.unwrap()), None));
+                let body = body.unwrap();
+                fields.push(encode(p, &self.read(b, body, b.range(body), 0)?, None));
                 fields.push(format!(
                     r#"SUBSTITUTE(SUBSTITUTE(({}),"|","^"),UNICHAR(10),";")"#,
                     child.text
@@ -367,12 +452,12 @@ impl Scan<'_> {
             .iter()
             .map(|v| format!(r#"({v}) & "|" & "#))
             .collect::<String>();
-        Expr {
+        Ok(Expr {
             text: format!(
                 r#"FORMAT(COALESCE(COUNTROWS({input}),0),"0","en-US") & ":Y" & CONCATENATEX({input},{record}"!",UNICHAR(10))"#
             ),
             levels,
-        }
+        })
     }
 }
 

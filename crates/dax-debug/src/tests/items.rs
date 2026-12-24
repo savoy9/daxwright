@@ -119,6 +119,121 @@ fn extra(m: &mut Model, name: &str, text: &str) {
 const DIRECT: &str = r#"EVALUATE SUMMARIZECOLUMNS("v",IGNORE([Wrapped]))"#;
 
 #[test]
+fn consumed_item_keeps_the_iterator_and_closes_every_capture() {
+    let mut m = model();
+    extra(
+        &mut m,
+        "Overall",
+        "CALCULATE(SELECTEDMEASURE(),REMOVEFILTERS(Dispatch[Depot]))",
+    );
+    for (item, body, step) in [
+        (
+            "Triple",
+            r#"SUMX(VALUES(Dispatch[Sku]),VAR x=[Total Units]+4 RETURN IF(Dispatch[Sku]=="Box",x,0))"#,
+            "[Total Units]+4",
+        ),
+        (
+            "Triple",
+            "MAXX(VALUES(Dispatch[Sku]),[Wrapped]*0)",
+            "[Total Units]",
+        ),
+        (
+            "Overall",
+            "SUMX(FILTER(VALUES(Period[Sequence]),Period[Sequence]<>1),MAXX(VALUES(Dispatch[Sku]),CALCULATE(SUM(Dispatch[Units])+3)+Period[Sequence]))",
+            "SUM(Dispatch[Units])+3",
+        ),
+    ] {
+        let q = card(body);
+        let mut a = analyze_query(&m, &q, &cell(0)).unwrap();
+        a.apply_items(&m, &[(0, vec![item])], false);
+        let target = node(&a, step);
+        assert!(
+            target.refusal.is_none(),
+            "{item} {step}: {:?}",
+            target.refusal
+        );
+        let at = a.occurrence(&target.path).unwrap();
+        assert!(a.source(at).is_some());
+        let check = a.proof(&m, at, &cell(0)).unwrap().unwrap();
+        let plan = a.plan(&target.path).unwrap();
+        for query in [plan.dax, check.plan.dax] {
+            let projection = query.split_once("EVALUATE").unwrap().1;
+            assert!(!projection.contains("[Total Units]") && !projection.contains("[Wrapped]"));
+            assert_eq!(projection.contains("REMOVEFILTERS"), item == "Overall");
+        }
+    }
+}
+
+#[test]
+fn item_at_a_row_call_checks_the_transition_and_keeps_the_original_path() {
+    let m = model();
+    let q = card(r#"SUMX(VALUES(Dispatch[Sku]),CALCULATE([Wrapped],Scenario[Choice]="Triple"))"#);
+    let listed = analyze(&m, &q, &cell(0)).unwrap();
+    let mut a = analyze_query(&m, &q, &cell(0)).unwrap();
+    let call = a
+        .calls
+        .iter()
+        .find(|c| c.reference == "[Wrapped]")
+        .unwrap()
+        .start;
+    assert!(
+        a.selection_plan(&m)
+            .unwrap()
+            .dax
+            .contains("MAXX(VALUES(Dispatch[Sku]),CALCULATE(")
+    );
+    a.apply_items(&m, &[(call, vec!["Triple"])], false);
+    for step in ["SELECTEDMEASURE()*3", "[Total Units]*2", "[Total Units]"] {
+        let target = node(&a, step);
+        assert_eq!(
+            listed
+                .nodes
+                .iter()
+                .filter(|n| n.path == target.path)
+                .count(),
+            1
+        );
+        let at = a.occurrence(&target.path).unwrap();
+        let plan = a.plan(&target.path).unwrap();
+        assert!(plan.dax.contains("IF(CALCULATE(ISCROSSFILTERED"));
+        assert!(a.proof(&m, at, &cell(0)).unwrap().is_some());
+    }
+}
+
+#[test]
+fn item_expansion_does_not_erase_a_split_tuple_refusal() {
+    let m = model();
+    let q = card("SUMX(VALUES(Dispatch[Sku]),[Total Units]+2)").replace(
+        r#"TREATAS({"East"},Dispatch[Depot])"#,
+        r#"Dispatch[Depot],TREATAS({("East","Kit")},Dispatch[Depot],Dispatch[Sku])"#,
+    );
+    let mut a = analyze_query(&m, &q, &cell(0)).unwrap();
+    a.apply_items(&m, &[(0, vec!["Triple"])], false);
+    assert!(a.nodes[0].refusal.is_none());
+    assert_eq!(
+        node(&a, "[Total Units]").refusal.as_ref().unwrap().code,
+        "probe-partial-group"
+    );
+}
+
+#[test]
+fn group_writes_and_row_dependent_selection_do_not_reuse_an_outer_item() {
+    let m = model();
+    for body in [
+        r#"SUMX(VALUES(Dispatch[Sku]),CALCULATE([Wrapped],Scenario[Choice]="Plus"))"#,
+        "SUMX(VALUES(Scenario[Choice]),[Wrapped])",
+        "SUMX(VALUES(Dispatch[Sku]),[Wrapped]+[Missing])",
+    ] {
+        let mut a = analyze_query(&m, &card(body), &cell(0)).unwrap();
+        a.apply_items(&m, &[(0, vec!["Triple"])], false);
+        assert_eq!(
+            node(&a, "[Wrapped]").refusal.as_ref().unwrap().code,
+            "probe-calculation-context"
+        );
+    }
+}
+
+#[test]
 fn a_call_without_a_selectable_body_cannot_claim_the_next_step() {
     let mut m = model();
     m.tables[0].measures.push(Measure {

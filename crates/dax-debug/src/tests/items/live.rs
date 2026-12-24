@@ -361,3 +361,258 @@ fn item_selection_stays_visible_in_the_body() {
         .collect::<Vec<_>>();
     check(&report, &expected);
 }
+
+fn checked_rows(report: &EngineReport, node: &ProbeNode, expected: &[Vec<Value>], column: usize) {
+    let replay = node.replay.as_ref().unwrap();
+    let rows = replay.rows.as_ref().unwrap();
+    let data = &report.queries[replay.query].result_sets[replay.result_set];
+    assert!(!rows.truncated && rows.skipped.is_empty() && rows.children.is_none());
+    assert_eq!(rows.row_count as usize, expected.len());
+    let mut actual = data.rows.clone();
+    for row in expected {
+        let wanted = [&row[0], &row[column]];
+        let pos = actual
+            .iter()
+            .position(|r| r.iter().eq(wanted))
+            .unwrap_or_else(|| panic!("missing {wanted:?} at {}: {actual:?}", node.expression));
+        actual.swap_remove(pos);
+    }
+    assert!(actual.is_empty());
+}
+
+#[test]
+#[ignore = "needs the calculation-item DispatchLab on DAX_PORT"]
+fn iterator_items_apply_once_at_the_selected_call() {
+    // Group independently by SKU, with no active items or debugger projections.
+    let expected = ok(dax_live::run(
+        target(),
+        Dax::Query(
+            r#"EVALUATE SUMMARIZECOLUMNS(Dispatch[Sku],"u",[Total Units],"w",[Wrapped],
+            "lower",[Wrapped]+5,"stack",3*([Wrapped]+5),"triple",[Wrapped]*3,"one",1,"two",2)"#,
+        ),
+        None,
+        DEFAULT_BUDGET,
+    )
+    .outcome);
+    let rows = &expected.queries[0].result_sets[0].rows;
+    assert_eq!(rows.len(), 3);
+    for (outer, stack, root) in [
+        (true, true, 150),
+        (false, true, 174),
+        (true, false, 135),
+        (false, false, 129),
+    ] {
+        let (outer_filters, child) = if outer {
+            (
+                if stack {
+                    r#"TREATAS({"Triple"},Scenario[Choice]),TREATAS({"Add"},'Offset'[Choice]),"#
+                } else {
+                    r#"TREATAS({"Triple"},Scenario[Choice]),"#
+                },
+                "[Wrapped]",
+            )
+        } else {
+            (
+                "",
+                if stack {
+                    r#"CALCULATE([Wrapped],Scenario[Choice]="Triple",'Offset'[Choice]="Add")"#
+                } else {
+                    r#"CALCULATE([Wrapped],Scenario[Choice]="Triple")"#
+                },
+            )
+        };
+        let q = format!(
+            r#"DEFINE MEASURE Dispatch[Score]=SUMX(VALUES(Dispatch[Sku]),{child}+1)
+            EVALUATE SUMMARIZECOLUMNS({outer_filters}"v",IGNORE([Score]))"#
+        );
+        let result = explain(target(), &q, &cell(0), None, None, EXPLAIN_BUDGET);
+        let report = match result.outcome {
+            Outcome::Ok { engine: Some(r) } => r,
+            Outcome::Degraded {
+                engine: Some(r), ..
+            } if !outer => r,
+            _ => panic!("outer={outer}, stack={stack}: {:?}", result.diagnostics),
+        };
+        let nodes = report.nodes.as_ref().unwrap();
+        assert_eq!(*read(&report, &nodes[0]), Integer(root));
+        let get = |expr: &str| {
+            nodes
+                .iter()
+                .find(|n| n.expression == expr)
+                .unwrap_or_else(|| panic!("missing {expr} in {nodes:?}"))
+        };
+        for (expr, col) in [
+            ("[Total Units]", 1),
+            ("SUM ( Dispatch[Units] )", 1),
+            ("[Total Units] * 2", 2),
+            ("2", 7),
+            ("1", 6),
+        ] {
+            let n = get(expr);
+            assert!(
+                n.refusal.is_none(),
+                "{outer} {stack} {expr} {:?}",
+                n.refusal
+            );
+            checked_rows(&report, n, rows, col);
+        }
+        if !outer {
+            checked_rows(
+                &report,
+                get("SELECTEDMEASURE()*3"),
+                rows,
+                if stack { 4 } else { 5 },
+            );
+            if stack {
+                checked_rows(&report, get("SELECTEDMEASURE()+5"), rows, 3);
+            }
+        }
+        let path = &get("[Total Units]").path;
+        let single = ok(probe(target(), &q, &cell(0), Some(path), None, DEFAULT_BUDGET).outcome);
+        checked_rows(&single, &single.nodes.as_ref().unwrap()[0], rows, 1);
+        assert_eq!(single.used.queries, 4);
+    }
+}
+
+#[test]
+#[ignore = "needs the calculation-item DispatchLab on DAX_PORT"]
+fn iterator_items_reject_damaged_rows_even_when_the_root_cancels() {
+    let mut runner = Runner::new(EXPLAIN_BUDGET);
+    runner
+        .with_catalog(target(), |r, c, catalog| {
+            let live = r.load(c, catalog)?;
+            let q = r#"DEFINE MEASURE Dispatch[Score]=SUMX(VALUES(Dispatch[Sku]),[Total Units]*0)
+            EVALUATE SUMMARIZECOLUMNS(TREATAS({"Triple"},Scenario[Choice]),"v",IGNORE([Score]))"#;
+            let mut a = analyze_query(&live.model, q, &cell(0)).unwrap();
+            let mut run = |text: &str| {
+                let prepared = r.prepare(Dax::Query(text), &Edits::default()).unwrap();
+                let sets = r.execute_replay(c, prepared).unwrap();
+                assert!(!sets.is_empty() && !r.truncated());
+                sets
+            };
+            let base = run(q);
+            let plan = a.selection_plan(&live.model).unwrap();
+            let selections = run(&plan.dax);
+            let names = a.selections(&base, &selections, 0, &plan).unwrap();
+            a.apply_items(&live.model, &names, false);
+            let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+            let proof = a.proof(&live.model, at, &cell(0)).unwrap().unwrap();
+            let evidence = run(&proof.plan.dax);
+            let packet = proof.evidence(&base, &evidence, 0).unwrap();
+            let p = a.build(&[at], false, 100).unwrap();
+            let check = |sets: &[ResultSet]| p.single(&base, sets, &cell(0), 0, Some(packet));
+            assert!(check(&run(&p.dax)).is_ok());
+            for (from, to, code) in [
+                (
+                    "CALCULATE(SUM ( Dispatch[Units] ))",
+                    "[Total Units]",
+                    "probe-row-proof",
+                ),
+                (
+                    "CALCULATE(SUM ( Dispatch[Units] ))",
+                    "SUM ( Dispatch[Units] )",
+                    "probe-row-proof",
+                ),
+                ("__dwseed] =\n7", "__dwseed] =\n8", "probe-sentinel"),
+                (",\"Triple\")", ",\"Plus\")", "probe-calculation-context"),
+            ] {
+                let damaged = p.dax.replace(from, to);
+                assert_ne!(damaged, p.dax);
+                assert_eq!(check(&run(&damaged)).unwrap_err().code, code);
+            }
+            let short = a.build(&[at], false, 1).unwrap();
+            assert_eq!(
+                short
+                    .single(&base, &run(&short.dax), &cell(0), 0, Some(packet))
+                    .unwrap_err()
+                    .code,
+                "probe-row-limit"
+            );
+
+            let q = r#"DEFINE MEASURE Dispatch[Score]=SUMX(VALUES(Dispatch[Sku]),
+                CALCULATE([Wrapped],Scenario[Choice]="Triple")*0)
+                EVALUATE SUMMARIZECOLUMNS("v",IGNORE([Score]))"#;
+            let mut a = analyze_query(&live.model, q, &cell(0)).unwrap();
+            let base = run(q);
+            let selection = a.selection_plan(&live.model).unwrap();
+            let sets = run(&selection.dax);
+            let names = a.selections(&base, &sets, 0, &selection).unwrap();
+            a.apply_items(&live.model, &names, false);
+            let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+            let proof = a.proof(&live.model, at, &cell(0)).unwrap().unwrap();
+            let evidence = run(&proof.plan.dax);
+            let packet = proof.evidence(&base, &evidence, 0).unwrap();
+            let p = a.build(&[at], false, 100).unwrap();
+            assert!(
+                p.single(&base, &run(&p.dax), &cell(0), 0, Some(packet))
+                    .is_ok()
+            );
+            let context::Frame::Applied(item) = a.frames[at].last_mut().unwrap() else {
+                panic!()
+            };
+            let item = std::rc::Rc::get_mut(item).unwrap();
+            item.root = format!("CURRENCY({})", item.root);
+            let p = a.build(&[at], false, 100).unwrap();
+            assert_eq!(
+                p.single(&base, &run(&p.dax), &cell(0), 0, Some(packet))
+                    .unwrap_err()
+                    .code,
+                "probe-calculation-context"
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
+#[ignore = "needs the calculation-item DispatchLab on DAX_PORT"]
+fn iterator_items_empty_average_uses_the_engines_item_type() {
+    let q = r#"DEFINE MEASURE Dispatch[Score]=AVERAGEX(VALUES(Dispatch[Sku]),[Total Units]+12)
+        EVALUATE SUMMARIZECOLUMNS(TREATAS({"Absent"},Dispatch[Depot]),
+        TREATAS({"Plus"},Scenario[Choice]),"v",IGNORE([Score]))"#;
+    let report = ok(explain(target(), q, &cell(0), None, None, EXPLAIN_BUDGET).outcome);
+    let nodes = report.nodes.as_ref().unwrap();
+    assert_eq!(*read(&report, &nodes[0]), Integer(5));
+    assert_eq!(*read(&report, &nodes[1]), Blank);
+    for n in &nodes[2..] {
+        checked_rows(&report, n, &[], 1);
+    }
+}
+
+#[test]
+#[ignore = "needs the calculation-item DispatchLab on DAX_PORT"]
+fn iterator_items_check_the_transitioned_selection_on_every_row() {
+    let oracle = ok(dax_live::run(
+        target(),
+        Dax::Query(r#"EVALUATE SUMMARIZECOLUMNS(Dispatch[Sku],"units",SUM(Dispatch[Units]))"#),
+        None,
+        DEFAULT_BUDGET,
+    )
+    .outcome);
+    let check = |q: &str| {
+        let list = ok(probe(target(), q, &cell(0), None, None, DEFAULT_BUDGET).outcome);
+        let path = &list
+            .nodes
+            .as_ref()
+            .unwrap()
+            .iter()
+            .find(|n| n.expression == "[Total Units]" && n.path.len() == 2)
+            .unwrap()
+            .path;
+        probe(target(), q, &cell(0), Some(path), None, DEFAULT_BUDGET)
+    };
+    let inline = r#"EVALUATE SUMMARIZECOLUMNS(TREATAS({"Triple"},Scenario[Choice]),
+        "v",IGNORE(SUMX(VALUES(Dispatch[Sku]),[Wrapped]+1)))"#;
+    let report = ok(check(inline).outcome);
+    checked_rows(
+        &report,
+        &report.nodes.as_ref().unwrap()[0],
+        &oracle.queries[0].result_sets[0].rows,
+        1,
+    );
+    let mixed = r#"EVALUATE SUMMARIZECOLUMNS(TREATAS({"Triple","Plus"},Scenario[Choice]),
+        "v",IGNORE(SUMX(VALUES(Scenario[Choice]),[Wrapped]*0)))"#;
+    let result = check(mixed);
+    assert!(matches!(result.outcome, Outcome::Refused { .. }));
+    assert_eq!(result.diagnostics[0].code, "probe-calculation-context");
+}
