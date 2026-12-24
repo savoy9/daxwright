@@ -91,7 +91,7 @@ pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
                     None
                 }
             }
-            (Operation::Call("SUMX" | "AVERAGEX" | "MAXX", 2), [input, body]) => {
+            (Operation::Call("SUMX" | "AVERAGEX" | "MAXX" | "MINX", 2), [input, body]) => {
                 if matches!(steps[*input].value(), Some(Answer::Rows(_, info)) if info.row_count == 0)
                 {
                     return finish(NoRows);

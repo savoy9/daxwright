@@ -21,11 +21,18 @@ fn nested_parents_require_unique_keys_and_keep_filters() {
     let model = fixture();
     for (table, allowed) in [
         ("DISTINCT(Dispatch[Depot])", true),
+        ("ALL(Dispatch[Depot],Dispatch[Sku])", true),
+        ("SUMMARIZE(Dispatch,Dispatch[Depot],Dispatch[Sku])", true),
+        (
+            "TOPN(1,CALCULATETABLE(VALUES(Dispatch[Depot]),ALL(Dispatch[Sku])),Dispatch[Depot],ASC)",
+            true,
+        ),
         (
             "FILTER(VALUES(Dispatch[Depot]),Dispatch[Depot]<>\"West\")",
             true,
         ),
         ("FILTER(Dispatch,Dispatch[Units]>0)", false),
+        ("TOPN(2,ALL(Dispatch),Dispatch[Rate],DESC)", false),
         ("VALUES(Dispatch)", false),
     ] {
         let q = card(&format!(
@@ -39,6 +46,33 @@ fn nested_parents_require_unique_keys_and_keep_filters() {
             assert!(proof.plan.dax.contains(&format!("CONCATENATEX({table},")));
         }
     }
+}
+
+#[test]
+fn nested_minimum_keeps_parent_keys_together_at_every_level() {
+    let model = fixture();
+    let q = card(
+        "SUMX(SUMMARIZE(Dispatch,Dispatch[Depot],Dispatch[Sku]),CALCULATE(MINX(VALUES(Dispatch[Rate]),[Total Units])))",
+    );
+    let a = analyze(&model, &q, &cell(0)).unwrap();
+    let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+    assert!(a.nodes[at].refusal.is_none());
+    let proof = a.proof(&model, at, &cell(0)).unwrap().unwrap();
+    assert!(
+        proof
+            .plan
+            .dax
+            .contains("CALCULATE(FORMAT(COALESCE(COUNTROWS(VALUES(Dispatch[Rate])")
+    );
+    let split = q.replace(
+        "TREATAS",
+        "ROLLUPADDISSUBTOTAL(Dispatch[Depot],\"d\",Dispatch[Sku],\"s\"),TREATAS",
+    );
+    let a = analyze(&model, &split, &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "[Total Units]").refusal.as_ref().unwrap().code,
+        "probe-partial-group"
+    );
 }
 
 #[test]

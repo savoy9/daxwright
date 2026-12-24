@@ -46,16 +46,17 @@ impl Grouping {
         filters.iter().any(|&f| trace.partial(f, self, 0))
     }
 
-    fn split(&self, tuple: &[String]) -> bool {
+    pub(super) fn split<'a>(&self, tuple: impl IntoIterator<Item = &'a String>) -> bool {
         let level = |key: &String| {
             self.columns
                 .iter()
                 .find(|(name, ..)| name == key)
                 .map(|(_, _, flag)| flag)
         };
-        tuple
-            .windows(2)
-            .any(|pair| level(&pair[0]) != level(&pair[1]))
+        let mut levels = tuple.into_iter().map(level);
+        levels
+            .next()
+            .is_some_and(|first| levels.any(|other| other != first))
     }
 }
 
@@ -196,7 +197,7 @@ impl Trace<'_> {
             return true;
         };
         let args = self.q.args(id);
-        let tuple = match (self.q.call(id), args.as_slice()) {
+        let tuple: Vec<_> = match (self.q.call(id), args.as_slice()) {
             ("REMOVEFILTERS" | "USERELATIONSHIP" | "CROSSFILTER" | "ALLEXCEPT", _) => return false,
             (_, [col, ..])
                 if lookup(self.q.call(id))

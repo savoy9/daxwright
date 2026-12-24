@@ -96,7 +96,7 @@ related date functions. `ADDCOLUMNS` and `SELECTCOLUMNS` need explicit
 name/expression pairs. A direct rename and a computed field can filter very
 differently: the probe reads the materialized aliases from the original
 table, never replacing them with like-named model columns. Look for
-them in `COUNTROWS`, two-argument `SUMX`, `AVERAGEX`, `MAXX` or `FILTER`,
+them in `COUNTROWS`, two-argument `SUMX`, `AVERAGEX`, `MINX`, `MAXX` or `FILTER`,
 or a direct `FILTER` or `VALUES` filter of `CALCULATE` or `CALCULATETABLE`. The `FILTER` predicate
 shows all input rows; the `FILTER` table shows only survivors.
 
@@ -112,11 +112,14 @@ parent at index `i`, `replay.rows.children[i]` is part of that same record:
 `{kind:"reached",data,rows}` holds the child result set and its own count,
 limit and truncation metadata, or `{kind:"skipped"}` means the inner
 iterator did not run. An empty `data.rows` is a reached empty domain.
-Look up `replay.column` in the child columns. The outer input must be
-`VALUES` or `DISTINCT` of one column, optionally inside `FILTER`. The
-filter can remove keys but not duplicate them. The replay keeps the original
-table expression: `VALUES` and `DISTINCT` can disagree on a blank key.
-Deeper nesting and unproven demand are refused.
+Look up `replay.column` in the child columns. The outer input must give
+unique keys: `VALUES` or `DISTINCT` of one column, `ALL` of one or more
+columns, or grouping-only `SUMMARIZE`. `FILTER`, `TOPN` and `CALCULATETABLE`
+can wrap these domains without duplicating a key. The replay keeps the
+original expression, including boundary ties and the distinction between
+`VALUES` and `DISTINCT` on a blank key. Each child stays with the **whole**
+parent tuple. Splitting its columns across grouping levels, nesting more
+than two deep, duplicate-prone parents and unproven demand are refused.
 
 Boolean calculation filters, including inside `KEEPFILTERS`, are row probes
 too. For `CALCULATE([Total Units], Dispatch[Depot]="West")`, select the
@@ -280,7 +283,7 @@ uv run --no-project python crates\dax-debug\tests\findings.py $lab
 uv run --no-project python crates\dax-debug\tests\findings.py $lab --port $port
 ```
 
-On Desktop, **8 of 12** planted differences were localized and four
+On Desktop, **9 of 13** planted differences were localized and four
 reported as uncertain (refused iterator, changed iterator shape, changed
 filter form and an edited caller with a new conditional). **9 of 10**
 blank causes were localized; `SELECTEDVALUE` with multiple values was
@@ -550,7 +553,7 @@ replays were rejected, including a change to the shared child before
 building the companion. No logs, ambiguous observations or service results
 are included. The [offline regressions](src/tests/iteration.rs) are fixtures.
 
-### Seeded Desktop comparison
+### Seeded Desktop comparison with native queries
 
 Use a disposable DispatchLab with the `Scenario` group described above,
 including `Plus = SELECTEDMEASURE()+5`. Add this disconnected calculated
@@ -590,3 +593,80 @@ each seed, not across seeds.
 Four damaged controls exposed a lost filter hidden by a zero multiplier,
 a missing duplicate, a changed numeric type and a blank replaced by zero.
 These are synthetic comparisons, not logged observations or service results.
+
+### Composed queries against Desktop logs
+
+Use an unmodified, disposable [DispatchLab](../../benchmarks/agent-eval/)
+copy (eight rows), not the extended models above. Open and refresh it, set
+`$port` to that instance only and close without saving afterwards. The
+[trace reader](tests/trace/Program.cs) requires .NET 9 and permission to
+create a temporary trace. From the repository root:
+
+```powershell
+cargo build --locked -p dax-cli
+dotnet build crates\dax-debug\tests\trace
+uv run --no-project python crates\dax-debug\tests\logged.py $port --regressions
+uv run --no-project python crates\dax-debug\tests\logged.py $port --seed 4107 --cases 480
+```
+
+The [generator](tests/logged.py) composes scalar calls, local variables,
+branches, transitions, table operators and iterators independently of the
+visual. It keeps unsupported shapes in the sample. The grammar marks one
+source span before discovery. The trace reader executes the original and a
+copy with `EVALUATEANDLOG` around that occurrence and, for row steps, its
+input tables and outer body. It checks all result sets, types, order and
+values, and separates events by session and matching `QueryEnd`. Neither
+the debugger nor the replay supplies the expected value.
+
+One event can hold many contexts. Match by all grouping and iteration keys,
+never by position. Compare complete multisets with duplicates, parent values
+and children. A repeated key cannot establish per-iteration scalar values.
+The calibration saw `rowCount` 8 with only 2 rows under a limit of 2,
+three contexts in one scalar event, a skipped arm without an event, an
+optimization notice without data and `1/3` rounded to `0.3333`. Missing,
+ambiguous, shortened or changed evidence earns no match. The grammar uses
+small integers, text keys and blanks, not rounded numeric or date logs.
+
+Seeds **4107** and **17639**, 480 trials each, gave 479 selections each
+after excluding repeats within a seed (four overlap across seeds). Compare
+the same selections before and after widening nested parents and `MINX`.
+One match requires **both** `probe` and the selected `explain` step to agree
+with the log. Refusals include unreached steps. Unverified means the debugger
+returned a value but the log could not establish it. No checked value or
+complete bag contradicted the log. This is a stress mix, not an estimate of
+how often report queries fail.
+
+| Pattern | Selections | Refused before | Refused after | Matched after | Unverified after |
+|---|---:|---:|---:|---:|---:|
+| Derived one-column parent | 82 | 74 | 13 | 7 | 62 |
+| Multi-column parent | 44 | 44 | 30 | 0 | 14 |
+| `MINX` | 58 | 58 | 8 | 5 | 45 |
+| Ordered matrix | 53 | 27 | 18 | 13 | 22 |
+| Unsorted matrix | 57 | 57 | 57 | 0 | 0 |
+| Three levels | 74 | 74 | 74 | 0 | 0 |
+| Multi-cell constructor | 102 | 102 | 102 | 0 | 0 |
+| Tuple-filter visual | 110 | 91 | 91 | 19 | 0 |
+| Plain nested parent | 23 | 5 | 5 | 0 | 18 |
+| Duplicate-prone input | 53 | 1 | 1 | 2 | 50 |
+| Other row step | 100 | 13 | 13 | 22 | 65 |
+| Table | 53 | 10 | 10 | 33 | 10 |
+| Scalar | 149 | 7 | 7 | 129 | 13 |
+| **Total** | **958** | **563** | **429** | **230** | **299** |
+
+Before widening, 218 matched and 177 were unverified. Refusals fell from
+58.8% to 44.8%, but only **12** additional selections had conclusive logs.
+By code (`probe-` prefix omitted): `iterator` 272 to 83, `untested` 159
+unchanged, `partial-group` 89 to 111, `row-proof` 28 to 57 and `unreached`
+15 to 19. All 89 partially grouped iterator/table selections stayed refused.
+The extra `partial-group` refusals are split outer keys previously rejected
+as unsupported iterators.
+
+Ranked and grouped subsets preserve a unique key, unlike an arbitrary fact
+table. They let common top-N and per-group measures use the existing complete
+row check. `MINX` uses the same two-argument replay as `MAXX`. Desktop can
+optimize away the outer log even when child logs exist. Separately from the
+random counts, **five** focused comparisons matched, including ranked
+`SUMMARIZE`, a tied `TOPN(1,ALL(...))` returning two parent tuples, and a
+filtered-context ranked subset. The random sample alone did not verify a
+multi-column parent. Neither suite establishes correctness for arbitrary
+models, skipped evaluations or service targets.
