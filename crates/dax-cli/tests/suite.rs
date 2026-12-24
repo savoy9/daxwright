@@ -52,5 +52,10 @@ fn offline_fixture_checks_never_execute_against_the_supplied_dev_target() {
     fs::create_dir(root.join(".git")).unwrap();
     assert!(run(&["--record", "private.json"], 2).contains("outside Git"));
     assert!(!root.join("private.json").exists());
+    fs::write(root.join("cases.json"), r#"{"cases":[{"id":"bad","kind":"fixture","input":{"measure":{"name":"[N]"}},"expect":{"error":"private-pattern("}}]}"#).unwrap();
+    assert!(run(&["--check"], 2).contains("private-pattern"));
+    for format in ["summary", "junit"] {
+        assert!(!run(&["--check", "--format", format], 2).contains("private-pattern"));
+    }
     fs::remove_dir_all(root).unwrap();
 }

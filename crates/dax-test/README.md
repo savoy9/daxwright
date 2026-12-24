@@ -177,7 +177,8 @@ not a deployment artifact. Never upload it or raw JSON to CI logs.
 `tests.cases` verdicts, observed types, query indices and zero-based
 changed `[expected,actual]`, missing (expected) and extra (actual) indices.
 `--format summary` and `--format junit` omit rows, queries and engine
-messages. `tests.comparisons` counts assertions evaluated, including failed,
+messages. Use private JSON for detailed offline refusals too: invalid input
+can include DAX or literals. `tests.comparisons` counts assertions evaluated, including failed,
 structural, negative and empty-table assertions. Checks, recordings and
 unavailable cases don't count and are skipped in JUnit. Exit **0** means
 no failure (check or record alone is not a test pass), **1** a failed

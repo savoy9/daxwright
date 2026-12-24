@@ -21,7 +21,12 @@ impl Tolerance {
             (Value::Double(a), Value::Double(b)) if a.is_finite() && b.is_finite() => {
                 let delta = (a - b).abs();
                 let scale = a.abs().max(b.abs());
-                delta <= self.absolute || (self.relative > 0. && delta / scale <= self.relative)
+                let relative = if delta.is_infinite() {
+                    (a / scale - b / scale).abs()
+                } else {
+                    delta / scale
+                };
+                delta <= self.absolute || (self.relative > 0. && relative <= self.relative)
             }
             _ => false,
         }

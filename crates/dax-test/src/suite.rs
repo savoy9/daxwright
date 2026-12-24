@@ -591,6 +591,20 @@ mod tests {
     }
 
     #[test]
+    fn relative_distance_handles_overflow_between_finite_doubles() {
+        let a = [vec![Double(1e308)]];
+        let b = [vec![Double(-1e308)]];
+        for (relative, matched) in [(2., 1), (1.99, 0)] {
+            let tolerance = Tolerance {
+                relative,
+                ..Default::default()
+            };
+            let diff = compare::rows(&a, &b, &[], false, tolerance).unwrap();
+            assert_eq!(diff.matched, matched);
+        }
+    }
+
+    #[test]
     fn duplicate_heavy_exact_rows_keep_multiplicities_without_tolerant_search() {
         let a = vec![vec![Double(-0.), Integer(i64::MAX)]; 2_500];
         let mut b = vec![vec![Double(0.), Integer(i64::MAX)]; 1_250];

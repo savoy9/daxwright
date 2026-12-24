@@ -239,10 +239,6 @@ fn summary(result: &CommandResult) -> String {
         writeln!(text, "{:?} {}: {}", case.verdict, case.id, case.message).unwrap();
     }
     match &result.outcome {
-        Outcome::Refused {
-            engine: None,
-            reason,
-        } => writeln!(text, "Refused: {reason}").unwrap(),
         Outcome::Refused { .. } => text.push_str("Run incomplete. See private JSON diagnostics.\n"),
         Outcome::Degraded { .. } if !cases.iter().any(|c| c.verdict == TestVerdict::Failed) => {
             text.push_str("Run degraded. See private JSON diagnostics.\n")
