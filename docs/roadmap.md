@@ -169,7 +169,7 @@ Follow variable demand backwards from `RETURN`. Replay a conditional use's reach
 
 Strip only diagnostic columns and compare **all** original sets, columns, row order, multiplicity and typed values, including blanks. Refuse incomplete, changed or ambiguous results and model drift. Check the root, constant sentinel and reconstruction as extra safeguards.
 
-[Row probes](../crates/dax-debug/#inspect-rows) preserve the entire iterator table and original body, never filter to one iteration. Run one row probe at a time. Check a separate full count and re-aggregate the captured bodies, but keep the any-level refusal below: a count can agree even when a row is missing. Bound only the serialized sample, preserve types and duplicates, and report the full count and truncation separately from visual replay completeness.
+[Row probes](../crates/dax-debug/#inspect-rows) preserve the entire iterator table and original body, never filter to one iteration. Run one row probe at a time. Check a separate full count and re-aggregate the captured bodies. Under partial grouping even a matching maximum and count can hide a missing row. Require the source and grain checks below and compare complete typed bags before display. Refuse clipped partly grouped bags.
 
 [Calculation items in iterators](../crates/dax-debug/#where-an-item-applies-in-an-iterator) distinguish an item wrapping the projected measure from one selected at a model call in a row. For `SUMX`, `MAXX` and `AVERAGEX` over single-column `VALUES` or `DISTINCT`, expand the consumed body's references before collecting contexts. Apply arithmetic once, higher precedence outside; apply `REMOVEFILTERS` to the domain of both replays. For a new arithmetic application inside one iterator, verify the same selection, seed and reconstruction on every reached row after transition. Require complete independently checked bags. Mixed selections, group writes inside a transformed body and clipped item bags still refuse the affected step.
 
@@ -179,7 +179,7 @@ Analyze context before sending any probe. In addition to the runtime checks abov
 
 | Refuse when | Why |
 |---|---|
-| The node is inside an iterator and a multi-column filter of the query's `SUMMARIZECOLUMNS` is only partly grouped at **any** level, including subtotals | The engine can use rows from other cells. Do not exempt a leaf, a grand total or a single selected parent. This does not refuse unrelated scalar nodes. |
+| A split filter or parent key can change the iterator's domain | For a direct same-table `TREATAS` pair, independently replay the selected grain with the tuple intact. At a split grain require a direct `COUNTROWS` input or a flat, filter-preserving body over both or neither key. A unique split parent in an unfiltered summary can transition as a whole with disjoint descendant keys. Otherwise [refuse just the affected step](../crates/dax-debug/#why-a-matching-maximum-is-not-enough). |
 | A calculation item cannot be proved transparent or [replayed as an application](../crates/dax-debug/#calculation-items) | Check selection at the call. Keep the selection visible and expand all references in scalar captures so the item cannot apply twice. Check the transformed seed, the application and its caller. |
 | The selected value, its filters or branch decision depend on a volatile function such as `RAND` | Stable siblings can still be tried. A changed original result invalidates the replay. |
 | No traceable projection or context, or a required check is inconclusive | No guessing at visual calculations, lossy axis mappings or unknown argument evaluation. |
@@ -255,7 +255,7 @@ Widen coverage by testing each context rule against independent engine values, i
 Then ship in this order:
 
 1. **Context analysis and refusal rules** (available independently of execution)
-2. **`probe`** for scalars, known table inputs and per-row children of `SUMX`, `AVERAGEX`, `MINX`, `MAXX`, `MEDIANX` or `FILTER`, including implicit Boolean filters in `CALCULATE` and `CALCULATETABLE`. [Checked row probes](../crates/dax-debug/#inspect-rows) cover conditional variable uses, up to three levels with unique parent keys, unpadded matrices with a verified index and direct constructors with one uniquely identifiable expression per selected column. Deeper nesting, unknown lineage and partial grouping remain out.
+2. **`probe`** for scalars, known table inputs and per-row children of `SUMX`, `AVERAGEX`, `MINX`, `MAXX`, `MEDIANX` or `FILTER`, including implicit Boolean filters in `CALCULATE` and `CALCULATETABLE`. [Checked row probes](../crates/dax-debug/#inspect-rows) cover conditional variable uses, up to three levels with unique parent keys, selected partly grouped inputs, unpadded matrices with a verified index and direct constructors with one uniquely identifiable expression per selected column. Deeper nesting and unknown lineage remain out.
 3. **[`explain`](../crates/dax-debug/#explain-the-tree)** for a whole measure or selected subtree in one cell. Reports per-occurrence values, bounded row sets or refusals and explicit budget stops. Scalar batches run before single row probes.
 4. **[`diverge`](../crates/dax-debug/#find-a-difference-or-a-blank)** combines `equiv` cell selection with paired explanations. Unchecked steps and structural gaps qualify the result.
 5. **[`why_blank`](../crates/dax-debug/#find-a-difference-or-a-blank)** traces a reached blank in the selected cell.
@@ -293,7 +293,7 @@ Our own DAX engine, a full IDE, model authoring or deployment, and a general Pow
 | Question | Why it matters | When to answer it |
 |---|---|---|
 | What can a user with only Build permission do? | The documentation says they can query but not read model metadata. If so, live `check` and `debug` won't work for them without the TMDL files. | Early in phase 1 |
-| How can iterators retain all rows under partial grouping? | A matching total can hide missing rows | Phase 4 |
+| How can we observe a transition that replaces only part of a grouped filter tuple without materializing the iterator? | Even a keyed table log can lose a nonwinning row while every visual result still matches | Phase 4 |
 | How are fixture tests run against an engine? | Fixture data has to be loaded into some model before DAX can query it | Before phase 3 |
 | What is the minimum permission for traces? | All testing was as a workspace admin | Before phase 5 |
 | What does the first load of Direct Lake columns cost? | Our "cold" runs only cleared cached results. The columns were already in memory. | Phase 5 |

@@ -28,12 +28,11 @@ fn compare(a: &Step, b: &Step) -> Comparison {
                 Different(None)
             }
         }
-        (Some(Answer::Rows(x, u)), Some(Answer::Rows(y, v))) => {
-            bags(x, u, y, v).unwrap_or_else(|| {
+        (Some(Answer::Rows(x, u, _)), Some(Answer::Rows(y, v, _))) => bags(x, u, y, v)
+            .unwrap_or_else(|| {
                 Gap(a
                     .gap("Iterator inputs, reachability or complete row bags could not be paired."))
-            })
-        }
+            }),
         _ => Gap(a.gap(message)),
     }
 }
@@ -104,10 +103,10 @@ fn input(c: &dax_contract::Column) -> Option<&str> {
 // Inner comparisons must stay on the witness row. A difference cancelled
 // on another iteration cannot explain this one's body.
 fn iteration(parent: &Step, row: usize, child: &Step) -> Option<(usize, Value)> {
-    let Answer::Rows(from, _) = parent.value()? else {
+    let Answer::Rows(from, ..) = parent.value()? else {
         return None;
     };
-    let Answer::Rows(to, info) = child.value()? else {
+    let Answer::Rows(to, info, _) = child.value()? else {
         return None;
     };
     if info.truncated
@@ -163,7 +162,7 @@ fn selected_arm(steps: &[Step], step: &Step) -> Option<usize> {
 }
 
 fn complete(step: &Step) -> Option<&ResultSet> {
-    let Answer::Rows(data, info) = step.value()? else {
+    let Answer::Rows(data, info, _) = step.value()? else {
         return None;
     };
     (!info.truncated

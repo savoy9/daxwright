@@ -236,6 +236,29 @@ impl Source {
         self.unique && grouping.split(self.keys.iter().map(|k| &k.label))
     }
 
+    pub fn independent_of(&self, parent: &Self) -> bool {
+        self.unique
+            && self.keys.iter().all(|k| {
+                parent.keys.iter().all(|p| {
+                    matches!((&k.origin, &p.origin),
+                        (Target::Column { table: t, name: a }, Target::Column { table: u, name: b })
+                        if t == u && a != b)
+                })
+            })
+    }
+
+    pub fn preserves_pair(&self, pair: &[Target; 2]) -> bool {
+        // A transition on just the grouped member can reach another
+        // member of the tuple. Aliases and expanded foreign tables are
+        // not evidence of a disjoint transition.
+        let contains = |column: &Target| self.keys.iter().any(|k| &k.origin == column);
+        contains(&pair[0]) == contains(&pair[1])
+            && self.keys.iter().all(|k| {
+                matches!((&k.origin, &pair[0]),
+                    (Target::Column { table: t, .. }, Target::Column { table: u, .. }) if t == u)
+            })
+    }
+
     pub fn nestable(&self) -> bool {
         self.iteration.as_ref().is_none_or(|i| i.name != "FILTER")
     }

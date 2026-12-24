@@ -85,7 +85,7 @@ impl Tree {
         }
         let mut truncated = tree.stop.is_some();
         for (i, query, label, value) in tree.values {
-            truncated |= matches!(&value, Answer::Rows(_, info) if info.truncated);
+            truncated |= matches!(&value, Answer::Rows(_, info, _) if info.truncated);
             steps[i].sample = Some((query, label, value));
         }
         if let Some(stop) = tree.stop {

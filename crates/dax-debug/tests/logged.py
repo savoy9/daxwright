@@ -38,7 +38,13 @@ class Case:
     def keyed(self):
         # Capture cell keys before any local transition can replace them.
         keys = list(self.cell["row"])
-        bindings = "".join(f"VAR __cell{i}=SELECTEDVALUE({key}) " for i, key in enumerate(keys))
+        values = [f"SELECTEDVALUE({key})" for key in keys]
+        if self.pattern == "rollup":
+            # A subtotal can have a single visible value, even a blank.
+            assert keys == [DEPOT, SKU, "[d]", "[s]"]
+            values = [f"IF(ISINSCOPE({k}),SELECTEDVALUE({k}))" for k in keys[:2]]
+            values += [f"IF(ISINSCOPE({k}),0,1)" for k in keys[:2]]
+        bindings = "".join(f"VAR __cell{i}={value} " for i, value in enumerate(values))
         fields = "".join(f'"__cell{i}",__cell{i},' for i in range(len(keys)))
         measure = self.instrumented.replace("@cell", fields)
         if bindings:
@@ -297,11 +303,22 @@ def expected(case, logs):
 
 def keyed_expected(case, logs):
     require(logs, "changed or missing")
-    events = {e["label"]: e for e in logs if "data" in e and "notice" not in e}
+    events = {}
+    for event in logs:
+        require("data" in event and "notice" not in event)
+        label = event["label"]
+        if label in events:
+            # Each rollup grain emits its own event. Keep every record;
+            # entries() still rejects repeated cell/parent addresses.
+            prior = events[label]
+            require(case.pattern == "rollup" and prior["outputs"] == event["outputs"]
+                    and prior["expression"] == event["expression"], "ambiguous event")
+            event = dict(event, data=prior["data"] + event["data"])
+        events[label] = event
     labels = ["bag", "parents", "grand"][:max(1, case.depth)]
-    require(len(events) == len(logs) and set(events) == set(labels),
-            "missing or ambiguous event")
-    cell = tuple(map(native, case.cell["row"].values()))
+    require(set(events) == set(labels), "missing or ambiguous event")
+    cell = tuple(typed(int(v["value"])) if v["kind"] == "boolean" else native(v)
+                 for v in case.cell["row"].values())
     cell_names = tuple(f"[__cell{i}]" for i in range(len(cell)))
 
     def entries(label, tags):
@@ -453,7 +470,15 @@ def check_value(args, case, oracle):
             else:
                 outcomes.append("match")
     if case.pattern == "tuple" and (case.depth or "COUNTROWS(<step>" in case.source):
-        assert outcomes == ["probe-partial-group"] * 2
+        # Generated flat inputs are the whole fact table or a disjoint
+        # Rate key. Explicit body filters and the nested Billed measure
+        # are not simple scalar bodies. Outer frames are not body filters.
+        body = case.source.split("</domain>,")[-1].split("</step>")[0]
+        safe = not case.depth or (case.depth == 1 and "CALCULATE(" not in body and "[Billed]" not in body)
+        if safe:
+            assert outcomes[0] in ("match", "probe-unreached") and outcomes[0] == outcomes[1], outcomes
+        else:
+            assert outcomes == ["probe-partial-group"] * 2, outcomes
     return outcomes[0] if outcomes[0] == outcomes[1] else "/".join(outcomes)
 
 
@@ -536,6 +561,87 @@ def regressions(args):
         outcome = check(args, case, logs)
         assert outcome == "match", (case.source, outcome)
     medians(args, cell)
+    rollups(args)
+    split_children(args)
+
+
+def split_children(args):
+    # Log only the child, never the domain. Independent lists would
+    # incorrectly include East/Box and West/Bag.
+    visual = (f'EVALUATE SUMMARIZECOLUMNS({DEPOT},'
+              f'TREATAS({{("East","Kit"),("North","Bag"),("North","Kit"),("West","Box")}},{DEPOT},{SKU}),'
+              '"v",IGNORE([Generated])) ORDER BY Dispatch[Depot]')
+    cell = {"resultSet": 0, "column": "[v]", "row": {DEPOT: {"kind": "string", "value": "North"}}}
+    for domain, keys in [(f"SUMMARIZE(Dispatch,{DEPOT},{SKU})", (DEPOT, SKU)),
+                         (f"VALUES({RATE})", (RATE,))]:
+        source = f"DEFINE MEASURE Dispatch[Generated]=MAXX({domain},<step>[Total Units]</step>)\n{visual}"
+        rows = logged_rows(domain, ',"__ran",1,"__value",[Total Units]')
+        case = Case("split", source, cell, 1, f"MAXX({rows},[__value])")
+        _, _, direct, keyed = next(observations(args.port, [(0, case)]))
+        event, = direct
+        inputs = tuple(name.replace("'", "") for name in event["inputs"])
+        assert inputs == (DEPOT, keys[-1])
+        for depot in ("East", "North", "West"):
+            cell["row"][DEPOT]["value"] = depot
+            bag = []
+            for record in event["data"]:
+                if record["input"][0] == depot:
+                    row = record["input"][-len(keys):] + [record["output"]]
+                    bag.append((tuple(map(typed, row)), None))
+            assert bag
+            oracle = keys, tuple(sorted(bag))
+            assert keyed_expected(case, keyed) == oracle
+            assert check_value(args, case, oracle) == "match"
+
+
+def rollups(args):
+    visual = (f'EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL({DEPOT},"d",{SKU},"s"),'
+              '"v",IGNORE([Generated])) ORDER BY [d],Dispatch[Depot],[s],Dispatch[Sku]')
+    pairs = f'TREATAS({{("West","Box"),("North","Bag"),("East","Kit")}},{DEPOT},{SKU}),'
+    filtered = visual.replace('"v",', pairs + '"v",')
+    blank = "IF(Dispatch[Units]>=2,BLANK(),1)"
+    facts = logged_rows("Dispatch", f',"__ran",1,"__value",{blank}')
+    parents = f"SUMMARIZE(Dispatch,{DEPOT},{SKU})"
+    rates = logged_rows(f"VALUES({RATE})", ',"__ran",1,"__value",[Total Units]', tags=parent_tags(2))
+    nested = logged_parent("SUMX", parents, [DEPOT, SKU], f"MAXX({rates},[__value])", "parents", 0)
+    cases = []
+    for d, s in [(False, False), (False, True), (True, True)]:
+        cell = {"resultSet": 0, "column": "[v]", "row": {
+            DEPOT: {"kind": "blank"} if d else {"kind": "string", "value": "North"},
+            SKU: {"kind": "blank"} if s else {"kind": "string", "value": "Bag"},
+            "[d]": {"kind": "boolean", "value": d}, "[s]": {"kind": "boolean", "value": s}}}
+        for depth, body, instrumented, query in [
+            (1, f"SUMX(<domain>Dispatch</domain>,<step>{blank}</step>)", f"SUMX({facts},[__value])", filtered),
+            (2, f"SUMX(<outer>{parents}</outer>,<body>CALCULATE(MAXX(<domain>VALUES({RATE})</domain>,"
+                "<step>[Total Units]</step>))</body>)", nested, visual),
+        ]:
+            source = f"DEFINE MEASURE Dispatch[Generated]={body}\n{query}"
+            cases.append(Case("rollup", source, cell, depth, instrumented))
+    for _, case, direct, keyed in observations(args.port, list(enumerate(cases))):
+        assert check(args, case, direct, keyed) == "match", case
+
+    # Logging just the child preserves the optimized MAXX. Even the
+    # keyed log drops the nonwinner without changing a single visual cell.
+    diagonal = filtered.replace('("West","Box"),', '')
+    source = f"DEFINE MEASURE Dispatch[Generated]=MAXX(VALUES({DEPOT}),<step>[Total Units]</step>)\n{diagonal}"
+    rows = logged_rows(f"VALUES({DEPOT})", ',"__ran",1,"__value",[Total Units]')
+    case = Case("rollup", source, {}, 1, f"MAXX({rows},[__value])")
+    for index in [0, 2, 4]:
+        row = dict(cases[index].cell["row"])
+        if not row["[d]"]["value"]:
+            row[DEPOT] = {"kind": "string", "value": "East"}
+        if not row["[s]"]["value"]:
+            row[SKU] = {"kind": "string", "value": "Kit"}
+        case.cell = dict(cases[index].cell, row=row)
+        _, _, direct, keyed = next(observations(args.port, [(0, case)]))
+        if index == 2:
+            split, = [e for e in direct if e["inputs"] == ["'Dispatch'[Depot]"] * 2]
+            assert sorted((r["input"][1], r["output"]) for r in split["data"]
+                          if r["input"][0] == "East") == [("East", 6), ("North", 1)]
+            assert keyed_expected(case, keyed)[1] == (((typed("East"), typed(6)), None),)
+            assert check_value(args, case, None) == "probe-partial-group"
+        else:
+            assert check(args, case, direct, keyed) == "match", case
 
 
 def medians(args, cell):

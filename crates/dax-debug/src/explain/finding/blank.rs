@@ -10,7 +10,7 @@ fn missing_match(model: &Model, step: &Step) -> bool {
     let Operation::ColumnCall("RELATED", table, column) = &step.op else {
         return false;
     };
-    let Some(Answer::Rows(data, _)) = step.value() else {
+    let Some(Answer::Rows(data, ..)) = step.value() else {
         return false;
     };
     // Only the related key itself proves absence. A nullable attribute can
@@ -92,12 +92,12 @@ pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
                 }
             }
             (Operation::Call("SUMX" | "AVERAGEX" | "MAXX" | "MINX", 2), [input, body]) => {
-                if matches!(steps[*input].value(), Some(Answer::Rows(_, info)) if info.row_count == 0)
+                if matches!(steps[*input].value(), Some(Answer::Rows(_, info, _)) if info.row_count == 0)
                 {
                     return finish(NoRows);
                 }
                 let step = &steps[*body];
-                if let Some(Answer::Rows(data, info)) = step.value()
+                if let Some(Answer::Rows(data, info, _)) = step.value()
                     && !info.truncated
                     && info.children.is_none()
                     && info.skipped.is_empty()

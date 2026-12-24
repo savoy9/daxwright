@@ -505,7 +505,7 @@ fn finish(
     output.truncated |= tree
         .values
         .iter()
-        .any(|v| matches!(&v.3, replay::Answer::Rows(_, info) if info.truncated));
+        .any(|v| matches!(&v.3, replay::Answer::Rows(_, info, _) if info.truncated));
     tree.publish(engine.as_mut().unwrap(), count, ordinal);
     output.outcome = if reasons.is_empty() {
         Outcome::Ok { engine }

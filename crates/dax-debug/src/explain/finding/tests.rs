@@ -179,6 +179,7 @@ fn compare_typed_rows_by_input_not_order() {
                 skipped: vec![],
                 children: None,
             },
+            Some("scalar".into()),
         );
         t
     };
@@ -201,7 +202,7 @@ fn compare_typed_rows_by_input_not_order() {
     b.steps[1] = y.steps.into_iter().next().unwrap();
     difference::locate(&a.steps, &b.steps, &mut f, ["", ""]).unwrap();
     assert_eq!(f.iteration, Some([0, 1]));
-    if let Some((_, _, Answer::Rows(_, info))) = &mut a.steps[1].sample {
+    if let Some((_, _, Answer::Rows(_, info, _))) = &mut a.steps[1].sample {
         info.truncated = true;
     }
     assert!(difference(a, b).2.gap.is_some());

@@ -103,6 +103,50 @@ fn declaration(q: &Body<'_>, id: Id) -> Result<(String, String, Id)> {
 }
 
 impl Collector<'_> {
+    // Check the *consumer* even when probing its table argument. A plain
+    // COUNTROWS consumes that table directly. For an X iterator, changing
+    // the grouped filter anywhere in the body can change the input bag.
+    fn preserves_pair(&self, b: &Body<'_>, id: Id, pair: &[Target; 2]) -> bool {
+        if b.call(id) == "COUNTROWS" {
+            return true;
+        }
+        let [input, body] = b.args(id)[..] else {
+            return false;
+        };
+        matches!(b.call(id), "SUMX" | "MINX" | "MAXX" | "AVERAGEX")
+            && rows::Source::table(self.model, b, input).is_some_and(|s| s.preserves_pair(pair))
+            && b.preorder(body).all(|n| match b.target(n) {
+                Some(Target::Measure(m)) => {
+                    let Some(e) = self
+                        .model
+                        .tables
+                        .iter()
+                        .find(|t| t.name == m.table)
+                        .and_then(|t| t.measures.iter().find(|v| v.name == m.name))
+                        .and_then(|v| v.expression.as_ref())
+                    else {
+                        return false;
+                    };
+                    let source = Body {
+                        text: e.text(),
+                        bindings: bind(self.model, e.text(), SourceKind::Measure, Some(&m.table)),
+                        source: Source::Dax,
+                        expression: Some(e),
+                    };
+                    source.root().is_ok_and(|root| {
+                        source.preorder(root).all(|arg| {
+                            !matches!(
+                                source.target(arg),
+                                Some(Target::Measure(_) | Target::QueryMeasure(_))
+                            ) && simple_scalar(&source, arg)
+                        })
+                    })
+                }
+                Some(Target::QueryMeasure(_)) => false,
+                _ => simple_scalar(b, n),
+            })
+    }
+
     fn volatile(&mut self, b: &Body<'_>, root: Id, depth: usize) -> bool {
         if depth > 32 {
             return true;
@@ -443,9 +487,19 @@ impl Collector<'_> {
             let rows = matches!(&levels[..], [_])
                 || matches!(&levels[..], [parents @ .., leaf] if (1..=2).contains(&parents.len())
                     && parents.iter().all(|s| s.parent()) && leaf.nestable());
-            // Context transition can turn the outer key into a tuple filter.
-            let split_parent = matches!(&levels[..], [parents @ .., _]
-                if out.visual.grouping.as_ref().is_some_and(|g| parents.iter().any(|s| s.split_parent(g))));
+            // A unique parent transitions one whole key at a time, not
+            // a set of pairs. No descendant may replace part of that key.
+            let split_parent = out.visual.grouping.as_ref().is_some_and(|g| {
+                levels.iter().enumerate().any(|(i, s)| {
+                    let children = &levels[i + 1..];
+                    !children.is_empty()
+                        && s.split_parent(g)
+                        && (!out.visual.ignored
+                            || !out.visual.filters.is_empty()
+                            || !out.guard.is_empty()
+                            || !children.iter().all(|child| child.independent_of(s)))
+                })
+            });
             let refusal = if problem.is_some() {
                 problem
             } else if path.volatile || self.volatile(b, id, 0) {
@@ -455,12 +509,19 @@ impl Collector<'_> {
                     "The value or its evaluation context depends on a volatile expression.",
                 ))
             } else if (path.iterator || (table && path.table_input))
-                && (out.visual.partial || path.partial || partial_table || split_parent)
+                && (matches!(out.visual.partial, Some(visual::Partial::Unknown))
+                    || path.partial
+                    || partial_table
+                    || split_parent)
             {
                 Some(b.reject(
                     id,
                     "probe-partial-group",
-                    "Iterator with a multi-column filter partly grouped at a detail or subtotal level.",
+                    if split_parent {
+                        "Cannot isolate the complete parent key from filters or overlapping child keys."
+                    } else {
+                        "Cannot prove complete iterator rows: a partly grouped filter may change during transition."
+                    },
                 ))
             } else if levels.len() > 3 {
                 Some(b.reject(
@@ -595,6 +656,11 @@ impl Collector<'_> {
                 function.map(|f| f.iteration()),
                 Some(Iteration::Rows { expressions, .. }) if expressions.contains(&i)
             );
+            if (predicate || iterator_body || path.table_input)
+                && let Some(visual::Partial::Split(pair)) = &out.visual.partial
+            {
+                path.partial |= iterator || !self.preserves_pair(b, id, pair);
+            }
             if predicate || iterator_body {
                 path.iterator = true;
                 if iterator_body && let Some(groups) = &out.visual.grouping {
@@ -709,6 +775,25 @@ impl Collector<'_> {
         path.parent = parent;
         Ok(())
     }
+}
+
+fn simple_scalar(b: &Body<'_>, id: Id) -> bool {
+    !matches!(
+        b.target(id),
+        Some(Target::Unknown | Target::Unresolved | Target::Ambiguous)
+    ) && (b.kind(id) != N::CallExpression
+        || matches!(
+            b.call(id),
+            "SUM"
+                | "MIN"
+                | "MAX"
+                | "AVERAGE"
+                | "COUNTROWS"
+                | "IF"
+                | "ISBLANK"
+                | "BLANK"
+                | "COALESCE"
+        ))
 }
 
 fn scalar(b: &Body<'_>, id: Id, iterator: bool, depth: usize) -> bool {

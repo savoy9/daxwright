@@ -140,7 +140,7 @@ fn check_predicate(
     let sets = &r.report().queries[first..];
     let compare = |j: usize| p.compare(&sets[0].result_sets, &sets[j].result_sets, &cell(0), 0);
     let mut control = sets[2].result_sets[0].rows.clone();
-    let replay::Answer::Rows(mut set, info) =
+    let replay::Answer::Rows(mut set, info, _) =
         compare(1).unwrap_or_else(|e| panic!("{}: {e:?}", a.query))
     else {
         panic!()
@@ -152,7 +152,7 @@ fn check_predicate(
     assert_eq!(set.rows, control, "{}: {step}", a.query);
     if damage {
         match compare(3) {
-            Ok(replay::Answer::Rows(wrong, _)) => assert_ne!(wrong.rows.len(), control.len()),
+            Ok(replay::Answer::Rows(wrong, ..)) => assert_ne!(wrong.rows.len(), control.len()),
             Err(e) => assert_eq!(e.code, "probe-recombination"),
             _ => panic!(),
         }

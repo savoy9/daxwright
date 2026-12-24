@@ -3,6 +3,128 @@ use super::*;
 use dax_contract::ProbeChildren;
 
 #[test]
+fn losing_a_nonwinning_color_is_not_a_complete_maximum() {
+    // Original child logs from the synthetic Ink/Outlet matrix. In all
+    // four cells the one-row packet and its own count pass reconstruction.
+    let blue = "S4:66.108.117.101";
+    let red = "S3:82.101.100";
+    for (winner, high, omitted, low) in [
+        (blue, 21, red, 13),
+        (blue, 18, red, 5),
+        (blue, 12, red, 5),
+        (red, 9, blue, 7),
+    ] {
+        let packet = format!("Y{winner}|I{high}|!");
+        let logged = format!("2:{packet}\n{omitted}|I{low}|!");
+        let result = rows::Proof::compare(&String(packet), &Integer(1), Some(&logged), 0);
+        assert_eq!(result.unwrap_err().code, "probe-row-proof");
+    }
+    let duplicate = "YS5:78.111.114.116.104|B|!";
+    let original = format!("2:{duplicate}\n{}", &duplicate[1..]);
+    assert!(
+        rows::Proof::compare(&String(duplicate.into()), &Integer(1), Some(&original), 0).is_err()
+    );
+}
+
+#[test]
+fn split_filter_checks_the_consumer_not_just_the_selected_expression() {
+    let model = fixture();
+    let mut c = cell(0);
+    c.row
+        .insert("Dispatch[Depot]".into(), String("East".into()));
+    for (body, step, admitted) in [
+        ("COUNTROWS(Dispatch)", "Dispatch", true),
+        ("SUMX(Dispatch,[Total Units])", "[Total Units]", true),
+        (
+            "MAXX(VALUES(Dispatch[Rate]),[Total Units])",
+            "[Total Units]",
+            true,
+        ),
+        (
+            "MAXX(VALUES(Dispatch[Depot]),[Total Units])",
+            "VALUES(Dispatch[Depot])",
+            false,
+        ),
+        (
+            "MAXX(VALUES(Dispatch[Depot]),[Total Units])",
+            "[Total Units]",
+            false,
+        ),
+        (
+            "MAXX(VALUES(Dispatch[Rate]),CALCULATE([Total Units],REMOVEFILTERS(Dispatch[Depot])))",
+            "[Total Units]",
+            false,
+        ),
+        ("MAXX(VALUES(Dispatch[Rate]),[Changes])", "[Changes]", false),
+    ] {
+        let q = format!(
+            r#"DEFINE MEASURE Dispatch[Changes]=CALCULATE([Total Units],REMOVEFILTERS(Dispatch[Depot]))
+            EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot],TREATAS({{("East","Kit"),("West","Box")}},Dispatch[Depot],Dispatch[Sku]),"v",{body}+7)"#
+        );
+        let a = analyze(&model, &q, &c).unwrap();
+        assert!(node(&a, "7").refusal.is_none());
+        let at = a.occurrence(&node(&a, step).path).unwrap();
+        if admitted {
+            assert!(a.nodes[at].refusal.is_none(), "{body}");
+            let proof = a.proof(&model, at, &c).unwrap().unwrap();
+            assert!(proof.plan.dax.contains("CONCATENATEX("));
+            assert_eq!(proof.plan.dax.matches("TREATAS(").count(), 2);
+        } else {
+            assert_eq!(
+                a.nodes[at].refusal.as_ref().unwrap().code,
+                "probe-partial-group"
+            );
+        }
+    }
+}
+
+#[test]
+fn selected_rollup_grain_requires_typed_flags_and_a_native_group() {
+    let model = fixture();
+    let q = r#"EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Dispatch[Depot],"d",Dispatch[Sku],"s"),
+        TREATAS({("East","Kit"),("West","Box")},Dispatch[Depot],Dispatch[Sku]),
+        "v",MAXX(VALUES(Dispatch[Depot]),[Total Units]))"#;
+    for (depot, sku, admitted) in [
+        (false, false, true),
+        (false, true, false),
+        (true, true, true),
+    ] {
+        let mut c = cell(0);
+        c.row.insert("[d]".into(), Boolean(depot));
+        c.row.insert("[s]".into(), Boolean(sku));
+        // A blank detail key is not a subtotal.
+        c.row.insert("Dispatch[Depot]".into(), Blank);
+        c.row.insert("Dispatch[Sku]".into(), Blank);
+        let a = analyze(&model, q, &c).unwrap();
+        let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+        assert_eq!(a.nodes[at].refusal.is_none(), admitted);
+        if admitted {
+            let proof = a.proof(&model, at, &c).unwrap().unwrap();
+            let grain = proof.plan.dax.rsplit_once("EVALUATE ").unwrap().1;
+            assert!(!grain.contains("ROLLUP"));
+            assert!(grain.contains("TREATAS("));
+        }
+    }
+}
+
+#[test]
+fn split_parent_needs_a_disjoint_child_key() {
+    let model = fixture();
+    for (key, admitted) in [("Rate", true), ("Sku", false), ("Depot", false)] {
+        let q = format!(
+            r#"EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot],"v",
+            SUMX(ALL(Dispatch[Depot],Dispatch[Sku]),CALCULATE(MAXX(VALUES(Dispatch[{key}]),[Total Units]))))"#
+        );
+        let a = analyze(&model, &q, &cell(0)).unwrap();
+        let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+        assert_eq!(a.nodes[at].refusal.is_none(), admitted);
+        if admitted {
+            assert!(a.proof(&model, at, &cell(0)).unwrap().is_some());
+        }
+    }
+}
+
+#[test]
 fn conditional_variable_rows_need_independent_guards() {
     let model = fixture();
     let q = card(
@@ -346,7 +468,7 @@ fn third_level_preserves_ancestry_even_when_every_maximum_is_unchanged() {
     )];
     let reference = "1:YI1|I4|2:YS1:66~B~0:Y~!#S1:65~I4~2:YI8^B^!;I5^I4^!~!|!";
     let run = |other: &str| plan.compare_with(&base, &actual, &cell(0), 0, Some(other));
-    let replay::Answer::Rows(_, info) = run(reference).unwrap().pop().unwrap().value.unwrap()
+    let replay::Answer::Rows(_, info, _) = run(reference).unwrap().pop().unwrap().value.unwrap()
     else {
         panic!()
     };
@@ -360,6 +482,17 @@ fn third_level_preserves_ancestry_even_when_every_maximum_is_unchanged() {
         "probe-row-limit"
     );
     assert_eq!(rows::proof_size(reference), 5);
+    let mut empty = actual.clone();
+    empty[0].rows[0][1] = String("YI1|B|0:Y|!".into());
+    let answer = plan
+        .single(&base, &empty, &cell(0), 0, Some("1:YI1|B|0:Y|!"))
+        .unwrap();
+    let mut selected = a.nodes[at].clone();
+    answer.publish(&mut empty[0], &mut selected, 0, 0, "[v]".into());
+    assert_eq!(
+        selected.replay.unwrap().column.as_deref(),
+        Some("[__dwvalue]")
+    );
     let ProbeChildren::Reached { rows, .. } = &info.children.unwrap()[0] else {
         panic!()
     };
@@ -441,7 +574,7 @@ fn equality_includes_subtrees_empty_parents_and_skips_before_display() {
     let run = |evidence: &str| plan.compare_with(&base, &actual, &cell(0), 0, Some(evidence));
     assert!(plan.compare(&base, &actual, &cell(0), 0).is_err());
     let reference = "2:YS1:66|I3|3:YS1:98^B^!;S1:97^I3^!;S1:98^B^!|!\nS1:65|B|0:Y|!";
-    let replay::Answer::Rows(set, info) = run(reference).unwrap().pop().unwrap().value.unwrap()
+    let replay::Answer::Rows(set, info, _) = run(reference).unwrap().pop().unwrap().value.unwrap()
     else {
         panic!()
     };
