@@ -13,6 +13,22 @@ pub(super) fn proof_size(packet: &str) -> u32 {
     u32::try_from(packet.matches('!').count()).unwrap_or(u32::MAX)
 }
 
+// Escape only the current layer. Grandchildren already contain ^ and ;
+// and must survive unpacking the enclosing records unchanged.
+fn separators(depth: usize) -> (char, char) {
+    if depth == 1 { ('^', ';') } else { ('~', '#') }
+}
+
+fn pack(value: &str, depth: usize) -> String {
+    let (field, row) = separators(depth);
+    format!(r#"SUBSTITUTE(SUBSTITUTE(({value}),"|","{field}"),UNICHAR(10),"{row}")"#)
+}
+
+fn unpack(value: &str, depth: usize) -> String {
+    let (field, row) = separators(depth);
+    value.replace(field, "|").replace(row, "\n")
+}
+
 pub(super) struct Source {
     table: String,
     keys: Vec<Key>,
@@ -271,7 +287,7 @@ impl Source {
         Ok((i.range.start - start..i.range.end - start, expr))
     }
 
-    pub fn packet(&self, p: &str, value: &str, reached: &str, limit: i64, nested: bool) -> String {
+    pub fn packet(&self, p: &str, value: &str, reached: &str, limit: i64, depth: usize) -> String {
         let mut fields = String::new();
         for (n, key) in self.keys.iter().enumerate() {
             let field = encode(p, &key.reference, key.kind);
@@ -279,12 +295,12 @@ impl Source {
         }
         let mut check = format!("COALESCE(COUNTROWS({p}rows),0) == {}", self.count());
         let input = if let Some(i) = &self.iteration {
-            let child = if nested {
+            let child = if depth > 0 {
                 // The tagged alphabet contains neither separator. Keep the
                 // entire child packet in the record that produced it.
                 let body = encode(p, &format!("[{p}full]"), None);
                 fields.push_str(&format!(r#", "{p}body", {body}"#));
-                format!(r#"SUBSTITUTE(SUBSTITUTE(({value}),"|","^"),UNICHAR(10),";")"#)
+                pack(value, depth)
             } else {
                 encode(p, value, None)
             };
@@ -344,12 +360,12 @@ RETURN IF({check},"Y","X") & TOCSV(SELECTCOLUMNS({p}rows{fields},"{p}end","!"),{
             .collect();
         if self.iteration.is_some() {
             columns.push(Column {
-                name: if inner.is_some() {
-                    format!("{label}.body")
-                } else {
+                name: if inner.is_empty() {
                     label.into()
+                } else {
+                    format!("{label}.body")
                 },
-                node_id: inner.is_none().then(|| node.clone()),
+                node_id: inner.is_empty().then(|| node.clone()),
             });
         }
         let Value::String(packet) = packet else {
@@ -368,27 +384,27 @@ RETURN IF({check},"Y","X") & TOCSV(SELECTCOLUMNS({p}rows{fields},"{p}end","!"),{
             limit,
             truncated: row_count > u64::from(limit),
             skipped: vec![],
-            children: inner.map(|_| vec![]),
+            children: (!inner.is_empty()).then(Vec::new),
         };
         let mut seen = 0;
         for record in text.split_terminator('\n') {
             seen += 1;
             let show = seen <= u64::from(limit);
             let mut fields = record.strip_suffix("|!").ok_or_else(incomplete)?;
-            if let Some(inner) = inner {
+            if let Some((next, rest)) = inner.split_first() {
                 let (parent, child) = fields.rsplit_once('|').ok_or_else(incomplete)?;
                 fields = parent;
                 let bag = if child == "U" {
                     ProbeChildren::Skipped
                 } else {
                     let (n, packet) = child.split_once(':').ok_or_else(incomplete)?;
-                    let (data, rows) = inner.decode(
-                        &Value::String(packet.replace('^', "|").replace(';', "\n")),
+                    let (data, rows) = next.decode(
+                        &Value::String(unpack(packet, inner.len())),
                         &Value::Integer(n.parse().map_err(|_| incomplete())?),
                         Display {
                             limit,
                             checked: true,
-                            inner: None,
+                            inner: rest,
                         },
                         label,
                         node,
@@ -404,7 +420,7 @@ RETURN IF({check},"Y","X") & TOCSV(SELECTCOLUMNS({p}rows{fields},"{p}end","!"),{
             let mut skipped = false;
             for (index, field) in fields.split('|').enumerate() {
                 if field == "U" {
-                    if checked && self.scalar() && inner.is_none() && index == self.keys.len() {
+                    if checked && self.scalar() && inner.is_empty() && index == self.keys.len() {
                         skipped = true;
                         continue;
                     }
@@ -442,7 +458,7 @@ RETURN IF({check},"Y","X") & TOCSV(SELECTCOLUMNS({p}rows{fields},"{p}end","!"),{
 pub(super) struct Display<'a> {
     pub limit: u32,
     pub checked: bool,
-    pub inner: Option<&'a Source>,
+    pub inner: &'a [&'a Source],
 }
 
 fn incomplete() -> Box<Diagnostic> {

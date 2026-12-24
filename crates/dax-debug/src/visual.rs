@@ -7,17 +7,30 @@ pub(super) struct Visual {
     pub keys: Vec<String>,
     pub secondary: Vec<String>,
     pub axis: usize,
+    pub unordered: Option<Axis>,
     pub index: String,
     pub target: Id,
     pub insert: usize,
     pub carry: Vec<usize>,
     pub constructor: Option<std::ops::Range<usize>>,
+    pub member: Option<Member>,
     pub padded: bool,
     pub ignored: bool,
     pub partial: bool,
     pub filters: Vec<Id>,
     pub grouping: Option<Grouping>,
     pub matrix: bool,
+}
+
+pub(super) struct Member {
+    pub expression: String,
+    pub value: Option<dax_contract::Value>,
+}
+
+pub(super) struct Axis {
+    pub heads: String,
+    pub sort: Vec<(String, String, bool)>,
+    pub order: Vec<usize>,
 }
 
 #[derive(Default)]
@@ -79,6 +92,7 @@ struct Table {
     partial: bool,
     secondary: Vec<String>,
     axis: usize,
+    unordered: Option<Axis>,
     index: String,
 }
 
@@ -356,7 +370,7 @@ impl Trace<'_> {
                         ..Default::default()
                     })
                 } else {
-                    Err(q.unknown(id, "Cannot map a multi-cell constructor to one expression."))
+                    Err(q.reject(id, "probe-constructor", "Need a direct constructor with one identifiable expression in the selected column."))
                 }
             }
             _ => {
@@ -394,6 +408,7 @@ impl Trace<'_> {
         {
             return Err(fail());
         }
+        let heads_expr = q.raw(*columns);
         let columns = self.resolve(*columns)?;
         let axis = self
             .evals
@@ -401,25 +416,33 @@ impl Trace<'_> {
             .position(|&e| self.resolve(e) == Ok(columns))
             .ok_or_else(fail)?;
         let tree = &q.bindings.syntax;
-        let mut order = tree.order_by_items(self.evals[axis]);
+        let mut order = tree.order_by_items(self.evals[axis]).peekable();
+        let unordered = order.peek().is_none();
+        let mut terms = vec![];
         let mut sorted = HashSet::new();
         for &[key, dir] in sort.as_chunks::<2>().0 {
+            let asc = match q.raw(dir).to_ascii_uppercase().as_str() {
+                "ASC" | "1" => true,
+                "DESC" | "0" => false,
+                _ => return Err(fail()),
+            };
+            let name = self.key(key)?;
+            if !sorted.insert(name.clone()) {
+                return Err(fail());
+            }
+            if unordered {
+                terms.push((name, q.raw(key).to_owned(), asc));
+                continue;
+            }
             let item = tree
                 .order_by_item(order.next().ok_or_else(fail)?)
                 .ok_or_else(fail)?;
-            let asc = item.direction_token.is_none_or(|t| {
+            let ascending = item.direction_token.is_none_or(|t| {
                 tree.tokens[t.index()]
                     .value_text(q.text)
                     .eq_ignore_ascii_case("asc")
             });
-            let key = self.key(key)?;
-            if self.key(item.expression)? != key
-                || !sorted.insert(key)
-                || !matches!(
-                    (q.raw(dir).to_ascii_uppercase().as_str(), asc),
-                    ("ASC" | "1", true) | ("DESC" | "0", false)
-                )
-            {
+            if self.key(item.expression)? != name || asc != ascending {
                 return Err(fail());
             }
         }
@@ -470,6 +493,13 @@ impl Trace<'_> {
         }
         table.secondary = heads;
         table.axis = axis;
+        if unordered {
+            table.unordered = Some(Axis {
+                heads: heads_expr.into(),
+                sort: terms,
+                order: vec![],
+            });
+        }
         table.index = label(&q.name(*index));
         Ok(table)
     }
@@ -490,7 +520,65 @@ pub(super) fn recognize(model: &Model, q: &Body<'_>, root: Id, cell: &Cell) -> R
         .evals
         .get(result)
         .ok_or_else(|| q.reject(root, "probe-result", "No such result ordinal."))?;
-    let table = trace.table(*eval, 0)?;
+    let tree = &q.bindings.syntax;
+    let mut member = None;
+    let table = if let Some(id) = tree.expression(*eval)
+        && q.kind(id) == N::TableConstructorExpression
+        && (tree.elements(id).nth(1).is_some()
+            || tree
+                .elements(id)
+                .any(|n| q.kind(n) == N::RowConstructorExpression))
+    {
+        let mut rows = tree
+            .elements(id)
+            .map(|row| {
+                if q.kind(row) == N::RowConstructorExpression {
+                    tree.elements(row).collect::<Vec<_>>()
+                } else {
+                    vec![row]
+                }
+            })
+            .peekable();
+        let fail = || {
+            q.reject(
+                id,
+                "probe-constructor",
+                "Need exactly one nonliteral expression in the selected constructor column.",
+            )
+        };
+        let width = rows.peek().ok_or_else(fail)?.len();
+        let col = (0..width)
+            .position(|i| {
+                cell.column
+                    == if width == 1 {
+                        label("Value")
+                    } else {
+                        label(&format!("Value{}", i + 1))
+                    }
+            })
+            .ok_or_else(fail)?;
+        let mut selected = None;
+        for row in rows {
+            if row.len() != width {
+                return Err(fail());
+            }
+            let value = row[col];
+            if q.kind(value) != N::LiteralExpression && selected.replace(value).is_some() {
+                return Err(fail());
+            }
+        }
+        let value = selected.ok_or_else(fail)?;
+        member = Some(Member {
+            expression: q.raw(value).into(),
+            value: None,
+        });
+        Table {
+            projections: vec![trace.projection(id, cell.column.clone(), value)],
+            ..Default::default()
+        }
+    } else {
+        trace.table(*eval, 0)?
+    };
     let mut names = HashSet::new();
     if !table
         .keys
@@ -525,11 +613,13 @@ pub(super) fn recognize(model: &Model, q: &Body<'_>, root: Id, cell: &Cell) -> R
         keys: table.keys,
         secondary: table.secondary,
         axis: table.axis,
+        unordered: table.unordered,
         index: table.index,
         target: p.value,
         insert: insert(p.core)?,
         carry: p.carry.iter().copied().map(insert).collect::<Result<_>>()?,
         constructor: (q.kind(p.core) == N::TableConstructorExpression).then(|| q.range(p.core)),
+        member,
         padded: p.padded,
         ignored: q.call(p.core) == "SUMMARIZECOLUMNS",
         partial: table.partial,

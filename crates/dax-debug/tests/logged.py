@@ -317,8 +317,9 @@ def keyed_expected(case, logs):
             require(len(keys) == 1, "mixed context")
             key = keys.pop()
             if key[:len(cell)] == cell:
-                require(key not in groups, "repeated context")
-                groups[key[len(cell):]] = [row[len(tags):] for row in rows]
+                parent = key[len(cell):]
+                require(parent not in groups, "repeated context")
+                groups[parent] = [row[len(tags):] for row in rows]
         return names[len(tags):], groups
 
     if not case.depth and "COUNTROWS(<step>" not in case.source:
@@ -479,6 +480,14 @@ def check(args, case, logs, keyed=None, reasons=None):
     return outcome
 
 
+def observations(port, cases):
+    pairs = [(case.render(False), wrapped) for _, case in cases
+             for wrapped in (case.render(True), case.keyed())]
+    results = iter(trace(port, pairs))
+    for (index, case), direct, keyed in zip(cases, results, results, strict=True):
+        yield index, case, direct, keyed
+
+
 def compare(args):
     rng = random.Random(args.seed)
     counts = Counter()
@@ -488,13 +497,9 @@ def compare(args):
     for i in range(args.cases):
         case = generate(rng)
         seen.setdefault((case.source, json.dumps(case.cell)), (i, case))
-    pairs = [(case.render(False), case.render(True)) for _, case in seen.values()]
-    tagged = [(i, case) for i, case in seen.values() if case.instrumented]
-    instruments = [(case.render(False), case.keyed()) for _, case in tagged]
-    keyed = dict(zip((i for i, _ in tagged), trace(args.port, instruments), strict=True))
-    for (i, case), logs in zip(seen.values(), trace(args.port, pairs), strict=True):
+    for i, case, logs, keyed in observations(args.port, seen.values()):
         try:
-            outcome = check(args, case, logs, keyed.get(i), reasons)
+            outcome = check(args, case, logs, keyed, reasons)
         except Exception:
             print(args.seed, i, case.source, flush=True)
             raise
@@ -621,6 +626,15 @@ def calibrate(port):
         except Unverified:
             continue
         raise AssertionError("missing, repeated or short keyed log counted")
+    case.cell["row"][DEPOT] = {"kind": "string", "value": "North"}
+    tagged = dict(entry, output=[["North", *row] for row in entry["output"]])
+    grouped = dict(event, outputs=["[__cell0]", *event["outputs"]], data=[tagged])
+    assert keyed_expected(case, [grouped]) == (names, bag)
+    try:
+        keyed_expected(case, [dict(grouped, data=[tagged, tagged])])
+    except Unverified:
+        return
+    raise AssertionError("repeated context for a grouped cell counted")
 
 
 if __name__ == "__main__":

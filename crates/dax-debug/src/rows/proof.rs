@@ -311,7 +311,7 @@ impl Scan<'_> {
                     .is_some_and(|d| d.initializer == Some(child))
             {
                 let scope = tree.nodes[parent.index()].parent.ok_or_else(unsupported)?;
-                if b.kind(scope) != N::VariableExpression || expr.levels != 0 {
+                if b.kind(scope) != N::VariableExpression {
                     return Err(unsupported());
                 }
                 let returned = tree.return_expression(scope).ok_or_else(unsupported)?;
@@ -326,6 +326,19 @@ impl Scan<'_> {
                         || tests.len() >= context::MAX_CONDITIONAL_USES
                     {
                         return Err(unsupported());
+                    }
+                    // A packet belongs at the initializer, not the use. For
+                    // row-producing paths require a direct, eager RETURN use.
+                    if expr.levels > 0
+                        && site != returned
+                        && !(b.kind(returned) == N::BinaryExpression
+                            && b.boolean_call(returned).is_none()
+                            && b.children(returned).any(|n| n == site))
+                    {
+                        return Err(error(
+                            "probe-row-proof",
+                            "Cannot verify demand for an iterator in this variable initializer.",
+                        ));
                     }
                     let yes = Expr {
                         text: "\"Y\"".into(),
@@ -444,10 +457,7 @@ impl Scan<'_> {
             } else {
                 let body = body.unwrap();
                 fields.push(encode(p, &self.read(b, body, b.range(body), 0)?, None));
-                fields.push(format!(
-                    r#"SUBSTITUTE(SUBSTITUTE(({}),"|","^"),UNICHAR(10),";")"#,
-                    child.text
-                ));
+                fields.push(pack(&child.text, child.levels));
             }
         }
         let input = b.raw(table);
@@ -509,14 +519,14 @@ impl Proof<'_> {
         }
     }
 
-    pub fn compare(packet: &Value, count: &Value, proof: Option<&str>, nested: bool) -> Result<()> {
+    pub fn compare(packet: &Value, count: &Value, proof: Option<&str>, depth: usize) -> Result<()> {
         let (Value::String(packet), Value::Integer(count)) = (packet, count) else {
             return Err(incomplete());
         };
         let (n, other) = proof
             .and_then(|p| p.split_once(':'))
             .ok_or_else(incomplete)?;
-        if n != count.to_string() || bag(packet, nested)? != bag(other, nested)? {
+        if n != count.to_string() || bag(packet, depth)? != bag(other, depth)? {
             return Err(error(
                 "probe-row-proof",
                 "Independent replay disagrees on the complete typed rows.",
@@ -528,7 +538,7 @@ impl Proof<'_> {
 
 // Compare lossless tagged records before decoding or clipping. Sorting
 // within each parent preserves both parentage and duplicate multiplicities.
-fn bag(packet: &str, nested: bool) -> Result<Vec<String>> {
+fn bag(packet: &str, depth: usize) -> Result<Vec<String>> {
     let mut records = vec![];
     for record in packet
         .strip_prefix('Y')
@@ -537,12 +547,15 @@ fn bag(packet: &str, nested: bool) -> Result<Vec<String>> {
     {
         let fields = record.strip_suffix("|!").ok_or_else(incomplete)?;
         let mut item = fields.to_owned();
-        if nested {
+        if depth > 0 {
             let (parent, child) = fields.rsplit_once('|').ok_or_else(incomplete)?;
             if child != "U" {
                 let (n, packet) = child.split_once(':').ok_or_else(incomplete)?;
-                let children = bag(&packet.replace('^', "|").replace(';', "\n"), false)?;
-                item = format!("{parent}|{n}:{}", children.join(";"));
+                let children = bag(&unpack(packet, depth), depth - 1)?;
+                item = format!(
+                    "{parent}|{n}:{}",
+                    children.join(if depth == 1 { ";" } else { "#" })
+                );
             }
         }
         records.push(item);

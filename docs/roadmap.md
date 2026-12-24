@@ -161,7 +161,7 @@ SUMMARIZECOLUMNS (
 )
 ```
 
-The [CLI](../crates/dax-debug/) addresses one result by zero-based ordinal, output alias and typed grouping keys including subtotal flags. Decode a matrix column through its ordered axis result. Never rebuild a cell as filters: one `ALLSELECTED` ratio was 0.79 in the visual and 1 with explicit filters.
+The [CLI](../crates/dax-debug/) addresses one result by zero-based ordinal, output alias and typed grouping keys including subtotal flags. Decode a matrix column through its ordered axis result or verify a complete engine-sorted key-to-index mapping when the axis has no order. Never rebuild a cell as filters: one `ALLSELECTED` ratio was 0.79 in the visual and 1 with explicit filters.
 
 Copy only the measure path under fresh names. Keep earlier variables, `CALCULATE` filters, context transition and branch conditions. Keep inline expressions inline. Add an ignored column inside `SUMMARIZECOLUMNS`, an ordinary column in row projections, and carry diagnostics through `SELECTCOLUMNS`. With `ADDMISSINGITEMS`, add a presence marker to the core. A padded cell and a skipped branch are distinct refusals, not an evaluated blank.
 
@@ -255,14 +255,16 @@ Widen coverage by testing each context rule against independent engine values, i
 Then ship in this order:
 
 1. **Context analysis and refusal rules** (available independently of execution)
-2. **`probe`** for scalars, known table inputs and per-row children of `SUMX`, `AVERAGEX`, `MINX`, `MAXX` or `FILTER`, including implicit Boolean filters in `CALCULATE` and `CALCULATETABLE`. [Checked row probes](../crates/dax-debug/#inspect-rows) cover conditional variable uses, two levels with unique outer keys (including grouped tuples and ranked subsets) and ordered, unpadded matrices. Deeper nesting, unknown lineage and partial grouping remain out.
+2. **`probe`** for scalars, known table inputs and per-row children of `SUMX`, `AVERAGEX`, `MINX`, `MAXX`, `MEDIANX` or `FILTER`, including implicit Boolean filters in `CALCULATE` and `CALCULATETABLE`. [Checked row probes](../crates/dax-debug/#inspect-rows) cover conditional variable uses, up to three levels with unique parent keys, unpadded matrices with a verified index and direct constructors with one uniquely identifiable expression per selected column. Deeper nesting, unknown lineage and partial grouping remain out.
 3. **[`explain`](../crates/dax-debug/#explain-the-tree)** for a whole measure or selected subtree in one cell. Reports per-occurrence values, bounded row sets or refusals and explicit budget stops. Scalar batches run before single row probes.
 4. **[`diverge`](../crates/dax-debug/#find-a-difference-or-a-blank)** combines `equiv` cell selection with paired explanations. Unchecked steps and structural gaps qualify the result.
 5. **[`why_blank`](../crates/dax-debug/#find-a-difference-or-a-blank)** traces a reached blank in the selected cell.
 
 **Move on when:** random comparison against values logged by a local engine finds no wrong value and no incomplete breakdown that wasn't refused, and `diverge` finds the planted difference in a set of broken rewrites.
 
-**Still open.** The [composed Desktop comparison](../crates/dax-debug/#composed-queries-against-desktop-logs) checked 230 selections against unambiguous logs without a wrong value or missing row. Of 958 selections across two seeds, 429 were refused and 299 returned values without sufficient log evidence. Those 299 are not passes. [`diverge` localized 9 of 13 planted differences](../crates/dax-debug/#reproduce-the-findings); four still reported gaps.
+**Exit test met on synthetic Desktop models.** In the [composed comparison](../crates/dax-debug/#composed-queries-against-desktop-logs), the original 958 selections went from 230 logged matches, 429 refusals and 299 unverified to **804 logged matches and 154 refusals**. A fresh seed added 403 logged matches and 76 refusals. No returned value or row bag was wrong, incomplete or unverified. Keyed logs confirmed all 299 previously unverified selections and all [229 previously native-only comparisons](../crates/dax-debug/#unsorted-axes-third-levels-and-constructors) in an overlapping subset. No native-only result counts as a log match.
+
+[`diverge` localized all 13 original differences](../crates/dax-debug/#reproduce-the-findings) (previously 9) and four additional plants. Unsupported children and insufficient evidence still produce gaps. The exit test does not establish coverage for arbitrary models, partially grouped inputs or the service.
 
 ### Phase 5: `profile` and optimization hints
 
