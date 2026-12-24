@@ -22,7 +22,7 @@ Two principles shape everything else:
 | Question | Answer | Effect on the plan |
 |---|---|---|
 | Can a generated query return a subexpression's true value? | **Yes, with conditions.** 25,181 random checks against values logged by a local engine, none wrong under the final rules. On the service only indirect checks were possible, and they passed. | The debugger goes ahead, with refusal rules decided before probing |
-| XMLA or REST? | **XMLA for everything that touches a model.** Speed is about equal, and XMLA also gives metadata, traces and local Desktop. | REST is only a helper for finding workspaces and models |
+| XMLA or REST? | **XMLA for engine work.** Speed is about equal, and XMLA also gives metadata, traces and local Desktop. | REST for discovery and exact-ID fixture deletion |
 | Is a Rust XMLA driver practical? | **Yes.** The prototype matched Microsoft's client on about 247,000 values, apart from date rounding on Microsoft's side. | We build our own driver |
 | Can Rust do traces? | **Yes, on the service.** Events arrive while the trace runs, and every one was matched to its query. | Profiling needs no .NET |
 | Can we reproduce DAX Studio's timings? | **Yes.** Identical on all 59 recorded runs where `dscmd` kept its timings. | We write our own profiler and use `dscmd` only as a cross-check |
@@ -79,7 +79,7 @@ A Rust workspace:
 - While `xmla-rs` is private, `daxwright`'s CI needs a read-only deploy key to fetch it.
 - `daxwright` reaches the engine through its own small interface, so the .NET helper or recorded responses can stand in for the driver.
 
-**Optional .NET helper.** A small separate program in the `daxwright` repo for two jobs that need Microsoft's libraries: exporting TMDL from a live model, and VertiPaq storage statistics through the MIT-licensed VertiPaq Analyzer library. It can also be the fallback if a service change breaks the Rust driver. Everything else works without it.
+**Optional .NET helper.** The [helper](../helper/) uses TOM to rewrite complete TMDL and manage hosted fixture models. Rust keeps validation, query planning, execution, comparison and reporting. Offline checks and existing-model tests need no .NET. Planned uses include TMDL export, VertiPaq storage statistics through the MIT-licensed VertiPaq Analyzer library and a fallback if a service change breaks the Rust driver.
 
 ## Engine access
 
@@ -87,8 +87,8 @@ A Rust workspace:
 |---|---|---|
 | **XMLA from Rust, service** | Premium, Fabric and Embedded capacity | Queries, metadata, traces |
 | **XMLA from Rust, local** | Power BI Desktop on Windows, using your Windows sign-in | Queries and metadata. Local traces are untested |
-| **REST helper** | The service | Finding workspaces and models, nothing else |
-| **.NET helper** (optional) | Both | TMDL export, storage statistics, fallback |
+| **REST** | The service | Finding workspaces and models, deleting a verified fixture by ID |
+| **.NET helper** (optional) | Hosted fixtures today | Fixture generation and lifetime; export, storage statistics and fallback planned |
 
 - **Plain Pro workspaces are out of scope** for engine commands, because Microsoft's documentation says XMLA needs a capacity. `check` still works on their TMDL files. PPU is untested.
 - **Finding the service address is the driver's main risk.** It takes three calls that we did not find in Microsoft's protocol specification. They are isolated in one module, covered by a scheduled live test, and backed by the .NET helper.
@@ -128,7 +128,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `diverge a b` | Which subexpression is the first to differ? |
 | `why_blank` | Where does the blank start? |
 | `profile` | How expensive is this query, and which scans cost the most? |
-| `cleanup` | Which abandoned traces did this local account remove? |
+| `cleanup` | Which abandoned traces did this local account remove, or which fixture model did it confirm absent? |
 | `stats` | Which tables and columns use the most storage? (needs the .NET helper) |
 | `export` | What is the TMDL of this live model? (needs the .NET helper) |
 
@@ -252,7 +252,8 @@ The first release an agent can use. On TMDL files it needs no engine access.
 - Testing undeployed edits, as described in "How edited measures are tested"
 - [Typed JSON cases](../crates/dax-test/#run-a-suite) beside the model: a measure and filters or a query, with scalar, table, expected error, structure or snapshot assertions. Check bindings and input types offline before authentication.
 - Every case names its kind: **fixture**, using made-up rows kept in Git, or **dev model**, querying an existing development model. [Fixture management](../crates/dax-test/#fixtures-and-targets) checks typed inputs, stale schema, keys and relationships offline. The target (local Desktop or hosted workspace) is configurable independently of the cases.
-- **Still planned in phase 3:** load a validated fixture set into a temporary, run-owned test model, verify it, share it across cases and clean it up on both targets. Until then fixture execution reports `notRun`, never a dev-model fallback.
+- [Hosted fixtures](../crates/dax-test/#hosted-fixtures) share one temporary model of constant calculated tables per invocation. Verify rows and calculated objects before cases; recover interrupted deletion with `cleanup --fixture`. These test answers, not storage performance.
+- **Still planned in phase 3:** use the same generator for a disposable Desktop project. Local fixtures report `notRun`, never a dev-model fallback.
 - [Private snapshots](../crates/dax-test/#snapshots-and-reports): record selected values outside Git before a change and compare after
 - `equiv`: compare two versions over a generated set of contexts, always including totals, blanks and single-value filters
 - Value-free summaries and JUnit, with [GitHub Actions](../crates/dax-test/examples/github.yml) and [Azure Pipelines](../crates/dax-test/examples/azure-pipelines.yml) examples for existing hosted models
@@ -311,7 +312,7 @@ Our own DAX engine, a full IDE, authoring or deploying users' own models, and a 
 |---|---|---|
 | What can a user with only Build permission do? | The documentation says they can query but not read model metadata. If so, live `check` and `debug` won't work for them without the TMDL files. | Early in phase 1 |
 | How can we observe a transition that replaces only part of a grouped filter tuple without materializing the iterator? | Even a keyed table log can lose a nonwinning row while every visual result still matches | Phase 4 |
-| How do local and hosted providers load and verify fixture rows and guarantee cleanup? | Fixture tests must never query live data by mistake | Phase 3 |
+| How does Desktop load, verify and safely close a disposable fixture project? | Fixture tests must never query live data by mistake | Phase 3 |
 | What is the minimum permission for traces? | All testing was as a workspace admin | Before phase 5 |
 | What does the first load of Direct Lake columns cost? | Our "cold" runs only cleared cached results. The columns were already in memory. | Phase 5 |
 
@@ -342,7 +343,7 @@ Our own DAX engine, a full IDE, authoring or deploying users' own models, and a 
 
 **Settled**
 
-- XMLA for engine access, with REST only for finding Power BI objects
+- XMLA for engine access, with REST for discovery and [owned fixture deletion](adr/0010-disconnected-fixture-models.md)
 - A new Rust XMLA driver
 - Port DashCraft's TMDL syntax layer
 - Names: `daxwright` for the toolchain and `xmla-rs` for the driver, each in its own repo
@@ -351,7 +352,7 @@ Our own DAX engine, a full IDE, authoring or deploying users' own models, and a 
 - Edited measures are tested by defining them in the query, not by deploying them
 - Tests use fixtures in git or real data in a deployed dev model, and each test says which
 - The debugger comes before the profiler, unless most real visuals turn out to be refused
-- TMDL export from a live model ships in phase 5 with the rest of the .NET helper
+- TMDL export from a live model extends the optional .NET helper in phase 5
 - The TMDL parser bundled in Microsoft's VS Code extension may be read for reference, but no code is copied from it
 
 **How merging works.** GitHub doesn't offer auto-merge or branch protection for private repos on a free account. Until that changes, the session that opens a pull request waits for CI and merges it. Nothing on GitHub enforces the rule.

@@ -90,6 +90,16 @@
     "Cleanup": {
       "type": "object",
       "properties": {
+        "models": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelCleanup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "traces": {
           "$ref": "#/$defs/TraceCleanup"
         }
@@ -591,6 +601,22 @@
       "additionalProperties": false,
       "required": [
         "roles"
+      ]
+    },
+    "ModelCleanup": {
+      "type": "object",
+      "properties": {
+        "confirmedAbsent": {
+          "description": "Fixture run IDs, never service model IDs or owner markers.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "confirmedAbsent"
       ]
     },
     "ModelObject": {

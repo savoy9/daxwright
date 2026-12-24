@@ -13,6 +13,17 @@ permissions:
   contents: read
 
 jobs:
+  fixture-helper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project helper/tests -c Release
+
   rust:
     runs-on: ubuntu-latest
     steps:

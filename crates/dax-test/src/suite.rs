@@ -12,7 +12,9 @@ use serde::Deserialize;
 use std::collections::BTreeSet;
 
 mod fixtures;
-pub use fixtures::{Config, FixtureProvider, Fixtures, Location};
+pub use fixtures::{Config, Fixtures, Location};
+mod hosted;
+pub use hosted::cleanup;
 mod run;
 pub use run::{Mode, Run, Snapshot};
 
@@ -361,7 +363,6 @@ impl Case {
         let passed = || self.result(Passed, "Matched.");
         let Reply::Rows(set, types) = reply else {
             return Ok(match reply {
-                Reply::Unavailable => self.result(NotRun, "Fixture provider unavailable; not run."),
                 Reply::Rejected(messages) => match &self.error {
                     Some(re) if messages.iter().any(|m| re.is_match(m)) => passed(),
                     Some(_) => failed("Different query error."),
@@ -483,7 +484,6 @@ pub trait Provider {
 pub enum Reply<'a> {
     Rows(&'a ResultSet, Vec<ScalarType>),
     Rejected(Vec<String>),
-    Unavailable,
 }
 
 #[cfg(test)]

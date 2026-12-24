@@ -96,6 +96,15 @@ pub struct Plan {
 #[serde(deny_unknown_fields)]
 pub struct Cleanup {
     pub traces: TraceCleanup,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub models: Option<ModelCleanup>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ModelCleanup {
+    /// Fixture run IDs, never service model IDs or owner markers.
+    pub confirmed_absent: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]

@@ -118,7 +118,10 @@ pub fn cleanup(connection: &mut Connection, id: Option<&str>) -> Result<Cleanup,
     let traces = clean(&directory()?, traces, id, |id| {
         connection.delete_trace(id).map_err(|_| ACCESS.into())
     })?;
-    Ok(Cleanup { traces })
+    Ok(Cleanup {
+        traces,
+        models: None,
+    })
 }
 
 #[cfg(test)]

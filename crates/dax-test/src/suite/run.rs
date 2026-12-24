@@ -1,11 +1,11 @@
 use super::{
-    Case, Config, Expect, FixtureProvider, Fixtures, Provider, Reply, Suite, validate_rows,
+    Case, Config, Expect, Fixtures, Location, Provider, Reply, Suite, hosted, validate_rows,
 };
 use dax_contract::{
     Budget, CommandResult, Identity, Outcome, QueryResult, ScalarType, TestKind, TestReport,
     TestVerdict, Usage, Value,
 };
-use dax_live::{Dax, Edits, Runner, Sessions, TypedResult};
+use dax_live::{Cancellation, Dax, Edits, Execution, LiveModel, Runner, Sessions, TypedResult};
 use dax_model::Load;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -35,6 +35,9 @@ pub enum Mode {
 
 pub struct Run<'a> {
     pub config: &'a Config,
+    pub folder: &'a std::path::Path,
+    pub base: &'a Load,
+    pub cancellation: Cancellation,
     pub fixtures: Option<&'a Fixtures>,
     pub edits: Option<&'a Load>,
     pub identity: Identity,
@@ -55,6 +58,73 @@ impl Provider for Live<'_, '_> {
             TypedResult::Rows(set, types) => Reply::Rows(set, types),
             TypedResult::Rejected(messages) => Reply::Rejected(messages),
         })
+    }
+}
+
+const LOCAL_FIXTURES: &str = "Local Desktop fixtures are not available. Use --target hosted.";
+
+impl Run<'_> {
+    fn with_fixture(
+        &self,
+        runner: &mut Runner,
+        work: impl FnOnce(&mut Live<'_, '_>) -> Result<(), String>,
+    ) -> Result<(), String> {
+        match self.config.target {
+            Some(Location::Hosted) => (),
+            Some(Location::Local) => return Err(LOCAL_FIXTURES.into()),
+            None => return Err("Choose --target hosted for fixtures.".into()),
+        }
+        let workspace = self
+            .config
+            .workspace
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .ok_or("Missing workspace.")?;
+        let fixtures = self.fixtures.ok_or("Fixture cases need --fixtures.")?;
+        let edits = if let Some(candidate) = self.edits {
+            Edits::between(
+                &LiveModel {
+                    model: self.base.model.clone(),
+                    unavailable: vec![],
+                },
+                candidate,
+            )?
+        } else {
+            Edits::default()
+        };
+        let cancel = &self.cancellation;
+        hosted::run(
+            workspace,
+            self.folder,
+            fixtures,
+            self.budget.time_ms,
+            |target, marker| {
+                let execution = target
+                    .view_as(self.identity.roles.clone(), self.identity.user.clone())
+                    .cancellable(cancel.clone());
+                runner.preflight(&execution, |setup| {
+                    setup.with_catalog(
+                        Execution::from(target).cancellable(cancel.clone()),
+                        |r, s, _| {
+                            r.verify_annotation(s, "DaxwrightFixtureOwner", marker)?;
+                            fixtures.verify(self.base, r, s)
+                        },
+                    )
+                })?;
+                let start = std::time::Instant::now();
+                let status = runner.with_catalog(execution, |runner, sessions, _| {
+                    runner.verify_annotation(sessions, "DaxwrightFixtureOwner", marker)?;
+                    work(&mut Live {
+                        runner,
+                        sessions,
+                        edits,
+                    })
+                });
+                eprintln!("fixture tests: {} ms", start.elapsed().as_millis());
+                status?;
+                runner.remaining().map(|_| ())
+            },
+        )
     }
 }
 
@@ -145,26 +215,20 @@ impl Suite {
     /// Bind every selected baseline before a provider can authenticate.
     pub fn run(&self, request: Run<'_>) -> Result<(CommandResult, Option<Snapshot>), String> {
         use TestVerdict::*;
-        let Run {
-            config,
-            fixtures,
-            edits,
-            identity,
-            budget,
-            mode,
-        } = request;
+        let config = request.config;
+        let mode = &request.mode;
         let mut baselines = BTreeMap::new();
         let mut snapshots = 0;
         for (i, case) in self.cases.iter().enumerate() {
             if matches!(case.expect, Expect::Snapshot(_)) {
                 snapshots += 1;
-                match &mode {
+                match mode {
                     Mode::Test => return Err(format!("{}: use --record or --snapshot.", case.id)),
                     Mode::Compare(snapshot) => {
                         if snapshot.identity.clone().unwrap_or(Identity {
                             roles: vec![],
                             user: None,
-                        }) != identity
+                        }) != request.identity
                         {
                             return Err("Snapshot identity overrides differ.".into());
                         }
@@ -185,18 +249,38 @@ impl Suite {
                 .map(|c| c.result(NotRun, "Not run."))
                 .collect(),
         };
-        let mut runner = Runner::new(budget);
-        if self.needs_fixtures() {
-            let mut provider = FixtureProvider {
-                config,
-                fixtures: fixtures.ok_or("Fixture cases need --fixtures.")?,
-            };
-            self.execute(TestKind::Fixture, &mut provider, &baselines, &mut report)?;
+        let mut runner = Runner::new(request.budget);
+        let dev = self
+            .cases
+            .iter()
+            .any(|c| c.kind == TestKind::DevModel)
+            .then(|| config.dev_model())
+            .transpose()?;
+        let mut status = if self.needs_fixtures() {
+            request.with_fixture(&mut runner, |provider| {
+                self.execute(TestKind::Fixture, provider, &baselines, &mut report)
+            })
+        } else {
+            Ok(())
+        };
+        if status.is_err() {
+            for case in &mut report.cases {
+                if case.kind == TestKind::Fixture && case.verdict == NotRun {
+                    case.message = if config.target == Some(Location::Local) {
+                        LOCAL_FIXTURES.into()
+                    } else {
+                        "Fixture run incomplete. See private JSON diagnostics.".into()
+                    };
+                }
+            }
         }
-        let mut status = Ok(());
-        if self.cases.iter().any(|c| c.kind == TestKind::DevModel) {
-            let target = config.dev_model()?.view_as(identity.roles, identity.user);
-            status = if let Some(folder) = edits {
+        if let Some(target) = dev
+            && (status.is_ok() || config.target == Some(Location::Local))
+        {
+            let target = target
+                .view_as(request.identity.roles, request.identity.user)
+                .cancellable(request.cancellation);
+            status = if let Some(folder) = request.edits {
                 runner.with_catalog(target, |runner, sessions, catalog| {
                     let before = runner.snapshot(sessions)?;
                     let live = runner.load(sessions, catalog)?;
@@ -234,7 +318,7 @@ impl Suite {
             };
         }
         if status.is_ok() && report.cases.iter().any(|c| c.verdict == NotRun) {
-            status = Err("Fixture provider unavailable; selected cases were not run.".into());
+            status = Err("Selected fixture cases were not run.".into());
         }
         let mut result = runner.finish(status);
         // Exit 1 is reserved for failed assertions, not a degraded engine run.
@@ -303,6 +387,11 @@ impl Suite {
         baselines: &BTreeMap<usize, &[Vec<Value>]>,
         report: &mut TestReport,
     ) -> Result<(), String> {
+        let offset = report
+            .cases
+            .iter()
+            .filter(|case| case.query.is_some())
+            .count();
         for (query, (i, case)) in self
             .cases
             .iter()
@@ -315,7 +404,7 @@ impl Suite {
                 .map_err(|e| format!("{}: {e}", case.id))?;
             let mut result = case.assess(reply, baselines.get(&i).copied())?;
             if result.verdict != TestVerdict::NotRun {
-                result.query = Some(query);
+                result.query = Some(offset + query);
             }
             if matches!(result.verdict, TestVerdict::Passed | TestVerdict::Failed) {
                 report.comparisons += 1;

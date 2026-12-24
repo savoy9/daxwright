@@ -74,6 +74,7 @@ fn save(path: &Path, snapshot: &dax_test::suite::Snapshot) -> Result<(), String>
 fn run(mut args: &[String]) -> Result<CommandResult, String> {
     let mut suite = None;
     let mut folder = None;
+    let mut edits = None;
     let mut config_file = None;
     let mut fixtures_file = None;
     let mut target = None;
@@ -115,7 +116,8 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
         };
         match flag.as_str() {
             "--format" if matches!(value.as_str(), "json" | "summary" | "junit") => {}
-            "--model" | "--edits" if folder.is_none() => folder = Some(Path::new(value)),
+            "--model" => folder = Some(Path::new(value)),
+            "--edits" => edits = Some(Path::new(value)),
             "--config" => config_file = Some(value.as_str()),
             "--fixtures" => fixtures_file = Some(value.as_str()),
             "--target" if target.is_none() => {
@@ -167,7 +169,10 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
     {
         return Err("Choose one of --check, --record or --snapshot.".into());
     }
-    let load = load(folder.ok_or(USAGE)?)?;
+    let path = folder.or(edits).ok_or(USAGE)?;
+    let base = load(path)?;
+    let candidate = edits.filter(|_| folder.is_some()).map(load).transpose()?;
+    let load = candidate.as_ref().unwrap_or(&base);
     let mut config: Config = match config_file {
         Some(path) => serde_json::from_str(&read(path)?).map_err(|e| format!("{path}: {e}"))?,
         None => Config::default(),
@@ -179,9 +184,12 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
         config.model = Some(model.clone());
     }
     let fixtures = fixtures_file
-        .map(|path| Fixtures::parse(&read(path)?, &load).map_err(|e| format!("{path}: {e}")))
+        .map(|path| Fixtures::parse(&read(path)?, &base).map_err(|e| format!("{path}: {e}")))
         .transpose()?;
-    let suite = Suite::parse(&read(suite.ok_or(USAGE)?)?, &load, &selected)?;
+    let suite = Suite::parse(&read(suite.ok_or(USAGE)?)?, load, &selected)?;
+    if candidate.is_some() && !suite.needs_fixtures() {
+        return Err("Use --edits without --model for dev-only tests.".into());
+    }
     if suite.needs_fixtures() && fixtures.is_none() {
         return Err("Fixture cases need --fixtures <file>; not run.".into());
     }
@@ -206,10 +214,27 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
         None if output.is_some() => Mode::Record,
         None => Mode::Test,
     };
+    let cancellation = dax_live::Cancellation::default();
+    if suite.needs_fixtures() && config.target == Some(Location::Hosted) {
+        if !seen.contains("--timeout-ms") {
+            budget.time_ms = 120_000;
+        }
+        if folder.is_none() {
+            return Err(
+                "Hosted fixture edits need --model <base folder> alongside --edits.".into(),
+            );
+        }
+        let signal = cancellation.clone();
+        ctrlc::set_handler(move || signal.cancel())
+            .map_err(|e| format!("Cannot handle cancellation: {e}"))?;
+    }
     let (result, recording) = suite.run(Run {
         config: &config,
+        folder: path,
+        base: &base,
+        cancellation,
         fixtures: fixtures.as_ref(),
-        edits: seen.contains("--edits").then_some(&load),
+        edits: edits.map(|_| load),
         identity,
         budget,
         mode,
