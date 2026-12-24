@@ -16,10 +16,18 @@ pub(super) struct Visual {
     pub member: Option<Member>,
     pub padded: bool,
     pub ignored: bool,
-    pub partial: bool,
+    pub partial: Option<Partial>,
     pub filters: Vec<Id>,
     pub grouping: Option<Grouping>,
     pub matrix: bool,
+}
+
+// The visual splits a filter at some grain. Only a direct, bound pair
+// with an unambiguous cell address can be classified more precisely.
+pub(super) enum Partial {
+    Unknown,
+    Intact,
+    Split([Target; 2]),
 }
 
 pub(super) struct Member {
@@ -117,6 +125,60 @@ fn label(name: &str) -> String {
 }
 
 impl Trace<'_> {
+    fn selected_grain(&self, table: &Table, p: &Projection, cell: &Cell) -> Option<Partial> {
+        let q = self.q;
+        let grouping = table.grouping.as_ref()?;
+        let [filter] = table.filters.as_slice() else {
+            return None;
+        };
+        if grouping.level_filter
+            || q.call(p.core) != "SUMMARIZECOLUMNS"
+            || !q.args(p.core).contains(filter)
+            || !p.carry.is_empty()
+            || p.padded
+            || self
+                .model
+                .tables
+                .iter()
+                .any(|t| t.calculation_group.is_some())
+        {
+            return None;
+        }
+        let filter = self.resolve(*filter).ok()?;
+        let [_, a, b] = q.args(filter)[..] else {
+            return None;
+        };
+        if q.call(filter) != "TREATAS"
+            || !matches!((q.target(a), q.target(b)),
+                (Some(Target::Column { table: x, .. }), Some(Target::Column { table: y, .. })) if x == y)
+        {
+            return None;
+        }
+        let pair = [q.target(a)?.clone(), q.target(b)?.clone()];
+        let mut grouped = 0;
+        for (key, col, flag) in &grouping.columns {
+            if !matches!(q.target(*col), Some(Target::Column { .. })) {
+                return None;
+            }
+            let value = cell.row.get(key)?;
+            if let Some(f) = flag {
+                match cell.row.get(f)? {
+                    dax_contract::Value::Boolean(false) => (),
+                    dax_contract::Value::Boolean(true) if *value == dax_contract::Value::Blank => {
+                        continue;
+                    }
+                    _ => return None,
+                }
+            }
+            grouped += usize::from(pair.contains(q.target(*col)?));
+        }
+        Some(if grouped == 1 {
+            Partial::Split(pair)
+        } else {
+            Partial::Intact
+        })
+    }
+
     fn resolve(&self, mut id: Id) -> Result<Id> {
         let q = self.q;
         let tree = &q.bindings.syntax;
@@ -607,6 +669,11 @@ pub(super) fn recognize(model: &Model, q: &Body<'_>, root: Id, cell: &Cell) -> R
             .map(|d| d.1.start as usize)
             .ok_or_else(|| q.unknown(id, "No insertion point."))
     };
+    let partial = table.partial.then(|| {
+        trace
+            .selected_grain(&table, p, cell)
+            .unwrap_or(Partial::Unknown)
+    });
     Ok(Visual {
         result,
         count: trace.evals.len(),
@@ -622,7 +689,7 @@ pub(super) fn recognize(model: &Model, q: &Body<'_>, root: Id, cell: &Cell) -> R
         member,
         padded: p.padded,
         ignored: q.call(p.core) == "SUMMARIZECOLUMNS",
-        partial: table.partial,
+        partial,
         filters: table.filters,
         grouping: table.grouping,
         matrix: table.matrix,

@@ -530,7 +530,7 @@ fn row_packets_need_a_separate_count_and_full_reconstruction() {
         p.compare(&base, &actual, &cell(0), 0)
     };
     let packet = String("YS1:65|B|!\nS1:65|B|!".into());
-    let replay::Answer::Rows(rows, info) = run(packet.clone(), Integer(3), Integer(10)).unwrap()
+    let replay::Answer::Rows(rows, info, _) = run(packet.clone(), Integer(3), Integer(10)).unwrap()
     else {
         panic!()
     };
@@ -571,7 +571,7 @@ fn row_packets_need_a_separate_count_and_full_reconstruction() {
             code
         );
     }
-    let replay::Answer::Rows(empty, info) =
+    let replay::Answer::Rows(empty, info, _) =
         run(String("Y".into()), Integer(0), Integer(10)).unwrap()
     else {
         panic!()
@@ -688,7 +688,7 @@ fn desktop_rows() {
         })
         .unwrap();
     let queries = &runner.report().queries;
-    let replay::Answer::Rows(wrong, _) = plan
+    let replay::Answer::Rows(wrong, ..) = plan
         .compare(
             &queries[0].result_sets,
             &queries[1].result_sets,

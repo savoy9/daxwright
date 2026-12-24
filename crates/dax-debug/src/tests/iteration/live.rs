@@ -52,7 +52,7 @@ fn checked(
     let evidence = run(r, c, &proof.plan.dax);
     let packet = proof.evidence(&base, &evidence, row).unwrap();
     let actual = run(r, c, &plan.dax);
-    let replay::Answer::Rows(data, rows) = plan
+    let replay::Answer::Rows(data, rows, _) = plan
         .compare_with(&base, &actual, cell, row, Some(packet))
         .unwrap()
         .pop()
@@ -332,7 +332,7 @@ fn iterator_lab_matrix() {
                     let proof = a.proof(model, at, &selected).unwrap().unwrap();
                     let sets = run(r, c, &proof.plan.dax);
                     let packet = proof.evidence(&base, &sets, position).unwrap();
-                    let replay::Answer::Rows(data, info) = plan
+                    let replay::Answer::Rows(data, info, _) = plan
                         .compare_with(&base, &actual, &selected, position, Some(packet))
                         .unwrap()
                         .pop()

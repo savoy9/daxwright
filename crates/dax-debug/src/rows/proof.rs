@@ -91,7 +91,7 @@ impl Analysis {
         if let Some(filter) = consumed.and_then(|c| c.filter.as_ref()) {
             value = format!("CALCULATE({value},{filter})");
         }
-        if self.visual.matrix {
+        if self.visual.matrix || self.visual.partial.is_some() {
             let groups = self.visual.grouping.as_ref().ok_or_else(unsupported)?;
             // Enumerate every native group at this grain. Never re-filter to
             // the requested cell or feed a subtotal through another rollup.
@@ -504,7 +504,7 @@ impl Proof<'_> {
             {
                 return Err(error(
                     "probe-matrix",
-                    "Missing, ambiguous or changed independent matrix group.",
+                    "Missing, ambiguous or changed independent group.",
                 ));
             }
             return match selected.get(replay::index(groups, &format!("[{p}]"))?) {

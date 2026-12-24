@@ -1,6 +1,6 @@
 use super::*;
 use context::Frame;
-use dax_contract::{Column, ProbeChildren, ProbeReplay, ProbeRows, ResultSet, Value};
+use dax_contract::{Column, ProbeReplay, ProbeRows, ResultSet, Value};
 use std::collections::BTreeMap;
 
 const DIAGNOSTICS: [&str; 5] = ["value", "reached", "root", "sentinel", "rebuilt"];
@@ -28,14 +28,14 @@ pub(super) struct Sample {
 #[derive(Debug, PartialEq)]
 pub(super) enum Answer {
     Scalar(Value),
-    Rows(ResultSet, ProbeRows),
+    Rows(ResultSet, ProbeRows, Option<String>),
 }
 
 impl Answer {
     pub fn len(&self) -> u32 {
         match self {
             Self::Scalar(_) => 0,
-            Self::Rows(set, _) => set.rows.len() as u32,
+            Self::Rows(set, ..) => set.rows.len() as u32,
         }
     }
 
@@ -59,20 +59,7 @@ impl Answer {
                 set.rows[0].push(value);
                 (Some(label), None)
             }
-            Self::Rows(data, info) => {
-                fn selected(data: &ResultSet, info: &ProbeRows) -> Option<String> {
-                    if let Some(children) = &info.children {
-                        return children.iter().find_map(|bag| match bag {
-                            ProbeChildren::Reached { data, rows } => selected(data, rows),
-                            ProbeChildren::Skipped => None,
-                        });
-                    }
-                    data.columns
-                        .iter()
-                        .find(|c| c.node_id.is_some())
-                        .map(|c| c.name.clone())
-                }
-                let column = selected(&data, &info);
+            Self::Rows(data, info, column) => {
                 *set = data;
                 (column, Some(info))
             }
@@ -137,6 +124,7 @@ impl Analysis {
     pub(super) fn needs_proof(&self, at: usize) -> bool {
         self.source(at).is_some()
             && (self.visual.member.is_some()
+                || self.visual.partial.is_some()
                 || !self.visual.secondary.is_empty()
                 || (!self.visual.filters.is_empty()
                     && self
@@ -918,10 +906,17 @@ impl Plan<'_> {
                             if item && info.truncated {
                                 return Err(error("probe-row-limit","The complete calculation-item row set exceeds the display limit."));
                             }
+                            if info.truncated && (v.partial.is_some() || v.grouping.as_ref().is_some_and(|g|
+                                self.analysis.sources(probe.at).take(inner.len()).any(|s| s.split_parent(g)))) {
+                                return Err(error("probe-row-limit", "The complete partly grouped rows exceed the display limit."));
+                            }
                             if info.truncated && (v.member.is_some() || v.unordered.is_some() || inner.len() == 2) {
                                 return Err(error("probe-row-limit", "The complete constructor, unsorted matrix or third-level rows exceed the display limit."));
                             }
-                            Ok(Answer::Rows(set, info))
+                            // No materialized leaf exists if every middle bag is empty.
+                            // The bound leaf still distinguishes a scalar from a table.
+                            let leaf = inner.last().copied().unwrap_or(source);
+                            Ok(Answer::Rows(set, info, leaf.scalar().then(|| probe.labels[0].clone())))
                         } else {
                             Ok(Answer::Scalar(value))
                         }

@@ -92,7 +92,7 @@ join two samples by position. An empty table has columns and zero rows.
 be lower: `--max-rows` pays for the complete visual replays and the decoded
 rows returned. A shorter list sets **both** `replay.rows.truncated` and the
 command's `truncated`, even on `ok`. Multi-cell constructors, unsorted
-matrices and three-level steps instead refuse a clipped bag with
+matrices, partly grouped rows and three-level steps instead refuse a clipped bag with
 `probe-row-limit`. The visual itself must never be truncated.
 
 Inputs need 1–16 known scalar columns. They include model tables, `VALUES`,
@@ -126,8 +126,9 @@ columns, or grouping-only `SUMMARIZE`. `FILTER`, `TOPN` and `CALCULATETABLE`
 can wrap these domains without duplicating a key. The replay keeps the
 original expression, including boundary ties and the distinction between
 `VALUES` and `DISTINCT` on a blank key. Each child stays with the **whole**
-parent tuple. Splitting its columns across grouping levels, nesting more
-than three deep, duplicate-prone parents and unproven demand are refused.
+parent tuple. Even when the middle input is empty for every parent,
+`replay.column` still names the selected scalar. Nesting more than three
+deep, duplicate-prone parents and unproven demand are refused.
 For an iterator in a `VAR` initializer, the independent check accepts
 direct eager uses such as `RETURN n+1`, not `RETURN IF(test,n,0)`.
 
@@ -146,7 +147,7 @@ It checks the count, re-aggregates the full bodies (counts matches for
 floating-point change can refuse the node. Simple legacy probes bound
 `TOCSV`, not the iteration.
 
-Nested, conditional, extended-input, multi-cell constructor and matrix row steps cost **one extra
+Nested, conditional, partly grouped, extended-input, multi-cell constructor and matrix row steps cost **one extra
 query** each (normally three requests for `probe`, two per such step after
 the shared baseline in `explain`). The [independent check](src/rows/proof.rs)
 rebinds the source path and span, walks out through the original calls,
@@ -163,9 +164,31 @@ results plus two witnesses: headers sorted by every `SUBSTITUTEWITHINDEX`
 term and a copy of each key carried through `SUBSTITUTEWITHINDEX` itself.
 Require a permutation of the complete axis and matching contiguous indices
 starting at zero. Conflicting or incomplete explicit orders still refuse.
-A tuple must be wholly grouped or wholly
-ungrouped at **every** possible level. An original `ROLLUPGROUP` with a
-shared flag can meet that rule; the debugger never converts split levels.
+
+**Partly grouped keys.** A filter on `(Depot, Sku)` can be intact at
+detail and grand total, but split at the Depot subtotal. The debugger
+never replaces pairs with separate lists or changes a rollup. It checks
+two different cases:
+
+- For a single two-column `TREATAS` on one table directly in an unpadded
+  `SUMMARIZECOLUMNS`, use the selected Boolean subtotal flags, not blank
+  keys. Independently enumerate all groups at that grain without rollups,
+  retaining the original filter, and check the root and complete bag.
+  If both columns or neither are grouped, the split at another grain
+  does not disqualify the cell. If just one is grouped, allow a direct
+  `COUNTROWS` input or one `SUMX`, `MINX`, `MAXX` or `AVERAGEX` whose
+  same-table keys include **both columns or neither** and whose scalar body
+  cannot change filters except through that row transition. Simple
+  aggregate measures qualify; explicit body filters, nested iterators and
+  unproven measure calls do not. Check the consumer even for its table
+  argument. Renamed outputs, level filters and calculation groups do not
+  qualify for this exception.
+- A unique parent such as `SUMMARIZE(Dispatch,Dispatch[Depot],Dispatch[Sku])`
+  transitions **one pair at a time**, not a multi-row filter. In an
+  unfiltered summary without calculation items, keep the whole parent in
+  both projections. Each descendant needs a disjoint unique same-table
+  key, such as `VALUES(Dispatch[Rate])`. Compare every child bag under its
+  own parent, including empty bags.
 
 The [codec](src/rows.rs) sends tagged ASCII fields, not formatted CSV values
 or JSON. It distinguishes empty text from blank, encodes text by character
@@ -447,7 +470,7 @@ original body could still see the selection, but the stripped copy could not.
 
 | Code | Meaning |
 |---|---|
-| `probe-partial-group` | Inside an iterator, a tuple is partly grouped at some level, even if another level was selected. |
+| `probe-partial-group` | A split filter or parent key could change the rows seen by the iterator. |
 | `probe-iterator`, `probe-table` | Unsupported row context, table input, column shape or modifier. |
 | `probe-row-limit`, `probe-row-count`, `probe-encoding` | No room for a sample, inconsistent count or a value cannot be decoded exactly. |
 | `probe-row-proof`, `probe-budget` | The independent source path or full row comparison failed, or there is insufficient budget for both replays. |
@@ -557,7 +580,7 @@ The log rounds fractions, so exactness was checked separately: on a
 native typed results by key, including doubles, currency and date/time.
 These are not service checks. A partial-tuple subtotal lost a row even with
 a matching companion count. Re-aggregation caught this example; it cannot
-certify completeness, so the any-level refusal still applies.
+certify completeness. See the [split controls](#why-a-matching-maximum-is-not-enough).
 
 ### Desktop iterator controls
 
@@ -641,7 +664,7 @@ create a temporary trace. From the repository root:
 cargo build --locked -p dax-cli
 dotnet build crates\dax-debug\tests\trace
 uv run --no-project python crates\dax-debug\tests\logged.py $port --regressions
-foreach ($seed in 4107,17639,82123) {
+foreach ($seed in 4107,17639,82123,96377) {
     uv run --no-project python crates\dax-debug\tests\logged.py $port --seed $seed --cases 480
 }
 ```
@@ -667,30 +690,79 @@ small integers, text keys and blanks, not rounded numeric or date logs.
 
 The second instrumented copy logs a **table**, not one scalar per key.
 The generator binds cell keys before local filter changes and the full
-parent tuple before transition. `GENERATE` pairs each original input with
+parent tuple before transition. `GENERATE` pairs each materialized input with
 one `ROW` containing the selected expression and its `IF` reachability.
-The original iterator consumes the logged values. `GENERATEALL` supplies
+The rewritten iterator consumes the logged values. `GENERATEALL` supplies
 a marked context for an empty input; a filter removes the sentinel before
 aggregation. Thus two identical inputs produce two records, a skipped
 arm lacks a value and a reached blank has a value field. This uses neither
 the debugger's generated DAX nor its codec. Each log form must preserve
 the original results to count, and the two must agree when both are conclusive.
+Neither condition proves that materializing an input was neutral. Exclude
+the unsafe transitions below even when the keyed log looks complete.
+
+#### Why a matching maximum is not enough
+
+On Desktop 17.0.103.16, group `Ink[Color]` under
+`TREATAS({("Blue","L"),("Red","H")},Ink[Color],Ink[Grade])`. At Blue,
+`SUMX(VALUES(Ink[Color]),[Units])` returned **34**. Logging only `[Units]`
+in the original iterator showed Blue 21 and Red 13. The transition on
+Color can replace the grouped member while retaining Grade L. In contrast,
+materializing the input with `ADDCOLUMNS` before aggregation returned 21;
+`COUNTROWS` and `CONCATENATEX` also saw just Blue. This happened without
+matrix indexing or rollups. With both keys grouped, Blue/L returned 21;
+with neither grouped, both rows survived. Separate column filters changed
+Blue's **own** value to 34. `KEEPFILTERS` or even adding zero to the body
+changed the original total to 21. None is a faithful repair.
+
+In the two-axis synthetic matrix, 18 of 26 split subtotals had complete
+original child logs. All 18 lost one row in the materialized replay.
+Four `MAXX` packets passed the ordinary checks: Blue at all outlets
+(21 vs 13), area A (18 vs 5), shop 1 (12 vs 5), and Red at shop 1
+(9 vs 7). The [damaged packets](src/tests/iteration.rs) fail against the
+logged bags. The runtime cannot assume a second projection would catch
+this shared loss, so it refuses the risky shape **before** replay.
+Even a disjoint `VALUES(Ink[Item])` lost a row when the body removed
+Color under the three pairs Blue/L, Red/H and Red/L.
+
+`--regressions` reproduces the shared loss on DispatchLab: at East under
+East/Kit and North/Bag, the original `MAXX` child logs East 6 and North 1.
+The keyed rewrite logs only East 6, despite an unchanged visual. Require
+refusal there, but compare detail and grand total against the logs. The
+same suite checks duplicate facts with blank bodies and split parent
+keys at all three grains. `ISINSCOPE` tags distinguish rolled-up keys from
+single visible values. Under East/Kit, North/Bag, North/Kit and West/Box,
+child-only logs check both `SUMMARIZE` over the pair and `VALUES` over Rate
+without materializing either domain. Independent lists would also admit
+East/Box and West/Bag. These controls are separate from the seed counts.
+
+#### Seed comparisons
+
+**Audit of the previous 496 keyed-only matches** (4107 and 17639):
+215 row selections had no grouping keys, 193 grouped only Depot with no
+split filter or split parent, 71 grouped both Depot and Sku, and 17 were
+scalars with no tuple. None relied on materializing the unsafe transition.
+The 19 returned scalar selections in tuple visuals had direct logs; no
+iterator or table selection in those visuals was previously admitted.
 
 **Current results**, 480 trials per seed, excluding repeats within a seed.
 Credit the direct log first, then the keyed table log. A match requires
 both `probe` and the selected `explain` step to agree with the log.
 
-| Seed | Selections | Direct | Keyed only | Total matched | Refused | Unverified | Wrong or incomplete |
+| Seed | Selections | Direct | Keyed only | Total matched | Refused before to after | Unverified | Wrong or incomplete |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 4107 | 479 | 159 | 245 | 404 | 75 | 0 | 0 |
-| 17639 | 479 | 149 | 251 | 400 | 79 | 0 | 0 |
-| 82123 (fresh) | 479 | 168 | 235 | 403 | 76 | 0 | 0 |
+| 4107 | 479 | 162 | 264 | 426 | 75 to 53 | 0 | 0 |
+| 17639 | 479 | 165 | 277 | 442 | 79 to 37 | 0 | 0 |
+| 82123 | 479 | 171 | 261 | 432 | 76 to 47 | 0 | 0 |
+| 96377 (fresh) | 479 | 168 | 261 | 429 | 83 to 50 | 0 | 0 |
 
-On the original two seeds, **804 of 958** matched. The remaining 154
-were refused: 121 partially grouped inputs (89 tuple-filter controls and
-32 split parent keys), 26 unreached steps and 7 ambiguous constructors.
-The fresh seed had 57, 13 and 6 of those refusals respectively. No
-returned pattern needed a native-only comparison. This is a stress mix
+On the original two seeds, **868 of 958** matched, up from 804.
+Of the 89 tuple-filter controls, 33 matched, four were not reached and
+52 still refused for partial grouping. Of the 32 split parent keys, 31
+matched and one was not reached. The original 26 unreached steps and
+seven ambiguous constructors remain refused. Of the 64 gains, 19 tuple
+selections had direct logs; 14 tuple and 31 parent selections used keyed
+logs only. No returned pattern needed a native-only comparison. This is a stress mix
 on a synthetic model, not an estimate of how often report queries fail.
 
 **Original direct-log baseline.** The following table compares seeds
@@ -821,4 +893,4 @@ tuples, 9 unreached steps and 7 ambiguous constructors. Of 324 matches,
 matrices, 52 constructors and 74 other selections. These 229 overlap the
 original unverified sample; do not add them to the 299 above. Separately,
 all 89 partly grouped tuple-filter row/table controls (45 and 44) still
-refused.
+refused **before** the selected-grain and consumer checks above.
