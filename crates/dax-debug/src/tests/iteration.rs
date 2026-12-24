@@ -76,6 +76,124 @@ fn nested_minimum_keeps_parent_keys_together_at_every_level() {
 }
 
 #[test]
+fn constructor_selection_is_not_the_first_row_or_a_coerced_value() {
+    let model = fixture();
+    let mut c = cell(0);
+    c.column = "[Value]".into();
+    let q = "EVALUATE {[Total Units],0}";
+    let mut a = analyze(&model, q, &c).unwrap();
+    let base = [set(&["[Value]"], vec![vec![Integer(0)], vec![Integer(21)]])];
+    let mut evidence = base.to_vec();
+    evidence.push(set(&["[__dwmember]"], vec![vec![Integer(21)]]));
+    a.check_address(&base, &evidence).unwrap();
+    assert_eq!(a.locate(&base, &c).unwrap(), 1);
+    let plan = a.plan(&node(&a, "SUM ( Dispatch[Units] )").path).unwrap();
+    assert!(plan.dax.contains("CROSSJOIN({[Total Units],0},ROW("));
+    let mut actual = [set(
+        &[
+            "[Value]",
+            "[__dwvalue]",
+            "[__dwreached]",
+            "[__dwroot]",
+            "[__dwsentinel]",
+            "[__dwrebuilt]",
+        ],
+        [0, 21]
+            .into_iter()
+            .map(|v| vec![v, 21, 1, 21, 7, 21].into_iter().map(Integer).collect())
+            .collect(),
+    )];
+    assert_eq!(
+        plan.compare(&base, &actual, &c, 1).unwrap(),
+        Scalar(Integer(21))
+    );
+    actual[0].rows[0][0] = Integer(1);
+    assert_eq!(
+        plan.compare(&base, &actual, &c, 1).unwrap_err().code,
+        "probe-changed"
+    );
+    let mut damaged = base.clone();
+    damaged[0].rows[1][0] = String("21".into());
+    assert_eq!(
+        a.locate(&damaged, &c).unwrap_err().code,
+        "probe-constructor"
+    );
+    damaged[0].rows[1][0] = Integer(21);
+    damaged[0].rows[0][0] = Integer(21);
+    assert_eq!(a.locate(&damaged, &c).unwrap_err().code, "probe-ambiguous");
+    assert!(analyze(&model, "EVALUATE {[Total Units],[Billed]}", &c).is_err());
+    c.column = "[Value2]".into();
+    let tuple = analyze(&model, "EVALUATE {(1,0),(2,[Total Units])}", &c).unwrap();
+    assert!(
+        tuple
+            .address_query()
+            .unwrap()
+            .contains("\"__dwmember\",[Total Units]")
+    );
+    c.column = "[Value]".into();
+    let rows = analyze(&model, "EVALUATE {MAXX(Dispatch,Dispatch[Rate]),0}", &c).unwrap();
+    let at = rows
+        .occurrence(&node(&rows, "Dispatch[Rate]").path)
+        .unwrap();
+    assert!(rows.proof(&model, at, &c).unwrap().is_some());
+}
+
+#[test]
+fn unordered_headers_need_an_independent_bijection_even_when_cells_tie() {
+    let q = r#"DEFINE
+VAR CoreRows = SUMMARIZECOLUMNS(Dispatch[Depot],Dispatch[Sku],"v",[Total Units])
+VAR H = SUMMARIZE(CoreRows,Dispatch[Sku])
+VAR R = SUMMARIZE(CoreRows,Dispatch[Depot])
+EVALUATE H
+EVALUATE NATURALLEFTOUTERJOIN(R,SUBSTITUTEWITHINDEX(CoreRows,"Col",H,Dispatch[Sku],DESC))"#;
+    let mut c = cell(1);
+    c.row
+        .insert("Dispatch[Depot]".into(), String("East".into()));
+    c.row.insert("Dispatch[Sku]".into(), String("Kit".into()));
+    let mut a = analyze(&fixture(), q, &c).unwrap();
+    let check = a.address_query().unwrap();
+    assert!(check.contains("EVALUATE H ORDER BY Dispatch[Sku] DESC"));
+    let headers = set(
+        &["Dispatch[Sku]"],
+        vec![vec![String("Box".into())], vec![String("Kit".into())]],
+    );
+    let base = [
+        headers.clone(),
+        set(
+            &["Dispatch[Depot]", "[Col]", "[v]"],
+            vec![
+                vec![String("East".into()), Integer(0), Integer(5)],
+                vec![String("East".into()), Integer(1), Integer(5)],
+            ],
+        ),
+    ];
+    assert_eq!(a.locate(&base, &c).unwrap_err().code, "probe-matrix");
+    let mut sorted = headers;
+    sorted.rows.reverse();
+    let mut evidence = base.to_vec();
+    evidence.push(sorted);
+    evidence.push(set(
+        &["[__dwkey0]", "[__dwindex]"],
+        vec![
+            vec![String("Kit".into()), Integer(0)],
+            vec![String("Box".into()), Integer(1)],
+        ],
+    ));
+    for (s, column, value) in [
+        (3, 0, String("Box".into())),
+        (3, 1, Integer(1)),
+        (2, 0, String("Box".into())),
+        (0, 0, Blank),
+    ] {
+        let mut damaged = evidence.clone();
+        damaged[s].rows[0][column] = value;
+        assert!(a.check_address(&base, &damaged).is_err());
+    }
+    a.check_address(&base, &evidence).unwrap();
+    assert_eq!(a.locate(&base, &c).unwrap(), 0);
+}
+
+#[test]
 fn matrix_tuple_must_share_one_flag_at_every_grain() {
     let atomic = MATRIX
         .replace(
@@ -176,6 +294,119 @@ fn verifier_rebinds_the_selected_occurrence_not_the_companion() {
             .contains("CONCATENATEX(VALUES(Dispatch[Sku])")
     );
     assert!(!proof.plan.dax.contains("TOCSV"));
+}
+
+#[test]
+fn iterator_initializer_needs_a_direct_eager_use_in_its_own_scope() {
+    let model = fixture();
+    let init = "SUMX(VALUES(Dispatch[Depot]),CALCULATE(MAXX(VALUES(Dispatch[Sku]),[Total Units])))";
+    for (usage, verified) in [("n+1", true), ("n", true), ("IF([Billed]>0,n,0)", false)] {
+        let q = card(&format!("VAR n={init} RETURN {usage}"));
+        let a = analyze(&model, &q, &cell(0)).unwrap();
+        let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+        let proof = a.proof(&model, at, &cell(0));
+        if verified {
+            let dax = proof.unwrap().unwrap().plan.dax;
+            assert!(dax.contains("CONCATENATEX(VALUES(Dispatch[Depot])"));
+            assert!(dax.contains("CALCULATE(FORMAT(COALESCE(COUNTROWS(VALUES(Dispatch[Sku])"));
+        } else {
+            assert_eq!(proof.err().unwrap().code, "probe-row-proof");
+        }
+    }
+}
+
+#[test]
+fn third_level_preserves_ancestry_even_when_every_maximum_is_unchanged() {
+    let model = fixture();
+    let body = "MAXX(VALUES(Dispatch[Units]),CALCULATE(SUMX(VALUES(Dispatch[Depot]),CALCULATE(MAXX(VALUES(Dispatch[Rate]),[Total Units])))))";
+    let a = analyze(&model, &card(body), &cell(0)).unwrap();
+    let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+    let plan = a.build(&[at], false, 2).unwrap();
+    let base = [set(&["[v]"], vec![vec![Integer(4)]])];
+    let packet = "YI1|I4|2:YS1:65~I4~2:YI5^I4^!;I8^B^!~!#S1:66~B~0:Y~!|!";
+    let actual = [set(
+        &[
+            "[v]",
+            "[__dwvalue]",
+            "[__dwreached]",
+            "[__dwroot]",
+            "[__dwsentinel]",
+            "[__dwrebuilt]",
+            "[__dwcount]",
+        ],
+        vec![vec![
+            Integer(4),
+            String(packet.into()),
+            Integer(1),
+            Integer(4),
+            Integer(7),
+            Integer(4),
+            Integer(1),
+        ]],
+    )];
+    let reference = "1:YI1|I4|2:YS1:66~B~0:Y~!#S1:65~I4~2:YI8^B^!;I5^I4^!~!|!";
+    let run = |other: &str| plan.compare_with(&base, &actual, &cell(0), 0, Some(other));
+    let replay::Answer::Rows(_, info) = run(reference).unwrap().pop().unwrap().value.unwrap()
+    else {
+        panic!()
+    };
+    assert!(!info.truncated);
+    let clipped = a.build(&[at], false, 1).unwrap();
+    assert_eq!(
+        clipped
+            .single(&base, &actual, &cell(0), 0, Some(reference))
+            .unwrap_err()
+            .code,
+        "probe-row-limit"
+    );
+    assert_eq!(rows::proof_size(reference), 5);
+    let ProbeChildren::Reached { rows, .. } = &info.children.unwrap()[0] else {
+        panic!()
+    };
+    assert_eq!(rows.row_count, 2);
+    let ProbeChildren::Reached { data, rows } = &rows.children.as_ref().unwrap()[0] else {
+        panic!()
+    };
+    assert_eq!(rows.row_count, 2);
+    assert_eq!(
+        data.rows,
+        [vec![Integer(5), Integer(4)], vec![Integer(8), Blank]]
+    );
+    for (from, to) in [
+        ("I8^B", "I5^B"),
+        ("I8^B", "I8^I0"),
+        ("I8^B", "I8^U"),
+        ("S1:66", "S1:65"),
+        ("0:Y", "U"),
+        ("I8^B^!;", ""),
+        ("I1|I4", "I2|I4"),
+    ] {
+        assert!(run(&reference.replace(from, to)).is_err());
+    }
+    for (invalid, code) in [
+        (
+            body.replace("VALUES(Dispatch[Depot])", "Dispatch"),
+            "probe-iterator",
+        ),
+        (
+            format!("MAXX(VALUES(Dispatch[Fee]),{body})"),
+            "probe-iterator",
+        ),
+        (
+            body.replace(
+                "VALUES(Dispatch[Depot])",
+                "ALL(Dispatch[Depot],Dispatch[Sku])",
+            ),
+            "probe-partial-group",
+        ),
+    ] {
+        let q = card(&invalid).replace("TREATAS", "Dispatch[Depot],TREATAS");
+        let other = analyze(&model, &q, &cell(0)).unwrap();
+        assert_eq!(
+            node(&other, "[Total Units]").refusal.as_ref().unwrap().code,
+            code
+        );
+    }
 }
 
 #[test]

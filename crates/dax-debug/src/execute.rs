@@ -82,10 +82,23 @@ pub fn probe<'a>(
         if r.truncated() || r.has_engine_warnings() {
             return Err("Baseline truncated or returned an engine warning.".into());
         }
+        let rows = r.report().used.rows;
+        if let Some(query) = analysis.address_query() {
+            let prepared = r.prepare(Dax::Query(&query), &edits)?;
+            let sets = r.execute_replay(c, prepared)?;
+            if r.truncated() {
+                return Err(fail(error(
+                    "probe-truncated",
+                    "Cell address replay truncated.",
+                )));
+            }
+            analysis
+                .check_address(&r.report().queries[0].result_sets, &sets)
+                .map_err(&mut fail)?;
+        }
         let row = analysis
             .locate(&r.report().queries[0].result_sets, cell)
             .map_err(&mut fail)?;
-        let rows = r.report().used.rows;
         if let Some(selection) = analysis.selection_plan(model) {
             let prepared = r.prepare(Dax::Query(&selection.dax), &edits)?;
             let sets = r.execute_replay(c, prepared)?;

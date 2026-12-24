@@ -441,10 +441,11 @@ impl Collector<'_> {
                 })
                 .collect();
             let rows = matches!(&levels[..], [_])
-                || matches!(&levels[..], [outer, inner] if outer.parent() && inner.nestable());
+                || matches!(&levels[..], [parents @ .., leaf] if (1..=2).contains(&parents.len())
+                    && parents.iter().all(|s| s.parent()) && leaf.nestable());
             // Context transition can turn the outer key into a tuple filter.
-            let split_parent = matches!(&levels[..], [outer, _]
-                if out.visual.grouping.as_ref().is_some_and(|g| outer.split_parent(g)));
+            let split_parent = matches!(&levels[..], [parents @ .., _]
+                if out.visual.grouping.as_ref().is_some_and(|g| parents.iter().any(|s| s.split_parent(g))));
             let refusal = if problem.is_some() {
                 problem
             } else if path.volatile || self.volatile(b, id, 0) {
@@ -460,6 +461,18 @@ impl Collector<'_> {
                     id,
                     "probe-partial-group",
                     "Iterator with a multi-column filter partly grouped at a detail or subtotal level.",
+                ))
+            } else if levels.len() > 3 {
+                Some(b.reject(
+                    id,
+                    "probe-iterator",
+                    "Cannot verify more than three iterator levels.",
+                ))
+            } else if levels.len() > 1 && !rows {
+                Some(b.reject(
+                    id,
+                    "probe-iterator",
+                    "Nested rows need unique parent keys and non-FILTER iterators at every level.",
                 ))
             } else if path.iterator && (!rows || (table && !table_source) || path.unsupported) {
                 Some(b.reject(

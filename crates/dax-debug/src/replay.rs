@@ -60,16 +60,19 @@ impl Answer {
                 (Some(label), None)
             }
             Self::Rows(data, info) => {
-                let leaf = match &info.children {
-                    Some(children) => children.iter().find_map(|bag| match bag {
-                        ProbeChildren::Reached { data, .. } => Some(data),
-                        ProbeChildren::Skipped => None,
-                    }),
-                    None => Some(&data),
-                };
-                let column = leaf
-                    .and_then(|s| s.columns.iter().find(|c| c.node_id.is_some()))
-                    .map(|c| c.name.clone());
+                fn selected(data: &ResultSet, info: &ProbeRows) -> Option<String> {
+                    if let Some(children) = &info.children {
+                        return children.iter().find_map(|bag| match bag {
+                            ProbeChildren::Reached { data, rows } => selected(data, rows),
+                            ProbeChildren::Skipped => None,
+                        });
+                    }
+                    data.columns
+                        .iter()
+                        .find(|c| c.node_id.is_some())
+                        .map(|c| c.name.clone())
+                }
+                let column = selected(&data, &info);
                 *set = data;
                 (column, Some(info))
             }
@@ -133,7 +136,8 @@ impl Analysis {
 
     pub(super) fn needs_proof(&self, at: usize) -> bool {
         self.source(at).is_some()
-            && (!self.visual.secondary.is_empty()
+            && (self.visual.member.is_some()
+                || !self.visual.secondary.is_empty()
                 || (!self.visual.filters.is_empty()
                     && self
                         .visual
@@ -204,8 +208,19 @@ impl Analysis {
         let mut dax = self.query.clone();
         let mut edits = vec![];
         if let Some(range) = &self.visual.constructor {
-            let expr = &self.query[range.start + 1..range.end - 1];
-            edits.push((range.clone(), format!("ROW(\"Value\",{expr}\n{additions})")));
+            if self.visual.member.is_some() {
+                // Keep constructor coercion and every sibling intact. Unlike
+                // ADDCOLUMNS, the independent ROW has no new row context.
+                let table = &self.query[range.clone()];
+                let diagnostics = additions.trim_start_matches(',');
+                edits.push((
+                    range.clone(),
+                    format!("CROSSJOIN({table},ROW({diagnostics}))"),
+                ));
+            } else {
+                let expr = &self.query[range.start + 1..range.end - 1];
+                edits.push((range.clone(), format!("ROW(\"Value\",{expr}\n{additions})")));
+            }
         } else {
             let pos = self.visual.insert;
             edits.push((pos..pos, additions));
@@ -383,18 +398,13 @@ impl Analysis {
                         ));
                     }
                     level -= 1;
-                    let p = if level == 0 {
-                        prefix.to_owned()
-                    } else {
-                        format!("{prefix}inner")
-                    };
-                    let nested = level + 1 < levels;
+                    let p = format!("{prefix}{}", "inner".repeat(level));
                     let packet = source.packet(
                         &p,
                         &value,
                         &reached,
                         if checked { -1 } else { i64::from(limit) },
-                        nested,
+                        levels - level - 1,
                     );
                     captures.push((source.as_ref(), value, p));
                     value = if level == 0 {
@@ -536,6 +546,96 @@ fn well_formed(sets: &[ResultSet]) -> bool {
 }
 
 impl Analysis {
+    pub(super) fn address_query(&self) -> Option<String> {
+        if let Some(member) = &self.visual.member {
+            return Some(format!(
+                "{}\nEVALUATE ROW(\"{}member\",{})",
+                self.query, self.prefix, member.expression
+            ));
+        }
+        // Ask the engine for both the ordered keys and the index it
+        // assigns to a copy of each key, not the first result's order.
+        let axis = self.visual.unordered.as_ref()?;
+        let h = &axis.heads;
+        let p = &self.prefix;
+        let mut copies = String::new();
+        let mut order = vec![];
+        let mut sort = String::new();
+        for (i, (_, term, asc)) in axis.sort.iter().enumerate() {
+            let dir = if *asc { "ASC" } else { "DESC" };
+            copies.push_str(&format!(r#", "{p}key{i}", {term}"#));
+            order.push(format!("{term} {dir}"));
+            sort.push_str(&format!(", {term}, {dir}"));
+        }
+        Some(format!(
+            "{}\nEVALUATE {h} ORDER BY {}\nEVALUATE SUBSTITUTEWITHINDEX(ADDCOLUMNS({h}{copies}),\"{p}index\",{h}{sort}) ORDER BY [{p}index]",
+            self.query,
+            order.join(",")
+        ))
+    }
+
+    pub(super) fn check_address(&mut self, base: &[ResultSet], sets: &[ResultSet]) -> Result<()> {
+        if let Some(member) = &mut self.visual.member {
+            let bad = || {
+                error(
+                    "probe-constructor",
+                    "Missing or changed constructor occurrence.",
+                )
+            };
+            let (witness, original) = sets.split_last().ok_or_else(bad)?;
+            if original != base || !well_formed(sets) || witness.rows.len() != 1 {
+                return Err(bad());
+            }
+            let column = index(witness, &format!("[{}member]", self.prefix))?;
+            member.value = Some(witness.rows[0][column].clone());
+            return Ok(());
+        }
+        let bad = || {
+            error(
+                "probe-matrix",
+                "Cannot verify the complete secondary key to index mapping.",
+            )
+        };
+        let [original @ .., ordered, indexed] = sets else {
+            return Err(bad());
+        };
+        let heads = base.get(self.visual.axis).ok_or_else(bad)?;
+        if original != base
+            || !well_formed(sets)
+            || ordered.columns != heads.columns
+            || ordered.rows.len() != heads.rows.len()
+            || indexed.rows.len() != heads.rows.len()
+        {
+            return Err(bad());
+        }
+        let axis = self.visual.unordered.as_mut().ok_or_else(bad)?;
+        let idx = index(indexed, &format!("[{}index]", self.prefix))?;
+        let copies = axis
+            .sort
+            .iter()
+            .enumerate()
+            .map(|(i, (key, ..))| {
+                Ok((
+                    index(ordered, key)?,
+                    index(indexed, &format!("[{}key{i}]", self.prefix))?,
+                ))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let mut order = Vec::new();
+        for (n, (key, row)) in ordered.rows.iter().zip(&indexed.rows).enumerate() {
+            let pos = heads.rows.iter().position(|r| r == key).ok_or_else(bad)?;
+            if order.contains(&pos)
+                || row[idx] != Value::Integer(n as i64)
+                || copies.iter().any(|&(k, c)| key[k] != row[c])
+            {
+                return Err(bad());
+            }
+            order.push(pos);
+        }
+        axis.order = order;
+        Ok(())
+    }
+
     pub(super) fn locate(&self, sets: &[ResultSet], cell: &Cell) -> Result<usize> {
         let v = &self.visual;
         if sets.len() != v.count || !well_formed(sets) {
@@ -545,7 +645,7 @@ impl Analysis {
             ));
         }
         let set = &sets[v.result];
-        index(set, &cell.column)?;
+        let column = index(set, &cell.column)?;
         if cell.row.len() != v.keys.len() + v.secondary.len()
             || !v
                 .keys
@@ -574,15 +674,22 @@ impl Analysis {
         }
         let mut found = None;
         for (i, row) in set.rows.iter().enumerate() {
+            if let Some(member) = &v.member
+                && member.value.as_ref() != Some(&row[column])
+            {
+                continue;
+            }
             let mut key = row_key(set, row, &v.keys, matrix, v.grouping.as_ref())?;
             if matrix {
                 let bad = || error("probe-matrix", "Missing or invalid zero-based ColumnIndex.");
                 let Value::Integer(n) = row[index(set, &v.index)?] else {
                     return Err(bad());
                 };
-                let extra = mapping
-                    .get(usize::try_from(n).map_err(|_| bad())?)
-                    .ok_or_else(bad)?;
+                let mut pos = usize::try_from(n).map_err(|_| bad())?;
+                if let Some(axis) = &v.unordered {
+                    pos = *axis.order.get(pos).ok_or_else(bad)?;
+                }
+                let extra = mapping.get(pos).ok_or_else(bad)?;
                 key.extend(extra.clone());
             }
             if key == cell.row && found.replace(i).is_some() {
@@ -591,6 +698,12 @@ impl Analysis {
                     "More than one baseline row matches the cell.",
                 ));
             }
+        }
+        if v.member.is_some() && found.is_none() {
+            return Err(error(
+                "probe-constructor",
+                "No exact typed match for the expression; the constructor may have coerced it.",
+            ));
         }
         found.ok_or_else(|| {
             error(
@@ -781,7 +894,7 @@ impl Plan<'_> {
                             let node = self.analysis.nodes[probe.at].path.last().unwrap();
                             let count = &values[columns[checked.len()]];
                             let checked = self.analysis.needs_proof(probe.at);
-                            let inner = self.analysis.sources(probe.at).nth(1);
+                            let inner: Vec<_> = self.analysis.sources(probe.at).skip(1).collect();
                             let item = self.analysis.frames[probe.at].iter().any(|f|
                                 matches!(f, Frame::Applied(_) | Frame::Consumed(_)));
                             if item && matches!(&value, Value::String(s) if s.contains("|X|!")) {
@@ -789,7 +902,7 @@ impl Plan<'_> {
                                     "A row failed the item selection, seed, reconstruction or value encoding check."));
                             }
                             if checked {
-                                rows::Proof::compare(&value, count, proof, inner.is_some())?;
+                                rows::Proof::compare(&value, count, proof, inner.len())?;
                             }
                             let (set, info) = source.decode(
                                 &value,
@@ -797,13 +910,16 @@ impl Plan<'_> {
                                 rows::Display {
                                     limit: self.limit,
                                     checked,
-                                    inner,
+                                    inner: &inner,
                                 },
                                 &probe.labels[0],
                                 node,
                             )?;
                             if item && info.truncated {
                                 return Err(error("probe-row-limit","The complete calculation-item row set exceeds the display limit."));
+                            }
+                            if info.truncated && (v.member.is_some() || v.unordered.is_some() || inner.len() == 2) {
+                                return Err(error("probe-row-limit", "The complete constructor, unsorted matrix or third-level rows exceed the display limit."));
                             }
                             Ok(Answer::Rows(set, info))
                         } else {
