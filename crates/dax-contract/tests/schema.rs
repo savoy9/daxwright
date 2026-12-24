@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 enum Daxwright {
-    Result(CommandResult),
+    Result(Box<CommandResult>),
     Diagnostic(Diagnostic),
     QueryCell(QueryCell),
 }

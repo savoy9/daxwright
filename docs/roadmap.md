@@ -103,7 +103,8 @@ On synthetic Desktop visuals, separate typed columns matched single probes in 38
 
 ## Command contract
 
-Every command is stateless and returns compact JSON. The CLI and MCP server share one schema.
+Commands return compact JSON. The CLI and MCP server share one schema.
+`profile` keeps only a local trace ownership record for crash recovery.
 
 The [stdio MCP server](../README.md#register-the-mcp-server) exposes offline
 `check` and `lookup`, plus `run`, `equiv`, `probe`, `explain`, `diverge` and
@@ -127,6 +128,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `diverge a b` | Which subexpression is the first to differ? |
 | `why_blank` | Where does the blank start? |
 | `profile` | How expensive is this query, and which scans cost the most? |
+| `cleanup` | Which abandoned traces did this local account remove? |
 | `stats` | Which tables and columns use the most storage? (needs the .NET helper) |
 | `export` | What is the TMDL of this live model? (needs the .NET helper) |
 
@@ -136,13 +138,13 @@ Shared rules:
 - **Diagnostics:** a stable code, a source span, a message, and a fix where one is safe.
 - **Node IDs:** stable for the same source text, so an agent can call `explain` and then `probe` one node.
 - **Budgets:** every engine command has limits on queries, rows and time, and reports what it used. Truncated output says so.
-- **Replay:** every engine-derived value comes with the exact DAX query that produced it and any verified role or user overrides.
+- **Replay:** engine result values come with the exact DAX query and any verified role or user overrides. Profiling returns measurements, never DAX, cells or raw events.
 
 `dax-interact` also has a `check` command, which tests whether a query supports interactions. The docs need to keep the two apart.
 
 ### How edited measures are tested
 
-Agents edit TMDL files directly. `run`, `test`, `equiv` and the debugger then work on those edits without deploying them:
+Agents edit TMDL files directly. `run`, `test`, `equiv`, `profile` and the debugger then work on those edits without deploying them:
 
 1. Compare the TMDL files with the live model.
 2. Define the changed measures and functions inside the query.
@@ -289,9 +291,11 @@ Then ship in this order:
 
 The profiler must never report a lost measurement as a zero. `dscmd` did that in 15 of 110 runs. A run with missing events counts as failed.
 
-An optimization hint suggests a rewrite only when `equiv` finds no difference and `profile` shows an improvement.
+An optimization hint suggests a rewrite only when `equiv` finds no difference and the median saving exceeds both series' combined ranges and the timer resolution.
 
 **Move on when:** timings match an independent recording of the same runs, a killed run leaves a trace that `cleanup` can find and remove, and missing events always fail the run.
+
+**[CLI profiling and cleanup](../crates/dax-profile/) implemented.** Independent AMO listeners matched all seven timing and count fields on 15 service executions across five synthetic workloads. Cleanup protected a running trace and removed the exact abandoned trace after kills during startup and execution. Missing boundaries, plans, timing fields, unpaired events and discrepancies with reported work fail a run. There is no sequence number to prove the engine sent every optional event. Live DirectQuery validation, MCP profiling and the .NET helper remain open.
 
 ### Later
 

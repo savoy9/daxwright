@@ -6,6 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+pub mod profile;
 mod value;
 pub use value::Value;
 mod tests;
@@ -197,6 +198,10 @@ pub struct EngineReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comparison: Option<Comparison>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile: Option<Box<profile::Profile>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cleanup: Option<Box<profile::Cleanup>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub finding: Option<Box<Finding>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nodes: Option<Vec<ProbeNode>>,
@@ -369,6 +374,9 @@ pub struct Usage {
     pub used: Budget,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub identity: Option<Identity>,
+    /// Failed attempts only, with no measurements or replay text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile: Option<Box<profile::Profile>>,
     /// Explain retains attempted replay texts even when no values can be returned.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub queries: Option<Vec<ReplayText>>,

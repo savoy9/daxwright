@@ -1,0 +1,151 @@
+use super::*;
+use crate::summary::{above_noise, summarize};
+use dax_contract::profile::Series;
+
+fn event(class: EventClass, sub: i64, start: i64, end: i64, cpu: i64) -> Event<'static> {
+    Event {
+        class,
+        sub: Some(sub),
+        activity: Some("a"),
+        start_us: Some(start * 1000),
+        end_us: Some(end * 1000),
+        duration: Some(end - start),
+        cpu: Some(cpu),
+        text: Some("test"),
+    }
+}
+
+fn sample(ms: i64) -> Vec<Event<'static>> {
+    let mut metrics = event(ExecutionMetrics, 0, 0, ms, 0);
+    metrics.text = Some(r#"{"durationMs":200,"totalCpuTimeMs":100,"queryResultRows":1}"#);
+    vec![
+        event(QueryBegin, 0, 0, 0, 0),
+        event(DaxQueryPlan, 1, 0, 0, 0),
+        event(DaxQueryPlan, 2, 0, 0, 0),
+        event(QueryEnd, 0, 0, ms, 100),
+        metrics,
+    ]
+}
+
+fn measured(events: &[Event<'_>]) -> Timings<u64> {
+    let Run::Measured { timings, .. } = measure(events, Cache::Cold, Some(1)).unwrap() else {
+        panic!()
+    };
+    timings
+}
+
+#[test]
+fn missing_work_is_not_a_zero_even_when_other_scans_survive() {
+    let mut events = sample(100);
+    assert_eq!(measured(&events).se_ms, 0);
+    events[4].text = Some(r#"{"durationMs":100,"totalCpuTimeMs":100,"vertipaqJobCpuTimeMs":60}"#);
+    assert!(measure(&events, Cache::Cold, Some(1)).is_err());
+    events.push(event(VertiPaqSeQueryEnd, SCAN, 10, 55, 30));
+    events.push(event(VertiPaqSeQueryEnd, INTERNAL, 10, 55, 30));
+    assert!(measure(&events, Cache::Cold, Some(1)).is_err());
+    events.push(event(VertiPaqSeQueryEnd, SCAN, 40, 80, 30));
+    events.push(event(VertiPaqSeQueryEnd, INTERNAL, 40, 80, 30));
+    events[7].activity = Some("b");
+    events[8].activity = Some("b");
+    let t = measured(&events);
+    assert_eq!(
+        (t.se_ms, t.fe_ms, t.scans, t.vertipaq_cpu_ms),
+        (70, 30, 2, 60)
+    );
+    for i in 0..events.len() {
+        let missing = events.remove(i);
+        assert!(measure(&events, Cache::Cold, Some(1)).is_err(), "event {i}");
+        events.insert(i, missing);
+    }
+    events[5].duration = None;
+    assert!(measure(&events, Cache::Cold, Some(1)).is_err());
+}
+
+#[test]
+fn cached_scan_still_needs_a_cache_match_and_a_measured_cpu() {
+    let mut events = sample(100);
+    events[2].text = Some("Cache: #Records=1");
+    assert!(measure(&events, Cache::Warm, Some(1)).is_err());
+    events.push(event(VertiPaqSeQueryEnd, SCAN, 10, 10, 0));
+    assert!(measure(&events, Cache::Warm, Some(1)).is_err());
+    events.push(event(VertiPaqSeQueryCacheMatch, 199, 10, 10, 0));
+    assert_eq!(measured(&events).cache_hits, 1);
+    events[5].cpu = None;
+    assert!(measure(&events, Cache::Warm, Some(1)).is_err());
+}
+
+#[test]
+fn a_batch_does_not_charge_its_enclosed_scans_twice() {
+    let mut events = sample(100);
+    events[4].text = Some(r#"{"durationMs":100,"totalCpuTimeMs":100,"vertipaqJobCpuTimeMs":40}"#);
+    events.extend([
+        event(VertiPaqSeQueryBegin, BATCH, 10, 10, 0),
+        event(VertiPaqSeQueryEnd, INTERNAL, 15, 45, 30),
+        event(VertiPaqSeQueryEnd, SCAN, 15, 45, 30),
+        event(VertiPaqSeQueryEnd, BATCH, 10, 60, 40),
+    ]);
+    let t = measured(&events);
+    assert_eq!((t.se_ms, t.vertipaq_cpu_ms, t.scans), (50, 40, 2));
+    events.pop();
+    assert!(measure(&events, Cache::Warm, Some(1)).is_err());
+}
+
+#[test]
+fn direct_query_reports_each_source_wait_not_fabricated_cpu() {
+    let mut events = sample(100);
+    events[4].text = Some(
+        r#"{"durationMs":100,"totalCpuTimeMs":100,"directQueryTotalTimeMs":90,"directQueryRequestCount":2}"#,
+    );
+    events.push(event(DirectQueryEnd, 0, 10, 60, 0));
+    assert!(measure(&events, Cache::Warm, Some(1)).is_err());
+    events.push(event(DirectQueryEnd, 0, 40, 80, 0));
+    events[5].cpu = None;
+    let Run::Measured {
+        timings,
+        source_query_ms,
+        top_scans,
+        ..
+    } = measure(&events, Cache::Warm, Some(1)).unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(source_query_ms, [50, 40]);
+    assert_eq!(top_scans[0].cpu_ms, None);
+    assert_eq!(
+        (
+            timings.direct_query_ms,
+            timings.se_ms,
+            timings.vertipaq_cpu_ms
+        ),
+        (90, 70, 0)
+    );
+}
+
+#[test]
+fn failed_runs_never_enter_medians_or_qualify_for_hints() {
+    let series = |times: &[i64]| {
+        let mut s = Series::default();
+        for &ms in times {
+            s.runs
+                .push(measure(&sample(ms), Cache::Warm, Some(1)).unwrap());
+        }
+        summarize(&mut s);
+        s
+    };
+    let a = series(&[120, 119, 121]);
+    let mut b = series(&[90, 89, 88, 91]);
+    assert_eq!(b.median.unwrap().total_ms, 89.5);
+    assert!(!above_noise(&a, &b, 30.5));
+    b.runs.pop();
+    summarize(&mut b);
+    assert!(above_noise(&a, &b, 31.0));
+    assert!(!above_noise(&a, &b, 16.0));
+    assert!(!above_noise(&a, &series(&[60, 89, 110]), 31.0));
+    b.runs[1] = Run::Failed {
+        cache: Cache::Warm,
+        reason: MISSING.into(),
+    };
+    summarize(&mut b);
+    assert_eq!(b.median.unwrap().total_ms, 89.0);
+    assert!(!above_noise(&a, &b, 31.0));
+}

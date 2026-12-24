@@ -22,10 +22,18 @@ Concurrent calls never wait on another call's session. After cancellation,
 truncation or a connection failure, discard that session. A dropped request
 is not rerun: the next call opens a new session. Metadata is read afresh.
 
+[`profile` and `cleanup`](../dax-profile/) always open their own session
+with a unique application name. `ExecutionMetrics` has no session ID.
+Non-impersonated service opens clone the same `ConnectOptions` in this
+process. For one minute the driver can reuse route information and the
+HTTPS pool for the same token, workspace, model and network timeout, not
+the XMLA session. The last resolution, including tokens, stays in memory
+until replaced or the process exits. View As uses fresh options.
+
 ## What is read
 
 The [projection](src/rows.rs) selects fields from 19 typed TMSCHEMA readers
-in `xmla-rs` v0.3.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
+in `xmla-rs` v0.5.1. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
 Discover reads ID, PartitionID and Expression only when referenced. Object IDs
 join the rowsets, not names or row positions. Numeric enum decoding shares
 the TOM values used by `dax-model`. Levels and calculation items use ordinals.

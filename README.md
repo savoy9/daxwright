@@ -13,7 +13,7 @@ Two principles shape it:
 
 ## Status
 
-Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results, `probe` reads a subexpression and `explain` follows a measure step by step. `diverge` locates a difference and `why_blank` traces a blank. These six live commands work from the CLI and over MCP on Desktop or the service, including previews of TMDL edits. The CLI also runs [typed tests and private snapshots](crates/dax-test/#run-a-suite) with `test`.
+Early development. `check` works offline or reads metadata from Power BI. `run` executes DAX, `equiv` compares results, `probe` reads a subexpression and `explain` follows a measure step by step. `diverge` locates a difference and `why_blank` traces a blank. These six live commands work from the CLI and over MCP on Desktop or the service, including previews of TMDL edits. The CLI also runs [typed tests and private snapshots](crates/dax-test/#run-a-suite) with `test` and [measures query performance](crates/dax-profile/) with `profile`.
 
 | Crate | Purpose | State |
 |---|---|---|
@@ -146,6 +146,24 @@ That is evidence, not proof. On `degraded` (1), inspect
 `noDifferenceFound` result. A refusal (2) has no values. Never log stdout:
 it includes result rows, replay queries and possibly model definitions.
 See [sampling, budgets and replay](crates/dax-test/README.md).
+
+## Profile a query
+
+```powershell
+$query = 'EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot], "units", [Total Units], "bill", [Billed])'
+daxwright profile --desktop 12345 --query $query
+daxwright profile --desktop 12345 --query $query --without bill
+daxwright profile --desktop 12345 --query $query --compare $query --edits $model
+daxwright cleanup --desktop 12345
+```
+
+Read `engine.profile.baseline.runs` and `median`. The default is five warm
+runs after one discarded warm-up per version. **`--clear-cache` drops cached
+results for everyone using the model** before each cold run. It does not
+unload columns already in memory. Tracing may need more permissions than
+querying and does not support View As. After a killed run, use `cleanup`
+from the same local account and target. See [scan summaries, comparisons,
+hint criteria and failed runs](crates/dax-profile/). Both commands are CLI-only.
 
 ## Register the MCP server
 
