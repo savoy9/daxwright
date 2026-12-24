@@ -93,7 +93,7 @@ A Rust workspace:
 - **Plain Pro workspaces are out of scope** for engine commands, because Microsoft's documentation says XMLA needs a capacity. `check` still works on their TMDL files. PPU is untested.
 - **Finding the service address is the driver's main risk.** It takes three calls that we did not find in Microsoft's protocol specification. They are isolated in one module, covered by a scheduled live test, and backed by the .NET helper.
 - **Sign-in** starts with your existing `az` login. Tokens stay in memory.
-- **Encoding:** With `xmla-rs` v0.3.0, Desktop requests compressed binary XML (`SxXpress`). The service keeps compressed text XML (`Xpress`). The Desktop [`response_formats` check](../crates/dax-test/tests/desktop.py) verifies that both preserve `900719925474099.1234` exactly as currency.
+- **Encoding:** Desktop and the service default to compressed binary XML (`SxXpress`). Service checks covered Discover, the signed-in user as effective user, a restrictive role, and cancellation followed by reuse. Set `DAXWRIGHT_NO_BINARY_XML=1` for compressed text (`Xpress`); never retry automatically in another format. The Desktop [`response_formats` check](../crates/dax-test/tests/desktop.py) verifies that both preserve `900719925474099.1234` exactly as currency.
 
 Query results contain real business data. Row caps are on by default and results are never logged.
 
@@ -104,6 +104,16 @@ On synthetic Desktop visuals, separate typed columns matched single probes in 38
 ## Command contract
 
 Every command is stateless and returns compact JSON. The CLI and MCP server share one schema.
+
+The [stdio MCP server](../README.md#register-the-mcp-server) exposes offline
+`check` and `lookup`, plus `run`, `equiv`, `probe`, `explain`, `diverge` and
+`why_blank` through the CLI operations. Each live call names a Desktop port
+or a service XMLA URL and model. Any model accessible to the signed-in user
+can be queried; teams specify which to use in their own agent guidance.
+Results and replay DAX return to the agent, never to a log. Only the startup
+folder can supply offline definitions or query-scoped edits. Cancellation
+interrupts the active request without blocking other calls. The MCP response
+limit shortens lookup pages or explicitly refuses oversized evidence.
 
 | Command | Answers |
 |---|---|
@@ -235,8 +245,8 @@ The first release an agent can use. On TMDL files it needs no engine access.
 
 ### Phase 3: `run`, `test` and `equiv`
 
-- Batching and budgets. `run`, `equiv`, `probe` and `explain` use the caller's access unless asked to [test as a role or user](../crates/dax-live/README.md#query-identity) with `--role` or `--as-user`.
-- `find`, the REST helper
+- Batching and budgets. All live tools use the caller's access unless asked to [test as a role or user](../crates/dax-live/README.md#query-identity) with `--role` or `--as-user` (`roles` and `asUser` over MCP).
+- `find`, the REST helper (planned; supply the target explicitly today)
 - Testing undeployed edits, as described in "How edited measures are tested"
 - Test files kept beside the model: measure, filter context, expected value, tolerance
 - Every test marked as one of two kinds: **fixture**, using made-up data kept in git, or **dev model**, using real data in a deployed development model. The exact design is still to be written down.
@@ -282,7 +292,7 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 
 ### Later
 
-Language server, best-practice linting beyond correctness, model-wide safe rename, model-level semantic diff, our own TMDL export without .NET, local Desktop traces, service binary XML after testing Discover, impersonation and cancellation.
+Language server, best-practice linting beyond correctness, model-wide safe rename, model-level semantic diff, our own TMDL export without .NET, local Desktop traces.
 
 ### Not planned
 
