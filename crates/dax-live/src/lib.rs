@@ -201,8 +201,16 @@ impl<'a> Target<'a> {
     }
 
     fn options(self, timeout: Duration, identity: Option<&Identity>) -> ConnectOptions {
+        // Share only the driver's short-lived resolution and HTTPS pool.
+        // A clone opens its own session, including for a unique trace application.
+        static SERVICE: std::sync::LazyLock<ConnectOptions> =
+            std::sync::LazyLock::new(ConnectOptions::default);
         let disable_binary = std::env::var_os("DAXWRIGHT_NO_BINARY_XML").is_some();
-        let mut options = ConnectOptions::default()
+        let base = match (self, identity) {
+            (Self::Service { .. }, None) => SERVICE.clone(),
+            _ => ConnectOptions::default(),
+        };
+        let mut options = base
             .encoding(self.encoding(disable_binary))
             .application_name("daxwright")
             .timeout(timeout)
@@ -223,7 +231,10 @@ impl<'a> Target<'a> {
         timeout: Duration,
         identity: Option<&Identity>,
     ) -> Result<Connection, Error> {
-        let options = self.options(timeout, identity);
+        self.connect_options(self.options(timeout, identity))
+    }
+
+    fn connect_options(self, options: ConnectOptions) -> Result<Connection, Error> {
         match self {
             Self::Service { workspace, model } => {
                 Connection::service(workspace, model, || token().map(AccessToken::new), &options)

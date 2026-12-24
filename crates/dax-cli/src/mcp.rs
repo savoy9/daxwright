@@ -52,6 +52,7 @@ fn content(mut result: CommandResult) -> Value {
                 budget,
                 used,
                 identity: None,
+                profile: None,
                 queries: None,
                 nodes: None,
             });

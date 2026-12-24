@@ -24,6 +24,38 @@ fn command(name: &str, args: &[&str]) -> CommandResult {
 }
 
 #[test]
+fn trace_commands_reject_view_as_and_underfunded_warmups_before_connecting() {
+    for name in ["profile", "cleanup"] {
+        for flag in ["--role", "--as-user"] {
+            let result = command(name, &["--desktop", "1", flag, "hidden"]);
+            assert!(
+                matches!(result.outcome, dax_contract::Outcome::Refused { engine: None, reason }
+                if reason.contains("View As") && !reason.contains("hidden"))
+            );
+        }
+    }
+    let result = command(
+        "profile",
+        &[
+            "--desktop",
+            "1",
+            "--query",
+            "EVALUATE {1}",
+            "--runs",
+            "2",
+            "--compare",
+            "EVALUATE {2}",
+            "--max-queries",
+            "5",
+        ],
+    );
+    assert!(
+        matches!(result.outcome, dax_contract::Outcome::Refused { engine: Some(usage), reason }
+        if reason.contains("warm-ups") && usage.used.queries == 0)
+    );
+}
+
+#[test]
 fn live_commands_pass_the_whole_identity_to_the_driver_before_any_query() {
     let cell = r#"{"row":{},"column":"[v]","resultSet":0}"#;
     for (name, inputs) in [

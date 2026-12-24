@@ -245,6 +245,7 @@ impl Suite {
                     budget: e.budget,
                     used: e.used,
                     identity: e.identity,
+                    profile: None,
                     queries: None,
                     nodes: None,
                 }),

@@ -52,6 +52,13 @@
         "timeMs"
       ]
     },
+    "Cache": {
+      "type": "string",
+      "enum": [
+        "warm",
+        "cold"
+      ]
+    },
     "Cell": {
       "type": "object",
       "properties": {
@@ -78,6 +85,18 @@
         "resultSet",
         "row",
         "column"
+      ]
+    },
+    "Cleanup": {
+      "type": "object",
+      "properties": {
+        "traces": {
+          "$ref": "#/$defs/TraceCleanup"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "traces"
       ]
     },
     "Column": {
@@ -381,6 +400,16 @@
         "budget": {
           "$ref": "#/$defs/Budget"
         },
+        "cleanup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cleanup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "comparison": {
           "anyOf": [
             {
@@ -419,6 +448,16 @@
           "items": {
             "$ref": "#/$defs/ProbeNode"
           }
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Profile"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "queries": {
           "type": "array",
@@ -626,6 +665,46 @@
         "measure"
       ]
     },
+    "Plan": {
+      "type": "object",
+      "properties": {
+        "cacheNodes": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "logicalLines": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "maxRecords": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "physicalLines": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "sourceTreeLines": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "logicalLines",
+        "physicalLines",
+        "sourceTreeLines",
+        "cacheNodes"
+      ]
+    },
     "ProbeChildren": {
       "oneOf": [
         {
@@ -800,6 +879,46 @@
         "rowCount",
         "limit",
         "truncated"
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "$ref": "#/$defs/Series"
+        },
+        "cachePolicy": {
+          "type": "string"
+        },
+        "candidate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Series"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "savedMs": {
+          "description": "Baseline minus candidate. Positive means faster.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cachePolicy",
+        "baseline"
       ]
     },
     "QueryCell": {
@@ -978,6 +1097,79 @@
         "extra"
       ]
     },
+    "Run": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "cache": {
+              "$ref": "#/$defs/Cache"
+            },
+            "plan": {
+              "$ref": "#/$defs/Plan"
+            },
+            "sourceQueryMs": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              }
+            },
+            "status": {
+              "type": "string",
+              "const": "measured"
+            },
+            "timings": {
+              "$ref": "#/$defs/Timings"
+            },
+            "topScans": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Scan"
+              }
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "cache",
+            "timings",
+            "topScans",
+            "sourceQueryMs",
+            "plan",
+            "warnings"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "cache": {
+              "$ref": "#/$defs/Cache"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "cache",
+            "reason"
+          ]
+        }
+      ]
+    },
     "ScalarType": {
       "type": "string",
       "enum": [
@@ -988,6 +1180,80 @@
         "boolean",
         "dateTime",
         "variant"
+      ]
+    },
+    "Scan": {
+      "type": "object",
+      "properties": {
+        "callback": {
+          "type": "boolean"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cpuMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "directQuery": {
+          "type": "boolean"
+        },
+        "durationMs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "moreColumns": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "durationMs",
+        "directQuery",
+        "columns",
+        "moreColumns",
+        "callback"
+      ]
+    },
+    "Series": {
+      "type": "object",
+      "properties": {
+        "median": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timings2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rangeMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Run"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runs"
       ]
     },
     "Severity": {
@@ -1174,6 +1440,134 @@
         "failed"
       ]
     },
+    "Timings": {
+      "type": "object",
+      "properties": {
+        "cacheHits": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "cpuMs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "directQueryMs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "feMs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "scans": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "seMs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "totalMs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "vertipaqCpuMs": {
+          "description": "VertiPaq CPU, not time spent waiting on an external source.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "totalMs",
+        "feMs",
+        "seMs",
+        "cpuMs",
+        "vertipaqCpuMs",
+        "scans",
+        "cacheHits",
+        "directQueryMs"
+      ]
+    },
+    "Timings2": {
+      "type": "object",
+      "properties": {
+        "cacheHits": {
+          "type": "number",
+          "format": "double"
+        },
+        "cpuMs": {
+          "type": "number",
+          "format": "double"
+        },
+        "directQueryMs": {
+          "type": "number",
+          "format": "double"
+        },
+        "feMs": {
+          "type": "number",
+          "format": "double"
+        },
+        "scans": {
+          "type": "number",
+          "format": "double"
+        },
+        "seMs": {
+          "type": "number",
+          "format": "double"
+        },
+        "totalMs": {
+          "type": "number",
+          "format": "double"
+        },
+        "vertipaqCpuMs": {
+          "description": "VertiPaq CPU, not time spent waiting on an external source.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "totalMs",
+        "feMs",
+        "seMs",
+        "cpuMs",
+        "vertipaqCpuMs",
+        "scans",
+        "cacheHits",
+        "directQueryMs"
+      ]
+    },
+    "TraceCleanup": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "removed",
+        "active"
+      ]
+    },
     "Usage": {
       "description": "A rejected or interrupted request can consume budget without producing an answer.",
       "type": "object",
@@ -1199,6 +1593,17 @@
           "items": {
             "$ref": "#/$defs/ProbeNode"
           }
+        },
+        "profile": {
+          "description": "Failed attempts only, with no measurements or replay text.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Profile"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "queries": {
           "description": "Explain retains attempted replay texts even when no values can be returned.",

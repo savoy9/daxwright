@@ -211,6 +211,8 @@ impl Runner {
                 queries: Vec::new(),
                 identity: None,
                 comparison: None,
+                profile: None,
+                cleanup: None,
                 finding: None,
                 nodes: None,
             },
@@ -222,7 +224,7 @@ impl Runner {
         }
     }
 
-    fn remaining(&self) -> Result<Duration, String> {
+    pub fn remaining(&self) -> Result<Duration, String> {
         self.cancellation.check()?;
         Duration::from_millis(self.report.budget.time_ms.into())
             .checked_sub(self.start.elapsed())
@@ -257,7 +259,8 @@ impl Runner {
         failure("DAX query", error)
     }
 
-    fn begin(&mut self) -> Result<(), String> {
+    /// Check before an optional cache clear as well as before Execute.
+    pub fn check_query_budget(&self) -> Result<(), String> {
         self.remaining()?;
         if self.report.used.queries >= self.report.budget.queries {
             return Err("DAX query budget exhausted.".into());
@@ -265,6 +268,11 @@ impl Runner {
         if self.report.used.rows >= self.report.budget.rows {
             return Err("DAX row budget exhausted.".into());
         }
+        Ok(())
+    }
+
+    fn begin(&mut self) -> Result<(), String> {
+        self.check_query_budget()?;
         self.report.used.queries += 1;
         Ok(())
     }
@@ -420,6 +428,71 @@ impl Runner {
         &self.report
     }
 
+    /// ExecutionMetrics has no session ID. Isolate it by application name.
+    /// Traces never use a View As session, or contribute replay text or cells.
+    pub fn with_trace_connection<T>(
+        &mut self,
+        target: crate::Target<'_>,
+        work: impl FnOnce(&mut Self, &mut Connection) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let app = format!("daxwright-{}", xmla_rs::trace::ActivityId::new_v4());
+        let options = target
+            .options(self.remaining()?, None)
+            .application_name(app);
+        let mut connection = target.connect_options(options).map_err(|e| match e {
+            Error::Token(_) => failure("XMLA connection", e),
+            _ => "Cannot connect to the model. Check the address, sign-in and permissions.".into(),
+        })?;
+        let result = work(self, &mut connection);
+        let closed = connection.close();
+        let value = result?;
+        closed.map_err(|_| "Could not close the XMLA session.")?;
+        Ok(value)
+    }
+
+    pub fn trace_model(
+        &self,
+        connection: &mut Connection,
+        target: crate::Target<'_>,
+    ) -> Result<LiveModel, String> {
+        self.cancellation
+            .timed(connection, self.remaining()?, |c| {
+                crate::load_catalog(c, target.catalog())
+            })
+            .map_err(|_| "Cannot load model metadata to check TMDL edits.".into())
+    }
+
+    pub fn trace_query(
+        &mut self,
+        connection: &mut Connection,
+        query: &Query<'_>,
+        activity: xmla_rs::trace::ActivityId,
+    ) -> Result<Vec<xmla_rs::Rowset>, String> {
+        self.begin()?;
+        let result = self
+            .cancellation
+            .timed(connection, self.remaining()?, |c| {
+                c.query_with_activity(query.dax(), activity)
+                    .map_err(|_| "Profile query failed; check DAX and model access.".into())
+            })?;
+        if !result.warnings.is_empty() || result.rowsets.len() != query.evaluations {
+            return Err("Incomplete query result or engine warning; measurement discarded.".into());
+        }
+        for set in &result.rowsets {
+            self.charge_rows(set.rows.len().try_into().map_err(|_| "Too many rows.")?)?;
+        }
+        Ok(result.rowsets)
+    }
+
+    /// Account for a separately bounded operation without retaining its results.
+    pub fn charge_usage(&mut self, used: Budget) -> Result<(), String> {
+        if used.queries > self.report.budget.queries - self.report.used.queries {
+            return Err("DAX query budget exhausted.".into());
+        }
+        self.report.used.queries += used.queries;
+        self.charge_rows(used.rows)
+    }
+
     /// Row probes unpack a bounded table from one cell of a verified visual.
     pub fn charge_rows(&mut self, rows: u32) -> Result<(), String> {
         if rows > self.report.budget.rows - self.report.used.rows {
@@ -488,6 +561,7 @@ impl Runner {
                     budget: self.report.budget,
                     used: self.report.used,
                     identity: self.report.identity,
+                    profile: None,
                     queries: None,
                     nodes: None,
                 }),

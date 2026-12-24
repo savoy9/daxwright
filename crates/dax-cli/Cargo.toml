@@ -17,6 +17,7 @@ dax-test = { path = "../dax-test" }
 dax-contract = { path = "../dax-contract" }
 dax-live = { path = "../dax-live" }
 dax-model = { path = "../dax-model" }
+dax-profile = { path = "../dax-profile" }
 dax-semantics = { path = "../dax-semantics" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
