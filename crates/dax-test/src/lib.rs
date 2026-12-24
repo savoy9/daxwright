@@ -169,7 +169,7 @@ fn run(
                 report.pairs.push(pair);
             }
         }
-        let changed = before.changed(runner.snapshot(connection)?);
+        let changed = before.model_changed(runner.snapshot(connection)?);
         if cut {
             cautions.insert("Query or row budget cut coverage.".into());
         }
@@ -189,9 +189,7 @@ fn run(
 
 fn summarize(report: &mut Comparison, cautions: &[String], changed: bool) -> Result<(), String> {
     if changed {
-        return Err(
-            "The model or its data changed during the comparison. Run the comparison again.".into(),
-        );
+        return Err("The model changed during the comparison. Run the comparison again.".into());
     }
     let contexts: usize = report
         .pairs

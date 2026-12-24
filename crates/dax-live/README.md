@@ -7,13 +7,20 @@ connections use a 30-second engine timeout per request, no retries and, on
 the service, Azure CLI tokens kept in memory. On session loss discard the
 connection and reload from the beginning. Never combine two sessions' IDs.
 
-Desktop requests compressed binary XML (`SxXpress`) for both metadata and
+Desktop and the service request compressed binary XML (`SxXpress`) for metadata and
 queries. It speeds up large reads, not necessarily small queries. If
-`DAXWRIGHT_NO_BINARY_XML` is present (any value), new Desktop connections
-request compressed text XML (`Xpress`) instead. The service stays on `Xpress`:
-binary Discover, impersonation and cancellation are unverified there. No
-request is replayed to switch formats. Binary can preserve a double's `-0`
+`DAXWRIGHT_NO_BINARY_XML` is present (e.g. `DAXWRIGHT_NO_BINARY_XML=1`), new
+connections request compressed text XML (`Xpress`) instead. No request is
+replayed to switch formats. Binary can preserve a double's `-0`
 where text returns `0`; they compare equal in row keys and values.
+
+The MCP server reuses one idle service connection for up to a minute between
+calls. It checks the current Azure CLI token, workspace URL, model and timeout
+before checkout. A changed token requires a fresh session. Desktop, requests
+over two minutes and role or user overrides always get dedicated connections.
+Concurrent calls never wait on another call's session. After cancellation,
+truncation or a connection failure, discard that session. A dropped request
+is not rerun: the next call opens a new session. Metadata is read afresh.
 
 ## What is read
 
@@ -175,10 +182,10 @@ Annotations, translations, lineage and perspectives are not previewed.
 
 `Runner` shares a budget across prepared queries. [Scalar probes](../dax-debug/)
 and [comparisons](../dax-test/) bracket discovery and all executions with `Runner::snapshot` on that
-session. It compares model, partition and measure metadata. Only comparisons
-also check partition refresh times and bookmarks. Debugging checks the
-original visual results on each replay instead. A detected change prevents
-an answer; missing version fields do not.
+session. `test --edits` uses the same check. It compares model, partition
+and measure metadata, ignoring changes to partition refresh times and
+bookmarks alone. Debugging also checks the original visual results on each
+replay. A detected model change prevents an answer; missing version fields do not.
 `with_catalog` and `load` keep discovery and execution under one deadline,
 using the [query identity](#query-identity) rules above.
 [`equiv`](../dax-test/README.md) uses `Edits::measures` to enumerate the

@@ -5,7 +5,7 @@ use dax_contract::{
     ScalarType, Severity, Usage, Value,
 };
 use dax_model::Load;
-use std::sync::mpsc;
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 use xmla_rs::tmschema::{Measure, Model, Partition};
 use xmla_rs::{ColumnType, Connection, Error, ResultEvent, ServerMessage, Value as Cell};
@@ -136,8 +136,7 @@ fn ignore_missing<T>(before: &mut Option<T>, after: &mut Option<T>) {
 }
 
 impl Snapshot {
-    /// Debugging compares the visual results directly. A partition refresh
-    /// alone is not a model change; equivalence checks still compare both.
+    /// A partition refresh alone is not a model change.
     pub fn model_changed(mut self, after: Self) -> bool {
         for partition in &mut self.partitions {
             partition.refreshed_time = None;
@@ -187,6 +186,7 @@ impl Sessions {
 
 /// One invocation, sharing a deadline and row allowance across replay queries.
 pub struct Runner {
+    cancellation: Cancellation,
     start: Instant,
     report: EngineReport,
     diagnostics: Vec<Diagnostic>,
@@ -199,6 +199,7 @@ pub struct Runner {
 impl Runner {
     pub fn new(budget: Budget) -> Self {
         Self {
+            cancellation: Cancellation::default(),
             start: Instant::now(),
             report: EngineReport {
                 budget,
@@ -222,6 +223,7 @@ impl Runner {
     }
 
     fn remaining(&self) -> Result<Duration, String> {
+        self.cancellation.check()?;
         Duration::from_millis(self.report.budget.time_ms.into())
             .checked_sub(self.start.elapsed())
             .filter(|d| !d.is_zero())
@@ -385,7 +387,8 @@ impl Runner {
         comparison: bool,
     ) -> Result<(), String> {
         let remaining = self.remaining()?;
-        timed(&mut connection.query, remaining, |connection| {
+        let cancellation = self.cancellation.clone();
+        cancellation.timed(&mut connection.query, remaining, |connection| {
             let cancel = connection.canceller();
             self.begin()?;
             self.rejected = None;
@@ -558,46 +561,48 @@ impl Runner {
                 );
             }
             let read = |c: &mut Connection| Catalog::read(c, source.catalog());
-            let before = timed(c.metadata(), r.remaining()?, read)?;
+            let before = r.cancellation.timed(c.metadata(), r.remaining()?, read)?;
             let value = work(r, c, &before)?;
-            before.verify(&timed(c.metadata(), r.remaining()?, read)?)?;
+            before.verify(&r.cancellation.timed(c.metadata(), r.remaining()?, read)?)?;
             Ok(value)
         })
     }
 
     pub fn load(&self, connection: &mut Sessions, catalog: &Catalog) -> Result<LiveModel, String> {
-        timed(connection.metadata(), self.remaining()?, |c| {
-            let (rows, unavailable) =
-                crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
-            catalog.assemble(rows, unavailable)
-        })
+        self.cancellation
+            .timed(connection.metadata(), self.remaining()?, |c| {
+                let (rows, unavailable) =
+                    crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
+                catalog.assemble(rows, unavailable)
+            })
     }
 
     /// Compare on the same session, bracketing metadata, baseline and replay.
     pub fn snapshot(&self, connection: &mut Sessions) -> Result<Snapshot, String> {
-        timed(connection.metadata(), self.remaining()?, |c| {
-            let models = c
-                .metadata::<Model>()
-                .map_err(|e| failure("Read model version", e))?;
-            self.remaining()?;
-            let mut partitions = c
-                .metadata::<Partition>()
-                .map_err(|e| failure("Read refresh version", e))?;
-            self.remaining()?;
-            let mut measures = c
-                .metadata::<Measure>()
-                .map_err(|e| failure("Read measure version", e))?;
-            let [model] = models
-                .try_into()
-                .map_err(|_| "Expected one TMSCHEMA_MODEL row.")?;
-            partitions.sort_by_key(|p| p.id);
-            measures.sort_by_key(|m| m.id);
-            Ok(Snapshot {
-                model,
-                partitions,
-                measures,
+        self.cancellation
+            .timed(connection.metadata(), self.remaining()?, |c| {
+                let models = c
+                    .metadata::<Model>()
+                    .map_err(|e| failure("Read model version", e))?;
+                self.remaining()?;
+                let mut partitions = c
+                    .metadata::<Partition>()
+                    .map_err(|e| failure("Read refresh version", e))?;
+                self.remaining()?;
+                let mut measures = c
+                    .metadata::<Measure>()
+                    .map_err(|e| failure("Read measure version", e))?;
+                let [model] = models
+                    .try_into()
+                    .map_err(|_| "Expected one TMSCHEMA_MODEL row.")?;
+                partitions.sort_by_key(|p| p.id);
+                measures.sort_by_key(|m| m.id);
+                Ok(Snapshot {
+                    model,
+                    partitions,
+                    measures,
+                })
             })
-        })
     }
 
     pub fn with_connection<'a, T>(
@@ -609,14 +614,26 @@ impl Runner {
         if self.report.used.queries != 0 && self.report.identity != execution.identity {
             return Err("Cannot change the query identity during an invocation.".into());
         }
-        let query = execution.connect(self.remaining()?)?;
+        self.cancellation = execution.cancellation.clone();
+        let (query, key) = execution.acquire(self.remaining()?, self.report.budget.time_ms)?;
         self.report.identity = execution.identity;
         let mut sessions = Sessions {
             query,
             metadata: None,
         };
-        let result = work(self, &mut sessions);
-        for connection in std::iter::once(sessions.query).chain(sessions.metadata) {
+        let result = self
+            .cancellation
+            .check()
+            .and_then(|()| work(self, &mut sessions));
+        let close = match (execution.cache, key) {
+            (Some(cache), Some(key))
+                if result.is_ok() && !self.truncated && !self.cancellation.is_cancelled() =>
+            {
+                cache.put(key, sessions.query)
+            }
+            _ => Some(sessions.query),
+        };
+        for connection in close.into_iter().chain(sessions.metadata) {
             if let Err(error) = connection.close() {
                 self.warnings.push(failure("End XMLA session", error));
             }
@@ -625,37 +642,91 @@ impl Runner {
     }
 }
 
-// XMLA timeouts round up to seconds and apply to individual requests, not a
-// whole metadata load. Cancel in-flight work on the invocation deadline.
-fn timed<T>(
-    connection: &mut Connection,
-    remaining: Duration,
-    work: impl FnOnce(&mut Connection) -> Result<T, String>,
-) -> Result<T, String> {
-    std::thread::scope(|scope| {
-        let start = Instant::now();
-        let cancel = connection.canceller();
-        let (done, wait) = mpsc::channel::<()>();
-        let timer = scope.spawn(move || {
-            if wait.recv_timeout(remaining.saturating_sub(start.elapsed()))
-                == Err(mpsc::RecvTimeoutError::Timeout)
-            {
-                cancel
-                    .cancel()
-                    .map_err(|error| format!("{TIMEOUT} {}", failure("Cancel", error)))?;
-            }
-            Ok::<_, String>(())
-        });
-        let result = work(connection);
-        drop(done);
-        timer
-            .join()
-            .map_err(|_| "DAX cancellation thread failed.")??;
-        if start.elapsed() >= remaining {
-            return Err(TIMEOUT.into());
+/// One handle per invocation. Only the timer thread does network I/O; the
+/// caller can keep reading requests while XMLA processes a cancellation.
+#[derive(Clone, Default)]
+pub struct Cancellation(Arc<Mutex<CancelState>>);
+
+#[derive(Default)]
+struct CancelState {
+    cancelled: bool,
+    active: Option<mpsc::Sender<()>>,
+}
+
+impl Cancellation {
+    pub fn cancel(&self) {
+        let mut state = self.0.lock().unwrap();
+        state.cancelled = true;
+        if let Some(active) = state.active.take() {
+            // A disconnected timer already sent Cancel on the deadline.
+            let _ = active.send(());
         }
-        result
-    })
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.0.lock().unwrap().cancelled
+    }
+
+    pub(super) fn check(&self) -> Result<(), String> {
+        if self.is_cancelled() {
+            return Err("Request cancelled.".into());
+        }
+        Ok(())
+    }
+
+    fn timed<T>(
+        &self,
+        connection: &mut Connection,
+        remaining: Duration,
+        work: impl FnOnce(&mut Connection) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let cancel = connection.canceller();
+        self.interruptible(
+            remaining,
+            || cancel.cancel().map_err(|error| failure("Cancel", error)),
+            || work(connection),
+        )
+    }
+
+    // XMLA timeouts round up to seconds and apply to individual requests,
+    // not a whole metadata load. Join before starting another request.
+    fn interruptible<T>(
+        &self,
+        remaining: Duration,
+        cancel: impl FnOnce() -> Result<(), String> + Send,
+        work: impl FnOnce() -> Result<T, String>,
+    ) -> Result<T, String> {
+        std::thread::scope(|scope| {
+            let start = Instant::now();
+            let (signal, wait) = mpsc::channel();
+            {
+                let mut state = self.0.lock().unwrap();
+                if state.cancelled {
+                    return Err("Request cancelled.".into());
+                }
+                state.active = Some(signal);
+            }
+            let timer = scope.spawn(move || {
+                match wait.recv_timeout(remaining.saturating_sub(start.elapsed())) {
+                    Err(mpsc::RecvTimeoutError::Disconnected) => Ok(()),
+                    Err(mpsc::RecvTimeoutError::Timeout) => {
+                        cancel().map_err(|e| format!("{TIMEOUT} {e}"))
+                    }
+                    Ok(()) => cancel(),
+                }
+            });
+            let result = self.check().and_then(|()| work());
+            self.0.lock().unwrap().active = None;
+            timer
+                .join()
+                .map_err(|_| "DAX cancellation thread failed.")??;
+            self.check()?;
+            if start.elapsed() >= remaining {
+                return Err(TIMEOUT.into());
+            }
+            result
+        })
+    }
 }
 
 pub fn run<'a>(
@@ -675,6 +746,30 @@ mod tests {
     #[cfg(feature = "live-tests")]
     use crate::Target;
     use serde_json::json;
+
+    #[test]
+    fn client_cancel_interrupts_blocked_io_and_prevents_the_next_replay() {
+        let handle = Cancellation::default();
+        let (send, stopped) = mpsc::channel();
+        let result = handle.interruptible(
+            Duration::from_secs(30),
+            move || {
+                send.send(()).unwrap();
+                Ok(())
+            },
+            || {
+                handle.cancel();
+                stopped.recv_timeout(Duration::from_secs(3)).unwrap();
+                Ok(())
+            },
+        );
+        assert!(result.unwrap_err().contains("cancelled"));
+        assert!(
+            handle
+                .interruptible::<()>(Duration::from_secs(1), || panic!(), || panic!())
+                .is_err()
+        );
+    }
 
     #[test]
     fn only_versions_present_on_both_sides_can_show_drift() {

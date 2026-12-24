@@ -198,6 +198,7 @@ impl Suite {
             let target = config.dev_model()?.view_as(identity.roles, identity.user);
             status = if let Some(folder) = edits {
                 runner.with_catalog(target, |runner, sessions, catalog| {
+                    let before = runner.snapshot(sessions)?;
                     let live = runner.load(sessions, catalog)?;
                     let edits = Edits::between(&live, folder)?;
                     self.execute(
@@ -209,7 +210,13 @@ impl Suite {
                         },
                         &baselines,
                         &mut report,
-                    )
+                    )?;
+                    if before.model_changed(runner.snapshot(sessions)?) {
+                        return Err(
+                            "The model changed during the test run. Run the suite again.".into(),
+                        );
+                    }
+                    Ok(())
                 })
             } else {
                 runner.with_connection(target, |runner, sessions| {

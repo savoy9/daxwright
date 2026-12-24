@@ -1,89 +1,67 @@
-use crate::{load, refused};
-use dax_contract::{CommandResult, ObjectKind, Outcome};
-use dax_semantics::{Input, check, lookup_model};
-use schemars::{JsonSchema, schema_for};
-use serde::Deserialize;
+use crate::refused;
+use dax_contract::{CommandResult, Outcome, Usage};
+use dax_live::Cancellation;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
+use std::sync::Mutex;
 
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct Check {
-    expression: Option<String>,
-    query: Option<String>,
-}
+#[cfg(test)]
+mod tests;
+mod tools;
 
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct Lookup {
-    kind: Option<ObjectKind>,
-    /// Exact home table, case insensitive.
-    table: Option<String>,
-    /// Case-insensitive substring of the object's name.
-    name: Option<String>,
-    /// Skip this many matches. Each page holds at most 100 definitions.
-    #[serde(default)]
-    offset: usize,
-}
+const MAX_RESULT: usize = 64 * 1024;
+const MAX_ACTIVE: usize = 8;
 
-fn tools() -> Value {
-    let output = schema_for!(CommandResult);
-    json!({"tools": [
+// Keep whole objects for offset paging. Never slice a typed value, replay
+// query or indexed evidence: an oversized non-pageable answer has no values.
+fn content(mut result: CommandResult) -> Value {
+    let mut buffer = vec![0; MAX_RESULT];
+    let text = loop {
+        let mut out = buffer.as_mut_slice();
+        match serde_json::to_writer(&mut out, &result) {
+            Ok(()) => {
+                let len = MAX_RESULT - out.len();
+                buffer.truncate(len);
+                break String::from_utf8(buffer).unwrap();
+            }
+            Err(e) if e.is_io() => {}
+            Err(_) => {
+                result = refused("Cannot encode the result as JSON.".into());
+                continue;
+            }
+        }
+        if let Some(objects) = &mut result.objects
+            && objects.len() > 1
         {
-            "name":"check",
-            "description":"Check the TMDL model offline, or supply either expression or query to check only that DAX. No engine access.",
-            "inputSchema":schema_for!(Check), "outputSchema":output,
-            "annotations":{"readOnlyHint":true, "openWorldHint":false}
-        },
-        {
-            "name":"lookup",
-            "description":"Find table, column and measure definitions in the TMDL model. If truncated, advance offset by the number of objects returned.",
-            "inputSchema":schema_for!(Lookup), "outputSchema":output,
-            "annotations":{"readOnlyHint":true, "openWorldHint":false}
+            objects.truncate(objects.len() / 2);
+            result.truncated = true;
+            continue;
         }
-    ]})
-}
-
-fn call(folder: &Path, params: &Value) -> Result<Value, String> {
-    let args = params
-        .get("arguments")
-        .cloned()
-        .unwrap_or_else(|| json!({}));
-    if !args.is_object() {
-        return Err("Expected an arguments object.".into());
-    }
-    let result = match params["name"].as_str() {
-        Some("check") => {
-            let args: Check = serde_json::from_value(args).map_err(|e| e.to_string())?;
-            let input = match (args.expression.as_deref(), args.query.as_deref()) {
-                (None, None) => Input::Model,
-                (Some(dax), None) => Input::Expression(dax),
-                (None, Some(dax)) => Input::Query(dax),
-                _ => return Err("Supply either expression or query, not both.".into()),
-            };
-            load(folder).map(|model| check(&model, input))
+        let usage = match result.outcome {
+            Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => {
+                engine.map(|e| (e.budget, e.used))
+            }
+            Outcome::Refused { engine, .. } => engine.map(|e| (e.budget, e.used)),
+        };
+        result = refused("Result exceeds the 64 KiB MCP limit. Narrow the query, filters or node, lower row limits, or use the CLI.".into());
+        result.truncated = true;
+        if let Outcome::Refused { engine, .. } = &mut result.outcome {
+            *engine = usage.map(|(budget, used)| Usage {
+                budget,
+                used,
+                identity: None,
+                queries: None,
+                nodes: None,
+            });
         }
-        Some("lookup") => {
-            let args: Lookup = serde_json::from_value(args).map_err(|e| e.to_string())?;
-            load(folder).map(|model| {
-                lookup_model(
-                    &model,
-                    args.kind,
-                    args.table.as_deref(),
-                    args.name.as_deref(),
-                    args.offset,
-                )
-            })
-        }
-        _ => return Err("Expected tool name check or lookup.".into()),
-    }
-    .unwrap_or_else(refused);
-    Ok(json!({
-        "content":[{"type":"text","text":serde_json::to_string(&result).unwrap()}],
+    };
+    json!({
+        "content":[{"type":"text","text":text}],
         "structuredContent":result,
         "isError":matches!(result.outcome, Outcome::Refused {..})
-    }))
+    })
 }
 
 enum Phase {
@@ -96,8 +74,49 @@ fn error(id: &Value, code: i32, message: &str) -> Value {
     json!({"jsonrpc":"2.0", "id":id, "error":{"code":code,"message":message}})
 }
 
-fn respond(folder: &Path, phase: &mut Phase, line: &str) -> Option<Value> {
-    let Ok(request) = serde_json::from_str::<Value>(line) else {
+fn success(id: &Value, result: Value) -> Value {
+    json!({"jsonrpc":"2.0", "id":id, "result":result})
+}
+
+#[derive(Default)]
+struct Calls(Mutex<HashMap<Value, Cancellation>>);
+
+impl Calls {
+    fn start(&self, id: &Value) -> Result<Cancellation, Value> {
+        let mut active = self.0.lock().unwrap();
+        if active.contains_key(id) {
+            return Err(error(id, -32600, "Request ID already in use"));
+        }
+        if active.len() >= MAX_ACTIVE {
+            return Err(error(
+                id,
+                -32000,
+                "Too many active calls. Wait for a result or cancel a request.",
+            ));
+        }
+        let cancellation = Cancellation::default();
+        active.insert(id.clone(), cancellation.clone());
+        Ok(cancellation)
+    }
+
+    fn cancel(&self, id: &Value) {
+        if let Some(call) = self.0.lock().unwrap().get(id) {
+            call.cancel();
+        }
+    }
+
+    fn finish(&self, id: &Value) -> bool {
+        !self.0.lock().unwrap().remove(id).unwrap().is_cancelled()
+    }
+}
+
+fn respond(
+    phase: &mut Phase,
+    calls: &Calls,
+    line: &str,
+    start: impl FnOnce(Value, Value, Cancellation),
+) -> Option<Value> {
+    let Ok(mut request) = serde_json::from_str::<Value>(line) else {
         return Some(error(&Value::Null, -32700, "Parse error"));
     };
     let method = request["method"].as_str();
@@ -107,6 +126,8 @@ fn respond(folder: &Path, phase: &mut Phase, line: &str) -> Option<Value> {
     let Some(id) = request.get("id") else {
         if method == Some("notifications/initialized") && matches!(phase, Phase::Initializing) {
             *phase = Phase::Ready;
+        } else if method == Some("notifications/cancelled") {
+            calls.cancel(&request["params"]["requestId"]);
         }
         return None;
     };
@@ -132,24 +153,73 @@ fn respond(folder: &Path, phase: &mut Phase, line: &str) -> Option<Value> {
         }
         "initialize" => return Some(error(id, -32600, "Already initialized")),
         _ if !matches!(phase, Phase::Ready) => return Some(error(id, -32002, "Not initialized")),
-        "tools/list" => tools(),
-        "tools/call" => match call(folder, params) {
-            Ok(result) => result,
-            Err(message) => return Some(error(id, -32602, &message)),
+        "tools/list" => tools::list(),
+        "tools/call" => match calls.start(id) {
+            Ok(cancel) => {
+                start(id.clone(), request["params"].take(), cancel);
+                return None;
+            }
+            Err(reply) => return Some(reply),
         },
         _ => return Some(error(id, -32601, "Method not found")),
     };
-    Some(json!({"jsonrpc":"2.0", "id":id, "result":result}))
+    Some(success(id, result))
 }
 
-pub fn serve(folder: &Path) -> io::Result<()> {
+fn serve_with(
+    lines: impl Iterator<Item = io::Result<String>>,
+    write: impl Fn(Value) -> io::Result<()> + Sync,
+    call: impl Fn(Value, Cancellation) -> Result<CommandResult, String> + Sync,
+) -> io::Result<()> {
     let mut phase = Phase::New;
-    let mut stdout = io::stdout().lock();
-    for line in io::stdin().lock().lines() {
-        if let Some(response) = respond(folder, &mut phase, &line?) {
-            writeln!(stdout, "{response}")?;
-            stdout.flush()?;
+    let calls = &Calls::default();
+    let (write, call) = (&write, &call);
+    std::thread::scope(|scope| {
+        let mut workers = Vec::<std::thread::ScopedJoinHandle<io::Result<()>>>::new();
+        for line in lines {
+            while let Some(i) = workers.iter().position(|w| w.is_finished()) {
+                workers
+                    .swap_remove(i)
+                    .join()
+                    .map_err(|_| io::Error::other("Worker failed"))??;
+            }
+            if let Some(response) = respond(&mut phase, calls, &line?, |id, params, cancel| {
+                workers.push(scope.spawn(move || {
+                    let response = match call(params, cancel) {
+                        Ok(result) => success(&id, content(result)),
+                        Err(message) => error(&id, -32602, &message),
+                    };
+                    if calls.finish(&id) {
+                        write(response)?;
+                    }
+                    Ok(())
+                }));
+            }) {
+                write(response)?;
+            }
         }
-    }
-    Ok(())
+        for worker in workers {
+            worker
+                .join()
+                .map_err(|_| io::Error::other("Worker failed"))??;
+        }
+        Ok(())
+    })
+}
+
+pub fn serve(folder: Option<&Path>) -> io::Result<()> {
+    let cache = dax_live::ServiceCache::default();
+    let result = serve_with(
+        io::stdin().lock().lines(),
+        |response| {
+            let mut stdout = io::stdout().lock();
+            writeln!(stdout, "{response}")?;
+            stdout.flush()
+        },
+        |params, cancel| tools::call(folder, &cache, params, cancel),
+    );
+    cache
+        .close()
+        .map_err(|_| io::Error::other("Could not close XMLA session"))?;
+    result
 }
