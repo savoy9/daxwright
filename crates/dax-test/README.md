@@ -2,7 +2,7 @@
 
 `test` checks explicit expectations. `equiv` compares two versions over
 generated filter contexts. Both use Power BI for every value. Neither writes
-to a dev model. Hosted fixtures create their own temporary model. Keep the suite and synthetic inputs beside the model in Git.
+to a dev model. Fixtures create their own temporary model. Keep the suite and synthetic inputs beside the model in Git.
 Keep live results, connection details and snapshots private.
 
 ## Run a suite
@@ -128,9 +128,10 @@ Offline checks compare strings in lowercase, not with the engine's full
 collation, and cannot verify membership against calculated data.
 Use another fixture file for another set of inputs.
 
-**Local fixtures are not available yet.** A selected local fixture is
-`notRun` and makes a live run incomplete (2), never a pass or a query
-against the dev model. Offline success says `checked`, not `passed`.
+Both targets use the same complete TOM-readable `definition` folder
+(including `database.tmdl`), generator and typed checks. No target falls
+back to a dev model. Missing prerequisites mean `notRun` and exit 2;
+offline success says `checked`, not `passed`.
 
 Example `--config tests/targets.json` (no tokens or credentials):
 
@@ -152,6 +153,56 @@ an Azure CLI service-connection task. Both assume a trusted runner with
 and read metadata for edits. They check fixtures before login, run only
 `units` on an existing hosted dev model and publish JUnit. Both are examples,
 not run on those CI services. Never run untrusted changes with model access.
+
+### Local fixtures
+
+Use an interactive Windows session with Power BI Desktop, PBIP support,
+Desktop Bridge and at least 6 GiB free physical memory before launch.
+Publish the helper with the .NET 8 SDK or newer and keep its output together:
+
+```powershell
+dotnet publish helper -c Release -o target/fixture-helper
+$env:DAXWRIGHT_HELPER = (Resolve-Path target/fixture-helper/Daxwright.Helper.dll).Path
+daxwright test tests/cases.json --model definition --fixtures tests/data.json --target local --case total --case byQty
+```
+
+The helper finds the standard Program Files or Microsoft Store install.
+For another installation set `DAXWRIGHT_DESKTOP` to the absolute path of
+`PBIDesktop.exe`. No Azure sign-in, open project or port is needed.
+`localPort` and `--desktop` addresses are only for selected dev cases.
+
+One local fixture runs at a time per account. Desktop opens a new, cache-free
+PBIP under `~/.daxwright/desktop` with an empty enhanced PBIR report and
+the disconnected TMDL. No refresh or processing command is sent. Don't edit
+or save this window. A refresh banner is not evidence of failure or success:
+the helper checks the generation and calculated objects, then Rust reads
+back the typed inputs and calculations before testing, just as on hosted.
+Use small fixtures for correctness, not performance.
+
+By default the helper requests a normal close, waits for exit and removes
+the project. For a faster edit loop, use `--config` with
+`{"target":"local","reuseDesktop":true}`. This leaves the window, memory
+and generated files in place between invocations. The next run replaces
+the entire generated definition, matches the live compatibility level on
+that copy and asks Bridge to reload. Run `daxwright cleanup --fixture <run-id>`
+with the ID printed on stderr when finished or after a killed helper.
+Clean up a retained fixture before switching back to one-shot runs.
+
+The locked intent and `.desktop` record under `~/.daxwright/models` identify
+the process and start time, project, loopback port, catalog and independent
+owner marker. Before reload or close the helper checks these against Bridge,
+TOM and the generated files. It refuses dirty or changed projects and never
+answers a save prompt or kills Desktop. On exit 2, inspect the private JSON
+reason. If Bridge is unavailable, resolve any startup dialogs or close only
+the generated window yourself, then retry cleanup. If the saved files changed,
+preserve the edits and investigate rather than deleting the directory.
+
+Run `uv run --no-project python crates/dax-test/tests/hosted.py --local`
+with the CLI on `PATH` and the helper configured for the same synthetic
+controls as hosted, plus changed rows on reuse and killed-helper recovery.
+On Desktop 2.161.602.0 cold opens took 15–31 s and reloads took 1.4–4.6 s.
+Changing the second product to red changed the red order count from one to
+two in the same window. These are setup timings, not model benchmarks.
 
 ### Hosted fixtures
 
@@ -265,7 +316,7 @@ no failure (check or record alone is not a test pass), **1** a failed
 assertion and **2** incomplete, including a clipped result. For a regression
 gate require exit 0 **and** positive comparisons. The whole invocation shares
 `--max-queries 16 --max-rows 1000 --timeout-ms 30000` unless overridden.
-The default timeout is 120000 ms when running hosted fixtures.
+The default timeout is 120000 ms when running fixtures on either target.
 
 ## Compare two versions of a measure
 

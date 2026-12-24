@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-record Intent(string Workspace, Guid Group, Guid Run, Guid Owner)
+record Intent(string Workspace, Guid Group, Guid Run, Guid Owner, bool Desktop = false)
 {
     public string Name => $"Daxwright_{Run:N}";
 
@@ -20,6 +20,7 @@ sealed class Ledger : IDisposable
     readonly string idFile;
     public Intent Intent { get; }
     public Guid? Id { get; private set; }
+    public string WindowFile => Path.ChangeExtension(lease.Name, ".desktop");
 
     public Ledger(string directory, Guid run, Intent? create = null)
     {

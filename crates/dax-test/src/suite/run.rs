@@ -1,6 +1,4 @@
-use super::{
-    Case, Config, Expect, Fixtures, Location, Provider, Reply, Suite, hosted, validate_rows,
-};
+use super::{Case, Config, Expect, Fixtures, Provider, Reply, Suite, helper, validate_rows};
 use dax_contract::{
     Budget, CommandResult, Identity, Outcome, QueryResult, ScalarType, TestKind, TestReport,
     TestVerdict, Usage, Value,
@@ -61,25 +59,12 @@ impl Provider for Live<'_, '_> {
     }
 }
 
-const LOCAL_FIXTURES: &str = "Local Desktop fixtures are not available. Use --target hosted.";
-
 impl Run<'_> {
     fn with_fixture(
         &self,
         runner: &mut Runner,
         work: impl FnOnce(&mut Live<'_, '_>) -> Result<(), String>,
     ) -> Result<(), String> {
-        match self.config.target {
-            Some(Location::Hosted) => (),
-            Some(Location::Local) => return Err(LOCAL_FIXTURES.into()),
-            None => return Err("Choose --target hosted for fixtures.".into()),
-        }
-        let workspace = self
-            .config
-            .workspace
-            .as_deref()
-            .filter(|s| !s.trim().is_empty())
-            .ok_or("Missing workspace.")?;
         let fixtures = self.fixtures.ok_or("Fixture cases need --fixtures.")?;
         let edits = if let Some(candidate) = self.edits {
             Edits::between(
@@ -93,8 +78,8 @@ impl Run<'_> {
             Edits::default()
         };
         let cancel = &self.cancellation;
-        hosted::run(
-            workspace,
+        helper::run(
+            self.config,
             self.folder,
             fixtures,
             self.budget.time_ms,
@@ -266,16 +251,12 @@ impl Suite {
         if status.is_err() {
             for case in &mut report.cases {
                 if case.kind == TestKind::Fixture && case.verdict == NotRun {
-                    case.message = if config.target == Some(Location::Local) {
-                        LOCAL_FIXTURES.into()
-                    } else {
-                        "Fixture run incomplete. See private JSON diagnostics.".into()
-                    };
+                    case.message = "Fixture run incomplete. See private JSON diagnostics.".into();
                 }
             }
         }
         if let Some(target) = dev
-            && (status.is_ok() || config.target == Some(Location::Local))
+            && status.is_ok()
         {
             let target = target
                 .view_as(request.identity.roles, request.identity.user)

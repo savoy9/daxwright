@@ -1,4 +1,4 @@
-use super::Fixtures;
+use super::{Config, Fixtures, Location};
 use dax_live::Target;
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Write};
@@ -26,7 +26,14 @@ fn helper() -> Result<Command, String> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Event {
-    Ready { model: String, marker: String },
+    Ready {
+        model: String,
+        marker: String,
+    },
+    Desktop {
+        port: std::num::NonZeroU16,
+        marker: String,
+    },
     Done(bool),
     Error(String),
 }
@@ -60,22 +67,40 @@ pub fn cleanup(run: &str) -> Result<(), String> {
 #[serde(rename_all = "camelCase")]
 struct Request<'a> {
     folder: &'a Path,
-    workspace: &'a str,
+    workspace: Option<&'a str>,
+    desktop: bool,
+    reuse_desktop: bool,
     timeout_ms: u32,
     #[serde(flatten)]
     fixtures: &'a Fixtures,
 }
 
 pub(super) fn run(
-    workspace: &str,
+    config: &Config,
     folder: &Path,
     fixtures: &Fixtures,
     timeout_ms: u32,
     work: impl FnOnce(Target<'_>, &str) -> Result<(), String>,
 ) -> Result<(), String> {
+    let workspace = match config.target {
+        Some(Location::Hosted) => Some(
+            config
+                .workspace
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .ok_or("Missing workspace.")?,
+        ),
+        Some(Location::Local) if cfg!(windows) => None,
+        Some(Location::Local) => {
+            return Err("Local fixture tests require Power BI Desktop on Windows.".into());
+        }
+        None => return Err("Choose --target local or hosted for fixtures.".into()),
+    };
     let mut request = serde_json::to_vec(&Request {
         folder,
         workspace,
+        desktop: workspace.is_none(),
+        reuse_desktop: config.reuse_desktop,
         fixtures,
         timeout_ms,
     })
@@ -94,20 +119,30 @@ pub(super) fn run(
         .and_then(|_| replies.read_line(&mut line))
         .map_err(|e| e.to_string())
         .and_then(|_| event(&line));
-    let leased = matches!(ready, Ok(Event::Ready { .. }));
-    let status = match ready {
-        Ok(Event::Ready {
-            ref model,
-            ref marker,
-        }) if model.strip_prefix("Daxwright_").is_some_and(|suffix| {
+    let leased = matches!(ready, Ok(Event::Ready { .. } | Event::Desktop { .. }));
+    let mut status = match (workspace, ready) {
+        (
+            Some(workspace),
+            Ok(Event::Ready {
+                ref model,
+                ref marker,
+            }),
+        ) if model.strip_prefix("Daxwright_").is_some_and(|suffix| {
             suffix.len() == 32 && suffix.bytes().all(|b| b.is_ascii_hexdigit())
         }) =>
         {
             work(Target::Service { workspace, model }, marker)
         }
-        Ok(_) => Err("Fixture setup cancelled or invalid helper reply.".into()),
-        Err(reason) => Err(reason),
+        (None, Ok(Event::Desktop { port, marker })) => work(Target::Desktop(port.get()), &marker),
+        (_, Ok(_)) => Err("Fixture setup cancelled or invalid helper reply.".into()),
+        (_, Err(reason)) => Err(reason),
     };
+    // A timeout or a killed parent must not look like a request to keep Desktop.
+    if workspace.is_none() && config.reuse_desktop && status.is_ok() {
+        status = pipe
+            .write_all(b"keep\n")
+            .map_err(|e| format!("Cannot retain Desktop: {e}"));
+    }
     // Keep the lease until all query sessions have closed, even after failure.
     drop(pipe);
     let exit = child
