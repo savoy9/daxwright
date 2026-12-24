@@ -152,7 +152,7 @@ def command(args, name, query, *options):
     return answer
 
 
-def compare(args, case, logs):
+def compare(args, case, logs, keyed):
     query = case.render(False)
     cell = ["--cell", json.dumps(case.cell)]
     listing = command(args, "probe", query, *cell, "--node", "list")
@@ -167,8 +167,14 @@ def compare(args, case, logs):
     assert node["expression"] == query[slice(*case.span())]
     try:
         observation = logged.expected(case, logs)
+        evidence = "log"
     except logged.Unverified:
-        observation = None
+        try:
+            observation = logged.keyed_expected(case, keyed)
+            evidence = "keyed"
+        except logged.Unverified:
+            observation = None
+            evidence = "native"
     expected = None
     outcomes = []
     for name in ("probe", "explain"):
@@ -191,7 +197,7 @@ def compare(args, case, logs):
         assert got == expected, (name, got, expected)
         if observation is not None:
             assert logged.actual(engine, replay) == observation
-        outcomes.append("log" if observation is not None else "native")
+        outcomes.append(evidence)
     assert outcomes[0] == outcomes[1], outcomes
     return outcomes[0]
 
@@ -232,11 +238,10 @@ if __name__ == "__main__":
                     or ("initializers" in args.patterns and "VAR x" in case.source and case.pattern != "tuple"
                         and (case.depth or "COUNTROWS(<step>" in case.source))):
                 cases.setdefault((case.source, json.dumps(case.cell)), (i, case))
-        pairs = [(c.render(False), c.render(True)) for _, c in cases.values()]
         counts = Counter()
-        for (i, case), logs in zip(cases.values(), logged.trace(args.port, pairs), strict=True):
+        for i, case, logs, keyed in logged.observations(args.port, cases.values()):
             try:
-                counts[case.pattern, compare(args, case, logs)] += 1
+                counts[case.pattern, compare(args, case, logs, keyed)] += 1
             except Exception:
                 print(seed, i, case.source, case.cell, flush=True)
                 raise

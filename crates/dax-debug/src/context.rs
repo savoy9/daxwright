@@ -430,7 +430,7 @@ impl Collector<'_> {
             } else {
                 false
             };
-            if path.iterator && matches!(name, "SUMX" | "MAXX" | "MINX" | "AVERAGEX") {
+            if path.iterator && matches!(name, "SUMX" | "MAXX" | "MINX" | "MEDIANX" | "AVERAGEX") {
                 frames.push(Frame::CheckRows);
             }
             let levels: Vec<_> = frames
@@ -586,7 +586,7 @@ impl Collector<'_> {
             path.table_input = matches!(
                 (name, i),
                 (
-                    "SUMX" | "AVERAGEX" | "MAXX" | "MINX" | "FILTER" | "COUNTROWS",
+                    "SUMX" | "AVERAGEX" | "MAXX" | "MINX" | "MEDIANX" | "FILTER" | "COUNTROWS",
                     0
                 )
             ) || (filter && matches!(b.call(child), "FILTER" | "VALUES"));
@@ -938,7 +938,7 @@ fn supported(f: &dax_semantics::Function, count: usize) -> bool {
         },
         Iteration::Rows { .. } => {
             matches!(f.name, "AVERAGEX" | "FILTER" | "MAXX" | "SUMX")
-                || (f.name == "MINX" && count == 2)
+                || (matches!(f.name, "MINX" | "MEDIANX") && count == 2)
         }
         _ => false,
     }

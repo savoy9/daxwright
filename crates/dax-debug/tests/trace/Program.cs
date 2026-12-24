@@ -35,18 +35,20 @@ try
 {
     trace.Start();
     var pairs = JsonSerializer.Deserialize<string[][]>(Console.In.ReadToEnd())!;
-    var unchanged = new List<bool>();
+    var checks = new List<(bool Same, string? ScalarType)>();
     foreach (var pair in pairs)
     {
         var before = Run(pair[0]);
         var after = Run(pair[1]);
-        unchanged.Add(before.SequenceEqual(after));
+        // A single field, name, declared type and value. The log itself
+        // cannot distinguish an integral double from a whole number.
+        checks.Add((before.SequenceEqual(after), before.Count == 4 ? before[3]?.GetType().Name ?? "Blank" : null));
     }
-    foreach (var (pair, same) in pairs.Zip(unchanged))
+    foreach (var (pair, check) in pairs.Zip(checks))
     {
         ReadEvents(pair[0]);
         var wrapped = ReadEvents(pair[1]);
-        Console.WriteLine(JsonSerializer.Serialize(same ? wrapped : null));
+        Console.WriteLine(JsonSerializer.Serialize(check.Same ? new { logs = wrapped, check.ScalarType } : null));
     }
 }
 finally

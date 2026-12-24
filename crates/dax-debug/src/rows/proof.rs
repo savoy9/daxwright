@@ -372,15 +372,18 @@ impl Scan<'_> {
                         .ok_or_else(unsupported)?;
                     let name = b.call(parent);
                     match (name, i) {
-                        ("SUMX" | "MAXX" | "MINX" | "AVERAGEX" | "FILTER", 1)
+                        ("SUMX" | "MAXX" | "MINX" | "MEDIANX" | "AVERAGEX" | "FILTER", 1)
                             if args.len() == 2 =>
                         {
                             let source =
                                 Source::table(self.model, b, args[0]).ok_or_else(unsupported)?;
                             expr = self.project(b, args[0], source, Some(child), Some(expr))?;
                         }
-                        ("SUMX" | "MAXX" | "MINX" | "AVERAGEX" | "FILTER" | "COUNTROWS", 0)
-                            if expr.levels > 0 => {}
+                        (
+                            "SUMX" | "MAXX" | "MINX" | "MEDIANX" | "AVERAGEX" | "FILTER"
+                            | "COUNTROWS",
+                            0,
+                        ) if expr.levels > 0 => {}
                         ("IF", 1 | 2) => {
                             let test = b.raw(args[0]);
                             expr.text = if i == 1 {

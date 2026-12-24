@@ -202,7 +202,10 @@ impl Source {
             return None;
         };
         let name = b.call(id);
-        if !matches!(name, "SUMX" | "AVERAGEX" | "MAXX" | "MINX" | "FILTER") {
+        if !matches!(
+            name,
+            "SUMX" | "AVERAGEX" | "MAXX" | "MINX" | "MEDIANX" | "FILTER"
+        ) {
             return None;
         }
         let mut source = Self::table(model, b, table)?;
