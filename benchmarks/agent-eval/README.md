@@ -1,5 +1,9 @@
 # Can an agent fix the measure?
 
+For the three-setup experiment, see the [frozen round-one pilot](paired/results.md)
+and [round two: scripted checks and proposed paid stages](round2/README.md).
+The Desktop baseline below predates both rounds.
+
 Seven tasks share DispatchLab, an invented eight-line dispatch model.
 Each trial adds **one** broken measure to a fresh copy of its TMDL. The
 agent gets that model and a user's report, and returns a DAX expression.
