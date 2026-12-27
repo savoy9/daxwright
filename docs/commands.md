@@ -15,6 +15,19 @@ replace the sample port or workspace and model with your own target.
 | [Measure a query](#profile-a-query) | `profile` | No |
 | Recover a [trace](../crates/dax-profile/#recovering-a-trace) or [fixture](../crates/dax-test/#fixtures-and-targets) | `cleanup` | No |
 
+## Connect to Desktop
+
+On Windows, enable Power BI Project (PBIP) support. Open a copy of
+`benchmarks/agent-eval/DispatchLab.pbip` with its adjacent report and
+model folders in a fresh Desktop instance. Refresh if the calculated
+table hasn't loaded. Keep Desktop open while running the examples.
+
+If this is the only local Analysis Services process, run
+`Get-NetTCPConnection -State Listen -OwningProcess (Get-Process msmdsrv).Id`
+in PowerShell. Use the `LocalPort` for that instance. With the Microsoft
+Store edition, you can also [read the port file](../benchmarks/agent-eval/README.md#run-a-trial)
+created when you opened the sample. Close the sample without saving.
+
 ## Check DAX
 
 Point at the `definition` folder, not a whole repository. The command reads UTF-8 `.tmdl` files recursively, including hidden model objects, and refuses links within the folder.
