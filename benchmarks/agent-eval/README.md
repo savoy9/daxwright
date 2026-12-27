@@ -63,7 +63,7 @@ blank or wrong value fails that trial. Agent startup errors, timeouts and
 grader process errors stop the run. Any failure gives a nonzero exit.
 
 For the local MCP arm, add `--tools <config.json>` to the same invocation.
-Use the [Copilot MCP configuration](../../README.md#register-the-mcp-server)
+Use the [Copilot MCP configuration](../../docs/commands.md#register-the-mcp-server)
 with **`"args": ["mcp", "definition"]`**, not an absolute model path: each
 trial runs in its own temporary directory. Include just `mcpServers.daxwright`
 and list `check` and `lookup` explicitly, not `*`. Confirm the CLI exposes the named tools before comparing
