@@ -227,7 +227,7 @@ in your client configuration.
 
 **Choose models in your team's instructions.** Live calls can read any
 model the signed-in user can reach. The server doesn't enforce a model
-list or prompt for consent. Results, definitions and exact replay DAX go
+list or prompt for consent. Results, definitions and requested replay DAX go
 back to the agent. Use a client permitted to handle this data and disable
 transcript and tool logging. Example guidance for `AGENTS.md` or a skill:
 
@@ -275,16 +275,39 @@ the number returned to `offset` (initially 0) for the next page of up to
 100. Physical columns can have a `sourceColumn` and `dataType` instead of
 DAX. Lookup does not return M or SQL partition expressions.
 
-All tools return the CLI's `CommandResult` as `structuredContent` and as
-compact JSON text. `isError` marks `refused`, not `degraded`. Invalid tool
-arguments are JSON-RPC errors. CLI budgets apply by default, including 100
-rows for `run`. **Check `truncated` even on `ok`.** Each compact result is
-limited to 64 KiB before the two MCP encodings. Lookup can return a shorter
-page. Other oversized answers are refused with `truncated: true` rather than
-cutting a value or its evidence. Narrow the query or select a subtree.
+Read **one** of `structuredContent` or the identical JSON text block.
+`isError` marks `refused`, not `degraded`. Invalid arguments are JSON-RPC
+errors. CLI budgets apply by default, including 100 rows for `run`.
+**Check `truncated` even on `ok`.**
+
+Offline tools return `CommandResult`. Live tools return
+[`McpResult`](../crates/dax-contract/daxwright.schema.json): by default,
+successful and degraded answers omit the budget, usage and replay DAX.
+They keep diagnostics, explicit identity overrides and the same typed cells
+as the CLI. Read `engine.queries[0].resultSets` for `run`. Debugger replay
+indices still address `engine.queries`; an empty `{}` has no displayed data.
+`equiv` keeps coverage and counts for the entire comparison, but only rows
+cited by `firstDifferences`. Its `leftRow` and `rightRow` index the returned
+rows, not the original result order. Refusals retain usage but omit attempted
+DAX by default.
+
+To reproduce, repeat the same arguments with **`"full":true`** for the CLI
+result including exact DAX and all comparison rows. This runs the tool again,
+not a saved result: keep the model, startup folder, sign-in and overrides
+unchanged. Each result is limited to 64 KiB before the two MCP encodings.
+An oversized full reply falls back to compact with `truncated: true`.
+Lookup can return a shorter page, explanations a preorder prefix and
+comparisons fewer examples. An oversized iterator difference can show just
+the matched witness row on each side, with `iteration` rebased to `[0,0]`.
+Use a subtree, tighter filters, a lower `rowLimit` or the CLI for more.
+If even the indivisible evidence won't fit, the tool refuses rather than
+cutting a value in half.
 
 Up to eight calls can run concurrently. Match replies by ID, not order.
 `notifications/cancelled` with the original `requestId` interrupts the
 active engine request and stops further replays. Cancelled calls have no
-tool reply. The server keeps at most one idle service session for reuse
-with the same target, sign-in and timeout; impersonated calls are isolated.
+tool reply. The server keeps up to eight idle service sessions for reuse
+with the same target, sign-in and timeout. It checks the Azure CLI profile
+on each eligible call and reuses a token for at most one minute. Desktop
+and impersonated calls are isolated. See [live models](../crates/dax-live/)
+for freshness checks.

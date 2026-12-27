@@ -1,13 +1,13 @@
 use std::fs;
 
-use dax_contract::{CommandResult, Diagnostic, QueryCell};
+use dax_contract::{Diagnostic, McpResult, QueryCell};
 use schemars::{JsonSchema, schema_for};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 enum Daxwright {
-    Result(Box<CommandResult>),
+    Result(Box<McpResult>),
     Diagnostic(Diagnostic),
     QueryCell(QueryCell),
 }

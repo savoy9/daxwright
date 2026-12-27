@@ -1,4 +1,4 @@
-use dax_contract::CommandResult;
+use dax_contract::{CommandResult, McpResult};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -122,13 +122,25 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
                     .unwrap()
                     .contains(&json!("target"))
             );
-            for field in ["target", "roles", "asUser", "maxRows", "timeoutMs", "edits"] {
+            for field in [
+                "target",
+                "roles",
+                "asUser",
+                "maxRows",
+                "timeoutMs",
+                "edits",
+                "full",
+            ] {
                 assert!(schema["properties"].get(field).is_some(), "{name}: {field}");
             }
         }
         assert_eq!(
             tool["outputSchema"],
-            json!(schemars::schema_for!(CommandResult))
+            if live {
+                json!(schemars::schema_for!(McpResult))
+            } else {
+                json!(schemars::schema_for!(CommandResult))
+            }
         );
     }
     for (reply, (_, args, status)) in replies[1..].iter().zip(cases) {

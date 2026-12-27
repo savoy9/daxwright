@@ -3,7 +3,7 @@
   "title": "Daxwright",
   "anyOf": [
     {
-      "$ref": "#/$defs/CommandResult"
+      "$ref": "#/$defs/McpResult"
     },
     {
       "$ref": "#/$defs/Diagnostic"
@@ -246,6 +246,127 @@
       "required": [
         "diagnostics",
         "truncated"
+      ],
+      "unevaluatedProperties": false
+    },
+    "CompactEngine": {
+      "type": "object",
+      "properties": {
+        "comparison": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Comparison"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Finding"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nodes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ProbeNode"
+          }
+        },
+        "queries": {
+          "description": "In execution order. Comparisons retain only rows cited by firstDifferences.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompactQuery"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "queries"
+      ]
+    },
+    "CompactQuery": {
+      "type": "object",
+      "properties": {
+        "resultSets": {
+          "description": "Omitted for attempts with no displayed evidence. Indices never shift.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResultSet"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "CompactResult": {
+      "type": "object",
+      "properties": {
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "engine": {
+          "$ref": "#/$defs/CompactEngine"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "diagnostics",
+        "truncated",
+        "engine"
       ],
       "unevaluatedProperties": false
     },
@@ -601,6 +722,18 @@
       "additionalProperties": false,
       "required": [
         "roles"
+      ]
+    },
+    "McpResult": {
+      "description": "Live MCP tools return the compact projection by default. Request `full: true`\nwith the same arguments for exact replay DAX, all rows and usage.",
+      "type": "object",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CommandResult"
+        },
+        {
+          "$ref": "#/$defs/CompactResult"
+        }
       ]
     },
     "ModelCleanup": {

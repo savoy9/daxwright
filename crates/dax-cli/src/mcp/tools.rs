@@ -1,6 +1,6 @@
 use crate::live::{Limits, Operation, Pair};
 use crate::{input_error, load, refused};
-use dax_contract::{Cell, CommandResult, NodeId, ObjectKind};
+use dax_contract::{Cell, CommandResult, McpResult, NodeId, ObjectKind};
 use dax_live::{Cancellation, Dax, Target};
 use dax_semantics::{Input, check, lookup_model};
 use schemars::{JsonSchema, schema_for};
@@ -62,6 +62,9 @@ const FOLDER: &str =
 #[serde(rename_all = "camelCase")]
 struct Live {
     target: Model,
+    /// Repeat with true for exact replay DAX, all comparison rows and usage. Oversized replies fall back to compact with truncated: true.
+    #[serde(default)]
+    full: bool,
     /// Preview measure edits from the server's startup folder, without deploying.
     #[serde(default)]
     edits: bool,
@@ -170,7 +173,9 @@ struct Explain {
 
 pub(super) fn list() -> Value {
     let output = schema_for!(CommandResult);
+    let live_output = schema_for!(McpResult);
     let tool = |name: &str, description: &str, input: schemars::Schema, live: bool| {
+        let output = if live { &live_output } else { &output };
         json!({"name":name,"description":description,"inputSchema":input,"outputSchema":output,
                "annotations":{"readOnlyHint":true,"openWorldHint":live}})
     };
@@ -196,7 +201,7 @@ pub(super) fn call(
     cache: &dax_live::ServiceCache,
     params: Value,
     cancellation: Cancellation,
-) -> Result<CommandResult, String> {
+) -> Result<(CommandResult, bool), String> {
     let name = params["name"].as_str().ok_or("Expected tool name.")?;
     let args = params
         .get("arguments")
@@ -210,23 +215,29 @@ pub(super) fn call(
         "check" => {
             let args = parse::<Check>(args)?;
             let input = args.input()?;
-            return Ok(offline()
-                .map(|model| check(&model, input))
-                .unwrap_or_else(refused));
+            return Ok((
+                offline()
+                    .map(|model| check(&model, input))
+                    .unwrap_or_else(refused),
+                true,
+            ));
         }
         "lookup" => {
             let args = parse::<Lookup>(args)?;
-            return Ok(offline()
-                .map(|model| {
-                    lookup_model(
-                        &model,
-                        args.kind,
-                        args.table.as_deref(),
-                        args.name.as_deref(),
-                        args.offset,
-                    )
-                })
-                .unwrap_or_else(refused));
+            return Ok((
+                offline()
+                    .map(|model| {
+                        lookup_model(
+                            &model,
+                            args.kind,
+                            args.table.as_deref(),
+                            args.name.as_deref(),
+                            args.offset,
+                        )
+                    })
+                    .unwrap_or_else(refused),
+                true,
+            ));
         }
         "run" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" => {}
         _ => return Err("Unknown tool. See tools/list.".into()),
@@ -262,9 +273,11 @@ pub(super) fn call(
             .view_as(live.roles, live.as_user)
             .reuse_service(cache)
             .cancellable(cancellation);
-        Ok(op
-            .execute(target, edits, limits)
-            .unwrap_or_else(|reason| input_error(Some(name), reason)))
+        Ok((
+            op.execute(target, edits, limits)
+                .unwrap_or_else(|reason| input_error(Some(name), reason)),
+            live.full,
+        ))
     };
     match name {
         "run" => {

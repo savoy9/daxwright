@@ -15,7 +15,7 @@ pub const DEFAULT_BUDGET: Budget = Budget {
     rows: 100,
     time_ms: 30_000,
 };
-const TIMEOUT: &str = "DAX time budget exhausted. The request was not retried.";
+pub(super) const TIMEOUT: &str = "DAX time budget exhausted. The request was not retried.";
 
 fn scalar(cell: Cell) -> Result<Value, String> {
     Ok(match cell {
@@ -121,7 +121,7 @@ fn message(query: &Query<'_>, m: &ServerMessage, impersonating: bool) -> Diagnos
 }
 
 /// Metadata read on either side of a replay. Missing versions are not evidence of drift.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Snapshot {
     model: Model,
     partitions: Vec<Partition>,
@@ -174,13 +174,30 @@ impl Snapshot {
 /// Only the verified query connection can execute DAX. Without impersonation
 /// the caller's connection also handles discovery.
 pub struct Sessions {
-    query: Connection,
+    pub(super) query: Connection,
     metadata: Option<Connection>,
+    reusable: bool,
+    binding: Option<Box<(Catalog, Snapshot, LiveModel)>>,
 }
 
 impl Sessions {
+    pub(super) fn new(query: Connection, reusable: bool) -> Self {
+        Self {
+            query,
+            metadata: None,
+            reusable,
+            binding: None,
+        }
+    }
+
     fn metadata(&mut self) -> &mut Connection {
         self.metadata.as_mut().unwrap_or(&mut self.query)
+    }
+
+    /// Versioned service replays need a final full check after the cheaper
+    /// per-query checks. All other sessions check the full snapshot every time.
+    pub fn needs_final_snapshot(&self) -> bool {
+        self.binding.is_some()
     }
 }
 
@@ -695,13 +712,46 @@ impl Runner {
             })
     }
 
+    /// The binding projection lives only as long as its exclusive service session.
+    /// Require a fresh, complete match, never the weaker missing-field drift rule.
+    pub fn snapshot_and_load(
+        &self,
+        c: &mut Sessions,
+        catalog: &Catalog,
+    ) -> Result<(Snapshot, LiveModel), String> {
+        let before = self.snapshot(c)?;
+        if !c.reusable || before.model.version.is_none() {
+            c.binding = None;
+            return Ok((before, self.load(c, catalog)?));
+        }
+        if let Some((previous, snapshot, live)) = c.binding.as_deref()
+            && previous == catalog
+            && snapshot == &before
+        {
+            return Ok((before, live.clone()));
+        }
+        let live = self.load(c, catalog)?;
+        c.binding = Some(Box::new((catalog.clone(), before.clone(), live.clone())));
+        Ok((before, live))
+    }
+
+    /// Check the model row between replays. The caller must still check a full
+    /// snapshot before publishing. Without a version, keep every full check.
+    pub fn replay_changed(&self, c: &mut Sessions, before: &Snapshot) -> Result<bool, String> {
+        if !c.needs_final_snapshot() || before.model.version.is_none() {
+            return Ok(before.clone().model_changed(self.snapshot(c)?));
+        }
+        self.cancellation
+            .timed(c.metadata(), self.remaining()?, |c| {
+                Ok(read_model(c)? != before.model)
+            })
+    }
+
     /// Compare on the same session, bracketing metadata, baseline and replay.
     pub fn snapshot(&self, connection: &mut Sessions) -> Result<Snapshot, String> {
         self.cancellation
             .timed(connection.metadata(), self.remaining()?, |c| {
-                let models = c
-                    .metadata::<Model>()
-                    .map_err(|e| failure("Read model version", e))?;
+                let model = read_model(c)?;
                 self.remaining()?;
                 let mut partitions = c
                     .metadata::<Partition>()
@@ -710,9 +760,6 @@ impl Runner {
                 let mut measures = c
                     .metadata::<Measure>()
                     .map_err(|e| failure("Read measure version", e))?;
-                let [model] = models
-                    .try_into()
-                    .map_err(|_| "Expected one TMSCHEMA_MODEL row.")?;
                 partitions.sort_by_key(|p| p.id);
                 measures.sort_by_key(|m| m.id);
                 Ok(Snapshot {
@@ -733,31 +780,38 @@ impl Runner {
             return Err("Cannot change the query identity during an invocation.".into());
         }
         self.cancellation = execution.cancellation.clone();
-        let (query, key) = execution.acquire(self.remaining()?, self.report.budget.time_ms)?;
+        let (mut sessions, key) =
+            execution.acquire(self.remaining()?, self.report.budget.time_ms)?;
         self.report.identity = execution.identity;
-        let mut sessions = Sessions {
-            query,
-            metadata: None,
-        };
         let result = self
             .cancellation
             .check()
             .and_then(|()| work(self, &mut sessions));
+        let metadata = sessions.metadata.take();
         let close = match (execution.cache, key) {
             (Some(cache), Some(key))
                 if result.is_ok() && !self.truncated && !self.cancellation.is_cancelled() =>
             {
-                cache.put(key, sessions.query)
+                cache.put(key, sessions)
             }
             _ => Some(sessions.query),
         };
-        for connection in close.into_iter().chain(sessions.metadata) {
+        for connection in close.into_iter().chain(metadata) {
             if let Err(error) = connection.close() {
                 self.warnings.push(failure("End XMLA session", error));
             }
         }
         result
     }
+}
+
+fn read_model(c: &mut Connection) -> Result<Model, String> {
+    let [model] = c
+        .metadata::<Model>()
+        .map_err(|e| failure("Read model version", e))?
+        .try_into()
+        .map_err(|_| "Expected one TMSCHEMA_MODEL row.")?;
+    Ok(model)
 }
 
 /// One handle per invocation. Only the timer thread does network I/O; the
@@ -901,6 +955,34 @@ mod tests {
             ignore_missing(&mut before, &mut after);
             assert_eq!(before != after, changed);
         }
+    }
+
+    #[cfg(feature = "live-tests")]
+    #[test]
+    #[ignore = "requires a versioned synthetic service model on DAX_WORKSPACE and DAX_MODEL"]
+    fn a_changed_service_version_discards_the_binding_and_stops_replay() {
+        let target = Target::Service {
+            workspace: &std::env::var("DAX_WORKSPACE").unwrap(),
+            model: &std::env::var("DAX_MODEL").unwrap(),
+        };
+        let cache = crate::ServiceCache::default();
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        let execution = target.view_as(vec![], None).reuse_service(&cache);
+        let result = runner.with_catalog(execution, |r, c, catalog| {
+            let (mut before, live) = r.snapshot_and_load(c, catalog)?;
+            assert!(!live.model.tables.is_empty());
+            // Simulate an older binding without writing anything to the model.
+            before.model.version = Some(before.model.version.unwrap().wrapping_sub(1));
+            let (_, stamp, stale) = c.binding.as_deref_mut().unwrap();
+            *stamp = before.clone();
+            stale.model.tables.clear();
+            assert!(r.replay_changed(c, &before)?);
+            let (_, refreshed) = r.snapshot_and_load(c, catalog)?;
+            assert_eq!(refreshed.model.tables.len(), live.model.tables.len());
+            Ok(())
+        });
+        cache.close().unwrap();
+        result.unwrap();
     }
 
     #[cfg(feature = "live-tests")]

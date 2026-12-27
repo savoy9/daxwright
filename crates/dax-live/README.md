@@ -14,13 +14,17 @@ connections request compressed text XML (`Xpress`) instead. No request is
 replayed to switch formats. Binary can preserve a double's `-0`
 where text returns `0`; they compare equal in row keys and values.
 
-The MCP server reuses one idle service connection for up to a minute between
-calls. It checks the current Azure CLI token, workspace URL, model and timeout
-before checkout. A changed token requires a fresh session. Desktop, requests
-over two minutes and role or user overrides always get dedicated connections.
-Concurrent calls never wait on another call's session. After cancellation,
-truncation or a connection failure, discard that session. A dropped request
-is not rerun: the next call opens a new session. Metadata is read afresh.
+The MCP server keeps up to eight idle service connections. Checkout is
+exclusive and requires less than a minute idle and the same Azure CLI token,
+workspace URL, model and timeout. Desktop, requests over two minutes and
+role or user overrides always get dedicated connections. After cancellation,
+row truncation or a connection failure the session is discarded, not retried.
+
+Eligible calls share one Azure CLI token acquisition. Reuse lasts less than
+a minute and requires over two minutes until `expires_on`. Each call checks
+the CLI account selection (`azureProfile.json` path, modification time and
+contents). A changed or unreadable profile or missing expiry means asking
+`az` again. Daxwright does not read the CLI credential store.
 
 [`profile` and `cleanup`](../dax-profile/) always open their own session
 with a unique application name. `ExecutionMetrics` has no session ID.
@@ -194,6 +198,12 @@ session. `test --edits` uses the same check. It compares model, partition
 and measure metadata, ignoring changes to partition refresh times and
 bookmarks alone. Debugging also checks the original visual results on each
 replay. A detected model change prevents an answer; missing version fields do not.
+On pooled MCP sessions, `snapshot_and_load` reuses binding metadata only
+when the catalog and fresh snapshot match exactly, including a present
+model version. It never caches values. Between explanation or finding
+replays the versioned path checks the entire model row, then checks the
+full snapshot again before publishing. Without a version it reloads the
+model and checks full snapshots after each replay.
 `with_catalog` and `load` keep discovery and execution under one deadline,
 using the [query identity](#query-identity) rules above.
 [`equiv`](../dax-test/README.md) uses `Edits::measures` to enumerate the
@@ -246,5 +256,8 @@ cargo test --locked -p dax-live --features live-tests run_dependent -- --ignored
 
 `run_service_literal` is a separate opt-in test for `DAX_WORKSPACE` and
 `DAX_MODEL` on an approved capacity. It requests a single literal, no edits.
+`a_changed_service_version_discards_the_binding_and_stops_replay` uses the
+same settings with a versioned synthetic model. It changes only the cached
+version and binding in memory, not the model on the service.
 Offline CI replays projected events for a literal-only Desktop query in
 [run.rs](src/run.rs), plus the synthetic metadata recording above.

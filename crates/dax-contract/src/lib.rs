@@ -207,6 +207,56 @@ pub struct EngineReport {
     pub nodes: Option<Vec<ProbeNode>>,
 }
 
+/// Live MCP tools return the compact projection by default. Request `full: true`
+/// with the same arguments for exact replay DAX, all rows and usage.
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+#[schemars(extend("type" = "object"))]
+pub enum McpResult {
+    Full(Box<CommandResult>),
+    Compact(Box<CompactResult>),
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("unevaluatedProperties" = false))]
+pub struct CompactResult {
+    #[serde(flatten)]
+    pub status: CompactStatus,
+    pub diagnostics: Vec<Diagnostic>,
+    pub truncated: bool,
+    pub engine: CompactEngine,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "status", rename_all = "camelCase", deny_unknown_fields)]
+pub enum CompactStatus {
+    Ok,
+    Degraded { reason: String },
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CompactEngine {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub identity: Option<Identity>,
+    /// In execution order. Comparisons retain only rows cited by firstDifferences.
+    pub queries: Vec<CompactQuery>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comparison: Option<Comparison>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub finding: Option<Box<Finding>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nodes: Option<Vec<ProbeNode>>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CompactQuery {
+    /// Omitted for attempts with no displayed evidence. Indices never shift.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub result_sets: Vec<ResultSet>,
+}
+
 /// The selected occurrence(s) are in engine.nodes, left before right.
 /// A gap makes this a verified boundary, not a claim about the origin.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

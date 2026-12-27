@@ -170,8 +170,7 @@ pub fn explain<'a>(
     let mut count = 0;
     let mut failure = None;
     let result = runner.with_catalog(target, |r, c, catalog| {
-        let before = r.snapshot(c)?;
-        let live = r.load(c, catalog)?;
+        let (before, live) = r.snapshot_and_load(c, catalog)?;
         let mut session = Session {
             runner: r,
             connection: c,
@@ -192,7 +191,8 @@ pub fn explain<'a>(
                 cell,
                 path,
                 None,
-            )
+            )?;
+            session.verify()
         })();
         work.map_err(|d| {
             let message = d.message.clone();
@@ -225,16 +225,30 @@ struct Subject<'a> {
 }
 
 impl Session<'_> {
+    fn verify(self) -> Result<()> {
+        if !self.connection.needs_final_snapshot() {
+            return Ok(());
+        }
+        let after = self
+            .runner
+            .snapshot(self.connection)
+            .map_err(|s| error("probe-snapshot", &s))?;
+        if self.before.model_changed(after) {
+            return Err(error("probe-snapshot", "The model changed during replay."));
+        }
+        Ok(())
+    }
+
     fn execute(&mut self, prepared: Query<'_>) -> Result<Vec<ResultSet>> {
         let sets = self
             .runner
             .execute_replay(self.connection, prepared)
             .map_err(|s| error("probe-execution", &s))?;
-        if self.before.clone().model_changed(
-            self.runner
-                .snapshot(self.connection)
-                .map_err(|s| error("probe-snapshot", &s))?,
-        ) {
+        if self
+            .runner
+            .replay_changed(self.connection, &self.before)
+            .map_err(|s| error("probe-snapshot", &s))?
+        {
             return Err(error("probe-snapshot", "The model changed during replay."));
         }
         Ok(sets)
