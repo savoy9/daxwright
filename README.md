@@ -12,6 +12,7 @@ For example, the included [DispatchLab model](benchmarks/agent-eval/DispatchLab.
 has a column called `Units`. Leave off the `s`:
 
 ```powershell
+$model = 'benchmarks/agent-eval/DispatchLab.SemanticModel/definition'
 daxwright check $model --expression 'SUM(Dispatch[Unit])'
 ```
 
