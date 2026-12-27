@@ -69,6 +69,7 @@ impl Analysis {
             model,
             query: &q,
             prefix: &prefix,
+            applied: self.sources(at).last().is_some_and(Source::applied_filter),
             expand: consumed.is_some() || matches!(row, Some(RowStep::Body | RowStep::Lower(..))),
             lower: match row {
                 Some(RowStep::Lower(op, n)) => Some((op, n)),
@@ -154,6 +155,7 @@ struct Scan<'a> {
     model: &'a Model,
     query: &'a Body<'a>,
     prefix: &'a str,
+    applied: bool,
     expand: bool,
     lower: Option<(&'a str, &'a str)>,
 }
@@ -273,8 +275,35 @@ impl Scan<'_> {
             })?;
         let expr = if !rest.is_empty() {
             self.call(b, id, rest)?
+        } else if self.applied {
+            let call = b
+                .bindings
+                .syntax
+                .ancestors_and_self(id)
+                .skip(1)
+                .find(|&n| b.kind(n) == N::CallExpression)
+                .ok_or_else(unsupported)?;
+            let args = b.args(call);
+            if !matches!(b.call(call), "CALCULATE" | "CALCULATETABLE") || !args[1..].contains(&id) {
+                return Err(unsupported());
+            }
+            let input = match (b.call(id), b.args(id).as_slice()) {
+                ("KEEPFILTERS", [arg]) => *arg,
+                _ => id,
+            };
+            let mut source = Source::filter_input(self.model, b, input).ok_or_else(unsupported)?;
+            source.table = source.visible().ok_or_else(unsupported)?;
+            let mut keys = self.project(b, source, None, None)?;
+            // Independently put the scalar serializer in argument zero
+            // rather than iterating a materialized CALCULATETABLE.
+            keys.text = format!(
+                "CALCULATE({}{}",
+                keys.text,
+                &b.text[b.range(args[0]).end..b.range(call).end]
+            );
+            return self.walk(b, root, call, keys, false);
         } else if let Some(source) = Source::table(self.model, b, id) {
-            self.project(b, id, source, None, None)?
+            self.project(b, source, None, None)?
         } else {
             let mut value = self.read(b, id, b.range(id), 0)?;
             if let Some((op, n)) = self.lower {
@@ -377,7 +406,7 @@ impl Scan<'_> {
                         {
                             let source =
                                 Source::table(self.model, b, args[0]).ok_or_else(unsupported)?;
-                            expr = self.project(b, args[0], source, Some(child), Some(expr))?;
+                            expr = self.project(b, source, Some(child), Some(expr))?;
                         }
                         (
                             "SUMX" | "MAXX" | "MINX" | "MEDIANX" | "AVERAGEX" | "FILTER"
@@ -392,12 +421,20 @@ impl Scan<'_> {
                                 format!(r#"IF({test},"U",{})"#, expr.text)
                             };
                         }
-                        ("CALCULATE", 0) => {
-                            let mut call = b.raw(parent).to_owned();
-                            let start = b.range(parent).start;
-                            let r = b.range(child);
-                            call.replace_range(r.start - start..r.end - start, &expr.text);
-                            expr.text = call;
+                        ("CALCULATE" | "CALCULATETABLE", 0) => {
+                            expr.text = format!(
+                                "CALCULATE({}{}",
+                                expr.text,
+                                &b.text[b.range(child).end..b.range(parent).end]
+                            );
+                        }
+                        ("CALCULATE" | "CALCULATETABLE", 1..) | ("KEEPFILTERS", 0) => {
+                            // Filter arguments run before context transition.
+                            if expr.levels == 0 {
+                                let source = Source::predicate(self.model, b, child)
+                                    .ok_or_else(unsupported)?;
+                                expr = self.project(b, source, Some(child), Some(expr))?;
+                            }
                         }
                         (
                             "IF" | "SWITCH" | "COALESCE" | "IFERROR" | "AND" | "OR" | "DIVIDE"
@@ -420,7 +457,19 @@ impl Scan<'_> {
                         &self.read(b, parent, b.range(parent).start..b.range(child).start, 0)?,
                     );
                 }
-                N::BinaryExpression if b.boolean_call(parent).is_none() => (),
+                N::BinaryExpression => {
+                    if let Some(op) = b.boolean_call(parent)
+                        && let Some(first) = b.children(parent).next()
+                        && child != first
+                    {
+                        let test = b.raw(first);
+                        expr.text = if op == "AND" {
+                            format!(r#"IF({test},{},"U")"#, expr.text)
+                        } else {
+                            format!(r#"IF({test},"U",{})"#, expr.text)
+                        };
+                    }
+                }
                 N::ParenthesizedExpression | N::PrefixUnaryExpression | N::MembershipExpression => {
                 }
                 kind => {
@@ -438,7 +487,6 @@ impl Scan<'_> {
     fn project(
         &self,
         b: &Body<'_>,
-        table: Id,
         source: Source,
         body: Option<Id>,
         child: Option<Expr>,
@@ -460,7 +508,7 @@ impl Scan<'_> {
                 fields.push(pack(&child.text, child.levels));
             }
         }
-        let input = b.raw(table);
+        let input = &source.table;
         let record = fields
             .iter()
             .map(|v| format!(r#"({v}) & "|" & "#))

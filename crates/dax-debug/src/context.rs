@@ -48,7 +48,7 @@ struct Path {
     frames: Vec<Frame>,
     iterator: bool,
     table_input: bool,
-    keep_filter: bool,
+    keep_filter: Option<Id>,
     unsupported: bool,
     volatile: bool,
     partial: bool,
@@ -439,8 +439,10 @@ impl Collector<'_> {
             } else {
                 match b.kind(id) {
                     N::CallExpression
-                        if matches!(name, "SUM" | "AVERAGE" | "MAX" | "MIN" | "RELATED")
-                            && let [arg] = args.as_slice()
+                        if matches!(
+                            name,
+                            "SUM" | "AVERAGE" | "MAX" | "MIN" | "RELATED" | "SELECTEDVALUE"
+                        ) && let [arg] = args.as_slice()
                             && let Some(Target::Column {
                                 table,
                                 name: column,
@@ -465,15 +467,20 @@ impl Collector<'_> {
                     .grouping
                     .as_ref()
                     .is_some_and(|g| g.partial_input(self.model, b, id));
-            let table_source = if table
-                && path.table_input
-                && let Some(source) = rows::Source::table(self.model, b, id)
-            {
-                frames.push(Frame::Rows(Rc::new(source)));
-                true
+            let source = if let (Some(call), [input]) = (path.keep_filter, args.as_slice()) {
+                let filters = b.args(call);
+                let filters = filters[1..].iter().map(|&f| b.raw(f)).collect::<Vec<_>>();
+                rows::Source::filter_input(self.model, b, *input)
+                    .and_then(|s| s.applied(&filters, true))
+            } else if table && path.table_input {
+                rows::Source::table(self.model, b, id)
             } else {
-                false
+                None
             };
+            let table_source = source.is_some();
+            if let Some(source) = source {
+                frames.push(Frame::Rows(Rc::new(source)));
+            }
             if path.iterator && matches!(name, "SUMX" | "MAXX" | "MINX" | "MEDIANX" | "AVERAGEX") {
                 frames.push(Frame::CheckRows);
             }
@@ -508,7 +515,14 @@ impl Collector<'_> {
                     "probe-volatile",
                     "The value or its evaluation context depends on a volatile expression.",
                 ))
-            } else if (path.iterator || (table && path.table_input))
+            } else if name == "KEEPFILTERS" && !table_source {
+                let message = if path.keep_filter.is_some() {
+                    "Cannot identify the KEEPFILTERS keys. Probe the calculated expression or use a predicate or table with known columns from one table."
+                } else {
+                    "KEEPFILTERS outside a CALCULATE or CALCULATETABLE filter can change iterator context transition. Probe the enclosing expression instead."
+                };
+                Some(b.reject(id, "probe-table", message))
+            } else if (path.iterator || table_source)
                 && (matches!(out.visual.partial, Some(visual::Partial::Unknown))
                     || path.partial
                     || partial_table
@@ -533,7 +547,11 @@ impl Collector<'_> {
                 Some(b.reject(
                     id,
                     "probe-iterator",
-                    "Nested rows need unique parent keys and non-FILTER iterators at every level.",
+                    if name == "KEEPFILTERS" {
+                        "Cannot pair KEEPFILTERS rows with this iterator. Probe the calculated value or use a unique parent key."
+                    } else {
+                        "Nested rows need unique parent keys and non-FILTER iterators at every level."
+                    },
                 ))
             } else if path.iterator && (!rows || (table && !table_source) || path.unsupported) {
                 Some(b.reject(
@@ -541,11 +559,17 @@ impl Collector<'_> {
                     "probe-iterator",
                     "Need known row inputs, a supported iterator path and a reachable step.",
                 ))
+            } else if table && !rows && !name.is_empty() {
+                Some(b.reject(
+                    id,
+                    "probe-table",
+                    &format!("{name} has no verified standalone rows here. Probe the expression it affects or select a table input with known columns."),
+                ))
             } else if table && !rows {
                 Some(b.reject(
                     id,
                     "probe-table",
-                    "Need a closed input schema in a tested table position, not a modifier.",
+                    "Cannot identify the input columns here. Probe the enclosing expression or select a table input with known columns.",
                 ))
             } else if rows
                 && !out.visual.secondary.is_empty()
@@ -578,7 +602,12 @@ impl Collector<'_> {
                 span: b.span(id),
                 expression: b.raw(id).into(),
                 replay: None,
-                refusal: refusal.map(|d| *d),
+                refusal: refusal.map(|mut d| {
+                    if name == "KEEPFILTERS" && !d.message.contains(name) {
+                        d.message = format!("Cannot verify KEEPFILTERS. {} Probe the enclosing calculation instead.", d.message);
+                    }
+                    *d
+                }),
             });
             out.frames.push(frames);
         }
@@ -620,8 +649,8 @@ impl Collector<'_> {
             if b.kind(id) == N::CallExpression {
                 path.inline_scalar &= role == Some(Kind::Scalar);
                 path.unsupported |= function.is_none_or(|f| !supported(f, args.len()));
-                if name == "CALCULATE"
-                    && i == 0
+                if matches!(name, "CALCULATE" | "CALCULATETABLE")
+                    && (i == 0 || b.call(child) == "KEEPFILTERS")
                     && let Some(groups) = &out.visual.grouping
                     && !groups.columns.is_empty()
                 {
@@ -641,22 +670,37 @@ impl Collector<'_> {
                     },
                 };
             }
-            let filter = (matches!(name, "CALCULATE" | "CALCULATETABLE") && i > 0)
-                || (name == "KEEPFILTERS" && keep_filter);
-            path.keep_filter = filter && b.call(child) == "KEEPFILTERS";
+            let slot = matches!(name, "CALCULATE" | "CALCULATETABLE") && i > 0;
+            let filter = slot || (name == "KEEPFILTERS" && keep_filter.is_some());
+            path.keep_filter = (slot && b.call(child) == "KEEPFILTERS").then_some(id);
+            if path.keep_filter.is_some() {
+                path.volatile |= args[1..].iter().any(|&arg| self.volatile(b, arg, 0));
+            }
             path.table_input = matches!(
                 (name, i),
                 (
-                    "SUMX" | "AVERAGEX" | "MAXX" | "MINX" | "MEDIANX" | "FILTER" | "COUNTROWS",
+                    "SUMX"
+                        | "AVERAGEX"
+                        | "MAXX"
+                        | "MINX"
+                        | "MEDIANX"
+                        | "FILTER"
+                        | "COUNTROWS"
+                        | "CALCULATETABLE",
                     0
                 )
-            ) || (filter && matches!(b.call(child), "FILTER" | "VALUES"));
+            ) || (filter
+                && (matches!(
+                    b.call(child),
+                    "FILTER" | "VALUES" | "DISTINCT" | "SUMMARIZE" | "CALCULATETABLE"
+                ) || matches!(b.target(child), Some(Target::Table(_)))
+                    || (keep_filter.is_some() && b.call(child) == "ALL")));
             let predicate = filter && scalar(b, child, true, 0);
             let iterator_body = matches!(
                 function.map(|f| f.iteration()),
                 Some(Iteration::Rows { expressions, .. }) if expressions.contains(&i)
             );
-            if (predicate || iterator_body || path.table_input)
+            if (predicate || iterator_body || path.table_input || path.keep_filter.is_some())
                 && let Some(visual::Partial::Split(pair)) = &out.visual.partial
             {
                 path.partial |= iterator || !self.preserves_pair(b, id, pair);
@@ -673,6 +717,12 @@ impl Collector<'_> {
                 };
                 if let Some(source) = source {
                     path.frames.push(Frame::Rows(Rc::new(source)));
+                    if predicate
+                        && keep_filter.is_some()
+                        && b.preorder(child).any(|n| b.boolean_call(n).is_some())
+                    {
+                        path.frames.push(Frame::CheckRows);
+                    }
                 } else {
                     path.unsupported = true;
                 }
@@ -738,7 +788,11 @@ impl Collector<'_> {
                     (_, _, 0) if name == "CALCULATE" || effect == Some(FilterEffect::Period) => {
                         Some(transition(b, id, child))
                     }
-                    (_, "KEEPFILTERS" | "CALCULATETABLE", _) if !filter => {
+                    (_, "CALCULATETABLE", 0) => Some(Frame::Surround(
+                        "CALCULATE(".into(),
+                        b.text[b.range(child).end..b.range(id).end].into(),
+                    )),
+                    (_, "KEEPFILTERS", _) if !filter => {
                         path.unsupported = true;
                         None
                     }
@@ -796,7 +850,7 @@ fn simple_scalar(b: &Body<'_>, id: Id) -> bool {
         ))
 }
 
-fn scalar(b: &Body<'_>, id: Id, iterator: bool, depth: usize) -> bool {
+pub(super) fn scalar(b: &Body<'_>, id: Id, iterator: bool, depth: usize) -> bool {
     if depth > 32 {
         return false;
     }

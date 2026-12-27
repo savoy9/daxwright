@@ -15,6 +15,7 @@ mod tests;
 struct Step {
     node: ProbeNode,
     op: Operation,
+    applied_filter: bool,
     children: Vec<usize>,
     sample: Option<(usize, String, Answer)>,
 }
@@ -79,6 +80,7 @@ impl Tree {
             steps.push(Step {
                 node,
                 op,
+                applied_filter: analysis.source(i).is_some_and(rows::Source::applied_filter),
                 children: vec![],
                 sample: None,
             });
@@ -131,6 +133,7 @@ impl Report {
                 cause: None,
                 gap: None,
                 iteration: None,
+                keep_filters: None,
                 evidence: None,
             },
             selected: vec![],
@@ -319,8 +322,14 @@ pub fn diverge<'a>(
             return Ok(Report::new(None, contexts, FindingKind::NoDifferenceFound));
         };
         let budget = session.limits.budget;
+        let mut lhs = analyze_query(&live.model, &a, &cell)?;
+        let candidate = folder.map_or(&live.model, |f| &f.model);
+        let mut rhs = analyze_query(candidate, &b, &cell)?;
+        difference::pair_filters(&mut lhs, &mut rhs, generated || request.query.is_some());
         let mut trees = vec![];
-        for (query, base, edits, preview) in [(&a, left, plain, None), (&b, right, edits, folder)] {
+        for (analysis, base, edits, preview) in
+            [(lhs, left, plain, None), (rhs, right, edits, folder)]
+        {
             // Reserve half the remaining requests for the second explanation.
             let used = session.runner.report().used;
             session.limits.budget = budget;
@@ -328,7 +337,6 @@ pub fn diverge<'a>(
                 session.limits.budget.queries = used.queries + (budget.queries - used.queries) / 2;
             }
             let model = preview.map_or(&live.model, |f| &f.model);
-            let analysis = analyze_query(model, query, &cell)?;
             let mut subject = Subject {
                 analysis,
                 edits,

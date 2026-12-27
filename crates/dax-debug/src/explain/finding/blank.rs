@@ -122,7 +122,9 @@ pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
                 }
                 None
             }
-            (Operation::ColumnCall("SUM" | "AVERAGE" | "MAX" | "MIN", ..), _) => return at,
+            (Operation::ColumnCall("SUM" | "AVERAGE" | "MAX" | "MIN" | "SELECTEDVALUE", ..), _) => {
+                return at;
+            }
             _ => s.forwarded(steps, at),
         };
         if let Some(i) = next
@@ -182,35 +184,50 @@ pub fn why_blank<'a>(
             report.evidence = Some(value.clone());
         }
         if blank(step)
-            && let Operation::ColumnCall("SUM" | "AVERAGE" | "MAX" | "MIN", table, _) = &step.op
+            && let Operation::ColumnCall(
+                name @ ("SUM" | "AVERAGE" | "MAX" | "MIN" | "SELECTEDVALUE"),
+                table,
+                column,
+            ) = &step.op
         {
+            let table = dax_core::quote_table_name(table);
+            let selected = *name == "SELECTEDVALUE";
+            let witness = if selected {
+                let column = dax_core::quote_bracketed_name(column);
+                format!("COALESCE(COUNTROWS(VALUES({table}{column})),0)")
+            } else {
+                format!("ISEMPTY({table})")
+            };
             let rows = base.iter().map(|s| s.rows.len() as u32).sum();
             if let Some(d) = allowance(session.runner.report(), session.limits.budget, rows) {
                 report.truncated = true;
                 report.finding.gap = Some(*d);
-            } else if let Some((plan, label)) = a.empty_check(at, table) {
+            } else if let Some((plan, label)) = a.blank_check(at, witness) {
                 let row = a.locate(&base, cell)?;
                 let query = session.runner.report().queries.len();
                 let sets =
                     session.execute(Query::prepare(Dax::Query(&plan.dax), &subject.edits)?)?;
                 if session.runner.truncated() || sets.is_empty() {
-                    return Err(error("probe-execution", "Incomplete empty-table check."));
+                    return Err(error("probe-execution", "Incomplete blank cause check."));
                 }
                 if plan.single(&base, &sets, cell, row, None)? != Answer::Scalar(Value::Blank) {
                     return Err(error(
                         "probe-changed",
-                        "The aggregate no longer returns blank.",
+                        "The checked expression no longer returns blank.",
                     ));
                 }
                 let set = &sets[a.visual.result];
                 let value = &set.rows[row][replay::index(set, &label)?];
-                report.finding.cause = Some(match value {
-                    Value::Boolean(true) => NoRows,
-                    Value::Boolean(false) => BlankOperand,
+                report.finding.cause = Some(match (selected, value) {
+                    (true, Value::Integer(0)) => NoValues,
+                    (true, Value::Integer(1)) => BlankOperand,
+                    (true, Value::Integer(2..)) => MultipleValues,
+                    (false, Value::Boolean(true)) => NoRows,
+                    (false, Value::Boolean(false)) => BlankOperand,
                     _ => {
                         return Err(error(
                             "probe-context",
-                            "Expected a Boolean empty-table check.",
+                            "Expected a visible value count or Boolean empty-table check.",
                         ));
                     }
                 });

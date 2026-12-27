@@ -78,6 +78,55 @@ fn node<'a>(a: &'a Analysis, expression: &str) -> &'a ProbeNode {
 }
 
 #[test]
+fn keepfilters_shows_visible_tuples_not_the_predicate_domain() {
+    let m = fixture();
+    let predicate = r#"Dispatch[Depot]="West" && Dispatch[Sku]="Box""#;
+    for input in [
+        predicate.to_string(),
+        format!("FILTER(ALL(Dispatch[Depot],Dispatch[Sku]),{predicate})"),
+    ] {
+        let keep = format!("KEEPFILTERS({input})");
+        for body in [
+            format!("CALCULATE([Total Units],{keep},Dispatch[Units]>1)"),
+            format!("COUNTROWS(CALCULATETABLE(Dispatch,{keep},Dispatch[Units]>1))"),
+        ] {
+            let a = analyze(&m, &card(&body), &cell(0)).unwrap();
+            let plan = a.plan(&node(&a, &keep).path).unwrap();
+            assert!(plan.dax.contains(&format!(
+                "CALCULATETABLE(SUMMARIZE(VALUES('Dispatch'),'Dispatch'[Depot],'Dispatch'[Sku]),{keep},Dispatch[Units]>1)"
+            )));
+            assert!(a.plan(&node(&a, predicate).path).is_ok());
+        }
+    }
+}
+
+#[test]
+fn modifier_refusals_name_the_construct_and_alternative() {
+    for (body, modifier) in [
+        (
+            "SUMX(KEEPFILTERS(VALUES(Dispatch[Depot])),[Total Units])",
+            "KEEPFILTERS",
+        ),
+        (
+            "CALCULATE([Total Units],REMOVEFILTERS(Dispatch))",
+            "REMOVEFILTERS",
+        ),
+    ] {
+        let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
+        let n = a
+            .nodes()
+            .iter()
+            .find(|n| n.expression.starts_with(modifier))
+            .unwrap();
+        let message = &n.refusal.as_ref().unwrap().message;
+        assert!(
+            message.contains(modifier) && message.contains("Probe"),
+            "{message}"
+        );
+    }
+}
+
+#[test]
 fn paths_keep_call_sites_scope_and_filters() {
     let q = card(
         "VAR __dw = [Total Units] RETURN IF(__dw > 0, CALCULATE([Boxes] + __dw, REMOVEFILTERS(Dispatch[Depot])), [Boxes])",

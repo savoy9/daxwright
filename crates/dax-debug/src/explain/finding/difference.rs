@@ -1,5 +1,117 @@
 use super::*;
-use dax_contract::ProbeRows;
+use dax_contract::{KeepFiltersChange, ProbeRows};
+use std::rc::Rc;
+
+// A plain predicate normally reports truth per candidate, not the keys
+// visible after CALCULATE. Only change its projection for a matched edit.
+pub(super) fn pair_filters(left: &mut Analysis, right: &mut Analysis, shared_template: bool) {
+    let (plain, kept) = if left.nodes.len() < right.nodes.len() {
+        (left, right)
+    } else {
+        (right, left)
+    };
+    if plain.nodes.len() + 1 != kept.nodes.len()
+        || (!shared_template && plain.query != kept.query && !same_projection(plain, kept))
+    {
+        return;
+    }
+    let op = |a: &Analysis, i: usize| a.operations.get(a.nodes[i].path.last()?).cloned();
+    let keep = Some(Operation::Call("KEEPFILTERS", 1));
+    let Some(at) = (0..plain.nodes.len()).find(|&i| op(kept, i) == keep && op(plain, i) != keep)
+    else {
+        return;
+    };
+    let Some(parent) = plain.nodes[at].parent else {
+        return;
+    };
+    let Some(Operation::Call("CALCULATE" | "CALCULATETABLE", arity)) = op(plain, parent) else {
+        return;
+    };
+    if kept.nodes[at].parent != Some(parent)
+        || kept.nodes[at + 1].parent != Some(at)
+        || op(kept, parent) != op(plain, parent)
+        || !kept.source(at).is_some_and(rows::Source::applied_filter)
+        || plain.nodes[at].refusal.is_some()
+        || kept.nodes[at].refusal.is_some()
+        || plain.sources(at).count() != 1
+    {
+        return;
+    }
+    let mut callers = HashSet::new();
+    let mut ancestor = Some(parent);
+    while let Some(i) = ancestor {
+        callers.insert(i);
+        ancestor = plain.nodes[i].parent;
+    }
+    for (i, node) in plain.nodes.iter().enumerate() {
+        let other = &kept.nodes[i + usize::from(i >= at)];
+        if !callers.contains(&i) && !same_tokens(&node.expression, &other.expression) {
+            return;
+        }
+    }
+    let args: Vec<_> = plain
+        .nodes
+        .iter()
+        .filter(|n| n.parent == Some(parent))
+        .map(|n| n.expression.as_str())
+        .collect();
+    if args.len() != arity || arity < 2 {
+        return;
+    }
+    // Match the entire containing expression, not just a repeated literal
+    // or column. Model and query spans need not use the same coordinates.
+    let bodies = |a: &Analysis| {
+        a.frames[at]
+            .iter()
+            .filter_map(|f| {
+                let context::Frame::Measure {
+                    body, occurrence, ..
+                } = f
+                else {
+                    return None;
+                };
+                let mut text = body.to_string();
+                text.replace_range(occurrence.clone(), "0");
+                Some(text)
+            })
+            .collect::<Vec<_>>()
+    };
+    let (a, b) = (bodies(plain), bodies(kept));
+    if a.len() != b.len() || !a.iter().zip(b).all(|(x, y)| same_tokens(x, &y)) {
+        return;
+    }
+    if let Some(context::Frame::Rows(source)) = plain.frames[at].last_mut()
+        && let Some(applied) = source.applied(&args[1..], false)
+    {
+        *source = Rc::new(applied);
+    }
+}
+
+fn same_projection(a: &Analysis, b: &Analysis) -> bool {
+    if a.query[..a.projection.start] == b.query[..b.projection.start]
+        && a.query[a.projection.end..] == b.query[b.projection.end..]
+    {
+        return true;
+    }
+    // A DEFINE measure can change while the projected call stays fixed.
+    let (x, y) = (&a.nodes[0].span, &b.nodes[0].span);
+    x.source == Source::Dax
+        && y.source == Source::Dax
+        && a.query[..x.start as usize] == b.query[..y.start as usize]
+        && a.query[x.end as usize..] == b.query[y.end as usize..]
+}
+
+fn same_tokens(x: &str, y: &str) -> bool {
+    if x == y {
+        return true;
+    }
+    let a = dax_core::parse(x, Default::default());
+    let b = dax_core::parse(y, Default::default());
+    a.tokens
+        .iter()
+        .map(|t| t.span.text(x))
+        .eq(b.tokens.iter().map(|t| t.span.text(y)))
+}
 
 enum Comparison {
     Equal,
@@ -401,17 +513,60 @@ pub(super) fn locate(
             || matches!(x.op, Operation::Call(_, n) if n != x.children.len())
             || matches!(x.op, Operation::Syntax(N::VariableExpression))
         {
-            finding
-                .gap
-                .get_or_insert_with(|| x.gap("The rewrite has no reliable child alignment."));
+            finding.gap.get_or_insert_with(|| {
+                let has_keep = |steps: &[Step], root: usize| {
+                    steps[root..].iter().skip(1)
+                        .take_while(|s| s.node.parent.is_some_and(|p| p >= root))
+                        .any(|s| s.op == Operation::Call("KEEPFILTERS", 1))
+                };
+                if has_keep(a, i) || has_keep(b, j) {
+                    x.gap("Cannot align the KEEPFILTERS calculation. Compare the two calculation bodies in the same cell without changing the surrounding expression.")
+                } else {
+                    x.gap("The rewrite has no reliable child alignment.")
+                }
+            });
             break;
         }
         let mut children: Vec<_> = x.children.iter().zip(&y.children).collect();
         let calculate = matches!(x.op, Operation::Call("CALCULATE" | "CALCULATETABLE", _));
         if calculate {
             children.rotate_left(1);
+            for &(&l, &r) in &children {
+                let keep = Operation::Call("KEEPFILTERS", 1);
+                if (a[l].op == keep) == (b[r].op == keep) {
+                    continue;
+                }
+                if a[l].applied_filter
+                    && b[r].applied_filter
+                    && finding.iteration.is_none()
+                    && matches!(compare(&a[l], &b[r]), Comparison::Different(None))
+                {
+                    finding.keep_filters = Some(if b[r].op == keep {
+                        KeepFiltersChange::Added
+                    } else {
+                        KeepFiltersChange::Removed
+                    });
+                    return Ok((l, r));
+                }
+                let step = if a[l].op == keep { &a[l] } else { &b[r] };
+                finding.gap.get_or_insert_with(|| step.gap(
+                    "Cannot isolate the KEEPFILTERS change. Compare only the wrapper in one cell with complete filter rows.",
+                ));
+                return Ok((i, j));
+            }
         }
         for (&l, &r) in children {
+            // Effective keys also reflect siblings. Compare like wrappers
+            // by their actual inputs before attributing a change to them.
+            let (l, r) = match (&a[l].op, &b[r].op, &a[l].children[..], &b[r].children[..]) {
+                (
+                    Operation::Call("KEEPFILTERS", 1),
+                    Operation::Call("KEEPFILTERS", 1),
+                    [p],
+                    [q],
+                ) if calculate && a[l].value().is_some() && b[r].value().is_some() => (*p, *q),
+                _ => (l, r),
+            };
             if calculate
                 && l != x.children[0]
                 && finding.iteration.is_none()

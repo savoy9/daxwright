@@ -278,6 +278,7 @@ fn calculation_guard(model: &Model) -> String {
 /// One projected occurrence. Analysis never opens a connection or executes DAX.
 pub struct Analysis {
     visual: visual::Visual,
+    projection: std::ops::Range<usize>,
     nodes: Vec<ProbeNode>,
     operations: std::collections::HashMap<NodeId, context::Operation>,
     unclassified: HashSet<usize>,
@@ -347,6 +348,7 @@ fn analyze_query(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
         .filter(|t| t.kind == dax_core::TokenKind::DefineKeyword)
         .map_or(0, |t| t.span.end() as usize);
     let mut analysis = Analysis {
+        projection: q.range(visual.target),
         visual,
         nodes: vec![],
         operations: Default::default(),

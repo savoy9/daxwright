@@ -31,12 +31,14 @@ fn unpack(value: &str, depth: usize) -> String {
 
 pub(super) struct Source {
     table: String,
+    filter: Option<String>,
     keys: Vec<Key>,
     iteration: Option<Iteration>,
     unique: bool,
     pub extended: bool,
 }
 
+#[derive(Clone)]
 struct Key {
     label: String,
     reference: String,
@@ -112,6 +114,7 @@ impl Source {
         };
         Some(Self {
             table: b.raw(id).into(),
+            filter: None,
             keys,
             iteration: None,
             unique,
@@ -183,6 +186,7 @@ impl Source {
         let table = format!("ALL({columns})");
         let body = b.raw(id);
         Some(Self {
+            filter: None,
             iteration: Some(Iteration {
                 name: "FILTER",
                 original: format!("FILTER({table},{body})"),
@@ -195,6 +199,64 @@ impl Source {
             unique: false,
             extended: false,
         })
+    }
+
+    pub fn filter_input(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
+        if context::scalar(b, id, true, 0) {
+            Self::predicate(model, b, id)
+        } else {
+            Self::table(model, b, id)
+        }
+    }
+
+    // The argument's rows are evaluated outside the transition. Observe
+    // visible tuples *inside* it instead, keeping every sibling in its slot.
+    pub fn applied(&self, filters: &[&str], keep: bool) -> Option<Self> {
+        let domain = self.visible()?;
+        let input = self.iteration.as_ref().map_or(&self.table, |i| &i.original);
+        Some(Self {
+            table: format!("CALCULATETABLE({domain},{})", filters.join(",")),
+            filter: Some(if keep {
+                format!("KEEPFILTERS({input})")
+            } else {
+                input.clone()
+            }),
+            keys: self.keys.clone(),
+            iteration: None,
+            unique: true,
+            extended: true,
+        })
+    }
+
+    fn visible(&self) -> Option<String> {
+        let Target::Column { table, .. } = &self.keys.first()?.origin else {
+            return None;
+        };
+        if !self
+            .keys
+            .iter()
+            .all(|k| matches!(&k.origin, Target::Column { table: t, .. } if t == table))
+        {
+            return None;
+        }
+        let keys = self
+            .keys
+            .iter()
+            .map(|k| k.reference.as_str())
+            .collect::<Vec<_>>()
+            .join(",");
+        Some(if self.keys.len() == 1 {
+            format!("VALUES({keys})")
+        } else {
+            format!(
+                "SUMMARIZE(VALUES({}),{keys})",
+                dax_core::quote_table_name(table)
+            )
+        })
+    }
+
+    pub fn applied_filter(&self) -> bool {
+        self.filter.is_some()
     }
 
     pub fn iterator(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
@@ -260,7 +322,11 @@ impl Source {
     }
 
     pub fn nestable(&self) -> bool {
-        self.iteration.as_ref().is_none_or(|i| i.name != "FILTER")
+        // The implicit FILTER spans just the Boolean predicate; unlike
+        // an explicit FILTER, it has a distinct same-table key domain.
+        self.iteration
+            .as_ref()
+            .is_none_or(|i| i.name != "FILTER" || i.range.start == i.body_start)
     }
 
     pub fn scalar(&self) -> bool {
@@ -276,6 +342,11 @@ impl Source {
         reference: Option<String>,
     ) -> Result<(Range<usize>, String)> {
         let table = &self.table;
+        if let Some(filter) = &self.filter {
+            // Never feed the observed tuples back as a new filter: doing so
+            // would lose lineage and apply sibling filters a second time.
+            return Ok((occurrence, filter.clone()));
+        }
         let Some(i) = &self.iteration else {
             return Ok((
                 occurrence,

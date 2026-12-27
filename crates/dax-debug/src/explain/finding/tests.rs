@@ -35,6 +35,68 @@ fn difference(a: Tree, b: Tree) -> (String, String, Finding) {
 }
 
 #[test]
+fn keepfilters_needs_an_isolated_edit_and_complete_different_keys() {
+    let plain = r#"CALCULATE(SUM(Dispatch[Units]),Dispatch[Depot]="West")"#;
+    let kept = r#"CALCULATE( SUM(Dispatch[Units]), KEEPFILTERS(Dispatch[Depot] = "West"))"#;
+    let analyze_pair = |query: &str| {
+        let model = fixture();
+        let mut a = analyze(&model, &card(plain), &cell(0)).unwrap();
+        let mut b = analyze(&model, query, &cell(0)).unwrap();
+        difference::pair_filters(&mut a, &mut b, false);
+        (a, b)
+    };
+    for other in [
+        card(&kept.replace("West", "North")),
+        card(&kept.replace("Units", "Rate")),
+        card(kept).replace("East", "West"),
+    ] {
+        assert!(!analyze_pair(&other).0.source(2).unwrap().applied_filter());
+    }
+    let (a, b) = analyze_pair(&card(kept));
+    let checked = |analysis: &Analysis, value: Value, rows: Vec<Vec<Value>>, truncated| {
+        let mut tree = Explanation::default();
+        tree.select(analysis, None).unwrap();
+        tree.values
+            .push((0, 1, "value".into(), Answer::Scalar(value)));
+        let info = ProbeRows {
+            row_count: rows.len() as u64,
+            limit: 10,
+            truncated,
+            skipped: vec![],
+            children: None,
+        };
+        let set = ResultSet {
+            columns: vec![Column {
+                name: "Dispatch[Depot]".into(),
+                node_id: None,
+            }],
+            rows,
+        };
+        tree.values
+            .push((2, 2, "filter".into(), Answer::Rows(set, info, None)));
+        Tree::new(analysis, tree).unwrap()
+    };
+    let keys = vec![vec![Value::String("West".into())]];
+    let left = || checked(&a, Integer(3), keys.clone(), false);
+    let right = || checked(&b, Blank, vec![], false);
+    let (_, _, f) = difference(left(), right());
+    assert_eq!(f.keep_filters, Some(dax_contract::KeepFiltersChange::Added));
+    assert!(f.gap.is_none());
+    assert_eq!(
+        difference(right(), left()).2.keep_filters,
+        Some(dax_contract::KeepFiltersChange::Removed)
+    );
+    for other in [
+        checked(&b, Blank, keys.clone(), false),
+        checked(&b, Blank, vec![], true),
+    ] {
+        let f = difference(left(), other).2;
+        assert!(f.keep_filters.is_none());
+        assert!(f.gap.unwrap().message.contains("KEEPFILTERS"));
+    }
+}
+
+#[test]
 fn only_follow_verified_blank_propagation() {
     let diagnose = |tree: Tree| {
         let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;

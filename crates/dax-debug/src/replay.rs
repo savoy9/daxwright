@@ -167,9 +167,8 @@ impl Analysis {
         Ok(self.project(defs, additions, probes, limit))
     }
 
-    /// A blank column aggregate alone cannot distinguish no rows from all
-    /// blank inputs. Carry the extra witness through the same scalar frames.
-    pub(super) fn empty_check(&self, at: usize, table: &str) -> Option<(Plan<'_>, String)> {
+    /// Carry the witness for a blank through the same scalar frames.
+    pub(super) fn blank_check(&self, at: usize, expr: String) -> Option<(Plan<'_>, String)> {
         if self.frames[at]
             .iter()
             .any(|f| !matches!(f, Frame::Measure { .. } | Frame::Surround(..)))
@@ -178,7 +177,6 @@ impl Analysis {
         }
         let mut defs = String::new();
         let mut additions = String::new();
-        let expr = format!("ISEMPTY({})", dax_core::quote_table_name(table));
         let probe = self
             .append_probe(at, &self.prefix, 0, &mut defs, &mut additions, Some(expr))
             .ok()?;
