@@ -18,13 +18,6 @@ as workspace admins, not with Build permission alone.
 | [`profile`](crates/dax-profile/) | Compare median query times before and after an edit. **`--clear-cache` affects everyone using the model.** | CLI only |
 | [`cleanup`](crates/dax-profile/#recovering-a-trace) | Remove a trace or [fixture model](crates/dax-test/#fixtures-and-targets) after an interrupted run. | CLI only |
 
-Use Desktop's [DAX query view](https://learn.microsoft.com/en-us/power-bi/transform-model/dax-query-view)
-for one-off experiments, [DAX Studio](https://daxstudio.org/docs/features/traces/server-timings-trace/)
-for interactive timings, [Tabular Editor](https://docs.tabulareditor.com/en/features/views/properties-view.html)
-to edit model properties in bulk, or Microsoft's
-[Power BI Authoring MCP server](https://learn.microsoft.com/en-us/power-bi/developer/mcp/power-bi-authoring-mcp)
-to have an agent create tables and relationships.
-
 ## Install and try it offline
 
 Install [Git](https://git-scm.com/downloads) and [stable Rust](https://rustup.rs/).
