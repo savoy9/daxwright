@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -41,6 +42,16 @@ class Isolation(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
         stage(Path("definition"), "easy")
+
+    @unittest.skipUnless(os.name == "nt", "Windows holds a process's working directory open")
+    def test_timeout_releases_the_trial_even_with_a_child_process(self):
+        child = "import time; time.sleep(5)"
+        parent = ("import subprocess, sys, time; "
+                  f"subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(10)")
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                pilot.execute([sys.executable, "-c", parent], cwd=folder, timeout=1)
+            Path(folder).rmdir()
 
     def test_capability_boundaries_and_patch_replacement(self):
         trial = Trial("files", None, measures("easy"))
@@ -84,7 +95,7 @@ class Isolation(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0)
 
         with patch.dict(os.environ, EVAL_BINARY="binary", EVAL_WORKSPACE="workspace-url"), \
-                patch("pilot.subprocess.run", fake):
+                patch("pilot.execute", fake):
             for arm in ARMS:
                 run = pilot.agent(Path("definition"), "easy", "demo", arm, "fixture", Path.cwd() / arm)
                 self.assertEqual(run["calls"], {"read": 2})

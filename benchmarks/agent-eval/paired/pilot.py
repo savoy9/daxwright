@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import random
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -43,6 +44,45 @@ def usage(path):
             "premium": data.get("totalPremiumRequestCost")}
 
 
+def execute(command, timeout, **kwargs):
+    # The Windows CLI launcher can exit before its child releases the trial folder.
+    if os.name == "nt":
+        kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        kwargs["start_new_session"] = True
+    with subprocess.Popen(command, **kwargs) as process:
+        try:
+            process.wait(timeout)
+        except subprocess.TimeoutExpired:
+            if os.name == "nt":
+                process.send_signal(signal.CTRL_BREAK_EVENT)
+            else:
+                os.killpg(process.pid, signal.SIGTERM)
+            try:
+                process.wait(10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+            raise
+        return process
+
+
+def partial_usage(home):
+    events, = (home / "session-state").glob("*/events.jsonl")
+    calls = []
+    with events.open(encoding="utf-8") as log:
+        for line in log:
+            event = json.loads(line)
+            if event["type"] == "session.usage_record":
+                calls.append(event["data"]["usage"])
+    if not calls:
+        return {"partial": True}
+    return {"partial": True, "input": sum(c["inputTokens"] for c in calls),
+            "output": sum(c["outputTokens"] for c in calls),
+            "reported_models": sorted({c["model"] for c in calls}),
+            "nano_aiu": sum(c["copilotUsage"]["totalNanoAiu"] for c in calls)
+            if all(c.get("aiCreditsStatus") == "complete" for c in calls) else None}
+
+
 def agent(folder, task, model, arm, target, output):
     # Neither the checkout nor a user's normal CLI home is a trial workspace.
     output.mkdir()
@@ -69,7 +109,7 @@ def agent(folder, task, model, arm, target, output):
         shutil.copytree(folder, work / "definition")
         config = work / "mcp.json"
         config.write_text(json.dumps({"mcpServers": {"lab": server}}), encoding="utf-8")
-        command = ["copilot", "--model", model, "--silent", "--stream", "off", "--no-auto-update",
+        command = ["copilot", "--model", model, "--silent", "--stream", "off",
                    "--no-custom-instructions", "--disable-builtin-mcps", "--no-ask-user",
                    "--sync-session=off", "--usage-output-file", str(counts),
                    f"--additional-mcp-config=@{config}", "--allow-tool=lab",
@@ -78,8 +118,8 @@ def agent(folder, task, model, arm, target, output):
         start = time.monotonic()
         with (output / "stdout").open("wb") as out, (output / "stderr").open("wb") as err:
             try:
-                run = subprocess.run(command, cwd=tmp, env=env, stdin=subprocess.DEVNULL,
-                                     stdout=out, stderr=err, timeout=180)
+                run = execute(command, cwd=tmp, env=env, stdin=subprocess.DEVNULL,
+                              stdout=out, stderr=err, timeout=180)
             except subprocess.TimeoutExpired:
                 result["failure"] = "timeout"
             else:
@@ -88,6 +128,8 @@ def agent(folder, task, model, arm, target, output):
         result["seconds"] = round(time.monotonic() - start, 2)
         if counts.is_file():
             result.update(usage(counts))
+        elif result.get("failure") == "timeout":
+            result.update(partial_usage(home))
         elif "failure" not in result:
             raise RuntimeError("Missing usage")
         calls = work / "calls.jsonl"
