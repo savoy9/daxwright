@@ -1,7 +1,7 @@
 # Can an agent fix the measure?
 
 For the three-setup experiment, see the [frozen round-one pilot](paired/results.md)
-and [round two: scripted checks and proposed paid stages](round2/README.md).
+and [round two: calibration stopped after five repairs passed](round2/results.md).
 The Desktop baseline below predates both rounds.
 
 Seven tasks share DispatchLab, an invented eight-line dispatch model.
