@@ -241,6 +241,12 @@ impl Runner {
         }
     }
 
+    /// Trace sessions use a dedicated connection rather than an Execution.
+    pub fn cancellable(mut self, cancellation: Cancellation) -> Self {
+        self.cancellation = cancellation;
+        self
+    }
+
     pub fn remaining(&self) -> Result<Duration, String> {
         self.cancellation.check()?;
         Duration::from_millis(self.report.budget.time_ms.into())

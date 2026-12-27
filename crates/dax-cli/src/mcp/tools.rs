@@ -1,6 +1,6 @@
 use crate::live::{Limits, Operation, Pair};
 use crate::{input_error, load, refused};
-use dax_contract::{Cell, CommandResult, McpResult, NodeId, ObjectKind};
+use dax_contract::{Cell, CommandResult, McpResult, NodeId, ObjectKind, profile::Cache};
 use dax_live::{Cancellation, Dax, Target};
 use dax_semantics::{Input, check, lookup_model};
 use schemars::{JsonSchema, schema_for};
@@ -57,6 +57,118 @@ enum Model {
 const TARGET: &str = "Supply target: {desktop: port} for an open local Desktop model on Windows, or {workspace: full powerbi:// XMLA URL from workspace settings, model: name} with az login. Ask the user for these details; discovery is not available.";
 const FOLDER: &str =
     "Start daxwright mcp with the model's TMDL definition folder for offline tools or edits.";
+
+impl Model {
+    fn target(&self) -> Result<Target<'_>, String> {
+        match self {
+            Self::Desktop { desktop } => Ok(Target::Desktop(desktop.get())),
+            Self::Service { workspace, model }
+                if !workspace.trim().is_empty() && !model.trim().is_empty() =>
+            {
+                Ok(Target::Service { workspace, model })
+            }
+            _ => Err(TARGET.into()),
+        }
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Profile {
+    target: Model,
+    /// Complete DAX query. For equiv use one [__equiv] placeholder and a value output.
+    query: String,
+    /// Candidate query. Repeat query with edits: true to time an undeployed change.
+    compare: Option<String>,
+    /// Remove one projected alias or [measure]. This may change which rows survive.
+    without: Option<String>,
+    /// Compare scalar expressions. Only this mode can recommend a rewrite.
+    equiv: Option<ProfilePair>,
+    /// Use startup folder edits in the candidate only, or throughout for single and without.
+    #[serde(default)]
+    edits: bool,
+    /// Measured runs per version (default 5), after one discarded warm-up each.
+    #[schemars(range(max = 100))]
+    runs: Option<NonZeroU32>,
+    /// Cold runs instead of warm-ups. Clears cached results before each run for EVERYONE using the model.
+    #[serde(default)]
+    clear_cache: bool,
+    /// Include each run, its top scans and plan counts. Oversized replies fall back to compact.
+    #[serde(default)]
+    full: bool,
+    /// Includes warm-ups and equivalence checks (default 32).
+    max_queries: Option<NonZeroU32>,
+    /// Total across all queries (default 100000).
+    max_rows: Option<NonZeroU32>,
+    /// Default 45000. Leave time for trace cleanup before the client deadline.
+    timeout_ms: Option<NonZeroU32>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct ProfilePair {
+    left: String,
+    /// Omit with edits: true to compare a measure with its edited definition.
+    right: Option<String>,
+}
+
+impl Profile {
+    fn run(
+        &self,
+        folder: Option<&Path>,
+        cancellation: Cancellation,
+    ) -> Result<CommandResult, String> {
+        use dax_profile::{Comparison, DEFAULT_BUDGET, Request};
+        let target = self.target.target()?;
+        let comparison = match (&self.compare, &self.without, &self.equiv) {
+            (None, None, None) => Comparison::Single,
+            (Some(other), None, None) => Comparison::Query(other),
+            (None, Some(alias), None) => Comparison::Without(alias),
+            (None, None, Some(pair)) => {
+                if pair.right.is_some() == self.edits {
+                    return Err("Supply either equiv.right or edits: true.".into());
+                }
+                Comparison::Equiv {
+                    left: &pair.left,
+                    right: pair.right.as_deref(),
+                }
+            }
+            _ => return Err("Choose at most one of compare, without and equiv.".into()),
+        };
+        let edits = if self.edits {
+            match load(folder.ok_or(FOLDER)?) {
+                Ok(model) => Some(model),
+                Err(reason) => return Ok(refused(reason)),
+            }
+        } else {
+            None
+        };
+        let request = Request {
+            query: &self.query,
+            edits: edits.as_ref(),
+            comparison,
+            runs: self.runs.map_or(5, NonZeroU32::get),
+            cache: if self.clear_cache {
+                Cache::Cold
+            } else {
+                Cache::Warm
+            },
+        };
+        let budget = dax_contract::Budget {
+            queries: self
+                .max_queries
+                .map_or(DEFAULT_BUDGET.queries, NonZeroU32::get),
+            rows: self.max_rows.map_or(DEFAULT_BUDGET.rows, NonZeroU32::get),
+            time_ms: self.timeout_ms.map_or(45_000, NonZeroU32::get),
+        };
+        Ok(dax_profile::profile_cancellable(
+            target,
+            request,
+            budget,
+            cancellation,
+        ))
+    }
+}
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -177,7 +289,7 @@ pub(super) fn list() -> Value {
     let tool = |name: &str, description: &str, input: schemars::Schema, live: bool| {
         let output = if live { &live_output } else { &output };
         json!({"name":name,"description":description,"inputSchema":input,"outputSchema":output,
-               "annotations":{"readOnlyHint":true,"openWorldHint":live}})
+               "annotations":{"readOnlyHint":name != "profile","openWorldHint":live}})
     };
     json!({"tools":[
         tool("check","Check the startup TMDL model offline before running DAX. Supply either expression or query, or neither for the whole model.",schema_for!(Check),false),
@@ -187,7 +299,8 @@ pub(super) fn list() -> Value {
         tool("probe","Use node: \"list\" to discover paths without executing DAX. Then pass one engine.nodes path with the same target, query, cell, identity and edits for a checked value.",schema_for!(Call<Visual,Probe>),true),
         tool("explain","Trace a whole visual cell after run, or pass a node path for one subtree. Inspect engine.nodes for checked steps and refusals; use probe for one step.",schema_for!(Call<Visual,Explain>),true),
         tool("diverge","After equiv finds a difference, repeat the pair to locate the first checked difference. Optionally select a cell. A finding gap is not a proven origin.",schema_for!(Call<Comparison,Diverge>),true),
-        tool("why_blank","After run shows a typed blank, trace where it starts in the original query and cell. Inspect finding gaps; use explain for the full tree.",schema_for!(Call<Visual>),true)
+        tool("why_blank","After run shows a typed blank, trace where it starts in the original query and cell. Inspect finding gaps; use explain for the full tree.",schema_for!(Call<Visual>),true),
+        tool("profile","Time a query with an isolated engine trace. Optionally choose one of compare, without or equiv. Warm by default; clearCache affects everyone using the model. Requires trace permissions, no View As. Inspect engine.profile for medians, scans and savings; only hint recommends a rewrite.",schema_for!(Profile),true)
     ]})
 }
 
@@ -239,25 +352,21 @@ pub(super) fn call(
                 true,
             ));
         }
-        "run" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" => {}
+        "run" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" | "profile" => {}
         _ => return Err("Unknown tool. See tools/list.".into()),
     }
     if serde_json::from_value::<Model>(args["target"].clone()).is_err() {
         return Err(TARGET.into());
     }
+    if name == "profile" {
+        let args = parse::<Profile>(args)?;
+        return Ok((args.run(folder, cancellation)?, args.full));
+    }
     let execute = |live: Live,
                    op: Operation<'_>,
                    queries: Option<NonZeroU32>,
                    row_limit: Option<NonZeroU32>| {
-        let target = match &live.target {
-            Model::Desktop { desktop } => Target::Desktop(desktop.get()),
-            Model::Service { workspace, model }
-                if !workspace.trim().is_empty() && !model.trim().is_empty() =>
-            {
-                Target::Service { workspace, model }
-            }
-            _ => return Err(TARGET.into()),
-        };
+        let target = live.target.target()?;
         let edits = if live.edits {
             Some(folder.ok_or(FOLDER)?)
         } else {

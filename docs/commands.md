@@ -12,7 +12,7 @@ replace the sample port or workspace and model with your own target.
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | No |
 | [Compare two versions](#compare-a-rewrite) | `equiv` | Yes |
 | [Debug a visual cell](#explain-a-visual-cell) | `probe`, `explain`, `diverge`, `why_blank` | Yes |
-| [Measure a query](#profile-a-query) | `profile` | No |
+| [Measure a query](#profile-a-query) | `profile` | Yes |
 | Recover a [trace](../crates/dax-profile/#recovering-a-trace) or [fixture](../crates/dax-test/#fixtures-and-targets) | `cleanup` | No |
 
 ## Connect to Desktop
@@ -196,7 +196,26 @@ results for everyone using the model** before each cold run. It does not
 unload columns already in memory. Tracing may need more permissions than
 querying and does not support View As. After a killed run, use `cleanup`
 from the same local account and target. See [scan summaries, comparisons,
-hint criteria and failed runs](../crates/dax-profile/). Both commands are CLI-only.
+hint criteria and failed runs](../crates/dax-profile/). Only `cleanup` is CLI-only.
+
+Over MCP, call `profile` with `target` and `query`. To compare a deployed
+measure with an edit in the startup folder, repeat the query as `compare`:
+
+```json
+{
+  "target": {"desktop": 12345},
+  "query": "EVALUATE ROW(\"bill\", [Billed])",
+  "compare": "EVALUATE ROW(\"bill\", [Billed])",
+  "edits": true
+}
+```
+
+Read `engine.profile.savedMs` (positive means faster), `savingAboveNoise`
+and each side's `median`, `rangeMs`, `slowestScan` and warnings. Timing
+alone doesn't establish equivalence. Instead of `compare`, use `without`
+to omit a projection or `equiv` to test a rewrite. See the [MCP arguments
+and evidence rules](../crates/dax-profile/#profile-over-mcp).
+**`clearCache: true` clears cached results for everyone using the model.**
 
 ## Register the MCP server
 
@@ -212,7 +231,7 @@ path to your model's `definition` folder:
       "type": "local",
       "command": "daxwright",
       "args": ["mcp", "C:\\Reports\\Example.SemanticModel\\definition"],
-      "tools": ["check", "lookup", "run", "equiv", "probe", "explain", "diverge", "why_blank"]
+      "tools": ["check", "lookup", "run", "equiv", "probe", "explain", "diverge", "why_blank", "profile"]
     }
   }
 }
@@ -259,10 +278,12 @@ pass these arguments to `run`:
 | `probe` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"v\", [Billed])","cell":{"resultSet":0,"row":{},"column":"[v]"},"node":"list"}` | Discover paths, then replace `"list"` with an `engine.nodes` path array to inspect one occurrence. |
 | `explain` | Same as `probe`, omitting `node` or supplying a path | Inspect the whole tree or a subtree, including refusals. |
 | `why_blank` | Same as `probe`, omitting `node` | Trace a typed blank. A gap in `engine.finding` isn't a proven cause. |
+| `profile` | `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Time five warm runs. Use `full: true` for individual runs and their top scans. |
 
-Live tools accept `roles` (array), `asUser`, `maxRows` and `timeoutMs`.
+Live tools accept `maxRows` and `timeoutMs`. All except `profile` accept
+`roles` (array) and `asUser`.
 All except `run` take `maxQueries`. The four debugger tools take `rowLimit`
-(1 to 1,000). Both comparisons take `columns` and `filters` arrays and an
+(1 to 1,000). `equiv` and `diverge` take `columns` and `filters` arrays and an
 optional `query` template; `equiv` also takes `tolerance`. Use `edits: true`
 to preview the complete startup folder against the matching live model.
 As on the CLI, changed definitions and their callers are scoped to the query.
@@ -277,7 +298,8 @@ DAX. Lookup does not return M or SQL partition expressions.
 
 Read **one** of `structuredContent` or the identical JSON text block.
 `isError` marks `refused`, not `degraded`. Invalid arguments are JSON-RPC
-errors. CLI budgets apply by default, including 100 rows for `run`.
+errors. CLI budgets apply by default, including 100 rows for `run`, except
+that `profile` defaults to 45,000 ms instead of 120,000 ms.
 **Check `truncated` even on `ok`.**
 
 Offline tools return `CommandResult`. Live tools return
@@ -292,7 +314,8 @@ rows, not the original result order. Refusals retain usage but omit attempted
 DAX by default.
 
 To reproduce, repeat the same arguments with **`"full":true`** for the CLI
-result including exact DAX and all comparison rows. This runs the tool again,
+result including exact DAX and all comparison rows. `profile` returns
+measurements instead, never query text, rows or raw events. This runs the tool again,
 not a saved result: keep the model, startup folder, sign-in and overrides
 unchanged. Each result is limited to 64 KiB before the two MCP encodings.
 An oversized full reply falls back to compact with `truncated: true`.
@@ -308,6 +331,7 @@ Up to eight calls can run concurrently. Match replies by ID, not order.
 active engine request and stops further replays. Cancelled calls have no
 tool reply. The server keeps up to eight idle service sessions for reuse
 with the same target, sign-in and timeout. It checks the Azure CLI profile
-on each eligible call and reuses a token for at most one minute. Desktop
-and impersonated calls are isolated. See [live models](../crates/dax-live/)
+on each eligible call and reuses a token for at most one minute. Desktop,
+impersonated calls and profiling are isolated. Closing stdin cancels active
+profiles; keep it open until the reply. See [live models](../crates/dax-live/)
 for freshness checks.

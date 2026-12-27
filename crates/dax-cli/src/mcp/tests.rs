@@ -5,6 +5,136 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 #[test]
+fn profile_checks_modes_and_budgets_before_connecting() {
+    let cache = dax_live::ServiceCache::default();
+    let call = |mut args: Value| {
+        args["target"] = json!({"desktop":1});
+        args["query"] = json!("EVALUATE {1}");
+        let cancel = Cancellation::default();
+        cancel.cancel();
+        tools::call(
+            None,
+            &cache,
+            json!({"name":"profile","arguments":args}),
+            cancel,
+        )
+    };
+    for invalid in [
+        json!({"roles":["Reader"]}),
+        json!({"asUser":"reader"}),
+        json!({"without":"x","compare":"x"}),
+        json!({"equiv":{"left":"1"}}),
+        json!({"equiv":{"left":"1","right":"2"},"edits":true}),
+        json!({"edits":true}),
+        json!({"clearCache":"true"}),
+        json!({"runs":0}),
+    ] {
+        assert!(call(invalid).is_err());
+    }
+    for mut args in [
+        json!({"compare":"EVALUATE {2}"}),
+        json!({"without":"x"}),
+        json!({"equiv":{"left":"1","right":"2"}}),
+    ] {
+        args["maxQueries"] = json!(11);
+        let (result, full) = call(args).unwrap();
+        let reply = content(result, full);
+        let body = &reply["structuredContent"];
+        assert_eq!(reply["isError"], true);
+        assert!(body["reason"].as_str().unwrap().contains("warm-ups"));
+        assert_eq!(body["engine"]["budget"]["timeMs"], 45_000);
+    }
+    for args in [
+        json!({"maxQueries":6}),
+        json!({"clearCache":true,"maxQueries":5}),
+    ] {
+        let (result, _) = call(args).unwrap();
+        assert!(
+            matches!(result.outcome, Outcome::Refused {reason, ..} if reason.contains("cancelled"))
+        );
+    }
+}
+
+#[test]
+fn profile_disconnect_interrupts_work_before_joining_workers() {
+    for failed in [false, true] {
+        let mut input = vec![
+            Ok(json!({"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}).to_string()),
+            Ok(json!({"jsonrpc":"2.0","method":"notifications/initialized"}).to_string()),
+            Ok(json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"profile"}}).to_string()),
+        ];
+        if failed {
+            input.push(Err(io::Error::other("Disconnected")));
+        }
+        let result = serve_with(
+            input.into_iter(),
+            |reply| {
+                assert_eq!(reply["id"], 0);
+                Ok(())
+            },
+            |_, cancel| {
+                let start = std::time::Instant::now();
+                while !cancel.is_cancelled() {
+                    assert!(start.elapsed() < Duration::from_secs(3));
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                Ok((refused("Cancelled".into()), false))
+            },
+        );
+        assert_eq!(result.is_err(), failed);
+    }
+}
+
+#[test]
+fn compact_profile_preserves_noise_failures_and_slowest_scan_on_fallback() {
+    let series = |total, duration| {
+        let timings = json!({"totalMs":total,"feMs":10,"seMs":duration,"cpuMs":0,
+            "vertipaqCpuMs":0,"scans":1,"cacheHits":0,"directQueryMs":0});
+        let run = json!({"status":"measured","cache":"warm","timings":timings,
+            "topScans":[{"durationMs":duration,"columns":["'T'[x]"],"directQuery":false,
+                         "moreColumns":false,"callback":true}],
+            "warnings":["CallbackDataID"],"sourceQueryMs":[],
+            "plan":{"logicalLines":2,"physicalLines":3,"sourceTreeLines":0,"cacheNodes":1}});
+        json!({"runs":[run,run,run],"median":timings,"rangeMs":0})
+    };
+    let mut body = json!({"status":"ok","truncated":false,"diagnostics":[],
+        "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,"queries":[],
+            "profile":{"cachePolicy":"Warm","baseline":series(50,40),
+                       "candidate":series(20,10),"savedMs":30}}});
+    let result: CommandResult = serde_json::from_value(body.clone()).unwrap();
+    let full = content(result.clone(), true);
+    assert_eq!(full["structuredContent"], json!(result));
+    let compact = content(result, false);
+    let p = &compact["structuredContent"]["engine"]["profile"];
+    assert_eq!(p["savingAboveNoise"], true);
+    assert!(p.get("hint").is_none());
+    assert_eq!(p["baseline"]["warnings"], json!(["CallbackDataID"]));
+    assert_eq!(p["candidate"]["median"]["totalMs"], 20.0);
+    assert!(p["baseline"].get("runs").is_none());
+    body["status"] = json!("degraded");
+    body["reason"] = json!("Timeout");
+    let runs = &mut body["engine"]["profile"]["candidate"]["runs"];
+    runs[1]["topScans"][0]["durationMs"] = json!(12);
+    runs[1]["topScans"][0]["columns"] = json!(vec!["x".repeat(1024); 70]);
+    runs[2] = json!({"status":"failed","cache":"warm","reason":"Timeout"});
+    let reply = content(serde_json::from_value(body).unwrap(), true);
+    let body = &reply["structuredContent"];
+    assert_eq!(
+        serde_json::from_str::<Value>(reply["content"][0]["text"].as_str().unwrap()).unwrap(),
+        *body
+    );
+    assert_eq!(body["reason"], "Timeout");
+    assert_eq!(body["truncated"], true);
+    let p = &body["engine"]["profile"];
+    assert_eq!(p["savingAboveNoise"], false);
+    assert_eq!(p["savedMs"], 30.0);
+    assert_eq!(p["candidate"]["measured"], 2);
+    assert_eq!(p["candidate"]["failed"], 1);
+    assert_eq!(p["candidate"]["slowestScan"]["durationMs"], 12);
+    assert_eq!(p["candidate"]["slowestScan"]["moreColumns"], true);
+}
+
+#[test]
 fn a_slow_call_does_not_block_ping_engine_errors_or_cancellation() {
     let (input, lines) = mpsc::channel::<Value>();
     let (output, replies) = mpsc::channel();

@@ -244,6 +244,8 @@ pub struct CompactEngine {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comparison: Option<Comparison>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile: Option<Box<profile::CompactProfile>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub finding: Option<Box<Finding>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nodes: Option<Vec<ProbeNode>>,

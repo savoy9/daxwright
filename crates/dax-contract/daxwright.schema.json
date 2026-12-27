@@ -293,6 +293,16 @@
             "$ref": "#/$defs/ProbeNode"
           }
         },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompactProfile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "queries": {
           "description": "In execution order. Comparisons retain only rows cited by firstDifferences.",
           "type": "array",
@@ -304,6 +314,53 @@
       "additionalProperties": false,
       "required": [
         "queries"
+      ]
+    },
+    "CompactProfile": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "$ref": "#/$defs/CompactSeries"
+        },
+        "cachePolicy": {
+          "type": "string"
+        },
+        "candidate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompactSeries"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "savedMs": {
+          "description": "Baseline minus candidate. Positive means faster.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "savingAboveNoise": {
+          "description": "Timing gate only. Only a hint also checks results and equivalence.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cachePolicy",
+        "baseline"
       ]
     },
     "CompactQuery": {
@@ -371,6 +428,61 @@
         "engine"
       ],
       "unevaluatedProperties": false
+    },
+    "CompactSeries": {
+      "type": "object",
+      "properties": {
+        "failed": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "measured": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "median": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timings2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rangeMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "slowestScan": {
+          "description": "Longest observed scan across measured runs, not a median.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scan"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "measured",
+        "failed"
+      ]
     },
     "Comparison": {
       "type": "object",
