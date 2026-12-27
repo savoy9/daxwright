@@ -27,10 +27,12 @@ fn profile_checks_modes_and_budgets_before_connecting() {
         json!({"equiv":{"left":"1","right":"2"},"edits":true}),
         json!({"edits":true}),
         json!({"clearCache":"true"}),
+        json!({"details":"true"}),
         json!({"runs":0}),
     ] {
         assert!(call(invalid).is_err());
     }
+    assert!(call(json!({"details":true})).unwrap().1);
     for mut args in [
         json!({"compare":"EVALUATE {2}"}),
         json!({"without":"x"}),
@@ -92,7 +94,7 @@ fn compact_profile_preserves_noise_failures_and_slowest_scan_on_fallback() {
             "vertipaqCpuMs":0,"scans":1,"cacheHits":0,"directQueryMs":0});
         let run = json!({"status":"measured","cache":"warm","timings":timings,
             "topScans":[{"durationMs":duration,"columns":["'T'[x]"],"directQuery":false,
-                         "moreColumns":false,"callback":true}],
+                         "moreColumns":false,"callback":true,"query":"private storage query"}],
             "warnings":["CallbackDataID"],"sourceQueryMs":[],
             "plan":{"logicalLines":2,"physicalLines":3,"sourceTreeLines":0,"cacheNodes":1}});
         json!({"runs":[run,run,run],"median":timings,"rangeMs":0})
@@ -105,6 +107,7 @@ fn compact_profile_preserves_noise_failures_and_slowest_scan_on_fallback() {
     let full = content(result.clone(), true);
     assert_eq!(full["structuredContent"], json!(result));
     let compact = content(result, false);
+    assert!(!compact.to_string().contains("private storage query"));
     let p = &compact["structuredContent"]["engine"]["profile"];
     assert_eq!(p["savingAboveNoise"], true);
     assert!(p.get("hint").is_none());
@@ -118,6 +121,7 @@ fn compact_profile_preserves_noise_failures_and_slowest_scan_on_fallback() {
     runs[1]["topScans"][0]["columns"] = json!(vec!["x".repeat(1024); 70]);
     runs[2] = json!({"status":"failed","cache":"warm","reason":"Timeout"});
     let reply = content(serde_json::from_value(body).unwrap(), true);
+    assert!(!reply.to_string().contains("private storage query"));
     let body = &reply["structuredContent"];
     assert_eq!(
         serde_json::from_str::<Value>(reply["content"][0]["text"].as_str().unwrap()).unwrap(),

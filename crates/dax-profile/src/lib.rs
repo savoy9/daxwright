@@ -1,7 +1,9 @@
-//! Timings come only from the engine. Keep DAX, cells and trace fields off the wire.
+//! Timings come only from the engine. Only explicit details may include
+//! storage queries; never return replay DAX, cells or raw trace events.
 mod measure;
 mod ownership;
 mod query;
+mod series;
 mod summary;
 
 use dax_contract::{
@@ -10,7 +12,7 @@ use dax_contract::{
 };
 use dax_live::{Cancellation, Execution, Query, Runner, Target};
 use dax_model::Load;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use xmla_rs::{Connection, Rowset, trace::ActivityId};
 
 pub const DEFAULT_BUDGET: Budget = Budget {
@@ -36,6 +38,7 @@ pub struct Request<'a> {
     pub comparison: Comparison<'a>,
     pub runs: u32,
     pub cache: Cache,
+    pub details: bool,
 }
 
 fn clear_cache(connection: &mut Connection) -> Result<(), String> {
@@ -66,55 +69,57 @@ fn time_queries(
     let mut first: Option<Vec<Rowset>> = None;
     runner.remaining()?;
     ownership::traced(connection, |connection, trace| {
-        // Alternate AB and BA so neither version always gets the first turn.
-        for round in 0..request.runs {
-            for side in 0..queries.len() {
-                let index = (side + round as usize) % queries.len();
-                let series = if index == 0 {
-                    &mut profile.baseline
-                } else {
-                    profile.candidate.as_mut().unwrap()
-                };
-                let cache = request.cache;
-                let mut attempt = || -> Result<Run, String> {
-                    if cache == Cache::Cold {
-                        runner.check_query_budget()?;
-                        clear_cache(connection)?;
-                    }
-                    let id = ActivityId::new_v4();
-                    let result = runner.trace_query(connection, &queries[index], id)?;
-                    // ExecutionMetrics does not sum rows across EVALUATE statements.
-                    let rows = (result.len() == 1).then(|| result[0].rows.len());
-                    if comparable {
-                        if let Some(original) = &first {
-                            comparable = *original == result;
-                        } else {
-                            first = Some(result);
-                        }
-                    }
-                    let timeout = runner.remaining()?.min(Duration::from_secs(30));
-                    let events = trace.query_events(id, timeout).map_err(
-                        |_| "Trace lost or incomplete. Check trace permissions and the timeout.",
-                    )?;
-                    let projected = events.iter().map(measure::Event::from).collect::<Vec<_>>();
-                    Ok(
-                        measure::measure(&projected, cache, rows).unwrap_or_else(|reason| {
-                            Run::Failed {
-                                cache,
-                                reason: reason.into(),
-                            }
-                        }),
-                    )
-                };
-                match attempt() {
-                    Ok(run) => series.runs.push(run),
-                    Err(reason) => {
-                        // A broken subscription cannot safely delimit another request.
-                        series.runs.push(Run::Failed { cache, reason });
-                        return Ok(());
+        let cache = request.cache;
+        let details = request.details;
+        let runs = series::run(
+            request.runs,
+            queries.len(),
+            cache,
+            |index| {
+                if cache == Cache::Cold {
+                    runner.check_query_budget()?;
+                    clear_cache(connection)?;
+                }
+                let id = ActivityId::new_v4();
+                let result = runner.trace_query(connection, &queries[index], id)?;
+                // ExecutionMetrics does not sum rows across EVALUATE statements.
+                let rows = (result.len() == 1).then(|| result[0].rows.len());
+                if comparable {
+                    if let Some(original) = &first {
+                        comparable = *original == result;
+                    } else {
+                        first = Some(result);
                     }
                 }
-            }
+                let deadline = Instant::now() + runner.remaining()?.min(Duration::from_secs(30));
+                Ok(series::Pending { id, rows, deadline })
+            },
+            |pending| {
+                let series::Pending { id, rows, deadline } = pending;
+                let timeout = deadline
+                    .checked_duration_since(Instant::now())
+                    .ok_or("Trace deadline elapsed.")?;
+                let events = trace.query_events(id, timeout).map_err(
+                    |_| "Trace lost or incomplete. Check trace permissions and the timeout.",
+                )?;
+                let projected = events.iter().map(measure::Event::from).collect::<Vec<_>>();
+                Ok(
+                    measure::measure(&projected, cache, rows, details).unwrap_or_else(|reason| {
+                        Run::Failed {
+                            cache,
+                            reason: reason.into(),
+                        }
+                    }),
+                )
+            },
+        );
+        for (index, run) in runs {
+            let series = if index == 0 {
+                &mut profile.baseline
+            } else {
+                profile.candidate.as_mut().unwrap()
+            };
+            series.runs.push(run);
         }
         Ok(())
     })?;
@@ -251,7 +256,7 @@ pub fn profile_cancellable(
         _ => None,
     });
     let truncated = all.clone().count() < (count * request.runs) as usize || all.clone().any(|run| {
-        matches!(run, Run::Measured { top_scans, timings, .. } if timings.scans > top_scans.len() as u64 || top_scans.iter().any(|s| s.more_columns))
+        matches!(run, Run::Measured { top_scans, timings, plan, .. } if timings.scans > top_scans.len() as u64 || plan.more_operators || top_scans.iter().any(|s| s.more_columns || s.query_truncated))
     });
     if let Some(reason) = &failed
         && all.clone().all(|r| matches!(r, Run::Failed { .. }))

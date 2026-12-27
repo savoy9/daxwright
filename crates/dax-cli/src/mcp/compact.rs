@@ -77,6 +77,12 @@ fn series(series: Series) -> CompactSeries {
             .chain(top_scans)
             .max_by_key(|s| (s.duration_ms, s.cpu_ms));
     }
+    if let Some(scan) = &mut summary.slowest_scan {
+        scan.query = None;
+        scan.query_truncated = false;
+        scan.estimated_rows = None;
+        scan.estimated_bytes = None;
+    }
     summary
 }
 

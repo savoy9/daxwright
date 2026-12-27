@@ -2,6 +2,10 @@ use super::*;
 use crate::summary::{above_noise, summarize};
 use dax_contract::profile::Series;
 
+fn measure(events: &[Event<'_>], cache: Cache, rows: Option<usize>) -> Result<Run> {
+    super::measure(events, cache, rows, false)
+}
+
 fn event(class: EventClass, sub: i64, start: i64, end: i64, cpu: i64) -> Event<'static> {
     Event {
         class,
@@ -118,6 +122,65 @@ fn direct_query_reports_each_source_wait_not_fabricated_cpu() {
             timings.vertipaq_cpu_ms
         ),
         (90, 70, 0)
+    );
+}
+
+#[test]
+fn details_add_storage_text_only_to_top_scans_without_changing_measurements() {
+    let mut events = sample(100);
+    events[2].text = Some("Spool: #Records=7");
+    for ms in 1..=6 {
+        let mut source = event(DirectQueryEnd, 0, 10, 10 + ms, 0);
+        source.text = Some(if ms == 1 {
+            "omitted"
+        } else {
+            "SELECT [Stock].[Qty] WHERE [Sku]='private'"
+        });
+        events.push(source);
+    }
+    let plain = measure(&events, Cache::Warm, Some(1)).unwrap();
+    let json = serde_json::to_string(&plain).unwrap();
+    assert!(!json.contains("private") && !json.contains("Spool"));
+    let Run::Measured {
+        timings,
+        top_scans,
+        plan,
+        ..
+    } = super::measure(&events, Cache::Warm, Some(1), true).unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(timings, measured(&events));
+    assert_eq!(top_scans.len(), 5);
+    assert!(
+        top_scans
+            .iter()
+            .all(|s| s.direct_query && s.query.as_deref() == events[6].text)
+    );
+    assert_eq!(plan.top_operators[0].records, 7);
+}
+
+#[test]
+fn query_timeout_keeps_earlier_measurements() {
+    use crate::series::{self, Pending};
+    let runs = series::run(
+        2,
+        2,
+        Cache::Warm,
+        |index| {
+            if index == 1 {
+                return Err("Timeout".into());
+            }
+            Ok(Pending {
+                id: xmla_rs::trace::ActivityId::new_v4(),
+                rows: Some(1),
+                deadline: std::time::Instant::now(),
+            })
+        },
+        |job| measure(&sample(100), Cache::Warm, job.rows).map_err(String::from),
+    );
+    assert!(
+        matches!(runs.as_slice(), [(0, Run::Measured { .. }), (1, Run::Failed { reason, .. })] if reason == "Timeout")
     );
 }
 

@@ -96,6 +96,10 @@ struct Profile {
     /// Include each run, its top scans and plan counts. Oversized replies fall back to compact.
     #[serde(default)]
     full: bool,
+    /// Include full runs with xmSQL or DirectQuery text and top physical operators.
+    /// May contain filter values and model names. Treat as business data; never log.
+    #[serde(default)]
+    details: bool,
     /// Includes warm-ups and equivalence checks (default 32).
     max_queries: Option<NonZeroU32>,
     /// Total across all queries (default 100000).
@@ -148,6 +152,7 @@ impl Profile {
             edits: edits.as_ref(),
             comparison,
             runs: self.runs.map_or(5, NonZeroU32::get),
+            details: self.details,
             cache: if self.clear_cache {
                 Cache::Cold
             } else {
@@ -360,7 +365,7 @@ pub(super) fn call(
     }
     if name == "profile" {
         let args = parse::<Profile>(args)?;
-        return Ok((args.run(folder, cancellation)?, args.full));
+        return Ok((args.run(folder, cancellation)?, args.full || args.details));
     }
     let execute = |live: Live,
                    op: Operation<'_>,

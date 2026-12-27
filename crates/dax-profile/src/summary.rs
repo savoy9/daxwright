@@ -1,6 +1,6 @@
-use dax_contract::profile::{Plan, Run, Scan, Series, Timings};
+use dax_contract::profile::{Plan, PlanOperator, Run, Scan, Series, Timings};
 
-pub fn add_plan(plan: &mut Plan, sub: i64, text: &str) -> Result<(), &'static str> {
+pub fn add_plan(plan: &mut Plan, sub: i64, text: &str, details: bool) -> Result<(), &'static str> {
     let lines = match sub {
         1 | 4 => &mut plan.logical_lines,
         2 => &mut plan.physical_lines,
@@ -18,6 +18,27 @@ pub fn add_plan(plan: &mut Plan, sub: i64, text: &str) -> Result<(), &'static st
                 .parse()
         {
             plan.max_records = Some(plan.max_records.unwrap_or(0).max(n));
+            if details
+                && sub == 2
+                && let Some((operator, _)) = line.split_once(':')
+                && !operator.is_empty()
+                && operator.len() <= 128
+            {
+                let top = &mut plan.top_operators;
+                let index = top.partition_point(|op| op.records >= n);
+                top.insert(
+                    index,
+                    PlanOperator {
+                        line: *lines,
+                        operator: operator.to_owned(),
+                        records: n,
+                    },
+                );
+                if top.len() > 5 {
+                    top.pop();
+                    plan.more_operators = true;
+                }
+            }
         }
     }
     Ok(())
@@ -40,8 +61,7 @@ pub fn scan(mut text: &str, duration_ms: u64, cpu_ms: Option<u64>, direct_query:
     let mut columns = Vec::new();
     let mut more_columns = false;
     let mut callback = false;
-    // Only project qualified identifiers. Do not return snippets of predicates,
-    // literals, comments, source SQL, or the DAX inside a callback.
+    // Keep predicates, literals and comments out of the default summary.
     while !text.is_empty() {
         if !direct_query && text.starts_with("[CallbackDataID(") {
             callback = true;
@@ -99,7 +119,34 @@ pub fn scan(mut text: &str, duration_ms: u64, cpu_ms: Option<u64>, direct_query:
         columns,
         more_columns,
         callback,
+        query: None,
+        query_truncated: false,
+        estimated_rows: None,
+        estimated_bytes: None,
     }
+}
+
+pub fn include_query(scan: &mut Scan, text: &str) {
+    const MAX_BYTES: usize = 4096;
+    let text = text.trim();
+    if !scan.direct_query
+        && let Some(footer) = text.lines().next_back()
+        && let Some(size) = footer.strip_prefix("[Estimated size (volume, marshalling bytes): ")
+        && let Some((rows, bytes)) = size.strip_suffix(']').and_then(|s| s.split_once(", "))
+        && let (Ok(rows), Ok(bytes)) = (rows.parse(), bytes.parse())
+    {
+        scan.estimated_rows = Some(rows);
+        scan.estimated_bytes = Some(bytes);
+    }
+    let mut prefix = &text[..text.floor_char_boundary(MAX_BYTES)];
+    scan.query_truncated = prefix.len() < text.len();
+    if scan.query_truncated
+        && let Some(end) = prefix.rfind(char::is_whitespace)
+        && end >= MAX_BYTES / 2
+    {
+        prefix = &prefix[..end];
+    }
+    scan.query = (!prefix.is_empty()).then(|| prefix.trim_end().to_owned());
 }
 
 pub fn summarize(series: &mut Series) {
@@ -163,10 +210,56 @@ mod tests {
             &mut plan,
             2,
             &"Cache: secret #Records=4321 foo\n".repeat(30_000),
+            false,
         )
         .unwrap();
         assert_eq!(plan.cache_nodes, 30_000);
         assert_eq!(plan.max_records, Some(4321));
         assert!(serde_json::to_string(&plan).unwrap().len() < 128);
+    }
+
+    #[test]
+    fn rank_physical_operators_across_plans_and_keep_line_order_for_ties() {
+        let mut plan = Plan::default();
+        add_plan(&mut plan, 1, "Logical: #Records=900", true).unwrap();
+        add_plan(&mut plan, 2, "\nNoCount:\nSmall: #Records=1\nA: #Records=50\nB: #Records=50\nC: #Records=2\nD: #Records=3", true).unwrap();
+        add_plan(
+            &mut plan,
+            2,
+            "Spool: IterPhyOp #Records=85 #KeyCols=1",
+            true,
+        )
+        .unwrap();
+        assert_eq!(plan.max_records, Some(900));
+        assert!(plan.more_operators);
+        assert_eq!(
+            plan.top_operators
+                .iter()
+                .map(|op| (op.line, op.operator.as_str(), op.records))
+                .collect::<Vec<_>>(),
+            [
+                (7, "Spool", 85),
+                (3, "A", 50),
+                (4, "B", 50),
+                (6, "D", 3),
+                (5, "C", 2)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_long_scan_keeps_its_estimates_and_a_valid_utf8_prefix() {
+        let mut s = scan("", 1, None, false);
+        let text = format!(
+            "SELECT {}\n[Estimated size (volume, marshalling bytes): 74, 1184]",
+            "界".repeat(2000)
+        );
+        include_query(&mut s, &text);
+        let prefix = s.query.unwrap();
+        assert!(s.query_truncated && prefix.len() <= 4096 && text.starts_with(&prefix));
+        assert_eq!(
+            (s.estimated_rows, s.estimated_bytes),
+            (Some(74), Some(1184))
+        );
     }
 }

@@ -1,4 +1,4 @@
-//! Only derived measurements and owned trace IDs cross the wire.
+//! Storage queries are opt-in business data. Never serialize raw trace events.
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -112,6 +112,17 @@ pub struct Scan {
     pub columns: Vec<String>,
     pub more_columns: bool,
     pub callback: bool,
+    /// Opt-in xmSQL or DirectQuery source text. May contain business data.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub query_truncated: bool,
+    /// VertiPaq's estimated result volume, not an observed row count.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub estimated_rows: Option<u64>,
+    /// Estimated marshalling size, not memory consumption.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub estimated_bytes: Option<u64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -123,6 +134,19 @@ pub struct Plan {
     pub cache_nodes: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_records: Option<u64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub top_operators: Vec<PlanOperator>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub more_operators: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PlanOperator {
+    /// One-based nonempty line in the physical plan.
+    pub line: usize,
+    pub operator: String,
+    pub records: u64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]

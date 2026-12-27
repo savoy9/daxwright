@@ -9,13 +9,16 @@ or `--as-user`. `profile` also runs over MCP. `cleanup` is CLI-only.
 $target = @('--service', 'powerbi://api.powerbi.com/v1.0/myorg/Example', 'DispatchLab')
 $q = 'EVALUATE ROW("units", [Total Units], "bill", [Billed])'
 daxwright profile @target --query $q --runs 5
+daxwright profile @target --query $q --runs 1 --details
 daxwright profile @target --query $q --without '[Billed]'
 daxwright profile @target --query $q --compare $q --edits $folder
 daxwright profile @target --query 'EVALUATE ROW("value", [__equiv])' --equiv '[Total Units]' 'SUM(Dispatch[Units])'
 ```
 
-Use `-` for one query on stdin. Never log queries, results or trace fields.
-The report contains column names, so treat it as model metadata.
+Use `-` for one query on stdin. The default report contains column names.
+**Treat `--details` and MCP `details: true` replies as business data.**
+Storage queries can include model names, filter values and DAX inside
+callbacks. Never log queries, results or trace fields.
 
 ## What runs
 
@@ -55,6 +58,15 @@ minus the candidate median total. Use one of:
 as `run`. Structural changes must be deployed separately. Profiling never
 writes to the model.
 
+Queries run **one at a time** on one connection. As each result finishes,
+a separate reader collects its trace events in issue order while the next
+query runs. This removes a delivery wait between queries, not the final
+wait for outstanding events. No queries run in parallel. The driver still
+checks each activity, request and event pair. A broken subscription fails
+that run and any already-issued runs after it; earlier verified runs survive.
+The driver's 4,096-event buffer can still overflow, for example during a
+single very large query. That is a trace failure, not a partial measurement.
+
 ## Profile over MCP
 
 Call `profile` with the same [target](../../docs/commands.md#register-the-mcp-server)
@@ -81,7 +93,10 @@ medians exist, `savingAboveNoise` says whether `savedMs` passed the
 same sample-count and timing checks as a hint. It does **not** check
 results. Only `hint` recommends a rewrite. Repeat with `full: true` to
 collect the CLI report below, including each run and its top scans.
-An oversized report falls back to compact with `truncated: true`.
+`details: true` includes the full report **and** [storage text and
+operators](#inspect-a-slow-scan). `full` alone does not include them.
+An oversized report falls back to compact without query text, with
+`truncated: true`. Try `runs: 1` or the CLI for a large plan or query.
 
 Each trace uses a new session and application name because execution
 metrics lack a session ID. `notifications/cancelled` or closing stdin
@@ -95,7 +110,8 @@ the per-field `median` of measured runs only, and the total-time `rangeMs`.
 A run is `measured` or `failed`, with its cache mode. A failure has a reason
 and no timings. Partial success is `degraded`; no valid runs is `refused`.
 A lost subscription stops the series. `truncated` marks unattempted runs
-or omitted scans or columns. There is no replay DAX or result data.
+or omitted scans, columns, query text or operators. There is no replay DAX
+or result data.
 
 - `totalMs` and `cpuMs` come from QueryEnd, not client wall time. `seMs`
   accounts for overlap separately within VertiPaq and DirectQuery, preserving
@@ -119,6 +135,24 @@ beyond timer rounding fail the run. A plan cache node with no storage events
 also fails. There is no event sequence number: a missing optional event or
 entire pair that leaves no contradictory evidence cannot always be detected.
 
+### Inspect a slow scan
+
+Use `--details` or MCP `details: true` and read `runs[i].topScans` on
+either side. `query` holds the engine's xmSQL, or source text when
+`directQuery` is true, if supplied. Internal IDs are left intact. This is
+diagnostic text, not an executable replay. `queryTruncated: true` marks a
+prefix of at most 4,096 UTF-8 bytes, split at whitespace where possible.
+`callback` and column detection use the entire scan, even beyond that prefix.
+`estimatedRows` and `estimatedBytes` come from the VertiPaq estimated volume
+and marshalling size footer when present. Neither is an actual row count or
+a memory measurement.
+
+`plan.topOperators` lists up to five physical operators by descending
+`#Records`, with ties in plan order. `line` counts nonempty physical lines
+from one. `moreOperators: true` means lower-ranked entries were omitted.
+Compare the largest record counts with the size of your result; a large
+intermediate result can explain expensive formula engine work.
+
 ## Recovering a trace
 
 Run `daxwright cleanup @target` from the same local account. Read
@@ -134,6 +168,26 @@ If a create never reached the server, a local record alone causes no delete.
 
 ## Evidence and limits
 
+On the same disposable 200,000-row Import model in the service, three
+release CLI calls per case measured the following wall times in seconds.
+The comparison replaced a per-row `ROUND` with a sum in a query-scoped
+measure. Each measured query reported one scan in both versions.
+
+| Workload | Wait after each query | Ordered reader | Blocking event wait, median before / after |
+|---|---|---|---|
+| Five warm runs | 17.08, 20.99, 20.96 | 7.58, 6.27, 6.39 | 10.79 / 1.75 |
+| Five edit pairs | 45.58, 27.83, 27.31 | 8.45, 10.42, 8.45 | 19.52 / 2.46 |
+
+The new calls spent 2.84–3.27 s connecting, 1.17–2.78 s loading metadata
+for edits only, 0.10–0.20 s warming up, 0.41–0.62 s on trace discovery,
+creation and subscription together, 0.65–1.10 s executing measured
+requests and 0.15–0.26 s deleting the trace. Only the wait after the last
+response counts as blocking with the reader. Connection times varied and
+one earlier deletion took 14.42 s, so the entire wall-time difference is
+not attributable to the reader. Per-call engine medians were 31–47 ms
+before and 47 ms after for the original, 5–17 ms before and 0 ms after for
+the edit, within one observed clock step.
+
 On a disposable synthetic Import model, separate AMO listeners recorded
 query and scan ends by database and cache matches by session. The last
 three measured requests in each of five workloads (cold, warm, callback,
@@ -141,11 +195,13 @@ formula-only and multi-scan) matched on total, FE, SE, query CPU, VertiPaq
 CPU, scans and hits. Request IDs joined the recordings. The observer did
 not use profiler timings to derive its expected numbers.
 
-On a synthetic 200,000-row Import table, five warm runs and a five-pair
-edit comparison over stdio matched the CLI's run structure and scan counts
-(one per run). Separate requests varied in elapsed time. Cancellation and
-stdin closure each removed a trace confirmed active by ID. An eight-second
-budget returned one measured run and a failure, not a fabricated zero.
+Over stdio the compact warm and comparison replies took 6.16 and 8.43 s
+and occupied 660 and 1,019 bytes before MCP duplication. On a separate
+three-scan query, both CLI and MCP details identified one `ROUND` callback,
+estimated at 74 rows and 1,184 bytes, and a physical spool with 71 records.
+Cancellation and stdin closure each removed a trace confirmed active by
+ID. A 9.5-second budget on a 100-run request kept 51 verified runs, marked
+seven attempts failed and left no trace.
 
 Killing before subscription readiness and during a run left traces that
 cleanup removed. The same command skipped an active owner. Offline tests
