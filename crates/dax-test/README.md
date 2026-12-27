@@ -2,7 +2,9 @@
 
 `test` checks explicit expectations. `equiv` compares two versions over
 generated filter contexts. Both use Power BI for every value. Neither writes
-to a dev model. Fixtures create their own temporary model. Keep the suite and synthetic inputs beside the model in Git.
+to a dev model. Small fixtures create their own temporary model. For repeated
+measurements, [keep an imported fixture](#kept-import-fixtures) instead.
+Keep the suite and synthetic inputs beside the model in Git.
 Keep live results, connection details and snapshots private.
 
 ## Run a suite
@@ -280,6 +282,112 @@ columns, Int64 limits, currency in ten-thousandths (including
 text. This engine rejected positive currency `9223372036854775807` at
 materialization, despite successful Calculate; `9223372036854775806` and
 `-9223372036854775807` loaded exactly. Never round an unsupported value.
+
+### Kept Import fixtures
+
+Use the [hosted helper, sign-in and permissions](#hosted-fixtures) above.
+`fixture deploy` creates **only** a synthetic model in a dedicated service
+workspace. It never reads a model folder or accepts a source, M expression,
+connection or credentials. Only deploy trusted recipes: measures contain DAX,
+and other workspace users can see the rows, model and measures.
+
+The [sales recipe](examples/sales.json) imports ten million sales and a
+thousand stores. From the repo root:
+
+```powershell
+$workspace = 'powerbi://api.powerbi.com/v1.0/myorg/Example'
+$recipe = 'crates/dax-test/examples/sales.json'
+$cases = 'crates/dax-test/examples/sales-tests.json'
+daxwright test $cases --model $recipe --check
+$deployment = daxwright fixture deploy $recipe --workspace $workspace | ConvertFrom-Json
+if ($LASTEXITCODE) { throw $deployment.reason }
+daxwright fixture list --workspace $workspace
+$target = @('--service', $workspace, $deployment.engine.fixtures[0].model)
+daxwright run @target --query 'EVALUATE ROW("rows", COUNTROWS(Sales), "returns", MIN(Sales[Units]))'
+daxwright test $cases --model $recipe @target
+daxwright equiv @target '[Slow Units]' '[Fast Units]' --tolerance 0 --timeout-ms 120000
+daxwright profile @target --query 'EVALUATE ROW("value", [__equiv])' --equiv '[Slow Units]' '[Fast Units]' --runs 5
+```
+
+`test --model recipe.json` uses the helper to bind **dev model** cases
+offline, without deploying or checking freshness. Supply the deployed
+target explicitly. Don't use `--fixtures` or `--edits` with a recipe.
+The slow measure rounds every price to cents before testing the threshold.
+The fast measure filters the exact currency range with `KEEPFILTERS`, so
+existing price filters still apply. Equivalence covers only tested contexts.
+For cold timings append `--clear-cache` to `profile` **only on an isolated
+model**: it clears cached results for all users of that model.
+
+#### Recipe format
+
+```json
+{
+  "name": "tiny", "seed": 7,
+  "tables": [
+    {"name": "Shop", "rows": 3, "columns": []},
+    {"name": "Orders", "rows": 10000, "columns": [
+      {"name": "ShopId", "type": "integer", "min": "1", "count": 3, "hotEvery": 5},
+      {"name": "Amount", "type": "currency", "min": "10000", "count": 200,
+       "blankEvery": 31, "set": [{"row": 51, "value": "-1234"}]}
+    ], "measures": [{"name": "Total", "expression": "SUM(Orders[Amount])"}]}
+  ],
+  "relationships": [{"fromTable": "Orders", "fromColumn": "ShopId", "toTable": "Shop"}]
+}
+```
+
+Use a stable lowercase key (1–48 letters, digits, `_` or `-`, starting with
+a letter), an unsigned 32-bit seed, 1–32 tables, 1–100,000,000 rows per
+table and up to 64 generated columns per table. Use letters, digits, spaces
+and underscores in model identifiers; start with a letter or underscore.
+Each table gets a one-based integer `RowId`. Relationships go from an
+integer column to that key on the one side. Choose compatible ranges.
+
+`min` is a string. `count` is the number of consecutive values starting
+there (1–100,000,000). For `integer` and `currency` supply signed whole
+numbers within ±10¹², in **ten-thousandths** for currency. `dateTime`
+uses calendar dates (`yyyy-MM-dd`, 1900–9999) at midnight. For `string`
+use `values` instead of `min` and `count`: nonempty Unicode strings without
+control characters. Avoid labels that differ only in case under model
+collation. A given column cycles through the range in a fixed permutation
+based on its position and the seed, not independent random draws. Repeated
+values in a list give weights. `hotEvery` picks the first value every Nth
+row, then `blankEvery` sets every Nth row to blank. `set` overrides both
+at specific row IDs, with a typed string or JSON `null` for blank.
+
+The helper targets compatibility level 1702 so `equiv` can read selection
+expressions, calendars and functions. It generates only M Import partitions and runs a full refresh
+(15-minute command timeout). No gateway or external storage. Before
+marking the model ready, it checks the definition and object states; the
+CLI checks ownership, row and distinct key counts, key sums, complete
+range aggregates, samples and every planted value. Limit checks to 512
+values per table. This is not a full row comparison. The service's TOM
+`estimatedBytes` is an estimate, not an on-disk file size.
+
+#### Reuse and removal
+
+Read `engine.fixtures` for the key, generated model name, state, fingerprint
+and size. A repeated deploy reads metadata only (`current`). A changed
+seed, shape, model definition or generator version is **stale** (exit 2).
+The service annotation is sufficient to check freshness without a local
+cache. Changing `name` creates a different fixture. Listing shows marked
+models, including `incomplete` imports, not a grant of deletion rights.
+
+```powershell
+# Only when replacing a stale model. Deletes first; no rollback.
+daxwright fixture deploy $recipe --workspace $workspace --rebuild
+# When finished, or to recover an interrupted deployment:
+daxwright fixture remove sales-lab --workspace $workspace
+```
+
+Rebuilding changes both the generated model name and service ID, and can
+break reports tied to the old model. Read the new name from the deployment.
+Keep `~/.daxwright/kept` private and persistent. Removal requires the
+local exclusive lock and verifies workspace, generated name, service ID,
+kept key and independent owner annotation before deleting by ID and
+confirming absence. Missing ownership or ambiguous identity stops the
+operation; never prune by prefix. After interruption before ID capture,
+`remove` can reconcile the exact name and owner. `cleanup --fixture`
+uses a separate ledger and cannot remove a kept model.
 
 ## Snapshots and reports
 

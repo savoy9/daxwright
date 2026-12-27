@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "returns", "kind": "dev model",
+      "input": {"query": "EVALUATE ROW(\"value\", CALCULATE(SUM(Sales[Units]), Sales[Units] < 0))"},
+      "expect": {"value": {"kind": "integer", "value": "-250"}}
+    },
+    {
+      "id": "rounding", "kind": "dev model",
+      "input": {"measure": {"name": "[Fast Units]", "filters": ["Sales[Price] < CURRENCY(49.995)"]}},
+      "expect": {"value": {"kind": "blank"}}
+    }
+  ]
+}

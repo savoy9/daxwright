@@ -12,6 +12,7 @@ static class Program
     public static string Describe(Exception e) => e switch
     {
         InvalidDataException => e.Message,
+        JsonException json => $"Invalid fixture JSON at {json.Path}, line {json.LineNumber}.",
         OperationCanceledException or TimeoutException => "Fixture cancelled or timed out.",
         HttpRequestException http => $"Power BI REST request failed ({http.StatusCode}).",
         IOException => "Check the definition and ledger paths; the run may still be active.",
@@ -31,12 +32,29 @@ static class Program
             if (args is ["cleanup", var key] && Guid.TryParseExact(key, "N", out var run))
             {
                 using var ledger = new Ledger(directory, run);
+                if (ledger.Intent.Kept != null) throw new InvalidDataException("Use fixture remove for kept models.");
                 if (ledger.Intent.Desktop) Desktop.Cleanup(directory, ledger);
                 else
                 {
                     using var service = new Hosted(ledger.Intent.Workspace);
                     service.Delete(ledger);
                 }
+            }
+            else if (args is ["kept", var action, var workspace, var argument])
+            {
+                var recipe = action is "deploy" or "rebuild" or "schema" ? new Import(File.ReadAllText(argument)) : null;
+                if (action == "schema")
+                {
+                    var model = recipe!.Bind().Model;
+                    var declarations = model.Tables.Cast<MetadataObject>().Concat(model.Relationships)
+                        .Select(item => TmdlSerializer.SerializeObject(item, true));
+                    Console.WriteLine(JsonSerializer.Serialize(new { schema = string.Join("\n\n", declarations) }));
+                    return 0;
+                }
+                using var service = new Hosted(workspace);
+                var models = service.Kept(Path.Combine(home, ".daxwright", "kept"), action, argument, recipe, stop.Token);
+                Console.WriteLine(JsonSerializer.Serialize(new { models }));
+                return 0;
             }
             else if (args is ["fixture"])
             {

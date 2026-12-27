@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using TOM = Microsoft.AnalysisServices.Tabular;
 
-sealed class Hosted : IDisposable
+sealed partial class Hosted : IDisposable
 {
     const string Prefix = "powerbi://api.powerbi.com/v1.0/myorg/";
     readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false })
@@ -56,13 +56,13 @@ sealed class Hosted : IDisposable
 
     JsonNode Get(string path) => JsonNode.Parse(http.GetStringAsync(path).GetAwaiter().GetResult())!;
 
-    TOM.Server Open(string? catalog = null)
+    TOM.Server Open(string? catalog = null, int timeout = 60)
     {
         var server = new TOM.Server { AccessToken = new(token, expires) };
         try
         {
             var target = catalog == null ? "" : $"Initial Catalog={catalog};";
-            server.Connect($"Data Source={workspace};{target}Application Name=Daxwright;Connect Timeout=20;Timeout=60;");
+            server.Connect($"Data Source={workspace};{target}Application Name=Daxwright;Connect Timeout=20;Timeout={timeout};");
             return server;
         }
         catch { server.Dispose(); throw; }
@@ -97,6 +97,7 @@ sealed class Hosted : IDisposable
         if (!Guid.TryParse(db.ID, out var actual) || actual != id)
             throw new InvalidDataException("XMLA and service model IDs differ.");
         var marker = db.Model.Annotations.Find(FixtureModel.Marker)?.Value;
+        VerifyKind(intent, db.Model.Annotations.Find(Import.Kind)?.Value);
         intent.Verify(group, db.Name, ledger.Id, id, marker);
         if (Find(intent) != id) throw new InvalidDataException("Fixture identity changed.");
         ledger.Bind(id);

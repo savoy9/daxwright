@@ -230,6 +230,7 @@ impl Runner {
                 comparison: None,
                 profile: None,
                 cleanup: None,
+                fixtures: None,
                 finding: None,
                 nodes: None,
             },

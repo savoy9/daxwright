@@ -121,6 +121,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `why_blank` | Where does the blank start? |
 | `profile` | How expensive is this query, and which scans cost the most? |
 | `cleanup` | Which abandoned traces did this local account remove, or which fixture model did it confirm absent? |
+| `fixture` | Which kept synthetic Import models are deployed, current or ready to remove? |
 | `find` (planned) | Which workspaces and models can I reach? |
 | `stats` (planned) | Which tables and columns use the most storage? |
 | `export` (planned) | What is the TMDL of this live model? |
@@ -247,6 +248,7 @@ Available without engine access on TMDL files. See [coverage and known gaps](../
 - [Typed JSON cases](../crates/dax-test/#run-a-suite) beside the model: a measure and filters or a query, with scalar, table, expected error, structure or snapshot assertions. Check bindings and input types offline before authentication.
 - Every case names its kind: **fixture**, using made-up rows kept in Git, or **dev model**, querying an existing development model. [Fixture management](../crates/dax-test/#fixtures-and-targets) checks typed inputs, stale schema, keys and relationships offline. The target (local Desktop or hosted workspace) is configurable independently of the cases.
 - [Hosted fixtures](../crates/dax-test/#hosted-fixtures) share one temporary model of constant calculated tables per invocation. Verify rows and calculated objects before cases; recover interrupted deletion with `cleanup --fixture`. These test answers, not storage performance.
+- [Kept Import fixtures](../crates/dax-test/#kept-import-fixtures) generate seeded rows in Power Query for repeated service measurements. Deploy once, check freshness from the model, and explicitly rebuild or remove only owned models.
 - [Local fixtures](../crates/dax-test/#local-fixtures) use the same generator and readback in a disposable Windows Desktop project. Open without refresh, verify ownership before close or optional Bridge reload, and recover abandoned windows and projects with `cleanup --fixture`. No dev-model fallback.
 - [Private snapshots](../crates/dax-test/#snapshots-and-reports): record selected values outside Git before a change and compare after
 - `equiv`: compare two versions over a generated set of contexts, always including totals, blanks and single-value filters
@@ -294,11 +296,13 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 
 ### Later
 
+Kept fixtures on Desktop, incremental refresh and Direct Lake.
+
 Language server, best-practice linting beyond correctness, model-wide safe rename, model-level semantic diff and TMDL export without .NET.
 
 ### Not planned
 
-Our own DAX engine, a full IDE, authoring or deploying users' own models, and a general Power BI MCP server. Temporary models owned by a fixture run are in scope.
+Our own DAX engine, a full IDE, authoring or deploying users' own models, and a general Power BI MCP server. Temporary and kept synthetic models owned by Daxwright are in scope.
 
 ## Still unknown
 

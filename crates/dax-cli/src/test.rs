@@ -170,7 +170,13 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
         return Err("Choose one of --check, --record or --snapshot.".into());
     }
     let path = folder.or(edits).ok_or(USAGE)?;
-    let base = load(path)?;
+    let recipe =
+        folder.is_some() && path.is_file() && path.extension().is_some_and(|e| e == "json");
+    let base = if recipe {
+        dax_test::suite::recipe_schema(path)?
+    } else {
+        load(path)?
+    };
     let candidate = edits.filter(|_| folder.is_some()).map(load).transpose()?;
     let load = candidate.as_ref().unwrap_or(&base);
     let mut config: Config = match config_file {
@@ -187,6 +193,11 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
         .map(|path| Fixtures::parse(&read(path)?, &base).map_err(|e| format!("{path}: {e}")))
         .transpose()?;
     let suite = Suite::parse(&read(suite.ok_or(USAGE)?)?, load, &selected)?;
+    if recipe && (suite.needs_fixtures() || edits.is_some() || fixtures.is_some()) {
+        return Err(
+            "Use a recipe only for dev model cases without edits or temporary fixtures.".into(),
+        );
+    }
     if candidate.is_some() && !suite.needs_fixtures() {
         return Err("Use --edits without --model for dev-only tests.".into());
     }

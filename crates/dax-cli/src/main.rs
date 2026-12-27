@@ -15,7 +15,7 @@ use live::{Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright test <suite.json> (--model <TMDL folder> [--edits <candidate>] | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright test <suite.json> (--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -24,6 +24,9 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright profile (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> [--compare <DAX|-> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright cleanup (--desktop <port> | --service <workspace URL> <model>) [--id <trace ID>] [--timeout-ms <ms>]
        daxwright cleanup --fixture <run ID>
+       daxwright fixture deploy <recipe.json> --workspace <workspace URL> [--rebuild]
+       daxwright fixture list --workspace <workspace URL>
+       daxwright fixture remove <key> --workspace <workspace URL>
        daxwright mcp [TMDL folder]
 
 Profile defaults to 5 warm runs after one discarded warm-up per version.
@@ -31,7 +34,8 @@ Profile defaults to 5 warm runs after one discarded warm-up per version.
 not columns already in memory. Traces may need more permissions than queries.
 Profile and cleanup do not support View As (--role or --as-user).
 --equiv uses a [__equiv] placeholder and an output named value.
-Cleanup only removes inactive, locally owned traces or a verified fixture model.
+Cleanup only removes inactive, locally owned traces or a verified temporary fixture model.
+Fixture deploy keeps a synthetic Import model. --rebuild deletes a stale owned model first.
 
 For other query commands, append [--role <name>]... [--as-user <UPN>].
 Desktop requires at least one role with --as-user.";
@@ -66,7 +70,7 @@ fn main() -> ExitCode {
         };
     }
     if matches!(args.as_slice(), [flag] if flag == "--help" || flag == "-h")
-        || matches!(args.as_slice(), [command, flag] if matches!(command.as_str(), "profile" | "cleanup") && matches!(flag.as_str(), "--help" | "-h"))
+        || matches!(args.as_slice(), [command, flag] if matches!(command.as_str(), "profile" | "cleanup" | "fixture") && matches!(flag.as_str(), "--help" | "-h"))
     {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
@@ -112,6 +116,22 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
+    if command == "fixture" {
+        let (action, argument, flag, workspace) = match (source.as_str(), args) {
+            ("list", [flag, workspace]) => ("list", "-", flag, workspace),
+            ("remove" | "deploy", [arg, flag, workspace]) => {
+                (source.as_str(), arg.as_str(), flag, workspace)
+            }
+            ("deploy", [arg, flag, workspace, rebuild]) if rebuild == "--rebuild" => {
+                ("rebuild", arg.as_str(), flag, workspace)
+            }
+            _ => return Err(USAGE.into()),
+        };
+        if flag != "--workspace" || workspace.starts_with("--") || argument.starts_with("--") {
+            return Err(USAGE.into());
+        }
+        return dax_test::suite::kept(action, workspace, argument);
+    }
     if command == "cleanup"
         && source == "--fixture"
         && let [id] = args

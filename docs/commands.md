@@ -10,6 +10,7 @@ replace the sample port or workspace and model with your own target.
 | [Find definitions](#register-the-mcp-server) | None | `lookup` |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | No |
+| [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
 | [Compare two versions](#compare-a-rewrite) | `equiv` | Yes |
 | [Debug a visual cell](#explain-a-visual-cell) | `probe`, `explain`, `diverge`, `why_blank` | Yes |
 | [Measure a query](#profile-a-query) | `profile` | Yes |
@@ -118,6 +119,11 @@ No open model, port or workspace is needed. Both targets use the optional
 .NET helper for fixture setup and cleanup. Add `--check` for an offline
 check without the helper, sign-in or writes. Fixtures test answers, not performance.
 For an interrupted run, use `daxwright cleanup --fixture <run-id>` from the same account.
+
+For repeated performance measurements, use
+`daxwright fixture deploy recipe.json --workspace <workspace URL>` instead.
+This [kept Import model](../crates/dax-test/#kept-import-fixtures) stays
+until `fixture remove`. Query the returned model name with `--service`.
 
 ## Test as a role or user
 
