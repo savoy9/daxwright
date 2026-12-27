@@ -142,6 +142,26 @@ not a cross join. Scalar aggregation arguments do not add row keys.
 Literal `IN` lists and `&&`/`||` predicates work with the same checks.
 Select the whole predicate if the right side is skipped on some rows.
 
+In `CALCULATE` and `CALCULATETABLE`, select **`KEEPFILTERS(...)` itself**
+to see the distinct keys visible after context transition and *all* the
+call's filters. Select its argument instead for the predicate results or
+input table **before** application. For example, in a West cell:
+
+```dax
+CALCULATE([Total Units], KEEPFILTERS(Dispatch[Depot] = "East"))
+```
+
+The predicate is true for East, but the wrapper has no rows: East
+intersected with West is empty. Without the wrapper, East replaces West.
+These are visible keys, not an enumeration of all filters on the model.
+The engine projects `VALUES` for one key or existing tuples for several
+keys from one table. It checks a `CALCULATETABLE` of those keys against
+an independent `CALCULATE` of the row serializer. No intersection in Rust.
+For example, `FILTER(ALL(Dispatch[Depot]), ...)` and `VALUES(Dispatch[Depot])`
+retain their lineage. An unknown or mixed-table key set cannot establish
+that projection. `SUMX(KEEPFILTERS(table), ...)` changes the iterator's
+transition instead: probe the enclosing result, not that wrapper.
+
 The companion keeps the whole input and original body in `ADDCOLUMNS`.
 It checks the count, re-aggregates the full bodies (counts matches for
 `FILTER`) and rebuilds the parent with the captured child. Even a small
@@ -287,6 +307,12 @@ or on interrupted verification the result is `refused` (2), without values.
   a checked Boolean test, a matching returned arm and a skipped other arm.
   A new arithmetic operation on the same checked scalar has no counterpart
   for its extra literal: report the operation and the original scalar.
+- For a single added or removed `KEEPFILTERS` in a matched calculation,
+  `finding.keepFilters` is `added` or `removed`. Both selected replays
+  show the **effective keys**, even for the plain argument. The `cell`
+  identifies the outer sample; generated blank contexts have an empty
+  row key, so read the corresponding `EVALUATE` in the replay. Clipped,
+  equal or unmatched keys cannot establish this change.
 - For `SUM(t[c])` versus `SUMX(t,t[c]+1)` in an otherwise identical query,
   report the two aggregates, not an invented row step inside `SUM`. Check
   the complete input, column read, literal and changed body first. For a
@@ -313,7 +339,10 @@ blank-propagating operands. `cause` distinguishes `explicitBlank`, `branch`,
 denominator or to an extra `ISEMPTY` check in the same scalar frames as
 a blank `SUM`, `AVERAGE`, `MIN` or `MAX`. `COUNTROWS` and complete iterator
 inputs also identify empty tables. A nonempty all-blank iterator body is
-not an empty table. Only a blank `RELATED` **key** with nonblank foreign
+not an empty table. For a blank one-argument `SELECTEDVALUE`, `evidence`
+gives the checked count of visible values, including blank. Zero yields
+`noValues`, one `blankOperand`, and more than one `multipleValues`.
+Only a blank `RELATED` **key** with nonblank foreign
 keys on every captured input and an unambiguous active many-to-one
 relationship identifies a missing match. Nullable attributes alone do not.
 Unsupported propagation, including opaque item transformations, leaves a gap.
@@ -340,10 +369,29 @@ matched: an else arm, reversed filter forms on SKU, a grouped `AVERAGEX`
 body and a variable used as a divisor. Separate negative controls still
 report gaps for `PRODUCTX`, a different input column, unequal predicate
 domains, clipped inputs and an exhausted budget. **9 of 10**
-blank causes were localized; `SELECTEDVALUE` with multiple values was
-uncertain. None missed. Separate controls cover cancelled roots, signed
+blank causes were localized in that run; `SELECTEDVALUE` with multiple
+values was uncertain. None missed. Separate controls cover cancelled roots, signed
 zero, empty text, identity, skipped arms and budget cuts. These results
 are for the synthetic fixture, not the service.
+
+On a disposable service fixture with the eight synthetic Dispatch rows,
+[`verify_filters`](tests/findings.py) matched the expected keys in **9 of 9**
+explanations. Eight returned `ok`; the mixed `REMOVEFILTERS` case showed
+East and 13 units but the separate modifier had no standalone rows. Under
+West the two-column OR kept only West/Box (3 units). Inside `SUMX` over
+depots, only the East iteration kept East; West and North each had an
+empty child. All **8** `diverge` pairs returned `ok` (Boolean and table
+filters, both calculations, both directions), as did `why_blank` on
+the empty intersection (`noRows`).
+
+For the walkthrough, compare `CALCULATE([Billed],Dispatch[Depot]="East")`
+against the same measure with the predicate inside `KEEPFILTERS`, using
+`--column 'Dispatch[Depot]'`. The former `probe-table` gap became
+`keepFilters: added`: the second sample (blank depot) showed East versus
+no keys. Changing the depot literal as well still left a gap. Separate
+`SELECTEDVALUE` checks reported `multipleValues` at three visible depots
+and `noValues` at zero. The Desktop staging script adds a blank depot,
+so its unrestricted count is four.
 
 ## Calculation items
 

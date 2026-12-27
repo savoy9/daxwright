@@ -17,6 +17,8 @@
       "type": "string",
       "enum": [
         "noRows",
+        "multipleValues",
+        "noValues",
         "missingMatch",
         "zeroDenominator",
         "blankDenominator",
@@ -637,7 +639,7 @@
           "minimum": 0
         },
         "evidence": {
-          "description": "Checked denominator or ISEMPTY companion supporting the blank cause.",
+          "description": "Checked denominator, empty-table test or visible value count supporting the blank cause.",
           "anyOf": [
             {
               "$ref": "#/$defs/ProbeReplay"
@@ -670,6 +672,17 @@
           },
           "maxItems": 2,
           "minItems": 2
+        },
+        "keepFilters": {
+          "description": "The two node replays show visible filter keys after replacement vs intersection.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeepFiltersChange"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "kind": {
           "$ref": "#/$defs/FindingKind"
@@ -722,6 +735,13 @@
       "additionalProperties": false,
       "required": [
         "roles"
+      ]
+    },
+    "KeepFiltersChange": {
+      "type": "string",
+      "enum": [
+        "added",
+        "removed"
       ]
     },
     "McpResult": {

@@ -36,6 +36,65 @@ def card(body):
     return f'DEFINE MEASURE Dispatch[Exam] = {body}\nEVALUATE SUMMARIZECOLUMNS("v",IGNORE([Exam]))'
 
 
+def verify_filters(run):
+    depot = "Dispatch[Depot]"
+    east = f'{depot}="East"'
+    west = f'{depot}="West"'
+    keep = f"KEEPFILTERS({east})"
+    total = "[Total Units]"
+
+    def rows(data, node):
+        replay = node["replay"]
+        assert not replay["rows"]["truncated"]
+        result = data["engine"]["queries"][replay["query"]]["resultSets"][replay["resultSet"]]
+        return [[v.get("value") for v in row] for row in result["rows"]]
+
+    # Hand-computed from the fixture's East (13 units; Box 7) and West
+    # (3 units) rows. No dependency on the probe's projection or filter code.
+    for body, wrapper, keys, expected in [
+        (f"CALCULATE(CALCULATE({total},{keep}),{west})", keep, [], None),
+        (f"CALCULATE({total},{keep},Dispatch[Units]>4)", keep, [["East"]], "7"),
+        (f"CALCULATE(CALCULATE({total},{keep},REMOVEFILTERS({depot})),{west})",
+         keep, [["East"]], "13"),
+        (f"COUNTROWS(CALCULATETABLE(Dispatch,{keep}))", keep, [["East"]], "3"),
+        (f"CALCULATE(COUNTROWS(CALCULATETABLE(Dispatch,{keep})),{west})", keep, [], None),
+        (f"CALCULATE(CALCULATE({total},KEEPFILTERS(VALUES({depot}))),{west})",
+         f"KEEPFILTERS(VALUES({depot}))", [["West"]], "3"),
+        (f"CALCULATE(CALCULATE({total},KEEPFILTERS(FILTER(ALL({depot}),{east}))),{west})",
+         f"KEEPFILTERS(FILTER(ALL({depot}),{east}))", [], None),
+        (f'CALCULATE(CALCULATE({total},KEEPFILTERS({east} || Dispatch[Sku]="Box")),{west})',
+         f'KEEPFILTERS({east} || Dispatch[Sku]="Box")', [["West", "Box"]], "3"),
+    ]:
+        data = run("explain", "--query", card(body), "--cell", CELL)
+        nodes = data["engine"]["nodes"]
+        assert data["status"] == ("degraded" if "REMOVEFILTERS" in body else "ok"), body
+        assert nodes[0]["values"] == [{"kind": "blank"} if expected is None else
+                                     {"kind": "integer", "value": expected}], body
+        step, = [n for n in nodes if n["expression"] == wrapper]
+        assert rows(data, step) == keys, body
+
+    body = f"SUMX(VALUES({depot}),CALCULATE(SUM(Dispatch[Units]),{keep}))"
+    data = run("explain", "--query", card(body), "--cell", CELL)
+    step, = [n for n in data["engine"]["nodes"] if n["expression"] == keep]
+    children = step["replay"]["rows"]["children"]
+    for (key, _), child in zip(rows(data, step), children, strict=True):
+        assert child["kind"] == "reached"
+        assert child["data"]["rows"] == ([[{"kind": "string", "value": "East"}]] if key == "East" else [])
+    assert data["status"] == "ok"
+
+    for calc in [f"CALCULATE({total},{{}})", "COUNTROWS(CALCULATETABLE(Dispatch,{}))"]:
+        for arg in [east, f"FILTER(ALL({depot}),{east})"]:
+            plain, kept = [card(f"CALCULATE({calc.format(f)},{west})") for f in [arg, f"KEEPFILTERS({arg})"]]
+            for left, right, change in [(plain, kept, "added"), (kept, plain, "removed")]:
+                data = run("diverge", left, right, "--cell", CELL)
+                assert data["status"] == "ok" and data["engine"]["finding"]["keepFilters"] == change
+                keys = [rows(data, n) for n in data["engine"]["nodes"]]
+                assert keys == ([[["East"]], []] if change == "added" else [[], [["East"]]])
+    data = run("why_blank", "--query", card(f"CALCULATE(CALCULATE({total},{keep}),{west})"), "--cell", CELL)
+    assert data["status"] == "ok" and data["engine"]["finding"]["cause"] == "noRows"
+    print("KEEPFILTERS: checked visible keys, transitions, paired edits and blank")
+
+
 def verify(root, port, binary):
     def run(name, *args):
         process = subprocess.run([binary, name, "--desktop", port, *args], capture_output=True, timeout=100)
@@ -49,14 +108,19 @@ def verify(root, port, binary):
             assert all("resultSets" not in q for q in engine.get("queries", []))
             return data
         for node in engine.get("nodes", []):
+            if "refusal" in node:
+                assert data["status"] == "degraded"
+                continue
             replay = node["replay"]
             query = engine["queries"][replay["query"]]
             assert query["dax"] and node["span"]["end"] > node["span"]["start"]
             result = query["resultSets"][replay["resultSet"]]
-            if "column" in replay:
+            if "column" in replay and "children" not in replay.get("rows", {}):
                 index = [c["name"] for c in result["columns"]].index(replay["column"])
                 node["values"] = [row[index] for row in result["rows"]]
         return data
+
+    verify_filters(run)
 
     def check(label, data, expected, uncertain=False):
         engine = data["engine"]
@@ -163,13 +227,15 @@ def verify(root, port, binary):
         ("explicit arm", "IF(TRUE(),BLANK(),7)", "BLANK()", "branch"),
         ("operand", "VAR k=BLANK() RETURN k*3", "BLANK()", "blankOperand"),
         ("literal blank", "BLANK()", None, "explicitBlank"),
-        ("unknown", "SELECTEDVALUE(Dispatch[Depot])", None, None),
+        ("several", "SELECTEDVALUE(Dispatch[Depot])", None, "multipleValues"),
+        ("none", 'CALCULATE(SELECTEDVALUE(Dispatch[Depot]),Dispatch[Depot]="Absent")',
+         "SELECTEDVALUE(Dispatch[Depot])", "noValues"),
     ]:
         data = run("why_blank", "--query", card(body), "--cell", CELL)
         f, nodes = check(label, data, [step or body], cause is None)
         assert f["kind"] == "blank" and f.get("cause") == cause, label
         assert nodes[0]["values"] and all(v == {"kind": "blank"} for v in nodes[0]["values"])
-        if label in ("filtered", "zero", "blank divisor"):
+        if label in ("filtered", "zero", "blank divisor", "several", "none"):
             proof = f["evidence"]
             result = data["engine"]["queries"][proof["query"]]["resultSets"][proof["resultSet"]]
             index = [c["name"] for c in result["columns"]].index(proof["column"])
@@ -177,6 +243,8 @@ def verify(root, port, binary):
                 "filtered": {"kind": "boolean", "value": True},
                 "zero": {"kind": "integer", "value": "0"},
                 "blank divisor": {"kind": "blank"},
+                "several": {"kind": "integer", "value": "4"},
+                "none": {"kind": "integer", "value": "0"},
             }[label]
 
     for text in ["0", '""', "IF(FALSE(),BLANK(),1)"]:

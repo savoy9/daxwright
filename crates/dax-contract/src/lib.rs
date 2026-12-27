@@ -269,13 +269,23 @@ pub struct Finding {
     /// Indices of the differing iteration in the respective node replays.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub iteration: Option<[usize; 2]>,
+    /// The two node replays show visible filter keys after replacement vs intersection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keep_filters: Option<KeepFiltersChange>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gap: Option<Diagnostic>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cause: Option<BlankCause>,
-    /// Checked denominator or ISEMPTY companion supporting the blank cause.
+    /// Checked denominator, empty-table test or visible value count supporting the blank cause.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub evidence: Option<ProbeReplay>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum KeepFiltersChange {
+    Added,
+    Removed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -291,6 +301,8 @@ pub enum FindingKind {
 #[serde(rename_all = "camelCase")]
 pub enum BlankCause {
     NoRows,
+    MultipleValues,
+    NoValues,
     MissingMatch,
     ZeroDenominator,
     BlankDenominator,
