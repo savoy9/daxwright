@@ -22,6 +22,13 @@ For a shorter test cycle, replace `--workspace` with `-p` and the
 [crate name](docs/roadmap.md#repo-layout). For example, use
 `cargo test --locked -p dax-semantics` for a binding change.
 
+If you use [mbx](https://mr-boxington.jdx.dev/) across worktrees, you can
+set a clone-local alias with `git config --local alias.mbx '!mbx'` when
+`mbx` is on your `PATH`. Run `git mbx doctor` to check where it stores
+builds and whether it can clone files. For example, run
+`git mbx test --workspace --locked` to share builds. Plain Cargo still
+works without the alias.
+
 Before submitting, run the [CI checks](.github/workflows/ci.yml). The full
 set also needs Python 3.10 or later, the .NET 8 SDK or newer, and Rust's
 `rustfmt`, `clippy` and `wasm32-unknown-unknown` components. Use `python3`

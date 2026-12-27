@@ -38,12 +38,17 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
           rustup default stable
+      - name: Restore Rust builds
+        uses: jdx/mr-boxington-action@fa2438baea736deb5fc7c78eb80d1d1625f34bed # v1.10.2
+        with:
+          version: '2.6.0'
+          save-on-pull-request: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
       - name: Fetch locked dependencies
         run: cargo fetch --locked
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: mbx clippy --workspace --all-targets --locked -- -D warnings
       - name: Check generated DAX signatures
         run: |
           python3 tools/function-catalog/generate.py
@@ -51,6 +56,6 @@ jobs:
       - name: Fetch public models
         run: python3 fixtures/fetch.py
       - name: Test
-        run: cargo test --workspace --locked --release -- --include-ignored
+        run: mbx test --workspace --locked --release -- --include-ignored
       - name: Build portable crates for WASM
-        run: cargo build --locked -p dax-tmdl -p dax-model -p dax-semantics --target wasm32-unknown-unknown
+        run: mbx build --locked -p dax-tmdl -p dax-model -p dax-semantics --target wasm32-unknown-unknown
