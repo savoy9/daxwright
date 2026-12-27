@@ -11,8 +11,6 @@ Daxwright is a DAX toolchain for coding agents. Read `docs/roadmap.md` before st
 
 ## Reusing code and data
 
-This repo is private today and written as if it were public.
-
 - **Code:** reuse only MIT or Apache-2.0 code, and add its notice to the crate. `docs/adr/0004-reuse-only-permissive-code.md` lists projects whose code must not be copied; check it before opening another DAX or TMDL project's source.
 - **Fixtures:** use synthetic models, or public models whose license allows redistribution, recorded with repository, commit and license. Data from a work tenant or a user's own model stays out, including query results, names and IDs.
 - **Microsoft's client libraries** are proprietary. Test oracles restore them from a package feed; commit only the facts they produce.
@@ -32,5 +30,5 @@ During the alpha, work lands through pull requests that need no human review:
 
 1. Check the whole branch history, not only the final diff, for data from a work tenant or a user's own model.
 2. Push the branch and open a ready pull request to `main`. A part that is complete by itself can go first.
-3. Wait for CI and read its result. GitHub does not block a merge with failing CI on this private repo.
+3. Wait for CI and read its result. `main` requires both `rust` and `fixture-helper`.
 4. Fix failures. Squash-merge once every check has passed.

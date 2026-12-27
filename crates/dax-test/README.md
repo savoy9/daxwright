@@ -479,6 +479,6 @@ caller before and after, blank suppression, errors and budget cuts. The
 `LOOKUPVALUE` comparison previously had unverified volatility; it now
 reports no difference found in 15 contexts on this model.
 
-[`run` and `equiv` over MCP](../../README.md#register-the-mcp-server) use
+[`run` and `equiv` over MCP](../../docs/commands.md#register-the-mcp-server) use
 the same operations and `CommandResult`. Pass `target` on each call and
 use `edits: true` instead of a path for the server's startup folder.
