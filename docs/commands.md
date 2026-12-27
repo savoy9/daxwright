@@ -185,6 +185,7 @@ See [sampling, budgets and replay](../crates/dax-test/README.md).
 ```powershell
 $query = 'EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot], "units", [Total Units], "bill", [Billed])'
 daxwright profile --desktop 12345 --query $query
+daxwright profile --desktop 12345 --query $query --details --runs 1
 daxwright profile --desktop 12345 --query $query --without bill
 daxwright profile --desktop 12345 --query $query --compare $query --edits $model
 daxwright cleanup --desktop 12345
@@ -197,6 +198,13 @@ unload columns already in memory. Tracing may need more permissions than
 querying and does not support View As. After a killed run, use `cleanup`
 from the same local account and target. See [scan summaries, comparisons,
 hint criteria and failed runs](../crates/dax-profile/). Only `cleanup` is CLI-only.
+
+Use **`--details` or MCP `details: true`** to inspect a slow run.
+`topScans[].query` shows xmSQL or DirectQuery source text when available.
+Look for `callback`, `estimatedRows`, `estimatedBytes` and `queryTruncated`.
+`plan.topOperators` ranks physical operators by record count. This is
+**business data**: queries can contain filter values and model names.
+Never log these replies. See [limits and estimates](../crates/dax-profile/#inspect-a-slow-scan).
 
 Over MCP, call `profile` with `target` and `query`. To compare a deployed
 measure with an edit in the startup folder, repeat the query as `compare`:
@@ -278,7 +286,7 @@ pass these arguments to `run`:
 | `probe` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"v\", [Billed])","cell":{"resultSet":0,"row":{},"column":"[v]"},"node":"list"}` | Discover paths, then replace `"list"` with an `engine.nodes` path array to inspect one occurrence. |
 | `explain` | Same as `probe`, omitting `node` or supplying a path | Inspect the whole tree or a subtree, including refusals. |
 | `why_blank` | Same as `probe`, omitting `node` | Trace a typed blank. A gap in `engine.finding` isn't a proven cause. |
-| `profile` | `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Time five warm runs. Use `full: true` for individual runs and their top scans. |
+| `profile` | `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Time five warm runs. Use `full: true` for individual runs or `details: true` to include storage queries and top physical operators. |
 
 Live tools accept `maxRows` and `timeoutMs`. All except `profile` accept
 `roles` (array) and `asUser`.
@@ -315,7 +323,8 @@ DAX by default.
 
 To reproduce, repeat the same arguments with **`"full":true`** for the CLI
 result including exact DAX and all comparison rows. `profile` returns
-measurements instead, never query text, rows or raw events. This runs the tool again,
+measurements instead, never replay DAX, result rows or raw events. Only
+`details: true` adds storage query text. This runs the tool again,
 not a saved result: keep the model, startup folder, sign-in and overrides
 unchanged. Each result is limited to 64 KiB before the two MCP encodings.
 An oversized full reply falls back to compact with `truncated: true`.

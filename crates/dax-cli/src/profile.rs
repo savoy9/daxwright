@@ -41,6 +41,7 @@ pub fn run(
     let mut runs = None;
     let mut id = None;
     let mut cache = Cache::Warm;
+    let mut details = false;
     let mut budget = DEFAULT_BUDGET;
     let mut seen = std::collections::HashSet::new();
     let mut stdin_used = false;
@@ -70,6 +71,11 @@ pub fn run(
         }
         if profile && flag == "--clear-cache" {
             cache = Cache::Cold;
+            args = tail;
+            continue;
+        }
+        if profile && flag == "--details" {
+            details = true;
             args = tail;
             continue;
         }
@@ -126,6 +132,7 @@ pub fn run(
         comparison: comparison.unwrap_or(Comparison::Single),
         runs: runs.unwrap_or(5),
         cache,
+        details,
     };
     Ok(dax_profile::profile(target, request, budget))
 }

@@ -21,12 +21,13 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright diverge (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <template|->] [--cell <JSON>] [explain limits]
        daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--edits <TMDL folder>] [explain limits]
-       daxwright profile (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> [--compare <DAX|-> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright profile (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> [--compare <DAX|-> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--details] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright cleanup (--desktop <port> | --service <workspace URL> <model>) [--id <trace ID>] [--timeout-ms <ms>]
        daxwright cleanup --fixture <run ID>
        daxwright mcp [TMDL folder]
 
 Profile defaults to 5 warm runs after one discarded warm-up per version.
+--details includes storage queries and top physical plan operators. Treat as business data.
 --clear-cache makes each run cold: drops cached results for EVERYONE using the model,
 not columns already in memory. Traces may need more permissions than queries.
 Profile and cleanup do not support View As (--role or --as-user).

@@ -1,4 +1,4 @@
-use crate::summary::{add_plan, scan};
+use crate::summary::{add_plan, include_query, scan};
 use dax_contract::profile::{Cache, Plan, Run, Timings};
 use std::collections::HashMap;
 use xmla_rs::trace::{
@@ -159,7 +159,12 @@ fn check_metrics(
     Ok(())
 }
 
-pub fn measure(events: &[Event<'_>], cache: Cache, rows: Option<usize>) -> Result<Run> {
+pub fn measure(
+    events: &[Event<'_>],
+    cache: Cache,
+    rows: Option<usize>,
+    details: bool,
+) -> Result<Run> {
     let one = |class| {
         let mut matching = events.iter().filter(|e| e.class == class);
         matching
@@ -182,7 +187,12 @@ pub fn measure(events: &[Event<'_>], cache: Cache, rows: Option<usize>) -> Resul
     let mut batch = None;
     for e in events {
         match e.class {
-            DaxQueryPlan => add_plan(&mut plan, e.sub.ok_or(MISSING)?, e.text.ok_or(MISSING)?)?,
+            DaxQueryPlan => add_plan(
+                &mut plan,
+                e.sub.ok_or(MISSING)?,
+                e.text.ok_or(MISSING)?,
+                details,
+            )?,
             VertiPaqSeQueryCacheMatch => {
                 work.entry(e.activity.ok_or(STORAGE)?).or_default().hits += 1;
                 hits += 1;
@@ -211,17 +221,22 @@ pub fn measure(events: &[Event<'_>], cache: Cache, rows: Option<usize>) -> Resul
                     _ => return Err(STORAGE),
                 }
                 vp.push(time);
-                scans.push(scan(e.text.ok_or(STORAGE)?, time.ms, Some(cost), false));
+                let text = e.text.ok_or(STORAGE)?;
+                scans.push((scan(text, time.ms, Some(cost), false), text));
             }
             DirectQueryEnd => {
                 let time = e.interval()?;
                 source_query_ms.push(time.ms);
                 dq.push(time);
-                scans.push(scan(
-                    e.text.unwrap_or_default(),
-                    time.ms,
-                    e.cpu.map(|n| number(Some(n))).transpose()?,
-                    true,
+                let text = e.text.unwrap_or_default();
+                scans.push((
+                    scan(
+                        text,
+                        time.ms,
+                        e.cpu.map(|n| number(Some(n))).transpose()?,
+                        true,
+                    ),
+                    text,
                 ));
             }
             _ => {}
@@ -265,15 +280,24 @@ pub fn measure(events: &[Event<'_>], cache: Cache, rows: Option<usize>) -> Resul
         timings.fe_ms -= timings.se_ms;
     }
     let mut warnings = vec![];
-    if scans.iter().any(|s| s.callback) {
+    if scans.iter().any(|(s, _)| s.callback) {
         warnings.push("Row-by-row callback (CallbackDataID): the storage engine calls back into the formula engine; check repeated work on warm runs.".into());
     }
-    scans.sort_by_key(|s| std::cmp::Reverse((s.duration_ms, s.cpu_ms)));
-    scans.truncate(5);
+    scans.sort_by_key(|(s, _)| std::cmp::Reverse((s.duration_ms, s.cpu_ms)));
+    let top_scans = scans
+        .into_iter()
+        .take(5)
+        .map(|(mut scan, text)| {
+            if details {
+                include_query(&mut scan, text);
+            }
+            scan
+        })
+        .collect();
     Ok(Run::Measured {
         cache,
         timings,
-        top_scans: scans,
+        top_scans,
         source_query_ms,
         plan,
         warnings,
