@@ -9,7 +9,7 @@ as workspace admins, not with Build permission alone.
 
 | Tool | What you can do | [CLI](docs/commands.md) / [MCP](#register-the-mcp-server) |
 |---|---|---|
-| [`lookup`](docs/commands.md#register-the-mcp-server) | Find a measure's formula and source location in the model's text files (TMDL). | MCP only |
+| [`lookup`](docs/commands.md#register-the-mcp-server) | Find table, column and measure definitions in the model's text files (TMDL). | MCP only |
 | [`check`](docs/commands.md#check-dax) | Check DAX against TMDL offline and get suggestions for misspelled names. | Both offline; CLI only for live models |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |
 | [`equiv`](docs/commands.md#compare-a-rewrite) | Compare a measure with its rewrite under sampled filters and replay any mismatch. | Both |
