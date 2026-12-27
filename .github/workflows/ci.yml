@@ -36,6 +36,7 @@ jobs:
           python3 -m unittest discover -s benchmarks/agent-eval
           python3 -m unittest discover -s benchmarks/agent-eval/paired
           python3 -m unittest discover -s benchmarks/agent-eval/round2
+          python3 -m unittest discover -s benchmarks/agent-eval/round3
       - name: Install Rust
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
