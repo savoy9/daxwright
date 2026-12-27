@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 mod fixtures;
 pub use fixtures::{Config, Fixtures, Location};
 mod helper;
-pub use helper::cleanup;
+pub use helper::{cleanup, kept, recipe_schema};
 mod run;
 pub use run::{Mode, Run, Snapshot};
 

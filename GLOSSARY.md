@@ -65,7 +65,10 @@ Recorded engine values for a set of measures and contexts, compared again after 
 One complete set of synthetic input rows for testing a model's answers, independent of its real sources.
 
 **Fixture model**:
-A temporary, disconnected model owned by one test run. A dev model, by contrast, already exists and supplies its own data.
+A disconnected model Daxwright owns and fills with synthetic rows. A temporary fixture model belongs to one test run; a kept fixture model stays available for repeated queries until explicitly removed.
+
+**Recipe**:
+The definition, seed and row generation rules for a kept fixture model.
 
 **Equivalence**:
 Two measures agreeing across a stated set of filter contexts. It is evidence, not proof, so a result reads "no difference found in N contexts".

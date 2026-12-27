@@ -202,9 +202,31 @@ pub struct EngineReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cleanup: Option<Box<profile::Cleanup>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub fixtures: Option<Vec<KeptFixture>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub finding: Option<Box<Finding>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nodes: Option<Vec<ProbeNode>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct KeptFixture {
+    pub key: String,
+    pub model: String,
+    pub state: FixtureState,
+    pub fingerprint: Option<String>,
+    pub estimated_bytes: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum FixtureState {
+    Created,
+    Current,
+    Kept,
+    Incomplete,
+    Removed,
 }
 
 /// Live MCP tools return the compact projection by default. Request `full: true`

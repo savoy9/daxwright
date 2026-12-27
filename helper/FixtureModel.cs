@@ -114,8 +114,9 @@ static class FixtureModel
             throw new InvalidDataException($"{pending.Keys.First()}: not a physical table in TOM.");
         CheckDisconnected(db, name);
         var annotations = (model["annotations"] ??= new JsonArray()).AsArray();
-        if (Items(model, "annotations").Any(a => string.Equals(a["name"]?.ToString(), Marker, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException($"Model already has a {Marker} annotation.");
+        foreach (var reserved in new[] { Marker, Import.Kind })
+            if (Items(model, "annotations").Any(a => string.Equals(a["name"]?.ToString(), reserved, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException($"Model already has a {reserved} annotation.");
         annotations.Add(new JsonObject { ["name"] = Marker, ["value"] = owner });
         // Require a complete, bindable TOM model after all deletions.
         var copy = TOM.JsonSerializer.DeserializeDatabase(db.ToJsonString(), null, AS.CompatibilityMode.PowerBI);

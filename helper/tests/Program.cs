@@ -29,6 +29,41 @@ Refuses(() => Single("currency", "9223372036854775807"), "range");
 Refuses(() => Single("currency", "-9223372036854775808"), "range");
 Refuses(() => Single("dateTime", "2024-01-02T00:00:00.001"), "1/300");
 
+const string recipe = """
+{"name":"sample","seed":12,"tables":[
+  {"name":"Region","rows":2,"columns":[{"name":"Label","type":"string","values":["東","a\"#(lf)"]}]},
+  {"name":"Orders","rows":10000000,"columns":[
+    {"name":"Area","type":"integer","min":"1","count":2,"hotEvery":7},
+    {"name":"Price","type":"currency","min":"-1","count":10},
+    {"name":"Day","type":"dateTime","min":"2024-02-28","count":3,"blankEvery":5,
+     "set":[{"row":5,"value":"2024-02-29"},{"row":9,"value":null}]}],
+   "measures":[{"name":"Total","expression":"SUM(Orders[Price])"}]}],
+ "relationships":[{"fromTable":"Orders","fromColumn":"Area","toTable":"Region"}]}
+""";
+var import = new Import(recipe);
+var bound = import.Bind().Model;
+Check(import.Digest == new Import(recipe.Replace("\n", "\r\n")).Digest, "stable fingerprint");
+foreach (var change in new[] { recipe.Replace(":12", ":13"), recipe.Replace("10000000", "1000"),
+    recipe.Replace("SUM(", "MAX("), recipe.Replace("2024-02-29", "2024-03-01") })
+    Check(import.Digest != new Import(change).Digest, "changed recipe must be stale");
+Check(bound.DataSources.Count == 0 && bound.Expressions.Count == 0 &&
+    bound.Tables.All(t => t.Partitions.Single().Source is TOM.MPartitionSource && t.Partitions.Single().Mode == TOM.ModeType.Import),
+    "source-free import");
+Check(import.Matches(bound, ready: false) && !import.Matches(bound), "unprocessed is not current");
+var m = (TOM.MPartitionSource)bound.Tables["Region"].Partitions[0].Source;
+Check(m.Expression.Contains("東") && m.Expression.Contains("a\"\"#(#)(lf)"), "literal M text");
+m.Expression = "error \"different\"";
+Check(!import.Matches(bound, ready: false), "reject edited M before refresh");
+var checks = JsonSerializer.Serialize(import.Checks[1].Expected);
+Check(checks.Contains("\"currency\",\"value\":\"35000000\"") && checks.Contains("2024-02-29T00:00:00")
+      && checks.Contains("\"blank\""), "exact complete-cycle sum and typed plants");
+Refuses(() => new Import(recipe.Replace("\"row\":9", "\"row\":5")), "duplicate");
+Refuses(() => new Import(recipe.Replace("2024-02-29", "2023-02-29")), "yyyy-MM-dd");
+Refuses(() => new Import(recipe.Replace("\"-1\"", "\"0.25\"")), "currency units");
+Refuses(() => new Import(recipe.Replace("\"sample\"", "\"../sample\"")), "fixture key");
+try { _ = new Import(recipe.Replace("\"seed\":12", "\"source\":\"Web.Contents\",\"seed\":12")); throw new Exception("unknown source"); }
+catch (JsonException) { }
+
 const string original = """
 {"name":"Original","compatibilityLevel":1604,"model":{
   "defaultMode":"directLake","directLakeBehavior":"directLakeOnly",
@@ -66,6 +101,13 @@ try
     Refuses(() => FixtureModel.Generate(Parse(mixed.ToJsonString()), data, "New", "owner"), "U: mixed");
 
     var intent = new Intent("workspace", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+    var kept = intent with { Kept = "sample", Generation = Guid.NewGuid() };
+    Check(Hosted.KeptKey(kept.Name) == "sample" && Hosted.KeptKey(intent.Name) == null &&
+          Hosted.KeptKey("Daxwright_Kept_sample") == null, "recognize only generated kept names");
+    Refuses(() => Hosted.VerifyKind(intent, "sample"), "lifetime");
+    Refuses(() => Hosted.VerifyKind(kept, null), "lifetime");
+    Refuses(() => Hosted.VerifyKind(kept, "other"), "lifetime");
+    Refuses(() => kept.Verify(kept.Group, intent.Name, null, Guid.NewGuid(), kept.Owner.ToString("N")), "identity");
     var local = new Intent("", Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), true);
     var project = new DesktopProject(Path.Combine(dir.FullName, "models"), local);
     var definition = FixtureModel.Generate(source, data, local.Name, local.Owner.ToString("N"));

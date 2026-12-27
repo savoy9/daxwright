@@ -1,0 +1,27 @@
+{
+  "name": "sales-lab",
+  "seed": 4283,
+  "tables": [
+    {
+      "name": "Store", "rows": 1000,
+      "columns": [
+        {"name": "Region", "type": "string", "values": ["North", "Süd", "Ouest", "東"]}
+      ]
+    },
+    {
+      "name": "Sales", "rows": 10000000,
+      "columns": [
+        {"name": "StoreId", "type": "integer", "min": "1", "count": 1000, "hotEvery": 7},
+        {"name": "Sold", "type": "dateTime", "min": "2023-01-01", "count": 1096},
+        {"name": "Price", "type": "currency", "min": "1", "count": 1000000},
+        {"name": "Units", "type": "integer", "min": "1", "count": 9, "blankEvery": 101,
+         "set": [{"row": 8907123, "value": "-250"}]}
+      ],
+      "measures": [
+        {"name": "Slow Units", "expression": "SUMX(Sales, IF(ROUND(Sales[Price], 2) >= 50, Sales[Units]))"},
+        {"name": "Fast Units", "expression": "CALCULATE(SUM(Sales[Units]), KEEPFILTERS(Sales[Price] >= CURRENCY(49.995)))"}
+      ]
+    }
+  ],
+  "relationships": [{"fromTable": "Sales", "fromColumn": "StoreId", "toTable": "Store"}]
+}

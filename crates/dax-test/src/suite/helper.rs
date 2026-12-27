@@ -1,5 +1,6 @@
 use super::{Config, Fixtures, Location};
-use dax_live::Target;
+use dax_contract::{Budget, CommandResult, KeptFixture, Outcome, Value};
+use dax_live::{Dax, Edits, Runner, Target, TypedResult};
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -34,8 +35,135 @@ enum Event {
         port: std::num::NonZeroU16,
         marker: String,
     },
+    Schema(String),
+    Models(Vec<KeptFixture>),
+    Verify {
+        model: String,
+        marker: String,
+        checks: Vec<Readback>,
+    },
     Done(bool),
     Error(String),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Readback {
+    dax: String,
+    expected: Vec<Value>,
+}
+
+pub fn recipe_schema(path: &Path) -> Result<dax_model::Load, String> {
+    let output = helper()?
+        .args(["kept", "schema", "-"])
+        .arg(path)
+        .output()
+        .map_err(|e| format!("{INSTALL} {e}"))?;
+    match event(&String::from_utf8_lossy(&output.stdout))? {
+        Event::Schema(text) if output.status.success() => {
+            Ok(dax_model::load_tmdl([("recipe.tmdl", text.as_str())]))
+        }
+        _ => Err("Invalid recipe schema reply.".into()),
+    }
+}
+
+fn verify(
+    runner: &mut Runner,
+    workspace: &str,
+    model: &str,
+    marker: &str,
+    checks: Vec<Readback>,
+) -> Result<(), String> {
+    if !model.starts_with("Daxwright_Kept_") || checks.is_empty() {
+        return Err("Missing kept model or import checks.".into());
+    }
+    // Service routing can lag behind TOM after replacing a catalog. Retry
+    // opening only; never repeat an owner check or a query.
+    for delay in [0, 2, 4, 8] {
+        std::thread::sleep(std::time::Duration::from_secs(delay));
+        let mut opened = false;
+        let result =
+            runner.with_connection(Target::Service { workspace, model }, |runner, session| {
+                opened = true;
+                runner.verify_annotation(session, "DaxwrightFixtureOwner", marker)?;
+                for (i, check) in checks.iter().enumerate() {
+                    let query = runner.prepare(Dax::Query(&check.dax), &Edits::default())?;
+                    match runner.execute_typed(session, query)? {
+                        TypedResult::Rows(set, _)
+                            if set.rows.as_slice() == std::slice::from_ref(&check.expected) => {}
+                        _ => return Err(format!("Import readback differed for table {}.", i + 1)),
+                    }
+                }
+                Ok(())
+            });
+        if opened || delay == 8 {
+            return result;
+        }
+    }
+    unreachable!()
+}
+
+pub fn kept(action: &str, workspace: &str, argument: &str) -> Result<CommandResult, String> {
+    let mut runner = Runner::new(Budget {
+        queries: 32,
+        rows: 32,
+        time_ms: 1_200_000,
+    });
+    let mut child = helper()?
+        .args(["kept", action, workspace, argument])
+        .stdin(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("{INSTALL} {e}"))?;
+    let mut pipe = child.stdin.take().unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut next = || {
+        let line = lines.next().transpose().map_err(|e| e.to_string())?;
+        event(line.as_deref().unwrap_or_default())
+    };
+    let first = next();
+    let mut verified = Ok(());
+    let reply = match first {
+        Ok(Event::Verify {
+            model,
+            marker,
+            checks,
+        }) => {
+            verified = verify(&mut runner, workspace, &model, &marker, checks)
+                .and_then(|()| pipe.write_all(b"verified\n").map_err(|e| e.to_string()));
+            drop(pipe);
+            next()
+        }
+        other => {
+            drop(pipe);
+            other
+        }
+    };
+    let exit = child
+        .wait()
+        .map_err(|e| format!("Unknown deployment outcome: {e}"))?;
+    let models = match reply {
+        Ok(Event::Models(models)) if exit.success() => Ok(models),
+        Err(reason) => Err(reason),
+        _ => Err("Unexpected kept fixture reply.".into()),
+    };
+    let status = match (verified, &models) {
+        (Err(check), Err(reason)) => Err(format!("{check} {reason}")),
+        (Err(check), _) => Err(check),
+        (_, Err(reason)) => Err(reason.clone()),
+        _ => Ok(()),
+    };
+    let mut result = runner.finish(status);
+    if let Outcome::Ok {
+        engine: Some(report),
+    }
+    | Outcome::Degraded {
+        engine: Some(report),
+        ..
+    } = &mut result.outcome
+    {
+        report.fixtures = Some(models?);
+    }
+    Ok(result)
 }
 
 fn event(line: &str) -> Result<Event, String> {

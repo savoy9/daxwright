@@ -563,6 +563,15 @@
             }
           ]
         },
+        "fixtures": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/KeptFixture"
+          }
+        },
         "identity": {
           "anyOf": [
             {
@@ -715,6 +724,16 @@
         "replacement"
       ]
     },
+    "FixtureState": {
+      "type": "string",
+      "enum": [
+        "created",
+        "current",
+        "kept",
+        "incomplete",
+        "removed"
+      ]
+    },
     "Identity": {
       "description": "Explicit, engine-confirmed settings needed to replay the queries.",
       "type": "object",
@@ -742,6 +761,40 @@
       "enum": [
         "added",
         "removed"
+      ]
+    },
+    "KeptFixture": {
+      "type": "object",
+      "properties": {
+        "estimatedBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "fingerprint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/FixtureState"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "model",
+        "state"
       ]
     },
     "McpResult": {

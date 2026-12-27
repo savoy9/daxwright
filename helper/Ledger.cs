@@ -1,8 +1,10 @@
 using System.Text.Json;
 
-record Intent(string Workspace, Guid Group, Guid Run, Guid Owner, bool Desktop = false)
+record Intent(string Workspace, Guid Group, Guid Run, Guid Owner, bool Desktop = false,
+              string? Kept = null, Guid? Generation = null)
 {
-    public string Name => $"Daxwright_{Run:N}";
+    public string Name => Kept == null ? $"Daxwright_{Run:N}" :
+        $"{Import.Prefix}{Import.KeyOf(Kept)}_{Generation ?? throw new InvalidDataException("Missing fixture generation."):N}";
 
     public void Verify(Guid group, string name, Guid? expected, Guid actual, string? marker)
     {
