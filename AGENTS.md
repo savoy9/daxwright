@@ -21,6 +21,7 @@ Daxwright is a DAX toolchain for coding agents. Read `docs/roadmap.md` before st
 - Use the terms in `GLOSSARY.md`.
 - When a choice is hard to reverse and would surprise a later reader, record it in `docs/adr/`.
 - A false error on valid input is worse than a missed one, and blocks a release.
+- For local builds, checks and tests (including CI's `mbx` commands), use `git mbx` if `git config --local --get alias.mbx` finds the alias. Otherwise use plain `cargo`.
 - Before committing, run the commands in `.github/workflows/ci.yml`.
 - `dax-tmdl` follows TOM. Before changing a parsing rule or a list in `tests/suite/tom.rs`, read `fixtures/README.md`: it covers the public-model tests and regenerating the TOM facts.
 
