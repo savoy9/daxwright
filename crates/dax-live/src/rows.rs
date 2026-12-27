@@ -14,7 +14,7 @@ type Number = Option<i64>;
 type Flag = Option<bool>;
 
 /// Compatibility evidence for one XMLA catalog, not the TMSCHEMA_MODEL name.
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Catalog {
     name: String,
     level: i64,

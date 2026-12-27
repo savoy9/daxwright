@@ -21,6 +21,7 @@ mod tests;
 
 /// Fail closed on incomplete metadata. Only a compatibility/edition refusal for
 /// a versioned feature can be carried forward to the caller as a limitation.
+#[derive(Clone)]
 pub struct LiveModel {
     pub model: dax_model::Model,
     pub unavailable: Vec<&'static str>,
@@ -145,6 +146,11 @@ impl<'a> Execution<'a> {
 }
 
 fn token() -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+    login().map(|(token, _)| token)
+}
+
+fn login()
+-> Result<(String, Option<std::time::SystemTime>), Box<dyn std::error::Error + Send + Sync>> {
     let output = Command::new(if cfg!(windows) { "az.cmd" } else { "az" })
         .args([
             "account",
@@ -152,7 +158,7 @@ fn token() -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
             "--resource",
             "https://analysis.windows.net/powerbi/api",
             "--query",
-            "accessToken",
+            "[accessToken,expires_on]",
             "-o",
             "tsv",
         ])
@@ -161,7 +167,13 @@ fn token() -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
     if !output.status.success() || text.is_empty() {
         return Err("Azure CLI did not return an access token".into());
     }
-    Ok(text.to_owned())
+    let mut fields = text.lines();
+    let token = fields.next().unwrap();
+    let expires = fields
+        .next()
+        .and_then(|s| s.parse().ok())
+        .and_then(|seconds| std::time::UNIX_EPOCH.checked_add(Duration::from_secs(seconds)));
+    Ok((token.to_owned(), expires))
 }
 
 impl<'a> Target<'a> {

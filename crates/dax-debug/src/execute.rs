@@ -53,8 +53,7 @@ pub fn probe<'a>(
     let mut refusal = None;
     let mut code = "probe-metadata";
     let result = runner.with_catalog(target, |r, c, catalog| {
-        let before = r.snapshot(c)?;
-        let live = r.load(c, catalog)?;
+        let (before, live) = r.snapshot_and_load(c, catalog)?;
         let mut fail = |d: Box<Diagnostic>| {
             let reason = d.message.clone();
             refusal = Some(*d);

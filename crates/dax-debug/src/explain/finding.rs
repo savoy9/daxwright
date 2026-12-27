@@ -156,22 +156,23 @@ fn diagnose<'a>(
     let mut runner = Runner::new(limits.budget);
     let mut failure = None;
     let result = runner.with_catalog(target, |r, c, catalog| {
-        let before = r.snapshot(c)?;
-        let live = r.load(c, catalog)?;
-        work(
-            &mut Session {
-                runner: r,
-                connection: c,
-                before,
-                limits,
-            },
-            &live,
-        )
-        .map_err(|d| {
-            let message = d.message.clone();
-            failure = Some(*d);
-            message
-        })
+        let (before, live) = r.snapshot_and_load(c, catalog)?;
+        let mut session = Session {
+            runner: r,
+            connection: c,
+            before,
+            limits,
+        };
+        work(&mut session, &live)
+            .and_then(|report| {
+                session.verify()?;
+                Ok(report)
+            })
+            .map_err(|d| {
+                let message = d.message.clone();
+                failure = Some(*d);
+                message
+            })
     });
     let mut report = match result {
         Ok(report) => report,

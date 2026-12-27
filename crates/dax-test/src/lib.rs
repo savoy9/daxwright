@@ -69,8 +69,7 @@ fn run(
 ) -> Result<(Comparison, bool), String> {
     prepare(runner, request)?;
     runner.with_catalog(target, |runner, connection, catalog| {
-        let before = runner.snapshot(connection)?;
-        let live = runner.load(connection, catalog)?;
+        let (before, live) = runner.snapshot_and_load(connection, catalog)?;
         let plan = plan(&live, request)?;
         let mut cautions = plan.cautions;
         let mut report = Comparison {

@@ -1,5 +1,5 @@
 use crate::refused;
-use dax_contract::{CommandResult, Outcome, Usage};
+use dax_contract::{CommandResult, McpResult, Outcome, Usage};
 use dax_live::Cancellation;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -7,6 +7,7 @@ use std::io::{self, BufRead, Write};
 use std::path::Path;
 use std::sync::Mutex;
 
+mod compact;
 #[cfg(test)]
 mod tests;
 mod tools;
@@ -14,13 +15,28 @@ mod tools;
 const MAX_RESULT: usize = 64 * 1024;
 const MAX_ACTIVE: usize = 8;
 
-// Keep whole objects for offset paging. Never slice a typed value, replay
-// query or indexed evidence: an oversized non-pageable answer has no values.
-fn content(mut result: CommandResult) -> Value {
+fn content(mut result: CommandResult, full: bool) -> Value {
+    let usage = match &result.outcome {
+        Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => {
+            engine.as_ref().map(|e| (e.budget, e.used))
+        }
+        Outcome::Refused { engine, .. } => engine.as_ref().map(|e| (e.budget, e.used)),
+    };
+    if !full
+        && let Outcome::Refused {
+            engine: Some(e), ..
+        } = &mut result.outcome
+    {
+        e.queries = None;
+    }
+    let mut reply = McpResult::Full(Box::new(result));
+    if !full {
+        reply = compact::project(reply);
+    }
     let mut buffer = vec![0; MAX_RESULT];
     let text = loop {
         let mut out = buffer.as_mut_slice();
-        match serde_json::to_writer(&mut out, &result) {
+        match serde_json::to_writer(&mut out, &reply) {
             Ok(()) => {
                 let len = MAX_RESULT - out.len();
                 buffer.truncate(len);
@@ -28,24 +44,40 @@ fn content(mut result: CommandResult) -> Value {
             }
             Err(e) if e.is_io() => {}
             Err(_) => {
-                result = refused("Cannot encode the result as JSON.".into());
+                reply = McpResult::Full(Box::new(refused(
+                    "Cannot encode the result as JSON.".into(),
+                )));
                 continue;
             }
         }
-        if let Some(objects) = &mut result.objects
-            && objects.len() > 1
-        {
-            objects.truncate(objects.len() / 2);
-            result.truncated = true;
-            continue;
-        }
-        let usage = match result.outcome {
-            Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => {
-                engine.map(|e| (e.budget, e.used))
+        match &mut reply {
+            McpResult::Full(result) => {
+                result.truncated = true;
+                if let Some(objects) = &mut result.objects
+                    && objects.len() > 1
+                {
+                    objects.truncate(objects.len() / 2);
+                    continue;
+                }
+                if let Outcome::Refused {
+                    engine: Some(e), ..
+                } = &mut result.outcome
+                    && e.queries.take().is_some()
+                {
+                    continue;
+                }
+                reply = compact::project(reply);
+                if matches!(reply, McpResult::Compact(_)) {
+                    continue;
+                }
             }
-            Outcome::Refused { engine, .. } => engine.map(|e| (e.budget, e.used)),
-        };
-        result = refused("Result exceeds the 64 KiB MCP limit. Narrow the query, filters or node, lower row limits, or use the CLI.".into());
+            McpResult::Compact(result) => {
+                if compact::reduce(result) {
+                    continue;
+                }
+            }
+        }
+        let mut result = refused("Result exceeds the 64 KiB MCP limit. Narrow the query, filters or node, lower row limits, or use the CLI.".into());
         result.truncated = true;
         if let Outcome::Refused { engine, .. } = &mut result.outcome {
             *engine = usage.map(|(budget, used)| Usage {
@@ -57,11 +89,13 @@ fn content(mut result: CommandResult) -> Value {
                 nodes: None,
             });
         }
+        reply = McpResult::Full(Box::new(result));
     };
+    let is_error = matches!(&reply, McpResult::Full(result) if matches!(result.outcome, Outcome::Refused {..}));
     json!({
         "content":[{"type":"text","text":text}],
-        "structuredContent":result,
-        "isError":matches!(result.outcome, Outcome::Refused {..})
+        "structuredContent":reply,
+        "isError":is_error
     })
 }
 
@@ -170,7 +204,7 @@ fn respond(
 fn serve_with(
     lines: impl Iterator<Item = io::Result<String>>,
     write: impl Fn(Value) -> io::Result<()> + Sync,
-    call: impl Fn(Value, Cancellation) -> Result<CommandResult, String> + Sync,
+    call: impl Fn(Value, Cancellation) -> Result<(CommandResult, bool), String> + Sync,
 ) -> io::Result<()> {
     let mut phase = Phase::New;
     let calls = &Calls::default();
@@ -187,7 +221,7 @@ fn serve_with(
             if let Some(response) = respond(&mut phase, calls, &line?, |id, params, cancel| {
                 workers.push(scope.spawn(move || {
                     let response = match call(params, cancel) {
-                        Ok(result) => success(&id, content(result)),
+                        Ok((result, full)) => success(&id, content(result, full)),
                         Err(message) => error(&id, -32602, &message),
                     };
                     if calls.finish(&id) {
