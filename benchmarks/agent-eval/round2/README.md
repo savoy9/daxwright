@@ -1,6 +1,7 @@
 # Round two: can an agent find the discrepancy?
 
-**Scripted validation only. No paid starts, including smokes.** The
+**[Calibration results](results.md): files alone solved 4/5 and passed
+all five repairs. The stop rule ruled out both later stages.** The
 [first paired pilot](../paired/results.md) is frozen. Its stronger model
 solved every task from files alone. Nobody invoked `probe`, `explain` or
 `why_blank`. Of 62 failed saves in the private CLI events, 59 supplied a
@@ -48,7 +49,7 @@ The release build was from `3bed76ff9707c9f21e23fb3aa6b5d92f66a92691`
 The fixture helper confirmed deletion by ID and name for all ten recorded
 fixtures and all development fixtures, including interrupted checks.
 
-## Proposed spend: decide one stage at a time
+## Original spending plan and stop rules
 
 Use **one model, `gpt-5.6-sol`, one attempt per cell, no repeats or smokes**.
 The pilot recorded at least **278.34 credits**: 272.53 for 30 scored starts
