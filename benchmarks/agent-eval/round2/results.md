@@ -40,7 +40,9 @@ We kept the original scores; the prose review did not override the grader.
 | Files only | Agent seconds | API seconds | Tool seconds | Input tokens | Output tokens | AI credits |
 |---|---:|---:|---:|---:|---:|---:|
 | All five starts | 135.923 | 115.889 | 0.108 | 242,627 | 7,688 | 47.36676 |
-| Per solve, including the miss | 33.981 | 28.972 | 0.027 | 60,657 | 1,922 | 11.84169 |
+| Per successful solve | 33.981 | 28.972 | 0.027 | 60,657 | 1,922 | 11.84169 |
+
+Per solve, we divide the cost of all five starts by the four successes.
 
 The [five audited runs](runs.csv) used **250,315 tokens**, including
 194,159 cached input tokens counted once. Reserve took the longest
