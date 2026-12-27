@@ -49,6 +49,35 @@ fn offline_fixture_checks_never_execute_against_the_supplied_dev_target() {
     let xml = run(&["--format", "junit"], 2);
     assert!(xml.contains("A &amp; B") && xml.contains("<skipped") && xml.contains("<error"));
     assert!(run(&["--format", "summary"], 2).contains("0 comparisons"));
+    fs::write(
+        root.join("target.json"),
+        r#"{"target":"hosted","localPort":1,"reuseDesktop":true}"#,
+    )
+    .unwrap();
+    let local = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .current_dir(&root)
+        .env("DAXWRIGHT_HELPER", root.join("missing.dll"))
+        .args([
+            "test",
+            "cases.json",
+            "--model",
+            ".",
+            "--fixtures",
+            "data.json",
+            "--config",
+            "target.json",
+            "--target",
+            "local",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(local.status.code(), Some(2));
+    let result: CommandResult = serde_json::from_slice(&local.stdout).unwrap();
+    assert!(
+        matches!(result.outcome, Outcome::Refused {reason, engine: Some(e)}
+        if e.used.queries == 0 && reason.contains(if cfg!(windows) { "DAXWRIGHT_HELPER" } else { "Windows" }))
+    );
+    assert_eq!(result.tests.unwrap().cases[0].verdict, TestVerdict::NotRun);
     fs::create_dir(root.join(".git")).unwrap();
     assert!(run(&["--record", "private.json"], 2).contains("outside Git"));
     assert!(!root.join("private.json").exists());

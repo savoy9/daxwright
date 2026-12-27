@@ -79,7 +79,7 @@ A Rust workspace:
 - While `xmla-rs` is private, `daxwright`'s CI needs a read-only deploy key to fetch it.
 - `daxwright` reaches the engine through its own small interface, so the .NET helper or recorded responses can stand in for the driver.
 
-**Optional .NET helper.** The [helper](../helper/) uses TOM to rewrite complete TMDL and manage hosted fixture models. Rust keeps validation, query planning, execution, comparison and reporting. Offline checks and existing-model tests need no .NET. Planned uses include TMDL export, VertiPaq storage statistics through the MIT-licensed VertiPaq Analyzer library and a fallback if a service change breaks the Rust driver.
+**Optional .NET helper.** The [helper](../helper/) uses TOM to rewrite complete TMDL and manage Desktop and hosted fixture models. Rust keeps validation, query planning, execution, comparison and reporting. Offline checks and existing-model tests need no .NET. Planned uses include TMDL export, VertiPaq storage statistics through the MIT-licensed VertiPaq Analyzer library and a fallback if a service change breaks the Rust driver.
 
 ## Engine access
 
@@ -88,7 +88,7 @@ A Rust workspace:
 | **XMLA from Rust, service** | Premium, Fabric and Embedded capacity | Queries, metadata, traces |
 | **XMLA from Rust, local** | Power BI Desktop on Windows, using your Windows sign-in | Queries and metadata. Local traces are untested |
 | **REST** | The service | Finding workspaces and models, deleting a verified fixture by ID |
-| **.NET helper** (optional) | Hosted fixtures today | Fixture generation and lifetime; export, storage statistics and fallback planned |
+| **.NET helper** (optional) | Desktop and hosted fixtures | Fixture generation and lifetime; export, storage statistics and fallback planned |
 
 - **Plain Pro workspaces are out of scope** for engine commands, because Microsoft's documentation says XMLA needs a capacity. `check` still works on their TMDL files. PPU is untested.
 - **Finding the service address is the driver's main risk.** It takes three calls that we did not find in Microsoft's protocol specification. They are isolated in one module, covered by a scheduled live test, and backed by the .NET helper.
@@ -253,7 +253,7 @@ The first release an agent can use. On TMDL files it needs no engine access.
 - [Typed JSON cases](../crates/dax-test/#run-a-suite) beside the model: a measure and filters or a query, with scalar, table, expected error, structure or snapshot assertions. Check bindings and input types offline before authentication.
 - Every case names its kind: **fixture**, using made-up rows kept in Git, or **dev model**, querying an existing development model. [Fixture management](../crates/dax-test/#fixtures-and-targets) checks typed inputs, stale schema, keys and relationships offline. The target (local Desktop or hosted workspace) is configurable independently of the cases.
 - [Hosted fixtures](../crates/dax-test/#hosted-fixtures) share one temporary model of constant calculated tables per invocation. Verify rows and calculated objects before cases; recover interrupted deletion with `cleanup --fixture`. These test answers, not storage performance.
-- **Still planned in phase 3:** use the same generator for a disposable Desktop project. Local fixtures report `notRun`, never a dev-model fallback.
+- [Local fixtures](../crates/dax-test/#local-fixtures) use the same generator and readback in a disposable Windows Desktop project. Open without refresh, verify ownership before close or optional Bridge reload, and recover abandoned windows and projects with `cleanup --fixture`. No dev-model fallback.
 - [Private snapshots](../crates/dax-test/#snapshots-and-reports): record selected values outside Git before a change and compare after
 - `equiv`: compare two versions over a generated set of contexts, always including totals, blanks and single-value filters
 - Value-free summaries and JUnit, with [GitHub Actions](../crates/dax-test/examples/github.yml) and [Azure Pipelines](../crates/dax-test/examples/azure-pipelines.yml) examples for existing hosted models
@@ -312,7 +312,6 @@ Our own DAX engine, a full IDE, authoring or deploying users' own models, and a 
 |---|---|---|
 | What can a user with only Build permission do? | The documentation says they can query but not read model metadata. If so, live `check` and `debug` won't work for them without the TMDL files. | Early in phase 1 |
 | How can we observe a transition that replaces only part of a grouped filter tuple without materializing the iterator? | Even a keyed table log can lose a nonwinning row while every visual result still matches | Phase 4 |
-| How does Desktop load, verify and safely close a disposable fixture project? | Fixture tests must never query live data by mistake | Phase 3 |
 | What is the minimum permission for traces? | All testing was as a workspace admin | Before phase 5 |
 | What does the first load of Direct Lake columns cost? | Our "cold" runs only cleared cached results. The columns were already in memory. | Phase 5 |
 

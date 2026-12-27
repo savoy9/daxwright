@@ -6,6 +6,34 @@ static class FixtureModel
 {
     public const string Marker = "DaxwrightFixtureOwner";
 
+    public static void Ready(TOM.Model model, JsonObject definition)
+    {
+        foreach (var source in Items(definition["model"]!, "tables"))
+        {
+            string name = source["name"]!.ToString();
+            var table = model.Tables.Find(name) ?? throw new InvalidDataException($"{name}: missing table.");
+            if (table.Partitions.Count != 1 || table.Partitions[0].State != TOM.ObjectState.Ready ||
+                table.Partitions[0].Source is not (TOM.CalculatedPartitionSource or TOM.CalculationGroupSource))
+                throw new InvalidDataException($"{name}: expected one ready calculated partition; found " +
+                    string.Join(", ", table.Partitions.Select(p => $"{p.SourceType}/{p.State}")));
+            foreach (var col in Items(source, "columns"))
+            {
+                string field = col["name"]!.ToString();
+                var loaded = table.Columns.Find(field);
+                if (loaded?.State != TOM.ObjectState.Ready)
+                    throw new InvalidDataException($"{name}[{field}]: missing or not ready.");
+            }
+            foreach (var measure in Items(source, "measures"))
+            {
+                string field = measure["name"]!.ToString();
+                if (table.Measures.Find(field)?.State != TOM.ObjectState.Ready)
+                    throw new InvalidDataException($"{name}[{field}]: measure missing or not ready.");
+            }
+        }
+        foreach (var role in model.Roles)
+            if (role.Members.Count != 0) throw new InvalidDataException($"{role.Name}: unexpected role members.");
+    }
+
     static IEnumerable<JsonObject> Items(JsonNode parent, string field) =>
         parent[field]?.AsArray().Select(item => item!.AsObject()) ?? [];
 

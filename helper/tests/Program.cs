@@ -66,6 +66,37 @@ try
     Refuses(() => FixtureModel.Generate(Parse(mixed.ToJsonString()), data, "New", "owner"), "U: mixed");
 
     var intent = new Intent("workspace", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+    var local = new Intent("", Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), true);
+    var project = new DesktopProject(Path.Combine(dir.FullName, "models"), local);
+    var definition = FixtureModel.Generate(source, data, local.Name, local.Owner.ToString("N"));
+    project.Create();
+    var initial = project.Write(definition, null);
+    var before = project.Fingerprint();
+    var generation = project.Write(definition, 1606);
+    var reloaded = TOM.TmdlSerializer.DeserializeDatabaseFromFolder(
+        Path.Combine(Path.GetDirectoryName(project.PathName)!, "Fixture.SemanticModel", "definition"));
+    Check(reloaded.CompatibilityLevel == 1606 && source.CompatibilityLevel == 1604, "upgrade copy only");
+    Check(initial != generation && reloaded.Model.Annotations[DesktopProject.Generation].Value == generation,
+        "independent reload generation");
+    Check(reloaded.Model.Annotations[FixtureModel.Marker].Value == local.Owner.ToString("N"), "stable project owner");
+    Refuses(() => project.Delete(before), "files changed");
+    var fingerprint = project.Fingerprint();
+    var endpoint = new Endpoint(50123, Guid.NewGuid());
+    var state = new DesktopState(project.PathName, false, "localhost:50123", endpoint.Database.ToString("D"));
+    var window = new Window(101, 1000, endpoint, fingerprint, true);
+    Refuses(() => window.Verify(102, 1000, "PBIDesktop"), "process identity");
+    Refuses(() => window.Verify(101, 1001, "PBIDesktop"), "process identity");
+    foreach (var other in new[] {
+        state with { CurrentFilePath = Path.Combine(dir.FullName, "User.pbip") },
+        state with { HasUnsavedChanges = true }, state with { HasUnsavedChanges = null },
+        state with { ServerName = "example.invalid:50123" }, state with { ServerName = "localhost:50124" },
+        state with { DatabaseName = Guid.NewGuid().ToString("D") } })
+        Refuses(() => other.Verify(project.PathName, endpoint), "mismatch");
+    Check(state.Verify(project.PathName, null) == endpoint, "first binding");
+    Refuses(() => new DesktopProject(Path.Combine(dir.FullName, "models"), local with { Owner = Guid.NewGuid() })
+        .Delete(fingerprint), "owner mismatch");
+    project.Delete(fingerprint);
+
     var id = Guid.NewGuid();
     using (var lease = new Ledger(dir.FullName, intent.Run, intent))
     {

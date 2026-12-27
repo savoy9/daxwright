@@ -215,14 +215,12 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
         None => Mode::Test,
     };
     let cancellation = dax_live::Cancellation::default();
-    if suite.needs_fixtures() && config.target == Some(Location::Hosted) {
+    if suite.needs_fixtures() {
         if !seen.contains("--timeout-ms") {
             budget.time_ms = 120_000;
         }
         if folder.is_none() {
-            return Err(
-                "Hosted fixture edits need --model <base folder> alongside --edits.".into(),
-            );
+            return Err("Fixture edits need --model <base folder> alongside --edits.".into());
         }
         let signal = cancellation.clone();
         ctrlc::set_handler(move || signal.cancel())

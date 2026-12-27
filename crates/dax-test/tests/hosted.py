@@ -1,10 +1,11 @@
-"""Opt-in service proof. Creates and deletes synthetic models in the supplied workspace."""
+"""Opt-in fixture proof. Use a dedicated workspace or an interactive Windows desktop."""
 import argparse
 import json
 import os
 import signal
 import subprocess
 import tempfile
+from copy import deepcopy
 from pathlib import Path
 
 
@@ -85,12 +86,18 @@ def run(root, args, mode):
     folder = root / "definition"
     stage(folder, mode == "lake", mode == "inactive")
     config = root / "target.json"
-    config.write_text(json.dumps({"target": "hosted" if mode == "correct" else "local", "workspace": args.workspace}))
+    target, other = ("local", "hosted") if args.local else ("hosted", "local")
+    config.write_text(json.dumps({"target": target if mode == "correct" else other,
+                                  "workspace": args.workspace, "reuseDesktop": args.local and mode != "cold",
+                                  "localPort": 1}))
     data = root / "data.json"
-    data.write_text(json.dumps({"tables": DATA}))
+    inputs = deepcopy(DATA)
+    if mode == "changed":
+        inputs[0]["rows"][1][1] = cell("string", "Red")
+    data.write_text(json.dumps({"tables": inputs}))
     catalog = root / "suite.json"
     cases = [
-        case("red", 'EVALUATE ROW("v", CALCULATE([Orders], Products[Color] = "Red"))', 1),
+        case("red", 'EVALUATE ROW("v", CALCULATE([Orders], Products[Color] = "Red"))', 2 if mode == "changed" else 1),
         case("all", 'EVALUATE ROW("v", [Orders])', 1 if mode == "role" else 2),
         case("empty", 'EVALUATE ROW("v", COALESCE(COUNTROWS(EmptyFeed),0))', 0),
         case("derived", """EVALUATE ROW("v", SUM('Totals'[Derived]))""", 10),
@@ -98,7 +105,7 @@ def run(root, args, mode):
     catalog.write_text(json.dumps({"cases": cases}))
     command = [args.binary, "test", catalog, "--model", folder, "--config", config, "--fixtures", data]
     if mode != "correct":
-        command += ["--target", "hosted"]
+        command += ["--target", target]
     if mode == "edit":
         candidate = root / "candidate"
         stage(candidate, False, False)
@@ -108,7 +115,7 @@ def run(root, args, mode):
     if mode == "role":
         command += ["--role", "OnlyRed"]
     if mode == "timeout":
-        command += ["--timeout-ms", "15000"]
+        command += ["--timeout-ms", "1000" if args.local else "15000"]
     if mode == "cancel":
         flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -118,27 +125,38 @@ def run(root, args, mode):
         process.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
         output, timings = process.communicate(timeout=180)
         assert process.returncode == 2 and json.loads(output)["tests"]["comparisons"] == 0, output
-        assert "delete and confirm:" in timings, timings
+        if args.local:
+            assert not (args.ledger / f"{line.split()[-1]}.json").exists(), timings
+        else:
+            assert "delete and confirm:" in timings, timings
         print(line, timings)
         return
     if mode == "killed":
-        helper = subprocess.Popen(["dotnet", os.environ["DAXWRIGHT_HELPER"], "fixture"],
-                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-        helper.stdin.write(json.dumps({"workspace": args.workspace, "folder": str(folder),
-                                       "timeoutMs": 120000, "tables": DATA}) + "\n")
-        helper.stdin.flush()
-        response = json.loads(helper.stdout.readline())
-        assert "ready" in response, response
-        run_id = response["ready"]["model"].removeprefix("Daxwright_")
-        cleanup = [args.binary, "cleanup", "--fixture", run_id]
-        assert subprocess.run(cleanup, capture_output=True).returncode == 2
-        helper.kill()
-        helper.wait()
+        with subprocess.Popen(["dotnet", os.environ["DAXWRIGHT_HELPER"], "fixture"],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True) as helper:
+            helper.stdin.write(json.dumps({"workspace": args.workspace, "folder": str(folder), "desktop": args.local,
+                                           "timeoutMs": 120000, "tables": DATA}) + "\n")
+            helper.stdin.flush()
+            response = json.loads(helper.stdout.readline())
+            assert ("desktop" if args.local else "ready") in response, response
+            line = helper.stderr.readline()
+            assert line.startswith("fixture run:"), line
+            run_id = line.split()[-1]
+            cleanup = [args.binary, "cleanup", "--fixture", run_id]
+            assert subprocess.run(cleanup, capture_output=True).returncode == 2
+            helper.kill()
+            helper.wait()
         result = json.loads(subprocess.check_output(cleanup))
         assert result["engine"]["cleanup"]["models"]["confirmedAbsent"] == [run_id]
-        assert not (Path.home() / ".daxwright" / "models" / f"{run_id}.json").exists()
+        assert not (args.ledger / f"{run_id}.json").exists()
+        if args.local:
+            assert not (args.ledger.parent / "desktop" / f"Daxwright_{run_id}").exists()
+            assert not (args.ledger / f"{run_id}.desktop").exists()
+        print("killed: active lease refused, abandoned fixture removed")
         return
-    process = subprocess.run(command, stdout=subprocess.PIPE)
+    process = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+    print(process.stderr, end="", flush=True)
     reply = json.loads(process.stdout)
     if mode == "timeout":
         assert process.returncode == 2 and reply["tests"]["comparisons"] == 0, reply
@@ -146,6 +164,16 @@ def run(root, args, mode):
         return
     failures = {"inactive": ["red"], "edit": ["all"]}.get(mode, [])
     assert process.returncode == int(bool(failures)), reply
+    if args.local:
+        run_id = next(line.split()[-1] for line in process.stderr.splitlines() if line.startswith("fixture run:"))
+        if mode == "cold":
+            assert not (args.ledger / f"{run_id}.desktop").exists()
+        else:
+            assert "Desktop retained." in process.stderr
+            assert args.retained in (None, run_id)
+            if args.retained:
+                assert "Desktop reload:" in process.stderr
+            args.retained = run_id
     assert reply["tests"]["comparisons"] == len(cases)
     assert [c["id"] for c in reply["tests"]["cases"] if c["verdict"] == "failed"] == failures
     if mode == "edit":
@@ -156,9 +184,32 @@ def run(root, args, mode):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default="daxwright")
-    parser.add_argument("--workspace", required=True)
-    parser.add_argument("modes", nargs="*", default=["correct", "inactive", "edit", "lake", "role", "killed"])
+    where = parser.add_mutually_exclusive_group(required=True)
+    where.add_argument("--workspace")
+    where.add_argument("--local", action="store_true")
+    parser.add_argument("modes", nargs="*")
     options = parser.parse_args()
-    for scenario in options.modes:
-        with tempfile.TemporaryDirectory() as directory:
-            run(Path(directory), options, scenario)
+    if not options.modes:
+        options.modes = ["correct", "inactive", "edit", "lake", "role"]
+        if options.local:
+            options.modes += ["changed", "cold"]
+        options.modes.append("killed")
+    options.ledger = Path.home() / ".daxwright" / "models"
+    options.retained = None
+    if options.local and any(options.ledger.glob("*.desktop")):
+        parser.error("Clean up the previous local fixture before running the proof.")
+
+    def release():
+        if options.retained:
+            run_id = options.retained
+            options.retained = None
+            subprocess.check_call([options.binary, "cleanup", "--fixture", run_id])
+
+    try:
+        for scenario in options.modes:
+            if scenario in ("killed", "cold", "timeout", "cancel"):
+                release()
+            with tempfile.TemporaryDirectory() as directory:
+                run(Path(directory), options, scenario)
+    finally:
+        release()

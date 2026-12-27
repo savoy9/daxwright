@@ -13,8 +13,8 @@ use std::collections::BTreeSet;
 
 mod fixtures;
 pub use fixtures::{Config, Fixtures, Location};
-mod hosted;
-pub use hosted::cleanup;
+mod helper;
+pub use helper::cleanup;
 mod run;
 pub use run::{Mode, Run, Snapshot};
 

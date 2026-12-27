@@ -19,6 +19,8 @@ pub enum Location {
 pub struct Config {
     pub target: Option<Location>,
     pub local_port: Option<NonZeroU16>,
+    #[serde(default)]
+    pub reuse_desktop: bool,
     pub workspace: Option<String>,
     pub model: Option<String>,
 }
