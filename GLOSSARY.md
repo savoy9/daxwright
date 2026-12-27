@@ -1,6 +1,6 @@
 # Daxwright
 
-Daxwright helps coding agents change DAX in a Power BI semantic model and show that the change is right. These are the terms its commands, code and documents share.
+Daxwright is a collection of DAX authoring tools for agentic development in Power BI. These are the terms its commands, code and documents share.
 
 ## Models and engines
 
