@@ -3,7 +3,7 @@
 Use `--desktop <port>` on Windows or `--service <workspace URL> <model>`
 with the same sign-in as [`run`](../dax-live/). Tracing can require more
 access than querying. Neither `profile` nor `cleanup` supports `--role`
-or `--as-user`. Both commands are CLI-only.
+or `--as-user`. `profile` also runs over MCP. `cleanup` is CLI-only.
 
 ```powershell
 $target = @('--service', 'powerbi://api.powerbi.com/v1.0/myorg/Example', 'DispatchLab')
@@ -54,6 +54,39 @@ minus the candidate median total. Use one of:
 `--edits` uses the same query-scoped definitions for changes and dependents
 as `run`. Structural changes must be deployed separately. Profiling never
 writes to the model.
+
+## Profile over MCP
+
+Call `profile` with the same [target](../../docs/commands.md#register-the-mcp-server)
+as `run` and a complete `query`. Omit `roles` and `asUser`. Choose at most
+one comparison:
+
+| Argument | What changes in the candidate |
+|---|---|
+| `"compare":"EVALUATE { [Billed] }"` | Run this query instead. With `edits: true`, only the candidate uses the startup folder's edits. Repeat `query` as `compare` to isolate an edit. |
+| `"without":"bill"` | Drop this output. As with a single query, `edits: true` applies throughout. |
+| `"equiv":{"left":"[Total Units]","right":"SUM(Dispatch[Units])"}` | Substitute each scalar in `EVALUATE ROW("value", [__equiv])`. To compare with an edit, omit `right` and set `edits: true`. |
+
+`runs`, `maxQueries` and `maxRows` follow the CLI. Warm runs are the
+default. **`clearCache: true` affects everyone using the model.** The
+default `timeoutMs` is 45,000 to leave room for cleanup before a one-minute
+client deadline. This isn't a hard wall-clock limit: connecting, waiting
+for trace events and stopping the trace can take extra time. With a slow
+query, reduce `runs` or raise both timeouts. A `degraded` result keeps
+valid measurements; check `measured`, `failed`, `reason` and `truncated`.
+
+Compact `engine.profile` includes medians, ranges, warnings and the
+longest observed scan per side (`slowestScan`, not a median). When both
+medians exist, `savingAboveNoise` says whether `savedMs` passed the
+same sample-count and timing checks as a hint. It does **not** check
+results. Only `hint` recommends a rewrite. Repeat with `full: true` to
+collect the CLI report below, including each run and its top scans.
+An oversized report falls back to compact with `truncated: true`.
+
+Each trace uses a new session and application name because execution
+metrics lack a session ID. `notifications/cancelled` or closing stdin
+stops the series without a reply. The worker stops the trace before
+exiting. After a forced shutdown or failed deletion, use CLI recovery.
 
 ## Reading `engine.profile`
 
@@ -107,6 +140,12 @@ three measured requests in each of five workloads (cold, warm, callback,
 formula-only and multi-scan) matched on total, FE, SE, query CPU, VertiPaq
 CPU, scans and hits. Request IDs joined the recordings. The observer did
 not use profiler timings to derive its expected numbers.
+
+On a synthetic 200,000-row Import table, five warm runs and a five-pair
+edit comparison over stdio matched the CLI's run structure and scan counts
+(one per run). Separate requests varied in elapsed time. Cancellation and
+stdin closure each removed a trace confirmed active by ID. An eight-second
+budget returned one measured run and a failure, not a fabricated zero.
 
 Killing before subscription readiness and during a run left traces that
 cleanup removed. The same command skipped an active owner. Offline tests

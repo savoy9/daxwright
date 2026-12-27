@@ -104,6 +104,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         "explain",
         "diverge",
         "why_blank",
+        "profile",
     ];
     assert_eq!(tools.len(), names.len());
     for (tool, name) in tools.iter().zip(names) {
@@ -111,7 +112,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         let live = !matches!(name, "check" | "lookup");
         assert_eq!(
             tool["annotations"],
-            json!({"readOnlyHint":true,"openWorldHint":live})
+            json!({"readOnlyHint":name != "profile","openWorldHint":live})
         );
         if live {
             let schema = &tool["inputSchema"];
@@ -122,16 +123,16 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
                     .unwrap()
                     .contains(&json!("target"))
             );
-            for field in [
-                "target",
-                "roles",
-                "asUser",
-                "maxRows",
-                "timeoutMs",
-                "edits",
-                "full",
-            ] {
+            for field in ["target", "maxRows", "timeoutMs", "edits", "full"] {
                 assert!(schema["properties"].get(field).is_some(), "{name}: {field}");
+            }
+            for field in ["roles", "asUser"] {
+                assert_eq!(schema["properties"].get(field).is_some(), name != "profile");
+            }
+            if name == "profile" {
+                let clear = &schema["properties"]["clearCache"];
+                assert_eq!(clear["default"], false);
+                assert!(clear["description"].as_str().unwrap().contains("EVERYONE"));
             }
         }
         assert_eq!(

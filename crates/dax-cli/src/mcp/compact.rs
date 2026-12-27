@@ -1,5 +1,6 @@
 use dax_contract::{
     CompactEngine, CompactQuery, CompactResult, CompactStatus, McpResult, Outcome, ResultSet,
+    profile::{CompactProfile, CompactSeries, Run, Series},
 };
 
 pub(super) fn project(reply: McpResult) -> McpResult {
@@ -24,6 +25,16 @@ pub(super) fn project(reply: McpResult) -> McpResult {
             })
             .collect(),
         comparison: report.comparison,
+        profile: report.profile.map(|p| {
+            Box::new(CompactProfile {
+                saving_above_noise: dax_profile::saving_above_noise(&p),
+                cache_policy: p.cache_policy,
+                baseline: series(p.baseline),
+                candidate: p.candidate.map(series),
+                saved_ms: p.saved_ms,
+                hint: p.hint,
+            })
+        }),
         finding: report.finding,
         nodes: report.nodes,
     };
@@ -36,6 +47,37 @@ pub(super) fn project(reply: McpResult) -> McpResult {
         diagnostics: result.diagnostics,
         truncated: result.truncated,
     }))
+}
+
+fn series(series: Series) -> CompactSeries {
+    let mut summary = CompactSeries {
+        median: series.median,
+        range_ms: series.range_ms,
+        ..Default::default()
+    };
+    for run in series.runs {
+        let Run::Measured {
+            top_scans,
+            warnings,
+            ..
+        } = run
+        else {
+            summary.failed += 1;
+            continue;
+        };
+        summary.measured += 1;
+        for warning in warnings {
+            if !summary.warnings.contains(&warning) {
+                summary.warnings.push(warning);
+            }
+        }
+        summary.slowest_scan = summary
+            .slowest_scan
+            .into_iter()
+            .chain(top_scans)
+            .max_by_key(|s| (s.duration_ms, s.cpu_ms));
+    }
+    summary
 }
 
 // Retain both sides of each counterexample, including their original output
@@ -80,6 +122,19 @@ fn examples(engine: &mut CompactEngine) {
 pub(super) fn reduce(result: &mut CompactResult) -> bool {
     result.truncated = true;
     let engine = &mut result.engine;
+    if let Some(profile) = &mut engine.profile {
+        let mut reduced = false;
+        for series in std::iter::once(&mut profile.baseline).chain(&mut profile.candidate) {
+            if let Some(scan) = &mut series.slowest_scan
+                && !scan.columns.is_empty()
+            {
+                scan.columns.truncate(scan.columns.len() / 2);
+                scan.more_columns = true;
+                reduced = true;
+            }
+        }
+        return reduced;
+    }
     if let Some(comparison) = &mut engine.comparison {
         if comparison
             .pairs

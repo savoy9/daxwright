@@ -15,7 +15,7 @@ as workspace admins, not with Build permission alone.
 | [`equiv`](docs/commands.md#compare-a-rewrite) | Compare a measure with its rewrite under sampled filters and replay any mismatch. | Both |
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |
 | [`test`](crates/dax-test/) | Check expected values or private snapshots. Test edge cases with synthetic rows [locally](crates/dax-test/#local-fixtures) or [in the service](crates/dax-test/#hosted-fixtures) using the .NET helper. **Hosted fixtures write a temporary model to your workspace.** | CLI only |
-| [`profile`](crates/dax-profile/) | Compare median query times before and after an edit. **`--clear-cache` affects everyone using the model.** | CLI only |
+| [`profile`](crates/dax-profile/) | Compare median query times before and after an edit. **`--clear-cache` (MCP: `clearCache`) affects everyone using the model.** | Both |
 | [`cleanup`](crates/dax-profile/#recovering-a-trace) | Remove a trace or [fixture model](crates/dax-test/#fixtures-and-targets) after an interrupted run. | CLI only |
 
 ## Install and try it offline

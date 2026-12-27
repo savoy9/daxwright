@@ -100,8 +100,8 @@ Commands return compact JSON. The CLI and MCP server share one schema.
 `profile` keeps only a local trace ownership record for crash recovery.
 
 The [stdio MCP server](commands.md#register-the-mcp-server) exposes offline
-`check` and `lookup`, plus `run`, `equiv`, `probe`, `explain`, `diverge` and
-`why_blank` through the CLI operations. Each live call names a Desktop port
+`check` and `lookup`, plus `run`, `equiv`, `probe`, `explain`, `diverge`,
+`why_blank` and `profile` through the CLI operations. Each live call names a Desktop port
 or a service XMLA URL and model. Any model accessible to the signed-in user
 can be queried; teams specify which to use in their own agent guidance.
 Results and replay DAX return to the agent. Disable client logging. Only the startup
@@ -241,7 +241,7 @@ Available without engine access on TMDL files. See [coverage and known gaps](../
 
 ### Phase 3: `run`, `test` and `equiv`
 
-- Batching and budgets. All live tools use the caller's access unless asked to [test as a role or user](../crates/dax-live/README.md#query-identity) with `--role` or `--as-user` (`roles` and `asUser` over MCP).
+- Batching and budgets. Live tools use the caller's access unless asked to [test as a role or user](../crates/dax-live/README.md#query-identity) with `--role` or `--as-user` (`roles` and `asUser` over MCP). Tracing does not support View As.
 - `find`, the REST helper (planned; supply the target explicitly today)
 - Testing undeployed edits, as described in "How edited measures are tested"
 - [Typed JSON cases](../crates/dax-test/#run-a-suite) beside the model: a measure and filters or a query, with scalar, table, expected error, structure or snapshot assertions. Check bindings and input types offline before authentication.
@@ -290,7 +290,7 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 
 **Move on when:** timings match an independent recording of the same runs, a killed run leaves a trace that `cleanup` can find and remove, and missing events always fail the run.
 
-**[CLI profiling and cleanup](../crates/dax-profile/) implemented.** Independent AMO listeners matched all seven timing and count fields on 15 service executions across five synthetic workloads. Cleanup protected a running trace and removed the exact abandoned trace after kills during startup and execution. Missing boundaries, plans, timing fields, unpaired events and discrepancies with reported work fail a run. There is no sequence number to prove the engine sent every optional event. Live DirectQuery validation, MCP profiling and helper support for storage statistics and export remain open.
+**[CLI and MCP profiling, CLI cleanup](../crates/dax-profile/) implemented.** Independent AMO listeners matched all seven timing and count fields on 15 service executions across five synthetic workloads. Cleanup protected a running trace and removed the exact abandoned trace after kills during startup and execution. Missing boundaries, plans, timing fields, unpaired events and discrepancies with reported work fail a run. There is no sequence number to prove the engine sent every optional event. Live DirectQuery validation and helper support for storage statistics and export remain open.
 
 ### Later
 

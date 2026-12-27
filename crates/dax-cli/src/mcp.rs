@@ -113,11 +113,16 @@ fn success(id: &Value, result: Value) -> Value {
     json!({"jsonrpc":"2.0", "id":id, "result":result})
 }
 
+struct Active {
+    cancel: Cancellation,
+    profile: bool,
+}
+
 #[derive(Default)]
-struct Calls(Mutex<HashMap<Value, Cancellation>>);
+struct Calls(Mutex<HashMap<Value, Active>>);
 
 impl Calls {
-    fn start(&self, id: &Value) -> Result<Cancellation, Value> {
+    fn start(&self, id: &Value, profile: bool) -> Result<Cancellation, Value> {
         let mut active = self.0.lock().unwrap();
         if active.contains_key(id) {
             return Err(error(id, -32600, "Request ID already in use"));
@@ -130,18 +135,39 @@ impl Calls {
             ));
         }
         let cancellation = Cancellation::default();
-        active.insert(id.clone(), cancellation.clone());
+        active.insert(
+            id.clone(),
+            Active {
+                cancel: cancellation.clone(),
+                profile,
+            },
+        );
         Ok(cancellation)
     }
 
     fn cancel(&self, id: &Value) {
         if let Some(call) = self.0.lock().unwrap().get(id) {
-            call.cancel();
+            call.cancel.cancel();
+        }
+    }
+
+    // Ordinary piped calls drain at EOF. Don't keep collecting traces or
+    // clearing shared caches after the client has closed its side of stdio.
+    fn stop_profiles(&self) {
+        for call in self.0.lock().unwrap().values().filter(|c| c.profile) {
+            call.cancel.cancel();
         }
     }
 
     fn finish(&self, id: &Value) -> bool {
-        !self.0.lock().unwrap().remove(id).unwrap().is_cancelled()
+        !self
+            .0
+            .lock()
+            .unwrap()
+            .remove(id)
+            .unwrap()
+            .cancel
+            .is_cancelled()
     }
 }
 
@@ -189,7 +215,7 @@ fn respond(
         "initialize" => return Some(error(id, -32600, "Already initialized")),
         _ if !matches!(phase, Phase::Ready) => return Some(error(id, -32002, "Not initialized")),
         "tools/list" => tools::list(),
-        "tools/call" => match calls.start(id) {
+        "tools/call" => match calls.start(id, params["name"] == "profile") {
             Ok(cancel) => {
                 start(id.clone(), request["params"].take(), cancel);
                 return None;
@@ -202,16 +228,17 @@ fn respond(
 }
 
 fn serve_with(
-    lines: impl Iterator<Item = io::Result<String>>,
+    mut lines: impl Iterator<Item = io::Result<String>>,
     write: impl Fn(Value) -> io::Result<()> + Sync,
     call: impl Fn(Value, Cancellation) -> Result<(CommandResult, bool), String> + Sync,
 ) -> io::Result<()> {
     let mut phase = Phase::New;
     let calls = &Calls::default();
-    let (write, call) = (&write, &call);
+    let write = &|response| write(response).inspect_err(|_| calls.stop_profiles());
+    let call = &call;
     std::thread::scope(|scope| {
         let mut workers = Vec::<std::thread::ScopedJoinHandle<io::Result<()>>>::new();
-        for line in lines {
+        let input = lines.try_for_each(|line| -> io::Result<()> {
             while let Some(i) = workers.iter().position(|w| w.is_finished()) {
                 workers
                     .swap_remove(i)
@@ -232,7 +259,10 @@ fn serve_with(
             }) {
                 write(response)?;
             }
-        }
+            Ok(())
+        });
+        calls.stop_profiles();
+        input?;
         for worker in workers {
             worker
                 .join()

@@ -26,6 +26,39 @@ pub struct Series {
     pub range_ms: Option<u64>,
 }
 
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CompactProfile {
+    pub cache_policy: String,
+    pub baseline: CompactSeries,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub candidate: Option<CompactSeries>,
+    /// Baseline minus candidate. Positive means faster.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_ms: Option<f64>,
+    /// Timing gate only. Only a hint also checks results and equivalence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saving_above_noise: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CompactSeries {
+    pub measured: usize,
+    pub failed: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub median: Option<Timings<f64>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub range_ms: Option<u64>,
+    /// Longest observed scan across measured runs, not a median.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slowest_scan: Option<Scan>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Cache {

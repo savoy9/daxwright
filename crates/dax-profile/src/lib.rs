@@ -8,7 +8,7 @@ use dax_contract::{
     Budget, CommandResult, Outcome, Verdict,
     profile::{Cache, Profile, Run, Series},
 };
-use dax_live::{Query, Runner, Target};
+use dax_live::{Cancellation, Execution, Query, Runner, Target};
 use dax_model::Load;
 use std::time::Duration;
 use xmla_rs::{Connection, Rowset, trace::ActivityId};
@@ -64,6 +64,7 @@ fn time_queries(
     }
     let mut comparable = matches!(request.comparison, Comparison::Equiv { .. });
     let mut first: Option<Vec<Rowset>> = None;
+    runner.remaining()?;
     ownership::traced(connection, |connection, trace| {
         // Alternate AB and BA so neither version always gets the first turn.
         for round in 0..request.runs {
@@ -127,7 +128,11 @@ fn time_queries(
     Ok((profile, comparable))
 }
 
-fn check_rewrite(runner: &mut Runner, target: Target<'_>, request: &Request<'_>) -> Option<String> {
+fn check_rewrite(
+    runner: &mut Runner,
+    target: Execution<'_>,
+    request: &Request<'_>,
+) -> Option<String> {
     let Comparison::Equiv { left, right } = request.comparison else {
         return None;
     };
@@ -187,7 +192,25 @@ fn check_rewrite(runner: &mut Runner, target: Target<'_>, request: &Request<'_>)
 }
 
 pub fn profile(target: Target<'_>, request: Request<'_>, budget: Budget) -> CommandResult {
-    let mut runner = Runner::new(budget);
+    profile_cancellable(target, request, budget, Cancellation::default())
+}
+
+/// This is only the timing gate for a hint, not evidence of equivalence.
+pub fn saving_above_noise(profile: &Profile) -> Option<bool> {
+    Some(summary::above_noise(
+        &profile.baseline,
+        profile.candidate.as_ref()?,
+        profile.saved_ms?,
+    ))
+}
+
+pub fn profile_cancellable(
+    target: Target<'_>,
+    request: Request<'_>,
+    budget: Budget,
+    cancellation: Cancellation,
+) -> CommandResult {
+    let mut runner = Runner::new(budget).cancellable(cancellation.clone());
     if !(1..=100).contains(&request.runs) {
         return runner.finish(Err("Expected 1 to 100 runs per version.".into()));
     }
@@ -213,11 +236,12 @@ pub fn profile(target: Target<'_>, request: Request<'_>, budget: Budget) -> Comm
         Ok(result) => result,
         Err(reason) => return runner.finish(Err(reason)),
     };
-    if comparable
-        && let (Some(candidate), Some(saved)) = (&profile.candidate, profile.saved_ms)
-        && summary::above_noise(&profile.baseline, candidate, saved)
-    {
-        profile.hint = check_rewrite(&mut runner, target, &request);
+    if comparable && saving_above_noise(&profile) == Some(true) {
+        profile.hint = check_rewrite(
+            &mut runner,
+            Execution::from(target).cancellable(cancellation),
+            &request,
+        );
     }
     let all = std::iter::once(&profile.baseline)
         .chain(&profile.candidate)
