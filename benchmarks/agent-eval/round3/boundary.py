@@ -39,15 +39,18 @@ def guard(args):
 
 def catalog(arm, task, native):
     result = [t for t in tools.catalog("files", {}) if t["name"] != "save"]
-    result.append(tools.schema("draft", "Replace the single local draft. Live data stays original.", {
-        "measure": {"type": "string", "enum": list(MEASURES[task])}, "body": tools.TEXT},
+    result.append(tools.schema("draft", "Replace the local draft with one line of DAX, no assignment "
+                               "or comments. Live data stays original.", {
+        "measure": {"type": "string", "enum": list(MEASURES[task])},
+        "body": {"type": "string", "minLength": 1, "maxLength": 6000}},
         "measure", "body"))
     fields = {"status": {"type": "string", "enum": ["done", "unsure"]}}
     if task != "easy":
         fields["explanation"] = tools.TEXT
     if task == "ledger":
         fields["codes"] = {"type": "string", "description": "Comma-separated Code integers to negate."}
-    result.append(tools.schema("submit", "Freeze the last draft and stop.", fields, *fields))
+    result.append(tools.schema("submit", "Freeze the last draft and stop. Only acceptance counts; "
+                               "after a rejection, correct the input and submit again.", fields, *fields))
     if arm == "query":
         result.append(tools.schema("query", "Execute DAX on the original model. DEFINE MEASURE "
                                    "supported. Returns elapsedMs and up to 100 rows across result sets.",
@@ -96,18 +99,27 @@ class Trial(lab.Lab):
         if name in ("files", "read", "search"):
             return tools.Trial.call(self, name, args)
         if name == "submit":
-            if not self.draft or args.keys() != self.fields.keys() or args["status"] not in ("done", "unsure"):
-                raise ValueError("Draft first, then submit: " + ", ".join(self.fields))
-            if not all(isinstance(v, str) and v.strip() for v in args.values()):
-                raise ValueError("Supply nonempty text fields.")
-            if self.task == "ledger" and not re.fullmatch(r"\s*\d{1,2}(\s*,\s*\d{1,2})*\s*", args["codes"]):
+            if not self.draft:
+                raise ValueError("Draft a replacement before submitting.")
+            if args.keys() != self.fields.keys():
+                raise ValueError("Supply exactly these fields: " + ", ".join(self.fields))
+            if args["status"] not in ("done", "unsure"):
+                raise ValueError("Choose done or unsure for status.")
+            for field, value in args.items():
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"Supply nonempty text for {field}.")
+            if self.task == "ledger" and not re.fullmatch(r"\s*[+-]?\d+(?:\s*,\s*[+-]?\d+)*\s*", args["codes"]):
                 raise ValueError("Pass comma-separated integer codes.")
             with Path("pending.json").open("x", encoding="utf-8") as out:
                 json.dump({"edits": self.draft, **args}, out)
             return "Accepted."
         guard(args)
         if name == "draft":
+            if args.keys() != {"measure", "body"} or not isinstance(args["measure"], str):
+                raise ValueError("Supply measure (editable name) and body (DAX expression).")
             key, body = args["measure"], args["body"]
+            if not isinstance(body, str) or not body.strip() or len(body) > 6000:
+                raise ValueError("Supply a nonempty DAX body of at most 6000 characters.")
             scenarios.validate({key: body}, self.allowed)
             if body.lstrip().startswith("="):
                 raise ValueError("Supply the expression, not the assignment.")
