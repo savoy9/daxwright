@@ -1,6 +1,6 @@
 [package]
 name = "dax-profile"
-version = "0.1.0"
+version.workspace = true
 description = "Measure DAX queries with bounded engine traces"
 edition.workspace = true
 license.workspace = true

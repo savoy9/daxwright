@@ -1,6 +1,6 @@
 [package]
 name = "dax-tmdl"
-version = "0.1.0"
+version.workspace = true
 description = "Lossless TMDL syntax with exact source positions and error recovery"
 edition.workspace = true
 license.workspace = true

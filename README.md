@@ -3,14 +3,15 @@
 Daxwright is a collection of high-quality, advanced DAX authoring tools
 for agentic development in Power BI.
 
-**[0.1.0 alpha](docs/releases/v0.1.0.md).** Commands and JSON formats may
+**[0.1.1 alpha](docs/releases/v0.1.1.md).** Commands and JSON formats may
 change. [Install the Windows x64 ZIP or build from source](#install-and-try-it-offline),
 then [connect your agent to your model](#register-the-mcp-server).
 Only Power BI Desktop on Windows or the Power BI service can supply values.
 We've tested the service only as workspace admins, not with Build permission alone.
 
-This table describes `main`. **The 0.1.0 ZIP has nine MCP tools.** For CLI
-`lookup`, MCP `test`, live MCP `check` or `mcp --offline`, [build from source](#build-from-source).
+**[Upgrading from 0.1.0](#upgrade-from-010)?** `check` can now read a live
+model over MCP. To stay offline, use `mcp --offline` even if your client
+allows only `check` and `lookup`.
 
 | Tool | What you can do | [CLI](docs/commands.md) / [MCP](#register-the-mcp-server) |
 |---|---|---|
@@ -28,8 +29,8 @@ This table describes `main`. **The 0.1.0 ZIP has nine MCP tools.** For CLI
 
 ### Windows x64
 
-The [release](https://github.com/savoy9/daxwright/releases/tag/v0.1.0)
-includes the CLI, MCP server and synthetic DispatchLab project. No checkout,
+The [release](https://github.com/savoy9/daxwright/releases/tag/v0.1.1)
+includes the CLI, all ten MCP tools and the synthetic DispatchLab project. No checkout,
 Rust or compiler needed. The executable is **unsigned**. Windows or company
 policy may warn or block it. Follow your policy; [build from source](#build-from-source)
 if permitted. The checksum checks the download, not the publisher's identity.
@@ -40,13 +41,13 @@ before extracting it to a new folder under your user profile:
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $base = 'https://github.com/savoy9/daxwright/releases/download/v0.1.0'
-    $zip = 'daxwright-0.1.0-windows-x64.zip'
+    $base = 'https://github.com/savoy9/daxwright/releases/download/v0.1.1'
+    $zip = 'daxwright-0.1.1-windows-x64.zip'
     Invoke-WebRequest -UseBasicParsing "$base/$zip" -OutFile $zip
     Invoke-WebRequest -UseBasicParsing "$base/$zip.sha256" -OutFile "$zip.sha256"
     $expected = (Get-Content "$zip.sha256" -Raw).Split(' ')[0]
     if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-    $install = Join-Path $env:LOCALAPPDATA 'Daxwright\0.1.0'
+    $install = Join-Path $env:LOCALAPPDATA 'Daxwright\0.1.1'
     if (Test-Path $install) { throw "Already exists: $install" }
     Expand-Archive $zip -DestinationPath $install
     Set-Location $install
@@ -55,10 +56,28 @@ before extracting it to a new folder under your user profile:
 }
 ```
 
-Expect `daxwright 0.1.0`. In this window, [register the MCP server for your
+Expect `daxwright 0.1.1`. In this window, [register the MCP server for your
 project](#register-the-mcp-server) or [try the sample](#check-the-sample).
 For future shells, add the install folder (`Get-Location` now) to your user
 `Path` in Windows Environment Variables, then restart the terminal.
+
+### Upgrade from 0.1.0
+
+1. Stop your MCP client. Run the [Windows install block](#windows-x64) in
+   an empty folder. It leaves `%LOCALAPPDATA%\Daxwright\0.1.0` in place.
+   In your user `Path`, **replace** the old folder with the `0.1.1` folder.
+2. In each project's `.mcp.json`, change `mcpServers.daxwright.command`
+   from `...\\Daxwright\\0.1.0\\daxwright.exe` to
+   `...\\Daxwright\\0.1.1\\daxwright.exe`, keeping the full path.
+   Changing `Path` alone won't update it. Keep your project's TMDL folder
+   in `args`. If you use the bundled sample, update its path to `0.1.1` too.
+   For all ten tools, add `"test"` to `tools`.
+   **For offline use**, keep `tools: ["check", "lookup"]` and insert
+   `"--offline"` immediately after `"mcp"` in `args`, before the folder.
+   Without it, `check` can read live metadata.
+3. Restart the terminal and client. Check `daxwright --version` and
+   [inspect the connected tools](#configure-github-copilot-cli) before
+   removing the old folder.
 
 ### Build from source
 
@@ -66,17 +85,17 @@ Install [Git](https://git-scm.com/downloads) and [stable Rust](https://rustup.rs
 On Windows, accept the prompt for C++ build tools. In a new PowerShell window:
 
 ```powershell
-git clone https://github.com/savoy9/daxwright.git
+git clone --branch v0.1.1 https://github.com/savoy9/daxwright.git
 cd daxwright
 cargo install --locked --path crates/dax-cli
 ```
 
 The first build can take several minutes. To install without the examples:
-`cargo install --locked --git https://github.com/savoy9/daxwright dax-cli`.
+`cargo install --locked --git https://github.com/savoy9/daxwright --tag v0.1.1 dax-cli`.
 
 Neither install includes the optional .NET helper. For `test` with synthetic
 rows or kept fixtures, [build the helper from source](crates/dax-test/#local-fixtures)
-with the .NET 8 SDK or newer. Use the `v0.1.0` source tag with the ZIP.
+with the .NET 8 SDK or newer. Use the `v0.1.1` source tag with the ZIP.
 
 ### Check the sample
 
@@ -158,16 +177,12 @@ the same PowerShell window. You don't need the sample. For all ten tools,
 set `$model` to your project's TMDL `definition` folder, not a `.pbix` file
 or the whole `.SemanticModel` folder.
 
-- **0.1.0 ZIP:** Remove `'test'` from `tools`. Copilot CLI connects even
-  with that extra name, but the server still offers only nine tools and
-  `check` only reads TMDL.
-- **Live only:** Set `$model = $null`. On `main`, pass `target` to `check`
+- **Live only:** Set `$model = $null`. Pass `target` to `check`
   and [inline cases](docs/commands.md#run-a-test-suite) to `test`. A folder
   is needed for `lookup`, offline checks, saved filenames and local edits.
 - **Offline only:** Keep the folder and use `tools = @('check', 'lookup')`.
-  **On `main`, also set `$serverArgs = @('mcp', '--offline')`** before
-  appending the folder. The tool list alone allows live `check`. With the
-  ZIP, keep `$serverArgs = @('mcp')`.
+  **Also set `$serverArgs = @('mcp', '--offline')`** before
+  appending the folder. The tool list alone allows live `check`.
 
 If `.mcp.json` already exists, **run `$config` on its own instead of the
 `New-Item` line** to print the JSON. Merge the `daxwright` entry into the

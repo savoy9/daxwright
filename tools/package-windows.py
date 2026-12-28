@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -67,11 +68,24 @@ def smoke_test(archive, version):
             {"id": 2, "method": "tools/list", "params": {}},
         ]
         stdin = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
-        init, listing = map(json.loads, run("mcp", SAMPLE, stdin=stdin).splitlines())
-        tools = {tool["name"] for tool in listing["result"]["tools"]}
-        if init["result"]["serverInfo"]["version"] != version or not {"check", "lookup"} <= tools:
-            raise RuntimeError("Unexpected MCP version or missing offline tools")
-        print(f"Daxwright {version}: {', '.join(sorted(tools))}")
+        offline = {"check", "lookup"}
+        live = {"run", "test", "equiv", "probe", "explain", "diverge", "why_blank", "profile"}
+        for args, expected in [((), offline | live), (("--offline",), offline)]:
+            init, listing = map(json.loads, run("mcp", *args, SAMPLE, stdin=stdin).splitlines())
+            tools = sorted(tool["name"] for tool in listing["result"]["tools"])
+            if init["result"]["serverInfo"]["version"] != version or tools != sorted(expected):
+                raise RuntimeError(f"Unexpected MCP version or tools: {init}, {tools}")
+            print(f"Daxwright {version}: {', '.join(tools)}")
+
+
+def release_notes(version):
+    tag = f"v{version}"
+    if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != tag:
+        raise RuntimeError(f"Release tag must match dax-cli: expected {tag}")
+    notes = Path(f"docs/releases/{tag}.md")
+    if not notes.read_text(encoding="utf-8").startswith(f"**Daxwright {tag} is an alpha.**"):
+        raise RuntimeError(f"Release notes must start with **Daxwright {tag} is an alpha.**")
+    return notes
 
 
 def main():
@@ -83,7 +97,7 @@ def main():
     target = Path(metadata["target_directory"])
     dist = target / "dist"
     dist.mkdir(exist_ok=True)
-    notes = Path(f"docs/releases/v{version}.md")
+    notes = release_notes(version)
     shutil.copyfile(notes, dist / notes.name)
     output = dist / f"daxwright-{version}-windows-x64.zip"
     # Cargo can normalize crate timestamps to the Unix epoch, before ZIP's 1980 minimum.

@@ -225,7 +225,7 @@ dependencies = [
 
 [[package]]
 name = "dax-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ctrlc",
  "dax-contract",
@@ -242,7 +242,7 @@ dependencies = [
 
 [[package]]
 name = "dax-contract"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "schemars",
  "serde",
@@ -257,7 +257,7 @@ source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.2.0#52352594875ed8841
 
 [[package]]
 name = "dax-debug"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dax-contract",
  "dax-core",
@@ -269,7 +269,7 @@ dependencies = [
 
 [[package]]
 name = "dax-live"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dax-contract",
  "dax-core",
@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "dax-model"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dax-tmdl",
  "serde",
@@ -292,7 +292,7 @@ dependencies = [
 
 [[package]]
 name = "dax-profile"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dax-contract",
  "dax-core",
@@ -306,7 +306,7 @@ dependencies = [
 
 [[package]]
 name = "dax-semantics"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dax-contract",
  "dax-core",
@@ -315,7 +315,7 @@ dependencies = [
 
 [[package]]
 name = "dax-test"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "dax-contract",
@@ -330,7 +330,7 @@ dependencies = [
 
 [[package]]
 name = "dax-tmdl"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
