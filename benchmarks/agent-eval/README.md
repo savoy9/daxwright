@@ -33,6 +33,8 @@ CI stages the tasks and checks the recorded Desktop responses in
 `holdout/desktop.json`. Each broken expression must fail for the intended
 reason and both fixes must pass. A fingerprint ties the responses to the
 model and exact control queries. Replay cannot grade a new expression.
+CI also checks that the report config includes a theme collection. Without
+it, Desktop loads the model but cannot render even the blank DispatchLab page.
 The runner tests substitute a process and engine; neither command calls an agent.
 
 ## Run a trial

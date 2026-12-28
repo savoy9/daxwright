@@ -9,6 +9,15 @@ import grade
 import run
 
 
+class DesktopSample(unittest.TestCase):
+    def test_report_has_a_theme_collection_even_for_a_blank_page(self):
+        project = json.loads((grade.ROOT / "DispatchLab.pbip").read_text(encoding="utf-8"))
+        folder = grade.ROOT / project["artifacts"][0]["report"]["path"]
+        report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+        config = json.loads(report["config"])
+        self.assertIsInstance(config.get("themeCollection"), dict)
+
+
 class Trials(unittest.TestCase):
     def test_fresh_agent_gets_only_one_task_and_its_answer_is_graded(self):
         folders = []
