@@ -67,6 +67,35 @@ with lab.ExitStack() as stack:
             self.assertEqual(json.loads((work / "answer.json").read_text())["status"], "done")
             self.assertEqual(len((work / "calls.jsonl").read_text().splitlines()), 4)
 
+    def test_ledger_grades_wrong_integers_but_rejects_malformed_lists(self):
+        with workspace() as work, ExitStack() as stack:
+            stage(work / "definition", "ledger")
+            client = Channel(stack, server("files", "ledger"), cwd=work)
+            client.call("draft", measure="Balance", body="0")
+            fields = {"status": "unsure", "explanation": "No observations."}
+            for codes in ("1,,2", "3.5", "1,", "1 2"):
+                with self.assertRaisesRegex(ValueError, "comma-separated"):
+                    client.call("submit", codes=codes, **fields)
+            self.assertFalse((work / "answer.json").exists())
+            codes = "100, -2000, +3, 0, 100"
+            client.call("submit", codes=codes, **fields)
+            self.assertEqual(json.loads((work / "answer.json").read_text())["codes"], codes)
+
+    def test_draft_and_submit_errors_identify_the_field_to_correct(self):
+        with workspace() as work, ExitStack() as stack:
+            stage(work / "definition", "speed")
+            client = Channel(stack, server("files", "speed"), cwd=work)
+            with self.assertRaisesRegex(ValueError, "body"):
+                client.call("draft", measure="Load A")
+            with self.assertRaisesRegex(ValueError, "6000"):
+                client.call("draft", measure="Load A", body="1" * 6001)
+            client.call("draft", measure="Load A", body="0")
+            with self.assertRaisesRegex(ValueError, "done or unsure"):
+                client.call("submit", status="ready", explanation="Test")
+            with self.assertRaisesRegex(ValueError, "explanation"):
+                client.call("submit", status="done", explanation=" ")
+            client.call("submit", status="done", explanation="Test")
+
     def test_exact_hidden_outputs_and_noise(self):
         expected = [{"columns": ["card", "v"], "rows": [[1, None], [2, 10000000000]]}]
         for value in (0, False, ""):
