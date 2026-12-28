@@ -219,8 +219,8 @@ fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, Str
         ),
         Candidate::Edits(folder) => {
             let edits = Edits::between(live, folder)?;
-            let Target::Measure(id) = reference(model, request.left)? else {
-                return Err("With --edits, supply one deployed measure reference.".into());
+            let Ok(Target::Measure(id)) = reference(model, request.left) else {
+                return Err("With edits, left must be one deployed measure reference such as [Measure], not an expression. To compare expressions, supply right instead of edits.".into());
             };
             let first = qualified(&id.table, &id.name);
             let mut subjects = Vec::new();
@@ -271,12 +271,12 @@ fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, Str
     } else {
         let mut columns = Vec::new();
         for input in &request.columns {
-            let Target::Column { table, name } = reference(model, input)? else {
-                return Err(format!("Expected a model column: {input}"));
+            let Ok(Target::Column { table, name }) = reference(model, input) else {
+                return Err("Supply model columns as Table[Column] references.".into());
             };
             let name = qualified(&table, &name);
             if columns.contains(&name) {
-                return Err(format!("Duplicate column: {name}"));
+                return Err("Remove duplicate references from columns.".into());
             }
             columns.push(name);
         }
@@ -323,7 +323,7 @@ pub fn substitute(template: &str, expression: &str) -> Result<String, String> {
             .count()
             != 1
     {
-        return Err("Supply one EVALUATE with one [__equiv] reference for the [value] output. Only DEFINE VAR declarations are supported.".into());
+        return Err(r#"Supply a query like EVALUATE ROW("value", [__equiv]): one EVALUATE, one [__equiv] reference and a [value] output. Only DEFINE VAR declarations are supported."#.into());
     }
     let mut query = template.to_owned();
     query.replace_range(

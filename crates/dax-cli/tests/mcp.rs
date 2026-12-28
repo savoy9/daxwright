@@ -1,4 +1,3 @@
-use dax_contract::{CommandResult, McpResult};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -107,16 +106,23 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         "profile",
     ];
     assert_eq!(tools.len(), names.len());
+    // Before compact discovery, descriptions + inputs cost 23,918 characters.
+    let mut size = 0;
     for (tool, name) in tools.iter().zip(names) {
         assert_eq!(tool["name"], name);
+        assert!(tool.get("outputSchema").is_none());
+        let schema = &tool["inputSchema"];
+        size += tool["description"].as_str().unwrap().chars().count()
+            + schema.to_string().chars().count();
+        assert_eq!(schema["type"], "object");
+        assert_eq!(schema["additionalProperties"], false);
+        assert!(!schema.to_string().contains("\"$ref\""));
         let live = !matches!(name, "check" | "lookup");
         assert_eq!(
             tool["annotations"],
             json!({"readOnlyHint":name != "profile","openWorldHint":live})
         );
         if live {
-            let schema = &tool["inputSchema"];
-            assert_eq!(schema["additionalProperties"], false);
             assert!(
                 schema["required"]
                     .as_array()
@@ -129,21 +135,30 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
             for field in ["roles", "asUser"] {
                 assert_eq!(schema["properties"].get(field).is_some(), name != "profile");
             }
+            let target = schema["properties"]["target"]["description"]
+                .as_str()
+                .unwrap();
+            assert!(target.contains("desktop") && target.contains("powerbi://"));
+            if matches!(name, "equiv" | "diverge" | "profile") {
+                assert!(schema.to_string().contains("[__equiv]"));
+            }
+            if let Some(cell) = schema["properties"].get("cell") {
+                let example = cell["description"].as_str().unwrap();
+                for key in ["resultSet", "row", "column", "kind", "value"] {
+                    assert!(example.contains(key), "{name}: {key}");
+                }
+            }
             if name == "profile" {
                 let clear = &schema["properties"]["clearCache"];
                 assert_eq!(clear["default"], false);
                 assert!(clear["description"].as_str().unwrap().contains("EVERYONE"));
             }
         }
-        assert_eq!(
-            tool["outputSchema"],
-            if live {
-                json!(schemars::schema_for!(McpResult))
-            } else {
-                json!(schemars::schema_for!(CommandResult))
-            }
-        );
     }
+    assert!(
+        size <= 9_000,
+        "MCP descriptions + inputs: {size} characters"
+    );
     for (reply, (_, args, status)) in replies[1..].iter().zip(cases) {
         let cli = Command::new(env!("CARGO_BIN_EXE_daxwright"))
             .args(["check", LAB])
@@ -165,18 +180,91 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
 }
 
 #[test]
+fn comparison_errors_explain_the_correction_without_repeating_arguments() {
+    let cases = [
+        (
+            "equiv",
+            json!({"left":"[private]","right":"private","edits":true}),
+            vec!["right", "edits:true", "[Measure]"],
+        ),
+        (
+            "equiv",
+            json!({"left":"[private]","right":"private","edits":true,"rowLimit":5}),
+            vec!["right", "edits:true", "rowLimit", "maxRows"],
+        ),
+        (
+            "equiv",
+            json!({"left":"[private]"}),
+            vec!["right", "edits:true"],
+        ),
+        (
+            "equiv",
+            json!({"left":"1","right":"2","columns":["private",5]}),
+            vec!["columns", "Table[Column]"],
+        ),
+        (
+            "diverge",
+            json!({"left":"[private]","right":"private","edits":true}),
+            vec!["right", "edits:true"],
+        ),
+        (
+            "diverge",
+            json!({"left":"1","right":"2","cell":{"resultSet":0,"row":{"private":5},"column":"private"}}),
+            vec!["cell", "resultSet", "row", "kind", "column"],
+        ),
+        (
+            "probe",
+            json!({"query":"private","cell":{"resultSet":0,"row":{},"column":"private"},"node":"private"}),
+            vec!["node", "list", "engine.nodes"],
+        ),
+        (
+            "equiv",
+            json!({"left":"1","right":"2","private":"private"}),
+            vec!["Use only", "left", "right"],
+        ),
+    ];
+    let calls = cases
+        .iter()
+        .enumerate()
+        .map(|(i, (name, args, _))| {
+            let mut args = args.clone();
+            args["target"] = json!({"desktop":1});
+            request(
+                i as u32 + 1,
+                "tools/call",
+                json!({"name":name,"arguments":args}),
+            )
+        })
+        .collect::<Vec<_>>();
+    for (reply, (_, _, expected)) in session(&calls).iter().zip(cases) {
+        assert_eq!(reply["error"]["code"], -32602, "{reply}");
+        let message = reply["error"]["message"].as_str().unwrap();
+        assert!(!message.contains("private"), "{message}");
+        for hint in expected {
+            assert!(message.contains(hint), "{message}");
+        }
+    }
+}
+
+#[test]
 fn every_live_tool_reaches_the_shared_runner_with_limits_and_identity() {
-    let visual =
-        json!({"query":"EVALUATE ROW(\"v\",1)","cell":{"row":{},"resultSet":0,"column":"[v]"}});
+    let visual = json!({"query":"EVALUATE ROW(\"v\",1)","cell":{"row":{"[key]":{"kind":"integer","value":"1"},"[total]":{"kind":"boolean","value":false}},"resultSet":0,"column":"[v]"}});
     let mut probe = visual.clone();
     probe["node"] = json!("list");
     let pair = json!({"left":"1","right":"2","columns":[],"filters":[]});
     let mut calls = Vec::new();
     for (name, mut args) in [
         ("run", json!({"expression":"1"})),
-        ("equiv", pair.clone()),
+        (
+            "equiv",
+            json!({"left":"[Billed]","right":null,"edits":true,"columns":["Dispatch[Depot]"],"filters":["Dispatch[Units] > 0"],"query":"EVALUATE ROW(\"value\", [__equiv])","tolerance":0}),
+        ),
         ("probe", probe),
-        ("explain", visual.clone()),
+        ("explain", {
+            let mut args = visual.clone();
+            args["node"] = json!(["path"]);
+            args
+        }),
         ("diverge", pair),
         ("why_blank", visual),
     ] {
