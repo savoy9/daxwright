@@ -92,32 +92,6 @@ fn tests_refuse_unsupported_selections_before_connecting_and_confine_saved_suite
         assert!(call(Some(folder), json!(path), json!([]), false).is_err());
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn a_saved_suite_cannot_be_a_link_outside_the_startup_folder() {
-        let folder = std::env::temp_dir().join(format!("daxwright-suite-{}", std::process::id()));
-        std::fs::create_dir(&folder).unwrap();
-        let link = folder.join("cases.json");
-        std::os::unix::fs::symlink(
-            Path::new("../dax-test/tests/dispatch.json")
-                .canonicalize()
-                .unwrap(),
-            &link,
-        )
-        .unwrap();
-        let cancel = Cancellation::default();
-        cancel.cancel();
-        let reply = tools::call(
-            Some(&folder),
-            &dax_live::ServiceCache::default(),
-            json!({"name":"test","arguments":{"target":{"desktop":1},"suite":"cases.json"}}),
-            cancel,
-        );
-        std::fs::remove_file(link).unwrap();
-        std::fs::remove_dir(folder).unwrap();
-        assert!(matches!(reply, Err(reason) if reason.contains("link")));
-    }
-
     let mut case = json!({"id":"a","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}}});
     let mut suite = json!({"cases":[case]});
     case["kind"] = json!("fixture");
@@ -132,6 +106,32 @@ fn tests_refuse_unsupported_selections_before_connecting_and_confine_saved_suite
     assert_eq!(body["tests"]["passed"], 0);
     assert_eq!(body["tests"]["notRun"], 2);
     assert_eq!(body["tests"]["issues"][1]["verdict"], "notRun");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_saved_suite_cannot_be_a_link_outside_the_startup_folder() {
+    let folder = std::env::temp_dir().join(format!("daxwright-suite-{}", std::process::id()));
+    std::fs::create_dir(&folder).unwrap();
+    let link = folder.join("cases.json");
+    std::os::unix::fs::symlink(
+        Path::new("../dax-test/tests/dispatch.json")
+            .canonicalize()
+            .unwrap(),
+        &link,
+    )
+    .unwrap();
+    let cancel = Cancellation::default();
+    cancel.cancel();
+    let reply = tools::call(
+        Some(&folder),
+        &dax_live::ServiceCache::default(),
+        json!({"name":"test","arguments":{"target":{"desktop":1},"suite":"cases.json"}}),
+        cancel,
+    );
+    std::fs::remove_file(link).unwrap();
+    std::fs::remove_dir(folder).unwrap();
+    assert!(matches!(reply, Err(reason) if reason.contains("link")));
 }
 
 #[test]
