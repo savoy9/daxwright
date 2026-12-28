@@ -2,8 +2,8 @@
 
 For the three-setup experiment, see the [frozen round-one pilot](paired/results.md)
 and [round two: calibration stopped after five repairs passed](round2/results.md).
-[Round three](round3/README.md) tests query speed and a data-dependent
-reconciliation on disposable Import models. The Desktop baseline below predates all three.
+[Round three](round3/results.md) compared timed queries with Daxwright on
+report optimization and reconciliation. The Desktop baseline below predates all three.
 
 Seven tasks share DispatchLab, an invented eight-line dispatch model.
 Each trial adds **one** broken measure to a fresh copy of its TMDL. The

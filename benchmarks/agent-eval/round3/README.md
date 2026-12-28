@@ -1,6 +1,7 @@
 # Round three: does engine access pay for itself?
 
-**Protocol, not agent results. No paid starts.** Compare a timed DAX API
+**[Paid results and the files-gate exception](results.md)** are separate
+from the original protocol below. Compare a timed DAX API
 with Daxwright, not with no tools. [Round one](../paired/results.md) hit a
 ceiling on files; [round two](../round2/results.md) gave the model all the
 rows. This time the files are identical across independent draws of the
