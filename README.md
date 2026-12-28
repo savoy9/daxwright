@@ -160,9 +160,10 @@ or the whole `.SemanticModel` folder.
 - **Offline only:** Keep the folder and replace the `tools` line with
   `tools = @('check', 'lookup')`. No sign-in or running model is needed.
 
-If `.mcp.json` already exists, skip `New-Item` and merge the `daxwright`
-entry printed by `$config` into its `mcpServers` before the last command.
-Keep this machine-specific file out of version control.
+If `.mcp.json` already exists, **run `$config` on its own instead of the
+`New-Item` line** to print the JSON. Merge the `daxwright` entry into the
+existing `mcpServers` before the last command. Keep this machine-specific
+file out of version control.
 
 ```powershell
 $model = '.\Example.SemanticModel\definition'
