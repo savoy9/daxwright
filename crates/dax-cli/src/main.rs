@@ -28,6 +28,7 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright fixture list --workspace <workspace URL>
        daxwright fixture remove <key> --workspace <workspace URL>
        daxwright mcp [TMDL folder]
+       daxwright --version
 
 Profile defaults to 5 warm runs after one discarded warm-up per version.
 --details includes storage queries and top physical plan operators. Treat as business data.
@@ -43,6 +44,10 @@ Desktop requires at least one role with --as-user.";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if matches!(args.as_slice(), [flag] if flag == "--version" || flag == "-V") {
+        println!("daxwright {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     if matches!(
         args.first().map(String::as_str),
         Some("profile" | "cleanup")

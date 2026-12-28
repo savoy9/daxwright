@@ -1,0 +1,105 @@
+"""Package the locked Windows build and test it outside the checkout."""
+
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile
+
+TARGET = "x86_64-pc-windows-msvc"
+SAMPLE = "benchmarks/agent-eval/DispatchLab.SemanticModel/definition"
+NOTICES = ("license", "licence", "copying", "copyright", "notice", "third-party-notices", "unlicense")
+
+
+def notices(archive, packages):
+    archive.write("LICENSE")
+    archive.write("crates/dax-tmdl/THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md")
+    sysroot = subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()
+    rust = Path(sysroot, "share/doc/rust")
+    archive.write(rust / "COPYRIGHT-library.html", "licenses/rust/COPYRIGHT-library.html")
+    for path in (rust / "licenses").iterdir():
+        archive.write(path, f"licenses/rust/licenses/{path.name}")
+
+    # Include build dependencies too. Some crates carry separate nested notices
+    # for bundled C code and generated Unicode tables.
+    for package in packages:
+        if package["source"] is None:
+            continue
+        root = Path(package["manifest_path"]).parent
+        name = package["name"]
+        if name == "dax-core":
+            # DaxParse-RS licenses the workspace at the repository root.
+            root = root.parent.parent
+            files = [root / "LICENSE"]
+        else:
+            files = [
+                p for p in root.rglob("*")
+                if p.name.lower().startswith(NOTICES) and p.is_file()
+            ]
+        if not files:
+            raise RuntimeError(f"No license files for {name} {package['version']}")
+        for path in files:
+            archive.write(path, f"licenses/{name}-{package['version']}/{path.relative_to(root).as_posix()}")
+
+
+def smoke_test(archive, version):
+    with tempfile.TemporaryDirectory() as folder:
+        archive.extractall(folder)
+        exe = Path(folder, "daxwright.exe")
+
+        def run(*args, stdin=None):
+            return subprocess.check_output(
+                [exe, *args], cwd=folder, input=stdin, text=True, encoding="utf-8", timeout=30
+            )
+
+        if run("--version").strip() != f"daxwright {version}":
+            raise RuntimeError("Executable version does not match dax-cli")
+        if json.loads(run("check", SAMPLE))["status"] != "ok":
+            raise RuntimeError("Offline check failed")
+        requests = [
+            {"id": 1, "method": "initialize", "params": {
+                "protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": {"name": "smoke", "version": "1"},
+            }},
+            {"method": "notifications/initialized"},
+            {"id": 2, "method": "tools/list", "params": {}},
+        ]
+        stdin = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
+        init, listing = map(json.loads, run("mcp", SAMPLE, stdin=stdin).splitlines())
+        tools = {tool["name"] for tool in listing["result"]["tools"]}
+        if init["result"]["serverInfo"]["version"] != version or not {"check", "lookup"} <= tools:
+            raise RuntimeError("Unexpected MCP version or missing offline tools")
+        print(f"Daxwright {version}: {', '.join(sorted(tools))}")
+
+
+def main():
+    metadata = json.loads(subprocess.check_output([
+        "cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", TARGET
+    ]))
+    packages = metadata["packages"]
+    version = next(p["version"] for p in packages if p["name"] == "dax-cli")
+    target = Path(metadata["target_directory"])
+    dist = target / "dist"
+    dist.mkdir(exist_ok=True)
+    notes = Path(f"docs/releases/v{version}.md")
+    shutil.copyfile(notes, dist / notes.name)
+    output = dist / f"daxwright-{version}-windows-x64.zip"
+    # Cargo can normalize crate timestamps to the Unix epoch, before ZIP's 1980 minimum.
+    with ZipFile(output, "w", compression=ZIP_DEFLATED, strict_timestamps=False) as archive:
+        archive.write(target / TARGET / "release/daxwright.exe", "daxwright.exe")
+        notices(archive, packages)
+        sample = subprocess.check_output(
+            ["git", "ls-files", "benchmarks/agent-eval/DispatchLab.*"], text=True
+        )
+        for path in sample.splitlines():
+            archive.write(path)
+    with ZipFile(output) as archive:
+        smoke_test(archive, version)
+    digest = hashlib.sha256(output.read_bytes()).hexdigest()
+    (dist / f"{output.name}.sha256").write_text(f"{digest}  {output.name}\n", encoding="ascii", newline="\n")
+
+
+if __name__ == "__main__":
+    main()
