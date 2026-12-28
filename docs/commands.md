@@ -18,16 +18,22 @@ replace the sample port or workspace and model with your own target.
 
 ## Connect to Desktop
 
-On Windows, enable Power BI Project (PBIP) support. Open a copy of
-`benchmarks/agent-eval/DispatchLab.pbip` with its adjacent report and
-model folders in a fresh Desktop instance. Refresh if the calculated
-table hasn't loaded. Keep Desktop open while running the examples.
+On Windows, open your model in Power BI Desktop and keep it open. For
+the sample, enable Power BI Project (PBIP) support and open a copy of
+`benchmarks/agent-eval/DispatchLab.pbip` with its adjacent report and model
+folders. Refresh if the calculated table hasn't loaded.
 
-If this is the only local Analysis Services process, run
-`Get-NetTCPConnection -State Listen -OwningProcess (Get-Process msmdsrv).Id`
-in PowerShell. Use the `LocalPort` for that instance. With the Microsoft
-Store edition, you can also [read the port file](../benchmarks/agent-eval/README.md#run-a-trial)
-created when you opened the sample. Close the sample without saving.
+If this is the only local Analysis Services process, run in PowerShell:
+
+```powershell
+Get-NetTCPConnection -State Listen -OwningProcess (Get-Process msmdsrv).Id |
+    Select-Object -ExpandProperty LocalPort -Unique
+```
+
+With multiple instances, don't guess. For the Microsoft Store edition,
+[read the port file](../benchmarks/agent-eval/README.md#run-a-trial) created
+when you opened your model. Check the port again after reopening Desktop.
+Close the sample without saving when you're done.
 
 ## Check DAX
 
@@ -229,50 +235,21 @@ and each side's `median`, `rangeMs`, `slowestScan` and warnings. Timing
 alone doesn't establish equivalence. Instead of `compare`, use `without`
 to omit a projection or `equiv` to test a rewrite. See the [MCP arguments
 and evidence rules](../crates/dax-profile/#profile-over-mcp).
-**`clearCache: true` clears cached results for everyone using the model.**
 
 ## Register the MCP server
 
-Use the same installation. `daxwright mcp [TMDL folder]` speaks MCP over
-stdio (2025-11-25 or 2025-06-18). Let the agent launch it. For Copilot CLI,
-save this as `daxwright.json`, replacing the example folder with the absolute
-path to your model's `definition` folder:
-
-```json
-{
-  "mcpServers": {
-    "daxwright": {
-      "type": "local",
-      "command": "daxwright",
-      "args": ["mcp", "C:\\Reports\\Example.SemanticModel\\definition"],
-      "tools": ["check", "lookup", "run", "equiv", "probe", "explain", "diverge", "why_blank", "profile"]
-    }
-  }
-}
-```
-
-Start `copilot --additional-mcp-config=@daxwright.json`. For another stdio
-client, register the same command and arguments. Omit the folder for live-only
-use. `check` and `lookup` always work offline with the startup folder, without
-sign-in. They read it afresh and return definitions to the agent. No tool
-accepts a file path. To expose only offline tools, list just `check` and `lookup`
-in your client configuration.
-
-**Choose models in your team's instructions.** Live calls can read any
-model the signed-in user can reach. The server doesn't enforce a model
-list or prompt for consent. Results, definitions and requested replay DAX go
-back to the agent. Use a client permitted to handle this data and disable
-transcript and tool logging. Example guidance for `AGENTS.md` or a skill:
+Follow the [README setup and access precautions](../README.md#register-the-mcp-server)
+for Copilot CLI, including live-only and offline-only use. Other stdio
+clients launch `daxwright mcp [TMDL folder]` (MCP 2025-11-25 or 2025-06-18).
+`check` and `lookup` read the startup folder afresh on each call. No tool
+accepts a file path. Example team guidance for `AGENTS.md` or a skill:
 
 > For this project query only the DispatchLab model in the Example development
 > workspace. If the target is unclear, ask for the workspace XMLA URL and model
 > name before running DAX. Never paste query results into issues or commits.
 
-Supply `target` on **each** live call. For Desktop on Windows, use
-`"target":{"desktop":12345}` with the open model's port. For the service,
-run `az login` first and use the XMLA URL from workspace settings and the
-model name. The server doesn't discover models or accept tokens. For example,
-pass these arguments to `run`:
+Supply a [target on each live call](../README.md#make-a-first-live-call).
+The server doesn't accept tokens. For example, pass these arguments to `run`:
 
 ```json
 {
