@@ -1,4 +1,5 @@
 use crate::{Comparison, Request};
+use dax_contract::profile::ColumnCost;
 use dax_core::{NodeKind, TokenKind};
 use dax_live::{Dax, Edits, LiveModel, Query};
 use dax_model::Model;
@@ -9,10 +10,26 @@ const PROJECTION: &str = "Specify one unique projected alias or direct measure r
 
 // Remove a whole name/expression pair, never replace the measure everywhere:
 // other projections, filters and query-scoped definitions must stay intact.
-fn without(text: &str, requested: &str) -> Result<String, String> {
+struct Projection<'a> {
+    alias: String,
+    body: &'a str,
+    remove: Option<std::ops::Range<u32>>,
+}
+
+impl Projection<'_> {
+    fn omit(&self, text: &str) -> Result<String, String> {
+        let range = self.remove.as_ref().ok_or(PROJECTION)?;
+        let mut query = text.to_owned();
+        query.replace_range(range.start as usize..range.end as usize, "");
+        Ok(query)
+    }
+}
+
+fn projections(text: &str, rank: bool) -> Result<Vec<Projection<'_>>, String> {
     let b = bind_query(&Model::default(), text);
     let tree = &b.syntax;
-    let mut found = None;
+    let mut outputs = Vec::new();
+    let mut evaluations = 0;
     for statement in tree
         .children(tree.root().ok_or(INVALID)?)
         .iter()
@@ -20,6 +37,10 @@ fn without(text: &str, requested: &str) -> Result<String, String> {
     {
         if tree.nodes[statement.index()].kind != NodeKind::EvaluateStatement {
             continue;
+        }
+        evaluations += 1;
+        if rank && evaluations > 1 {
+            return Err("Rank one EVALUATE statement at a time.".into());
         }
         let mut call = tree.expression(statement).ok_or(INVALID)?;
         // Follow only the result table, not projections nested in filters or scalars.
@@ -58,31 +79,47 @@ fn without(text: &str, requested: &str) -> Result<String, String> {
                 continue;
             };
             let body = args[i + 1];
-            if token.value_text(text).eq_ignore_ascii_case(requested)
-                || (requested.ends_with(']') && body.text(text).eq_ignore_ascii_case(requested))
-            {
-                if found.is_some() || args.len() == minimum + 2 {
-                    return Err(PROJECTION.into());
-                }
-                found = Some(if let Some(next) = args.get(i + 2) {
-                    alias.start..next.start
-                } else {
-                    args[i - 1].end()..body.end()
-                });
-            }
+            let remove = if args.len() == minimum + 2 {
+                None
+            } else if let Some(next) = args.get(i + 2) {
+                Some(alias.start..next.start)
+            } else {
+                Some(args[i - 1].end()..body.end())
+            };
+            outputs.push(Projection {
+                alias: token.value_text(text).into_owned(),
+                body: body.text(text),
+                remove,
+            });
             i += 2;
         }
     }
-    let range = found.ok_or(PROJECTION)?;
-    let mut query = text.to_owned();
-    query.replace_range(range.start as usize..range.end as usize, "");
-    Ok(query)
+    Ok(outputs)
+}
+
+fn without(text: &str, requested: &str) -> Result<String, String> {
+    let mut matches = projections(text, false)?.into_iter().filter(|p| {
+        p.alias.eq_ignore_ascii_case(requested)
+            || (requested.ends_with(']') && p.body.eq_ignore_ascii_case(requested))
+    });
+    let output = matches.next().ok_or(PROJECTION)?;
+    if matches.next().is_some() {
+        return Err(PROJECTION.into());
+    }
+    output.omit(text)
+}
+
+pub struct Prepared<'a> {
+    // Zero is the baseline. Skipped outputs keep their original position.
+    pub versions: Vec<(usize, Query<'a>)>,
+    pub columns: Vec<ColumnCost>,
 }
 
 pub fn prepare<'a>(
     request: &Request<'a>,
     live: Option<&LiveModel>,
-) -> Result<Vec<Query<'a>>, String> {
+    max_versions: usize,
+) -> Result<Prepared<'a>, String> {
     let plain = Edits::default();
     let edits = match request.edits {
         Some(folder) => Edits::between(live.ok_or("Missing live metadata.")?, folder).map_err(
@@ -94,23 +131,50 @@ pub fn prepare<'a>(
         Query::prepare(Dax::Query(query), edits).map_err(|_| INVALID.to_owned())
     };
     let query = request.query;
-    match request.comparison {
-        Comparison::Single => Ok(vec![prepare(query, &edits)?]),
-        Comparison::Query(other) => Ok(vec![prepare(query, &plain)?, prepare(other, &edits)?]),
+    let queries = match request.comparison {
+        Comparison::Single => vec![prepare(query, &edits)?],
+        Comparison::Query(other) => vec![prepare(query, &plain)?, prepare(other, &edits)?],
+        Comparison::Rank => {
+            let mut versions = vec![(0, prepare(query, &edits)?)];
+            let mut columns = Vec::new();
+            for output in projections(query, true)? {
+                let mut column = ColumnCost::default();
+                if output.remove.is_none() {
+                    column.reason = Some("Cannot remove the only output.".into());
+                } else if versions.len() >= max_versions {
+                    column.reason = Some("Not tried: query budget too small.".into());
+                } else {
+                    match prepare(&output.omit(query)?, &edits) {
+                        Ok(q) => versions.push((columns.len() + 1, q)),
+                        Err(reason) => column.reason = Some(reason),
+                    }
+                }
+                column.column = output.alias;
+                columns.push(column);
+            }
+            if columns.is_empty() {
+                return Err(PROJECTION.into());
+            }
+            return Ok(Prepared { versions, columns });
+        }
         Comparison::Without(alias) => {
             let baseline = prepare(query, &edits)?;
-            Ok(vec![baseline, prepare(&without(query, alias)?, &edits)?])
+            vec![baseline, prepare(&without(query, alias)?, &edits)?]
         }
         Comparison::Equiv { left, right } => {
             if right.is_some() == request.edits.is_some() {
                 return Err("Supply either a right expression or --edits with --equiv.".into());
             }
-            Ok(vec![
+            vec![
                 prepare(&dax_test::substitute(query, left)?, &plain)?,
                 prepare(&dax_test::substitute(query, right.unwrap_or(left))?, &edits)?,
-            ])
+            ]
         }
-    }
+    };
+    Ok(Prepared {
+        versions: queries.into_iter().enumerate().collect(),
+        columns: Vec::new(),
+    })
 }
 
 #[cfg(test)]
@@ -140,5 +204,34 @@ mod tests {
             without(variable, "x").unwrap(),
             r#"DEFINE VAR t = ROW("y", [N]) EVALUATE TOPN(1,t,[y])"#
         );
+    }
+
+    #[test]
+    fn ranking_keeps_shared_measures_separate_and_names_untried_outputs() {
+        let request = Request {
+            query: r#"DEFINE VAR t = SUMMARIZECOLUMNS('T'[Group], "a", [M], "b", [M], "c", [N]) EVALUATE TOPN(5,t,[c])"#,
+            edits: None,
+            comparison: Comparison::Rank,
+            runs: 3,
+            cache: dax_contract::profile::Cache::Warm,
+            details: false,
+        };
+        let plan = prepare(&request, None, 3).unwrap();
+        assert_eq!(plan.versions.len(), 3);
+        assert_eq!(plan.versions[0].1.dax(), request.query);
+        assert!(
+            plan.versions[1]
+                .1
+                .dax()
+                .contains(r#"'T'[Group], "b", [M], "c", [N]"#)
+        );
+        assert!(
+            plan.versions[2]
+                .1
+                .dax()
+                .contains(r#"'T'[Group], "a", [M], "c", [N]"#)
+        );
+        assert_eq!(plan.columns[2].column, "c");
+        assert!(plan.columns[2].reason.as_ref().unwrap().contains("budget"));
     }
 }

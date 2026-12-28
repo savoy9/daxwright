@@ -9,6 +9,7 @@ or `--as-user`. `profile` also runs over MCP. `cleanup` is CLI-only.
 $target = @('--service', 'powerbi://api.powerbi.com/v1.0/myorg/Example', 'DispatchLab')
 $q = 'EVALUATE ROW("units", [Total Units], "bill", [Billed])'
 daxwright profile @target --query $q --runs 5
+daxwright profile @target --query $q --rank
 daxwright profile @target --query $q --runs 1 --details
 daxwright profile @target --query $q --without '[Billed]'
 daxwright profile @target --query $q --compare $q --edits $folder
@@ -23,7 +24,7 @@ callbacks. Never log queries, results or trace fields.
 ## What runs
 
 **Warm (default)** discards one warm-up per version, then runs each version
-five times without clearing the cache. A warm run need not hit the cache.
+five times (three for `--rank`) without clearing the cache. A warm run need not hit the cache.
 **Cold (`--clear-cache`)** clears cached results immediately before every
 measured query. This affects **everyone using the model**. It does not unload
 resident columns or measure their first load. A failed clear fails the run.
@@ -45,6 +46,8 @@ minus the candidate median total. Use one of:
   `SELECTCOLUMNS` or `ADDCOLUMNS`. Keep another output. This can change
   which rows survive; the difference is not an additive per-measure cost.
   This mode and single-query profiling use edits throughout.
+- `--rank` tries all named outputs against one shared baseline, with edits
+  applied throughout. See [ranking](#rank-a-slow-report).
 - `--equiv <left> <right>` substitutes scalar expressions into a query with
   one `[__equiv]` placeholder and a `value` output. Use `--equiv '[Measure]'`
   with `--edits` instead of a right expression to compare a deployed measure
@@ -67,6 +70,48 @@ that run and any already-issued runs after it; earlier verified runs survive.
 The driver's 4,096-event buffer can still overflow, for example during a
 single very large query. That is a trace failure, not a partial measurement.
 
+## Rank a slow report
+
+Use `--rank` or make **one** `profile` call:
+
+```json
+{
+  "target": {"desktop": 12345},
+  "query": "EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot], \"units\", [Total Units], \"bill\", [Billed])",
+  "rank": true
+}
+```
+
+Use one `EVALUATE` with the same named projections as `without`. The
+profiler follows the result through variables, `TOPN`, `FILTER` and
+`CALCULATETABLE`. It leaves grouping keys, filters and unnamed columns in
+place. Each omission is a separate statement, not a second result set.
+Removal can change which rows survive. If two outputs use the same work,
+neither omission may save time. **Do not sum the savings.**
+
+Read `engine.profile.ranking.columns`. Each `column` is an alias.
+`savedMs` is the baseline median minus the median without that output.
+Only `savingAboveNoise: true` entries are ranked, largest saving first.
+This requires all requested measurements, at least three per version, and
+a saving greater than both 17 ms and the sum of the two ranges. Other
+entries stay in projection order. If none passes, there is no clear lead.
+The test compares each omission with the baseline, not with other omissions.
+It says nothing about equivalence.
+
+`ranking.complete: false` means the ranking is partial. Check `reason` on
+the result and each affected column. A failed warm-up due to an invalid
+omission (for example, `ORDER BY` needs the column) skips just that version.
+A failure to execute under trace stops the series. Missing timings are not
+zero. `truncated` can also mean scan details were omitted.
+
+Each pass times the original and each variant once. Passes reverse order,
+rotating the starting point between pairs. Six outputs cost **28 queries**
+by default: seven warm-ups and three passes of seven. Each extra pass
+costs seven more. Raise `maxQueries` above 32 for wider reports or more
+runs. A tight budget reserves one measured pass before adding more warm-ups.
+Compact MCP reports include `engine.profile.used` (`queries`, `rows`,
+`timeMs`); full reports use `engine.used` and include each column's `runs`.
+
 ## Profile over MCP
 
 Call `profile` with the same [target](../../docs/commands.md#register-the-mcp-server)
@@ -75,6 +120,7 @@ one comparison:
 
 | Argument | What changes in the candidate |
 |---|---|
+| `"rank":true` | Rank named outputs of a slow report against one baseline. |
 | `"compare":"EVALUATE { [Billed] }"` | Run this query instead. With `edits: true`, only the candidate uses the startup folder's edits. Repeat `query` as `compare` to isolate an edit. |
 | `"without":"bill"` | Drop this output. As with a single query, `edits: true` applies throughout. |
 | `"equiv":{"left":"[Total Units]","right":"SUM(Dispatch[Units])"}` | Substitute each scalar in `EVALUATE ROW("value", [__equiv])`. To compare with an edit, omit `right` and set `edits: true`. |
@@ -98,8 +144,11 @@ operators](#inspect-a-slow-scan). `full` alone does not include them.
 An oversized report falls back to compact without query text, with
 `truncated: true`. Try `runs: 1` or the CLI for a large plan or query.
 
-Each trace uses a new session and application name because execution
-metrics lack a session ID. `notifications/cancelled` or closing stdin
+Each call creates and deletes its own trace. Eligible service calls reuse
+an [exclusive profiling session](../dax-live/), never an active trace.
+The MCP server serializes profiles of the same target, including cache
+clears. Waiting counts against the time budget. Other clients or workloads
+can still affect timings. `notifications/cancelled` or closing stdin
 stops the series without a reply. The worker stops the trace before
 exiting. After a forced shutdown or failed deletion, use CLI recovery.
 
@@ -167,6 +216,25 @@ prefix alone. Missing local records and other tools' traces are left alone.
 If a create never reached the server, a local record alone causes no delete.
 
 ## Evidence and limits
+
+On two synthetic Import models in the service, a six-measure report grouped
+by region had one expensive per-row `ROUND` calculation. These are elapsed
+seconds and compact JSON bytes before MCP duplication, one sequential
+trial per configuration. Both approaches identified only that calculation.
+
+| Rows | Six `without` calls before pooling (72 queries) | One `rank` call (28 queries) |
+|---|---|---|
+| 250,000 | 42.68 s / 8,133 bytes | 11.14 s / 1,498 bytes |
+| 10,000,000 | 78.03 s / 8,252 bytes | 25.35 s / 1,519 bytes |
+
+Repeating the ranking on the same connection took 6.54 and 21.06 s.
+Neither the all-cheap control nor the control with two outputs sharing
+the expensive calculation produced a saving above noise on either model.
+On five repeat one-run cold profiles of the small control, median time
+from request to local trace registration fell from 2.19 to 0.16 s with
+reuse. This includes sign-in and trace discovery, not trace creation.
+Median end-to-end time fell from 4.48 to 4.18 s; event delivery and
+cleanup vary. These are tool measurements, not agent evaluation results.
 
 On the same disposable 200,000-row Import model in the service, three
 release CLI calls per case measured the following wall times in seconds.

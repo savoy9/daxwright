@@ -197,13 +197,23 @@ See [sampling, budgets and replay](../crates/dax-test/README.md).
 ```powershell
 $query = 'EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot], "units", [Total Units], "bill", [Billed])'
 daxwright profile --desktop 12345 --query $query
+daxwright profile --desktop 12345 --query $query --rank
 daxwright profile --desktop 12345 --query $query --details --runs 1
 daxwright profile --desktop 12345 --query $query --without bill
 daxwright profile --desktop 12345 --query $query --compare $query --edits $model
 daxwright cleanup --desktop 12345
 ```
 
-Read `engine.profile.baseline.runs` and `median`. The default is five warm
+For a slow report, use **`--rank`** (MCP: `profile` with `target`, `query`
+and `"rank":true`) instead of one `without` call per output. It measures
+one shared baseline and omits each named output in turn. Read
+`engine.profile.ranking.complete` and `columns`. Only treat `savedMs` as
+a lead when `savingAboveNoise` is true. Check `reason` for skipped or
+incomplete measurements. Shared work makes the savings non-additive.
+See [ranking and budgets](../crates/dax-profile/#rank-a-slow-report).
+
+Read `engine.profile.baseline.runs` and `median`. The default is three warm
+runs per version for ranking, otherwise five warm
 runs after one discarded warm-up per version. **`--clear-cache` drops cached
 results for everyone using the model** before each cold run. It does not
 unload columns already in memory. Tracing may need more permissions than
@@ -269,7 +279,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 | `probe` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"v\", [Billed])","cell":{"resultSet":0,"row":{},"column":"[v]"},"node":"list"}` | Discover paths, then replace `"list"` with an `engine.nodes` path array to inspect one occurrence. |
 | `explain` | Same as `probe`, omitting `node` or supplying a path | Inspect the whole tree or a subtree, including refusals. |
 | `why_blank` | Same as `probe`, omitting `node` | Trace a typed blank. A gap in `engine.finding` isn't a proven cause. |
-| `profile` | `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Time five warm runs. Use `full: true` for individual runs or `details: true` to include storage queries and top physical operators. |
+| `profile` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"bill\",[Billed],\"units\",[Total Units])","rank":true}` | Rank output costs. Omit `rank` for five warm runs of the original. Use `full: true` for individual runs or `details: true` for storage queries and top physical operators. |
 
 Live tools accept positive integer `maxRows` (total across result sets and
 replays) and `timeoutMs`. All except `run` take `maxQueries`. Only the four
@@ -316,6 +326,7 @@ that `profile` defaults to 45,000 ms instead of 120,000 ms.
 Offline tools return `CommandResult`. Live tools return
 [`McpResult`](../crates/dax-contract/daxwright.schema.json): by default,
 successful and degraded answers omit the budget, usage and replay DAX.
+Rankings retain query, row and elapsed time counts in `engine.profile.used`.
 They keep diagnostics, explicit identity overrides and the same typed cells
 as the CLI. Read `engine.queries[0].resultSets` for `run`. Debugger replay
 indices still address `engine.queries`; an empty `{}` has no displayed data.
@@ -344,6 +355,8 @@ active engine request and stops further replays. Cancelled calls have no
 tool reply. The server keeps up to eight idle service sessions for reuse
 with the same target, sign-in and timeout. It checks the Azure CLI profile
 on each eligible call and reuses a token for at most one minute. Desktop,
-impersonated calls and profiling are isolated. Closing stdin cancels active
+impersonated calls and requests over two minutes are not pooled. Profiles
+use separate sessions and a fresh trace per call. Profiles of the same
+target wait for each other within the timeout. Closing stdin cancels active
 profiles; keep it open until the reply. See [live models](../crates/dax-live/)
 for freshness checks.

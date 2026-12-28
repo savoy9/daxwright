@@ -1,6 +1,6 @@
 use crate::{Execution, Sessions, Target, failure, login};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 use xmla_rs::{AccessToken, Connection, Error};
 
@@ -12,6 +12,25 @@ const MAX_IDLE: usize = 8;
 pub struct ServiceCache {
     idle: Mutex<Vec<(Key, Instant, Sessions)>>,
     login: Mutex<Option<Login<Profile>>>,
+    profiles: Mutex<Vec<(String, String)>>,
+    available: Condvar,
+}
+
+/// Do not overlap measurements or cache clears on the same model.
+pub struct ProfileSlot<'a> {
+    cache: &'a ServiceCache,
+    model: (String, String),
+}
+
+impl Drop for ProfileSlot<'_> {
+    fn drop(&mut self) {
+        self.cache
+            .profiles
+            .lock()
+            .unwrap()
+            .retain(|m| *m != self.model);
+        self.cache.available.notify_all();
+    }
 }
 
 struct Login<P> {
@@ -78,6 +97,8 @@ pub(super) struct Key {
     model: String,
     token: String,
     timeout_ms: u32,
+    login: Instant,
+    trace: bool,
 }
 
 fn checkout<T>(idle: &mut Vec<(Key, Instant, T)>, key: &Key) -> Option<T> {
@@ -104,48 +125,122 @@ impl Execution<'_> {
         &self,
         timeout: Duration,
         timeout_ms: u32,
+        trace: bool,
     ) -> Result<(Sessions, Option<Key>), String> {
+        let options = |timeout| {
+            let options = self.target.options(timeout, None);
+            if trace {
+                // ExecutionMetrics lacks a session ID. Only one exclusive
+                // connection may ever send requests under this name.
+                options.application_name(format!(
+                    "daxwright-{}",
+                    xmla_rs::trace::ActivityId::new_v4()
+                ))
+            } else {
+                options
+            }
+        };
+        if trace && self.identity.is_some() {
+            return Err("Engine traces are unavailable under View As.".into());
+        }
         let Some((cache, workspace, model)) = self.reusable_service(timeout_ms) else {
+            if trace {
+                let connection = self
+                    .target
+                    .connect_options(options(timeout))
+                    .map_err(trace_error)?;
+                return Ok((Sessions::new(connection, false), None));
+            }
             return self
                 .connect(timeout)
                 .map(|c| (Sessions::new(c, false), None));
         };
         let start = Instant::now();
-        let token = {
+        let (token, login) = {
             let mut cached = cache.login.lock().unwrap();
             self.cancellation.check()?;
             if start.elapsed() >= timeout {
                 return Err(crate::run::TIMEOUT.into());
             }
-            cached_token(&mut cached, profile, || {
+            let token = cached_token(&mut cached, profile, || {
                 login().map_err(|e| failure("XMLA connection", Error::Token(e)))
-            })?
+            })?;
+            (token, cached.as_ref().map(|l| l.since))
         };
         let key = Key {
             workspace: workspace.into(),
             model: model.into(),
             token,
             timeout_ms,
+            login: login.unwrap_or(start),
+            trace,
         };
         self.cancellation.check()?;
         if start.elapsed() >= timeout {
             return Err(crate::run::TIMEOUT.into());
         }
-        if let Some(connection) = checkout(&mut cache.idle.lock().unwrap(), &key) {
+        if login.is_some()
+            && let Some(connection) = checkout(&mut cache.idle.lock().unwrap(), &key)
+        {
             return Ok((connection, Some(key)));
         }
+        // Do not pin a later caller to the remainder of a queued profile's
+        // budget. The runner still enforces its own deadline on each query.
+        let network_timeout = if trace {
+            Duration::from_millis(timeout_ms.into())
+        } else {
+            timeout
+        };
         let connection = Connection::service(
             workspace,
             model,
             AccessToken::new(&key.token),
-            &self.target.options(timeout, None),
+            &options(network_timeout),
         )
-        .map_err(|e| failure("XMLA connection", e))?;
-        Ok((Sessions::new(connection, true), Some(key)))
+        .map_err(|e| {
+            if trace {
+                trace_error(e)
+            } else {
+                failure("XMLA connection", e)
+            }
+        })?;
+        Ok((
+            Sessions::new(connection, login.is_some()),
+            login.map(|_| key),
+        ))
+    }
+}
+
+fn trace_error(e: Error) -> String {
+    match e {
+        Error::Token(_) => failure("XMLA connection", e),
+        _ => "Cannot connect to the model. Check the address, sign-in and permissions.".into(),
     }
 }
 
 impl ServiceCache {
+    pub fn profile_slot(
+        &self,
+        target: Target<'_>,
+        runner: &crate::Runner,
+    ) -> Result<ProfileSlot<'_>, String> {
+        let model = match target {
+            Target::Desktop(port) => (String::new(), port.to_string()),
+            Target::Service { workspace, model } => {
+                (workspace.to_lowercase(), model.to_lowercase())
+            }
+        };
+        let mut active = self.profiles.lock().unwrap();
+        while active.contains(&model) {
+            // Cancellation can arrive without any other profile finishing.
+            let wait = runner.remaining()?.min(Duration::from_millis(100));
+            active = self.available.wait_timeout(active, wait).unwrap().0;
+        }
+        runner.remaining()?;
+        active.push(model.clone());
+        Ok(ProfileSlot { cache: self, model })
+    }
+
     pub(super) fn put(&self, key: Key, sessions: Sessions) -> Option<Connection> {
         let mut idle = self.idle.lock().unwrap();
         idle.push((key, Instant::now(), sessions));
@@ -166,6 +261,23 @@ impl ServiceCache {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn profiling_waits_only_for_the_same_model_and_respects_the_deadline() {
+        let cache = ServiceCache::default();
+        let runner = crate::Runner::new(crate::DEFAULT_BUDGET);
+        let slot = cache.profile_slot(Target::Desktop(1), &runner).unwrap();
+        let _other = cache.profile_slot(Target::Desktop(2), &runner).unwrap();
+        let short = crate::Runner::new(dax_contract::Budget {
+            time_ms: 5,
+            ..crate::DEFAULT_BUDGET
+        });
+        assert!(
+            matches!(cache.profile_slot(Target::Desktop(1), &short), Err(reason) if reason == crate::run::TIMEOUT)
+        );
+        drop(slot);
+        assert!(cache.profile_slot(Target::Desktop(1), &runner).is_ok());
+    }
 
     #[test]
     fn changing_profiles_during_sign_in_cannot_seed_the_cache() {
@@ -215,11 +327,14 @@ mod tests {
 
     #[test]
     fn parallel_sessions_are_checked_out_exclusively_and_returned_independently() {
+        let login = Instant::now();
         let key = || Key {
             workspace: "Example".into(),
             model: "DispatchLab".into(),
             token: "first".into(),
             timeout_ms: 30_000,
+            login,
+            trace: false,
         };
         let mut idle = vec![(key(), Instant::now(), 1), (key(), Instant::now(), 2)];
         assert_eq!(checkout(&mut idle, &key()), Some(2));
@@ -229,14 +344,25 @@ mod tests {
 
     #[test]
     fn reuse_requires_an_exclusive_fresh_session_for_the_current_login_and_model() {
+        let login = Instant::now();
         let key = || Key {
             workspace: "Example".into(),
             model: "DispatchLab".into(),
             token: "first".into(),
             timeout_ms: 30_000,
+            login,
+            trace: true,
         };
         let mut idle = vec![(key(), Instant::now(), 1)];
         for other in [
+            Key {
+                trace: false,
+                ..key()
+            },
+            Key {
+                login: login + Duration::from_secs(1),
+                ..key()
+            },
             Key {
                 workspace: "Other".into(),
                 ..key()
