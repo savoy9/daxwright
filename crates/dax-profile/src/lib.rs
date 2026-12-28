@@ -10,7 +10,7 @@ use dax_contract::{
     Budget, CommandResult, Outcome, Verdict,
     profile::{Cache, Profile, Run, Series},
 };
-use dax_live::{Cancellation, Execution, Query, Runner, Target};
+use dax_live::{Cancellation, Execution, Runner, ServiceCache, Target};
 use dax_model::Load;
 use std::time::{Duration, Instant};
 use xmla_rs::{Connection, Rowset, trace::ActivityId};
@@ -24,12 +24,19 @@ pub const DEFAULT_BUDGET: Budget = Budget {
 #[derive(Clone, Copy)]
 pub enum Comparison<'a> {
     Single,
+    Rank,
     Query(&'a str),
     Without(&'a str),
     Equiv {
         left: &'a str,
         right: Option<&'a str>,
     },
+}
+
+impl Comparison<'_> {
+    pub fn default_runs(self) -> u32 {
+        if matches!(self, Self::Rank) { 3 } else { 5 }
+    }
 }
 
 pub struct Request<'a> {
@@ -45,25 +52,46 @@ fn clear_cache(connection: &mut Connection) -> Result<(), String> {
     connection.clear_cache().map_err(|_| "Could not clear this model's cache. Clearing it may require more permissions than querying. No cold measurement taken.".into())
 }
 
+const REJECTED_OUTPUT: &str =
+    "Engine rejected the query without this output. Check dependent expressions and ordering.";
+
 fn time_queries(
     runner: &mut Runner,
     connection: &mut Connection,
-    queries: &[Query<'_>],
+    plan: query::Prepared<'_>,
     request: &Request<'_>,
 ) -> Result<(Profile, bool), String> {
+    let query::Prepared {
+        versions,
+        mut columns,
+    } = plan;
+    let rank = matches!(request.comparison, Comparison::Rank);
     let mut profile = Profile {
         cache_policy: match request.cache {
             Cache::Warm => "Warm: one discarded warm-up per version, then no cache clears. Cache hits are not guaranteed.",
             Cache::Cold => "Cold: cleared cached results for all users before each run, not columns already in memory.",
         }.into(),
         baseline: Series::default(),
-        candidate: (queries.len() == 2).then(Series::default),
+        candidate: (!rank && versions.len() == 2).then(Series::default),
+        ranking: None,
         saved_ms: None, hint: None,
     };
-    if request.cache == Cache::Warm {
-        for q in queries {
-            runner.trace_query(connection, q, ActivityId::new_v4())?;
+    let mut queries = Vec::new();
+    for (index, q) in versions {
+        if request.cache == Cache::Warm {
+            if rank && index != 0 {
+                if runner
+                    .try_trace_query(connection, &q, ActivityId::new_v4())?
+                    .is_none()
+                {
+                    columns[index - 1].reason = Some(REJECTED_OUTPUT.into());
+                    continue;
+                }
+            } else {
+                runner.trace_query(connection, &q, ActivityId::new_v4())?;
+            }
         }
+        queries.push((index, q));
     }
     let mut comparable = matches!(request.comparison, Comparison::Equiv { .. });
     let mut first: Option<Vec<Rowset>> = None;
@@ -81,7 +109,13 @@ fn time_queries(
                     clear_cache(connection)?;
                 }
                 let id = ActivityId::new_v4();
-                let result = runner.trace_query(connection, &queries[index], id)?;
+                let result = if rank && index != 0 {
+                    runner
+                        .try_trace_query(connection, &queries[index].1, id)?
+                        .ok_or(REJECTED_OUTPUT)?
+                } else {
+                    runner.trace_query(connection, &queries[index].1, id)?
+                };
                 // ExecutionMetrics does not sum rows across EVALUATE statements.
                 let rows = (result.len() == 1).then(|| result[0].rows.len());
                 if comparable {
@@ -99,9 +133,13 @@ fn time_queries(
                 let timeout = deadline
                     .checked_duration_since(Instant::now())
                     .ok_or("Trace deadline elapsed.")?;
-                let events = trace.query_events(id, timeout).map_err(
-                    |_| "Trace lost or incomplete. Check trace permissions and the timeout.",
-                )?;
+                let events = trace.query_events(id, timeout).map_err(|_| {
+                    if Instant::now() >= deadline {
+                        "Trace deadline elapsed."
+                    } else {
+                        "Trace lost or incomplete. Check trace permissions and the timeout."
+                    }
+                })?;
                 let projected = events.iter().map(measure::Event::from).collect::<Vec<_>>();
                 Ok(
                     measure::measure(&projected, cache, rows, details).unwrap_or_else(|reason| {
@@ -114,16 +152,26 @@ fn time_queries(
             },
         );
         for (index, run) in runs {
-            let series = if index == 0 {
-                &mut profile.baseline
+            let version = queries[index].0;
+            let runs = if version == 0 {
+                &mut profile.baseline.runs
+            } else if rank {
+                &mut columns[version - 1].runs
             } else {
-                profile.candidate.as_mut().unwrap()
+                &mut profile.candidate.as_mut().unwrap().runs
             };
-            series.runs.push(run);
+            runs.push(run);
         }
         Ok(())
     })?;
     summary::summarize(&mut profile.baseline);
+    if rank {
+        profile.ranking = Some(summary::rank(
+            &profile.baseline,
+            columns,
+            request.runs as usize,
+        ));
+    }
     if let Some(candidate) = &mut profile.candidate {
         summary::summarize(candidate);
         if let (Some(a), Some(b)) = (profile.baseline.median, candidate.median) {
@@ -215,51 +263,90 @@ pub fn profile_cancellable(
     budget: Budget,
     cancellation: Cancellation,
 ) -> CommandResult {
+    profile_with_cache(target, request, budget, cancellation, None)
+}
+
+fn runs(profile: &Profile) -> impl Iterator<Item = &Run> {
+    std::iter::once(&profile.baseline)
+        .chain(&profile.candidate)
+        .flat_map(|s| &s.runs)
+        .chain(
+            profile
+                .ranking
+                .iter()
+                .flat_map(|r| &r.columns)
+                .flat_map(|c| &c.runs),
+        )
+}
+
+pub fn profile_with_cache(
+    target: Target<'_>,
+    request: Request<'_>,
+    budget: Budget,
+    cancellation: Cancellation,
+    cache: Option<&ServiceCache>,
+) -> CommandResult {
     let mut runner = Runner::new(budget).cancellable(cancellation.clone());
     if !(1..=100).contains(&request.runs) {
         return runner.finish(Err("Expected 1 to 100 runs per version.".into()));
     }
-    let count = if matches!(request.comparison, Comparison::Single) {
-        1
-    } else {
-        2
+    let warm = u32::from(request.cache == Cache::Warm);
+    let required = match request.comparison {
+        Comparison::Rank => 1 + warm,
+        Comparison::Single => request.runs + warm,
+        _ => 2 * (request.runs + warm),
     };
-    if count * (request.runs + u32::from(request.cache == Cache::Warm)) > budget.queries {
+    if required > budget.queries {
         return runner.finish(Err(
             "Query budget too small for all versions, runs and warm-ups.".into(),
         ));
     }
-    let result = runner.with_trace_connection(target, |runner, connection| {
+    let _slot = match cache.map(|c| c.profile_slot(target, &runner)).transpose() {
+        Ok(slot) => slot,
+        Err(reason) => return runner.finish(Err(reason)),
+    };
+    let result = runner.with_profile_connection(target, cache, |runner, connection| {
         let model = request
             .edits
             .map(|_| runner.trace_model(connection, target))
             .transpose()?;
-        let queries = query::prepare(&request, model.as_ref())?;
-        time_queries(runner, connection, &queries, &request)
+        // Reserve a measured pass before spending the budget on warm-ups.
+        let plan = query::prepare(
+            &request,
+            model.as_ref(),
+            (budget.queries / (1 + warm)) as usize,
+        )?;
+        let timed = time_queries(runner, connection, plan, &request)?;
+        let clean = runs(&timed.0).all(|r| matches!(r, Run::Measured { .. }))
+            && timed.0.ranking.as_ref().is_none_or(|r| r.complete);
+        Ok((timed, clean))
     });
     let (mut profile, comparable) = match result {
         Ok(result) => result,
         Err(reason) => return runner.finish(Err(reason)),
     };
     if comparable && saving_above_noise(&profile) == Some(true) {
-        profile.hint = check_rewrite(
-            &mut runner,
-            Execution::from(target).cancellable(cancellation),
-            &request,
-        );
+        let mut execution = Execution::from(target).cancellable(cancellation);
+        if let Some(cache) = cache {
+            execution = execution.reuse_service(cache);
+        }
+        profile.hint = check_rewrite(&mut runner, execution, &request);
     }
-    let all = std::iter::once(&profile.baseline)
-        .chain(&profile.candidate)
-        .flat_map(|s| &s.runs);
-    let failed = all.clone().find_map(|run| match run {
-        Run::Failed { reason, .. } => Some(reason.clone()),
-        _ => None,
-    });
-    let truncated = all.clone().count() < (count * request.runs) as usize || all.clone().any(|run| {
+    let incomplete = profile.ranking.as_ref().is_some_and(|r| !r.complete);
+    let failed = if incomplete && let Err(reason) = runner.remaining() {
+        Some(reason)
+    } else {
+        runs(&profile).find_map(summary::failure).or_else(|| {
+            incomplete.then(|| "Partial ranking. Check column reasons and the query budget.".into())
+        })
+    };
+    let truncated = incomplete || profile.baseline.runs.len() < request.runs as usize
+        || profile.candidate.as_ref().is_some_and(|c| c.runs.len() < request.runs as usize)
+        || runs(&profile).any(|run| {
         matches!(run, Run::Measured { top_scans, timings, plan, .. } if timings.scans > top_scans.len() as u64 || plan.more_operators || top_scans.iter().any(|s| s.more_columns || s.query_truncated))
     });
     if let Some(reason) = &failed
-        && all.clone().all(|r| matches!(r, Run::Failed { .. }))
+        && runs(&profile).all(|r| matches!(r, Run::Failed { .. }))
     {
         let mut result = runner.finish(Err(format!("No valid runs. {reason}")));
         result.truncated = truncated;

@@ -16,7 +16,7 @@ pub fn run(
     mut collect: impl FnMut(Pending) -> Result<Run, String> + Send,
 ) -> Vec<(usize, Run)> {
     // Only the reader touches the subscription. Queue IDs and row counts,
-    // never results or event batches (at most 100 attempts per side).
+    // never results or event batches (at most 100 attempts per version).
     thread::scope(|scope| {
         let (send, pending) = mpsc::channel();
         let reader = scope.spawn(move || {
@@ -33,13 +33,19 @@ pub fn run(
             runs
         });
         let mut attempts = Vec::new();
-        // Alternate AB and BA without overlapping engine requests.
+        // Reverse each pass to balance drift, rotating larger groups between pairs.
         'series: for round in 0..rounds {
             for side in 0..versions {
                 if reader.is_finished() {
                     break 'series;
                 }
-                let index = (side + round as usize) % versions;
+                let position = if round % 2 == 0 {
+                    side
+                } else {
+                    versions - 1 - side
+                };
+                let offset = if versions > 2 { round as usize / 2 } else { 0 };
+                let index = (position + offset) % versions;
                 match issue(index) {
                     Ok(job) => {
                         attempts.push((index, None));

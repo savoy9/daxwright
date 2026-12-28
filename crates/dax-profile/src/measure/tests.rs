@@ -185,6 +185,49 @@ fn query_timeout_keeps_earlier_measurements() {
 }
 
 #[test]
+fn ranking_orders_only_complete_savings_above_noise() {
+    use dax_contract::profile::ColumnCost;
+    let column = |name: &str, times: &[i64]| ColumnCost {
+        column: name.into(),
+        runs: times
+            .iter()
+            .map(|&ms| measure(&sample(ms), Cache::Warm, Some(1)).unwrap())
+            .collect(),
+        ..Default::default()
+    };
+    let mut baseline = Series {
+        runs: column("", &[120, 119, 121]).runs,
+        ..Default::default()
+    };
+    summarize(&mut baseline);
+    let ranking = crate::summary::rank(
+        &baseline,
+        vec![
+            column("flat", &[120, 120, 120]),
+            column("shared", &[115, 115, 115]),
+            column("partial", &[60]),
+            column("variable", &[60, 89, 110]),
+            column("slow", &[89, 90, 91]),
+            column("missing", &[]),
+        ],
+        3,
+    );
+    assert!(!ranking.complete);
+    let columns = ranking.columns;
+    assert_eq!(columns[0].column, "slow");
+    assert_eq!(columns[0].saved_ms, Some(30.0));
+    assert_eq!(columns[0].saving_above_noise, Some(true));
+    assert!(
+        columns[1..5]
+            .iter()
+            .all(|c| c.saving_above_noise == Some(false))
+    );
+    assert_eq!(columns[1].column, "flat");
+    assert!(columns[3].reason.is_some());
+    assert!(columns[5].reason.is_some() && columns[5].saved_ms.is_none());
+}
+
+#[test]
 fn failed_runs_never_enter_medians_or_qualify_for_hints() {
     let series = |times: &[i64]| {
         let mut s = Series::default();

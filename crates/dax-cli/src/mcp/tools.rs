@@ -78,6 +78,8 @@ struct Profile {
     compare: Option<String>,
     /// Omit one alias or [measure]
     without: Option<String>,
+    #[serde(default)]
+    rank: bool,
     /// Scalar pair; query like EVALUATE ROW("value",[__equiv])
     equiv: Option<ProfilePair>,
     /// Preview startup folder edits
@@ -110,6 +112,7 @@ impl Profile {
     fn run(
         &self,
         folder: Option<&Path>,
+        cache: &dax_live::ServiceCache,
         cancellation: Cancellation,
     ) -> Result<CommandResult, String> {
         use dax_profile::{Comparison, DEFAULT_BUDGET, Request};
@@ -117,11 +120,12 @@ impl Profile {
         if self.runs.is_some_and(|n| n.get() > 100) {
             return Err("Supply runs: an integer from 1 to 100 per version.".into());
         }
-        let comparison = match (&self.compare, &self.without, &self.equiv) {
-            (None, None, None) => Comparison::Single,
-            (Some(other), None, None) => Comparison::Query(other),
-            (None, Some(alias), None) => Comparison::Without(alias),
-            (None, None, Some(pair)) => {
+        let comparison = match (self.rank, &self.compare, &self.without, &self.equiv) {
+            (true, None, None, None) => Comparison::Rank,
+            (false, None, None, None) => Comparison::Single,
+            (false, Some(other), None, None) => Comparison::Query(other),
+            (false, None, Some(alias), None) => Comparison::Without(alias),
+            (false, None, None, Some(pair)) => {
                 if pair.right.is_some() == self.edits {
                     return Err("Use equiv.left and equiv.right, or equiv.left:\"[Measure]\" with edits:true and no equiv.right.".into());
                 }
@@ -130,7 +134,7 @@ impl Profile {
                     right: pair.right.as_deref(),
                 }
             }
-            _ => return Err("Choose at most one of compare, without and equiv.".into()),
+            _ => return Err("Choose at most one of rank, compare, without and equiv.".into()),
         };
         let edits = if self.edits {
             match load(folder.ok_or(FOLDER)?) {
@@ -144,7 +148,7 @@ impl Profile {
             query: &self.query,
             edits: edits.as_ref(),
             comparison,
-            runs: self.runs.map_or(5, NonZeroU32::get),
+            runs: self.runs.map_or(comparison.default_runs(), NonZeroU32::get),
             details: self.details,
             cache: if self.clear_cache {
                 Cache::Cold
@@ -159,11 +163,12 @@ impl Profile {
             rows: self.max_rows.map_or(DEFAULT_BUDGET.rows, NonZeroU32::get),
             time_ms: self.timeout_ms.map_or(45_000, NonZeroU32::get),
         };
-        Ok(dax_profile::profile_cancellable(
+        Ok(dax_profile::profile_with_cache(
             target,
             request,
             budget,
             cancellation,
+            Some(cache),
         ))
     }
 }
@@ -326,7 +331,7 @@ pub(super) fn list() -> Value {
         tool("explain","Trace a visual cell's calculation tree or subtree.",schema::<Call<Visual,Explain>>(),true),
         tool("diverge","Trace the first equiv difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),
         tool("why_blank","Trace the origin of a blank visual cell.",schema::<Call<Visual>>(),true),
-        tool("profile","Time DAX (trace permission; warm by default). Pick at most one: compare, without, equiv.",schema::<Profile>(),true)
+        tool("profile","Time DAX (trace permission; warm by default). Slow report? Use rank:true to rank output costs in one call. Or choose compare, without or equiv.",schema::<Profile>(),true)
     ]})
 }
 
@@ -412,7 +417,7 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
                 value.is_boolean(),
                 "true to preview startup folder edits, not a path or patch",
             ),
-            "full" | "details" | "clearCache" => (value.is_boolean(), "true or false"),
+            "full" | "details" | "clearCache" | "rank" => (value.is_boolean(), "true or false"),
             "tolerance" => (
                 value.is_number(),
                 "a nonnegative absolute number for doubles",
@@ -495,7 +500,10 @@ pub(super) fn call(
     }
     if name == "profile" {
         let args = parse::<Profile>(args)?;
-        return Ok((args.run(folder, cancellation)?, args.full || args.details));
+        return Ok((
+            args.run(folder, cache, cancellation)?,
+            args.full || args.details,
+        ));
     }
     let execute = |live: Live,
                    op: Operation<'_>,

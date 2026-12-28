@@ -75,6 +75,16 @@ pub enum TypedResult<'a> {
     Rejected(Vec<String>),
 }
 
+fn query_rejection(e: &xmla_rs::ServerError) -> bool {
+    !e.is_session_lost()
+        && !e.is_throttled()
+        && !e.is_unavailable()
+        && e.messages.iter().any(|m| {
+            m.severity != xmla_rs::Severity::Warning
+                && (m.location.is_some() || m.text.starts_with("Query ("))
+        })
+}
+
 fn message(query: &Query<'_>, m: &ServerMessage, impersonating: bool) -> Diagnostic {
     // Some engine errors have only the English description's point location.
     let prefix = m
@@ -269,12 +279,7 @@ impl Runner {
                 }
                 // Only a query-local rejection can stand in for a comparison
                 // side. Never continue a pair on a system or session error.
-                if !e.is_unavailable()
-                    && e.messages.iter().any(|m| {
-                        m.severity != xmla_rs::Severity::Warning
-                            && (m.location.is_some() || m.text.starts_with("Query ("))
-                    })
-                {
+                if query_rejection(e) {
                     self.rejected = Some(query.dax().to_owned());
                 }
                 return "The engine rejected the DAX. See diagnostics.".into();
@@ -459,17 +464,36 @@ impl Runner {
         target: crate::Target<'_>,
         work: impl FnOnce(&mut Self, &mut Connection) -> Result<T, String>,
     ) -> Result<T, String> {
-        let app = format!("daxwright-{}", xmla_rs::trace::ActivityId::new_v4());
-        let options = target
-            .options(self.remaining()?, None)
-            .application_name(app);
-        let mut connection = target.connect_options(options).map_err(|e| match e {
-            Error::Token(_) => failure("XMLA connection", e),
-            _ => "Cannot connect to the model. Check the address, sign-in and permissions.".into(),
-        })?;
-        let result = work(self, &mut connection);
-        let closed = connection.close();
-        let value = result?;
+        self.with_profile_connection(target, None, |runner, connection| {
+            work(runner, connection).map(|value| (value, false))
+        })
+    }
+
+    /// Return true alongside the result only after a clean series and trace
+    /// deletion. A failed run can be part of a successful partial report.
+    pub fn with_profile_connection<T>(
+        &mut self,
+        target: crate::Target<'_>,
+        cache: Option<&crate::ServiceCache>,
+        work: impl FnOnce(&mut Self, &mut Connection) -> Result<(T, bool), String>,
+    ) -> Result<T, String> {
+        let mut execution = Execution::from(target).cancellable(self.cancellation.clone());
+        execution.cache = cache;
+        let (mut sessions, key) =
+            execution.acquire(self.remaining()?, self.report.budget.time_ms, true)?;
+        let result = self
+            .remaining()
+            .and_then(|_| work(self, &mut sessions.query));
+        let close = match (cache, key) {
+            (Some(cache), Some(key))
+                if matches!(result, Ok((_, true))) && self.remaining().is_ok() =>
+            {
+                cache.put(key, sessions)
+            }
+            _ => Some(sessions.query),
+        };
+        let closed = close.map(Connection::close).transpose();
+        let (value, _) = result?;
         closed.map_err(|_| "Could not close the XMLA session.")?;
         Ok(value)
     }
@@ -492,20 +516,38 @@ impl Runner {
         query: &Query<'_>,
         activity: xmla_rs::trace::ActivityId,
     ) -> Result<Vec<xmla_rs::Rowset>, String> {
+        self.try_trace_query(connection, query, activity)?
+            .ok_or_else(|| "Profile query failed; check DAX and model access.".into())
+    }
+
+    /// A query-local rejection during an untraced warm-up can rule out one
+    /// projection. Transport, session and budget failures must stop the series.
+    pub fn try_trace_query(
+        &mut self,
+        connection: &mut Connection,
+        query: &Query<'_>,
+        activity: xmla_rs::trace::ActivityId,
+    ) -> Result<Option<Vec<xmla_rs::Rowset>>, String> {
         self.begin()?;
-        let result = self
+        let Some(result) = self
             .cancellation
             .timed(connection, self.remaining()?, |c| {
-                c.query_with_activity(query.dax(), activity)
-                    .map_err(|_| "Profile query failed; check DAX and model access.".into())
-            })?;
+                match c.query_with_activity(query.dax(), activity) {
+                    Ok(result) => Ok(Some(result)),
+                    Err(Error::Server(e)) if query_rejection(&e) => Ok(None),
+                    Err(_) => Err("Profile query failed; check DAX and model access.".into()),
+                }
+            })?
+        else {
+            return Ok(None);
+        };
         if !result.warnings.is_empty() || result.rowsets.len() != query.evaluations {
             return Err("Incomplete query result or engine warning; measurement discarded.".into());
         }
         for set in &result.rowsets {
             self.charge_rows(set.rows.len().try_into().map_err(|_| "Too many rows.")?)?;
         }
-        Ok(result.rowsets)
+        Ok(Some(result.rowsets))
     }
 
     /// Account for a separately bounded operation without retaining its results.
@@ -788,7 +830,7 @@ impl Runner {
         }
         self.cancellation = execution.cancellation.clone();
         let (mut sessions, key) =
-            execution.acquire(self.remaining()?, self.report.budget.time_ms)?;
+            execution.acquire(self.remaining()?, self.report.budget.time_ms, false)?;
         self.report.identity = execution.identity;
         let result = self
             .cancellation

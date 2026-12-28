@@ -23,6 +23,9 @@ fn profile_checks_modes_and_budgets_before_connecting() {
         json!({"roles":["Reader"]}),
         json!({"asUser":"reader"}),
         json!({"without":"x","compare":"x"}),
+        json!({"rank":true,"without":"x"}),
+        json!({"rank":true,"compare":"x"}),
+        json!({"rank":true,"equiv":{"left":"1","right":"2"}}),
         json!({"equiv":{"left":"1"}}),
         json!({"equiv":{"left":"1","right":"2"},"edits":true}),
         json!({"edits":true}),
@@ -48,6 +51,7 @@ fn profile_checks_modes_and_budgets_before_connecting() {
     }
     for args in [
         json!({"maxQueries":6}),
+        json!({"rank":true,"maxQueries":4}),
         json!({"clearCache":true,"maxQueries":5}),
     ] {
         let (result, _) = call(args).unwrap();
@@ -84,6 +88,38 @@ fn profile_disconnect_interrupts_work_before_joining_workers() {
             },
         );
         assert_eq!(result.is_err(), failed);
+    }
+}
+
+#[test]
+fn compact_ranking_keeps_partial_evidence_but_not_storage_text() {
+    let mut body = json!({"status":"degraded", "reason":"Query budget exhausted.",
+    "truncated":true, "diagnostics":[], "engine":{
+        "budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,"queries":[],
+        "profile":{"cachePolicy":"warm","baseline":{"runs":[]},"ranking":{
+            "complete":false,"note":"Not additive.","columns":[
+                {"column":"a","measured":1,"savedMs":20,"savingAboveNoise":false,
+                 "runs":[{"status":"measured","cache":"warm",
+                    "timings":{"totalMs":30,"feMs":10,"seMs":20,"cpuMs":0,
+                        "vertipaqCpuMs":0,"scans":1,"cacheHits":0,"directQueryMs":0},
+                    "topScans":[{"durationMs":20,"columns":[],"directQuery":false,
+                        "moreColumns":false,"callback":false,"query":"private"}],
+                    "warnings":[],"sourceQueryMs":[],
+                    "plan":{"logicalLines":2,"physicalLines":3,"sourceTreeLines":0,"cacheNodes":1}}]},
+                {"column":"b","measured":0,"reason":"Not tried."}
+            ]}}}});
+    for full in [false, true] {
+        if full {
+            body["engine"]["profile"]["ranking"]["columns"][0]["runs"][0]["topScans"][0]["query"] =
+                json!("private".repeat(MAX_RESULT));
+        }
+        let reply = content(serde_json::from_value(body.clone()).unwrap(), full);
+        assert!(!reply.to_string().contains("private"));
+        let profile = &reply["structuredContent"]["engine"]["profile"];
+        assert_eq!(profile["ranking"]["complete"], false);
+        assert_eq!(profile["ranking"]["columns"][0]["savingAboveNoise"], false);
+        assert_eq!(profile["ranking"]["columns"][1]["reason"], "Not tried.");
+        assert_eq!(profile["used"], json!(DEFAULT_BUDGET));
     }
 }
 

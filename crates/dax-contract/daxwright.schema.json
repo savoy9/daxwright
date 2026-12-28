@@ -134,6 +134,57 @@
         "name"
       ]
     },
+    "ColumnCost": {
+      "type": "object",
+      "properties": {
+        "column": {
+          "type": "string"
+        },
+        "measured": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "rangeMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Run"
+          }
+        },
+        "savedMs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "savingAboveNoise": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "column",
+        "measured"
+      ]
+    },
     "CommandResult": {
       "description": "One command invocation. Truncation is independent of a fallback.",
       "type": "object",
@@ -341,6 +392,16 @@
             "null"
           ]
         },
+        "ranking": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ranking"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "savedMs": {
           "description": "Baseline minus candidate. Positive means faster.",
           "type": [
@@ -354,6 +415,16 @@
           "type": [
             "boolean",
             "null"
+          ]
+        },
+        "used": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Budget"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
@@ -1284,6 +1355,16 @@
             "null"
           ]
         },
+        "ranking": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ranking"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "savedMs": {
           "description": "Baseline minus candidate. Positive means faster.",
           "type": [
@@ -1381,6 +1462,29 @@
       "required": [
         "dax",
         "resultSets"
+      ]
+    },
+    "Ranking": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ColumnCost"
+          }
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "note",
+        "columns"
       ]
     },
     "ReplayText": {

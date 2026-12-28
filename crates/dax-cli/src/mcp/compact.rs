@@ -28,6 +28,13 @@ pub(super) fn project(reply: McpResult) -> McpResult {
         profile: report.profile.map(|p| {
             Box::new(CompactProfile {
                 saving_above_noise: dax_profile::saving_above_noise(&p),
+                used: p.ranking.as_ref().map(|_| report.used),
+                ranking: p.ranking.map(|mut ranking| {
+                    for column in &mut ranking.columns {
+                        column.runs.clear();
+                    }
+                    ranking
+                }),
                 cache_policy: p.cache_policy,
                 baseline: series(p.baseline),
                 candidate: p.candidate.map(series),

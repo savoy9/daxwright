@@ -1,4 +1,4 @@
-use dax_contract::profile::{Plan, PlanOperator, Run, Scan, Series, Timings};
+use dax_contract::profile::{ColumnCost, Plan, PlanOperator, Ranking, Run, Scan, Series, Timings};
 
 pub fn add_plan(plan: &mut Plan, sub: i64, text: &str, details: bool) -> Result<(), &'static str> {
     let lines = match sub {
@@ -189,6 +189,65 @@ pub fn above_noise(a: &Series, b: &Series, saved: f64) -> bool {
             .chain(&b.runs)
             .all(|run| matches!(run, Run::Measured { .. }))
         && matches!((a.range_ms, b.range_ms), (Some(x), Some(y)) if saved > x.saturating_add(y).max(17) as f64)
+}
+
+pub fn failure(run: &Run) -> Option<String> {
+    match run {
+        Run::Failed { reason, .. } => Some(reason.clone()),
+        Run::Measured { .. } => None,
+    }
+}
+
+pub fn rank(baseline: &Series, mut columns: Vec<ColumnCost>, rounds: usize) -> Ranking {
+    let baseline_complete = baseline.runs.len() == rounds
+        && baseline
+            .runs
+            .iter()
+            .all(|r| matches!(r, Run::Measured { .. }));
+    for column in &mut columns {
+        if column.reason.is_some() {
+            continue;
+        }
+        let mut series = Series {
+            runs: std::mem::take(&mut column.runs),
+            ..Default::default()
+        };
+        summarize(&mut series);
+        column.measured = series
+            .runs
+            .iter()
+            .filter(|r| matches!(r, Run::Measured { .. }))
+            .count();
+        column.range_ms = series.range_ms;
+        if column.measured != rounds || !baseline_complete {
+            column.reason = Some(series.runs.iter().find_map(failure).unwrap_or_else(|| {
+                if series.runs.is_empty() {
+                    "Not tried before profiling stopped.".into()
+                } else {
+                    "Incomplete measurement or baseline.".into()
+                }
+            }));
+        }
+        if let (Some(a), Some(b)) = (baseline.median, series.median) {
+            let saved = a.total_ms - b.total_ms;
+            column.saved_ms = Some(saved);
+            column.saving_above_noise =
+                Some(column.reason.is_none() && above_noise(baseline, &series, saved));
+        }
+        column.runs = series.runs;
+    }
+    // Do not break ties between inconclusive estimates with timer noise.
+    let score = |c: &ColumnCost| {
+        c.saved_ms
+            .filter(|_| c.saving_above_noise == Some(true))
+            .unwrap_or_default()
+    };
+    columns.sort_by(|a, b| score(b).total_cmp(&score(a)));
+    Ranking {
+        complete: baseline_complete && columns.iter().all(|c| c.reason.is_none()),
+        note: "Only savings above noise are ranked; other outputs are inconclusive. Omissions can change rows. Shared costs do not add up. Grouping keys stay in place.".into(),
+        columns,
+    }
 }
 
 #[cfg(test)]

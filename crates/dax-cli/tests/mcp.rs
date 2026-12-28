@@ -149,6 +149,8 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
                 }
             }
             if name == "profile" {
+                assert_eq!(schema["properties"]["rank"]["type"], "boolean");
+                assert!(tool["description"].as_str().unwrap().contains("rank:true"));
                 let clear = &schema["properties"]["clearCache"];
                 assert_eq!(clear["default"], false);
                 assert!(clear["description"].as_str().unwrap().contains("EVERYONE"));
