@@ -62,6 +62,10 @@ impl<'a> Pair<'a> {
 
 pub enum Operation<'a> {
     Run(Dax<'a>),
+    Test {
+        suite: &'a str,
+        selected: &'a [String],
+    },
     Equiv {
         pair: Pair<'a>,
         tolerance: Option<f64>,
@@ -95,7 +99,7 @@ impl Operation<'_> {
     ) -> Result<CommandResult, String> {
         let limits = limits.apply(match self {
             Self::Run(_) => dax_live::DEFAULT_BUDGET,
-            Self::Equiv { .. } => dax_test::DEFAULT_BUDGET,
+            Self::Equiv { .. } | Self::Test { .. } => dax_test::DEFAULT_BUDGET,
             Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
             _ => dax_debug::EXPLAIN_BUDGET,
         })?;
@@ -113,6 +117,9 @@ impl Operation<'_> {
         let edits = edits.as_ref();
         Ok(match self {
             Self::Run(input) => dax_live::run(target, input, edits, limits.budget),
+            Self::Test { suite, selected } => {
+                dax_test::suite::Suite::run_existing(suite, selected, target, edits, limits.budget)?
+            }
             Self::Equiv { pair, tolerance } => {
                 dax_test::equiv(target, &pair.request(edits, tolerance)?, limits.budget)
             }

@@ -6,6 +6,10 @@ platform. Don't post real model files, connection details, query results,
 replay DAX or unedited logs. For a new command or crate, discuss the use
 case and [roadmap](docs/roadmap.md#phases) in an issue first.
 
+Put every operation in the CLI. Expose it over MCP only if an agent needs
+it while writing a measure: each tool definition costs tokens in every
+session. Keep fixture management and crash recovery in the CLI.
+
 ## Build and test
 
 Fork the repository, clone your fork and create a branch from `main`.

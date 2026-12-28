@@ -41,6 +41,15 @@ def native(method, params):
     return reply["result"]
 
 
+def offline_check(tool):
+    if tool["name"] == "check":
+        fields = tool["inputSchema"]["properties"]
+        for key in ("target", "timeoutMs", "full"):
+            fields.pop(key, None)
+        tool["description"] = "Check DAX offline: expression, query or neither (whole TMDL model)."
+        tool["annotations"]["openWorldHint"] = False
+
+
 def catalog(arm, allowed):
     tools = [
         schema("files", "List all model file IDs.", {}),
@@ -64,6 +73,7 @@ def catalog(arm, allowed):
             if tool["name"] not in OFFLINE + LIVE:
                 continue
             tool.pop("outputSchema", None)
+            offline_check(tool)
             if tool["name"] in LIVE:
                 spec = tool["inputSchema"]
                 for key in ("target", "asUser", "roles", "maxRows", "timeoutMs", "maxQueries"):
@@ -142,9 +152,9 @@ class Trial:
                 return execute(args["query"])
         if name == "test":
             return suite(args["cases"], self.model)
+        if args.keys() & {"target", "roles", "asUser", "timeoutMs", "maxRows", "maxQueries"}:
+            raise ValueError("Target, identity and limits are fixed.")
         if name in LIVE:
-            if args.keys() & {"target", "roles", "asUser", "timeoutMs", "maxRows", "maxQueries"}:
-                raise ValueError("Target, identity and limits are fixed.")
             args = {**args, "target": {"workspace": os.environ["EVAL_WORKSPACE"], "model": self.model},
                     "maxRows": 100, "timeoutMs": 30000}
         result = native("tools/call", {"name": name, "arguments": args})

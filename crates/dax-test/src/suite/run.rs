@@ -1,4 +1,7 @@
-use super::{Case, Config, Expect, Fixtures, Provider, Reply, Suite, helper, validate_rows};
+use super::{
+    Case, Catalog, Config, Expect, Fixtures, Provider, Reply, Suite, helper, test_result,
+    validate_rows,
+};
 use dax_contract::{
     Budget, CommandResult, Identity, Outcome, QueryResult, ScalarType, TestKind, TestReport,
     TestVerdict, Usage, Value,
@@ -47,6 +50,40 @@ struct Live<'a, 'b> {
     runner: &'a mut Runner,
     sessions: &'a mut Sessions,
     edits: Edits<'b>,
+}
+
+#[test]
+fn a_wrong_expected_value_fails_the_run_and_retains_the_case_id() {
+    struct One(dax_contract::ResultSet);
+    impl Provider for One {
+        fn query(&mut self, _: &str) -> Result<Reply<'_>, String> {
+            Ok(Reply::Rows(&self.0, vec![ScalarType::Integer]))
+        }
+    }
+    let mut provider = One(dax_contract::ResultSet {
+        columns: vec![dax_contract::Column {
+            name: "[value]".into(),
+            node_id: None,
+        }],
+        rows: vec![vec![Value::Integer(1)]],
+    });
+    let load = dax_model::load_tmdl([("T.tmdl", "table T\n\tmeasure M = 1\n")]);
+    let suite = Suite::parse(r#"{"cases":[{"id":"wrong","kind":"dev model","input":{"measure":{"name":"[M]"}},"expect":{"value":{"kind":"integer","value":"2"}}}]}"#, &load, &[]).unwrap();
+    let mut report = suite.checked();
+    suite
+        .execute(
+            TestKind::DevModel,
+            &mut provider,
+            &BTreeMap::new(),
+            &mut report,
+        )
+        .unwrap();
+    let result = Suite::finish(Runner::new(crate::DEFAULT_BUDGET), Ok(()), report);
+    assert!(matches!(result.outcome, Outcome::Degraded { .. }));
+    let tests = result.tests.unwrap();
+    assert_eq!(tests.comparisons, 1);
+    assert_eq!(tests.cases[0].id, "wrong");
+    assert_eq!(tests.cases[0].verdict, TestVerdict::Failed);
 }
 
 impl Provider for Live<'_, '_> {
@@ -193,6 +230,78 @@ fn snapshot_keeps_exact_values_and_rejects_stale_or_malformed_inputs_offline() {
 }
 
 impl Suite {
+    /// Read-only entry point: no fixture provider, snapshot files or helper.
+    pub fn run_existing(
+        text: &str,
+        selected: &[String],
+        target: Execution<'_>,
+        edits: Option<&Load>,
+        budget: Budget,
+    ) -> Result<CommandResult, String> {
+        let catalog: Catalog = serde_json::from_str(text).map_err(|e| {
+            format!("Invalid test suite at line {}, column {}. Supply a cases array in CLI suite format.", e.line(), e.column())
+        })?;
+        catalog.validate_ids(selected)?;
+        let mut unsupported = false;
+        let mut report = TestReport {
+            comparisons: 0,
+            cases: catalog
+                .cases
+                .iter()
+                .filter(|s| selected.is_empty() || selected.contains(&s.id))
+                .map(|s| {
+                    let reason = if s.kind == TestKind::Fixture {
+                        unsupported = true;
+                        "Fixture cases require the CLI."
+                    } else if matches!(s.expect, Expect::Snapshot(_)) {
+                        unsupported = true;
+                        "Snapshot cases require the CLI."
+                    } else {
+                        "Not run."
+                    };
+                    test_result(&s.id, s.kind, TestVerdict::NotRun, reason)
+                })
+                .collect(),
+        };
+        let mut runner = Runner::new(budget);
+        let status = if unsupported {
+            Err("Fixture and snapshot cases require the CLI. No cases ran; select only dev model assertions.".into())
+        } else {
+            runner.with_catalog(target, |runner, sessions, metadata| {
+                let (before, live) = runner.snapshot_and_load(sessions, metadata)?;
+                let (suite, edits) = match edits {
+                    Some(folder) => (
+                        catalog.bind(folder, selected)?,
+                        Edits::between(&live, folder)?,
+                    ),
+                    None => (
+                        catalog.bind(
+                            &Load {
+                                model: live.model,
+                                diagnostics: vec![],
+                                unprojected: vec![],
+                            },
+                            selected,
+                        )?,
+                        Edits::default(),
+                    ),
+                };
+                suite.execute(
+                    TestKind::DevModel,
+                    &mut Live {
+                        runner,
+                        sessions,
+                        edits,
+                    },
+                    &BTreeMap::new(),
+                    &mut report,
+                )?;
+                Self::verify_model(runner, sessions, before)
+            })
+        };
+        Ok(Self::finish(runner, status, report))
+    }
+
     pub fn needs_fixtures(&self) -> bool {
         self.cases.iter().any(|case| case.kind == TestKind::Fixture)
     }
@@ -276,12 +385,7 @@ impl Suite {
                         &baselines,
                         &mut report,
                     )?;
-                    if before.model_changed(runner.snapshot(sessions)?) {
-                        return Err(
-                            "The model changed during the test run. Run the suite again.".into(),
-                        );
-                    }
-                    Ok(())
+                    Self::verify_model(runner, sessions, before)
                 })
             } else {
                 runner.with_connection(target, |runner, sessions| {
@@ -298,37 +402,10 @@ impl Suite {
                 })
             };
         }
-        if status.is_ok() && report.cases.iter().any(|c| c.verdict == NotRun) {
-            status = Err("Selected fixture cases were not run.".into());
-        }
-        let mut result = runner.finish(status);
-        // Exit 1 is reserved for failed assertions, not a degraded engine run.
-        if let Outcome::Degraded { reason, engine } = result.outcome {
-            result.outcome = Outcome::Refused {
-                reason,
-                engine: engine.map(|e| Usage {
-                    budget: e.budget,
-                    used: e.used,
-                    identity: e.identity,
-                    profile: None,
-                    queries: None,
-                    nodes: None,
-                }),
-            };
-        }
+        let mut result = Self::finish(runner, status, report);
+        let report = result.tests.as_mut().unwrap();
         let mut recording = None;
-        if matches!(result.outcome, Outcome::Refused { .. }) {
-            for case in &mut report.cases {
-                case.query = None;
-            }
-        } else if report.cases.iter().any(|c| c.verdict == Failed) {
-            if let Outcome::Ok { engine } = result.outcome {
-                result.outcome = Outcome::Degraded {
-                    engine,
-                    reason: "Test assertion failed.".into(),
-                };
-            }
-        } else if let Outcome::Ok {
+        if let Outcome::Ok {
             engine: Some(engine),
         } = &result.outcome
             && matches!(mode, Mode::Record)
@@ -357,8 +434,66 @@ impl Suite {
                 case.message = "Snapshot not saved.".into();
             }
         }
-        result.tests = Some(report);
         Ok((result, recording))
+    }
+
+    fn verify_model(
+        runner: &Runner,
+        sessions: &mut Sessions,
+        before: dax_live::Snapshot,
+    ) -> Result<(), String> {
+        if before.model_changed(runner.snapshot(sessions)?) {
+            return Err("The model changed during the test run. Run the suite again.".into());
+        }
+        Ok(())
+    }
+
+    fn finish(runner: Runner, status: Result<(), String>, mut report: TestReport) -> CommandResult {
+        let status = status.and_then(|()| {
+            if report
+                .cases
+                .iter()
+                .any(|c| c.verdict == TestVerdict::NotRun)
+            {
+                Err("Selected cases were not run.".into())
+            } else {
+                Ok(())
+            }
+        });
+        let mut result = runner.finish(status);
+        // Exit 1 is reserved for failed assertions, not a degraded engine run.
+        result.outcome = match result.outcome {
+            Outcome::Degraded { reason, engine } => Outcome::Refused {
+                reason,
+                engine: engine.map(|e| Usage {
+                    budget: e.budget,
+                    used: e.used,
+                    identity: e.identity,
+                    profile: None,
+                    queries: None,
+                    nodes: None,
+                }),
+            },
+            Outcome::Ok { engine }
+                if report
+                    .cases
+                    .iter()
+                    .any(|c| c.verdict == TestVerdict::Failed) =>
+            {
+                Outcome::Degraded {
+                    engine,
+                    reason: "Test assertion failed.".into(),
+                }
+            }
+            other => other,
+        };
+        if matches!(result.outcome, Outcome::Refused { .. }) {
+            for case in &mut report.cases {
+                case.query = None;
+            }
+        }
+        result.tests = Some(report);
+        result
     }
 
     fn execute(

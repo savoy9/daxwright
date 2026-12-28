@@ -152,9 +152,9 @@ class Lab(tools.Trial):
             if "error" in result:
                 raise ValueError(result["error"])
             return result
+        if args.keys() & FIXED:
+            raise ValueError("Target, identity and limits are fixed.")
         if name in tools.LIVE:
-            if args.keys() & FIXED:
-                raise ValueError("Target, identity and limits are fixed.")
             # Debuggers charge the visual again for each internal replay.
             rows = 100 if name in ("run", "equiv") else 2000
             args = {**args, "target": {"workspace": os.environ["EVAL_WORKSPACE"], "model": self.model},

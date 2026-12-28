@@ -237,6 +237,7 @@ pub enum FixtureState {
 pub enum McpResult {
     Full(Box<CommandResult>),
     Compact(Box<CompactResult>),
+    Tests(Box<CompactTestResult>),
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]

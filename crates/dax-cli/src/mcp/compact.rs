@@ -1,12 +1,49 @@
 use dax_contract::{
-    CompactEngine, CompactQuery, CompactResult, CompactStatus, McpResult, Outcome, ResultSet,
+    CompactEngine, CompactQuery, CompactResult, CompactStatus, CompactTestResult, McpResult,
+    Outcome, ResultSet, TestIssue, TestSummary, TestVerdict,
     profile::{CompactProfile, CompactSeries, Run, Series},
 };
 
 pub(super) fn project(reply: McpResult) -> McpResult {
-    let McpResult::Full(result) = reply else {
+    let McpResult::Full(mut result) = reply else {
         return reply;
     };
+    if let Some(report) = result.tests {
+        if let Outcome::Ok { engine: Some(e) }
+        | Outcome::Degraded {
+            engine: Some(e), ..
+        } = &mut result.outcome
+        {
+            e.queries.clear();
+        }
+        let mut issues: Vec<_> = report
+            .cases
+            .into_iter()
+            .filter(|c| c.verdict != TestVerdict::Passed)
+            .map(|c| TestIssue {
+                id: c.id,
+                message: c.message,
+                verdict: c.verdict,
+            })
+            .collect();
+        issues.sort_by_key(|c| c.verdict != TestVerdict::Failed);
+        let failed = issues
+            .iter()
+            .take_while(|c| c.verdict == TestVerdict::Failed)
+            .count();
+        return McpResult::Tests(Box::new(CompactTestResult {
+            outcome: result.outcome,
+            tests: TestSummary {
+                ran: report.comparisons,
+                passed: report.comparisons - failed,
+                failed,
+                not_run: issues.len() - failed,
+                issues,
+            },
+            diagnostics: result.diagnostics,
+            truncated: result.truncated,
+        }));
+    }
     let (status, report) = match result.outcome {
         Outcome::Ok { engine: Some(e) } => (CompactStatus::Ok, e),
         Outcome::Degraded {

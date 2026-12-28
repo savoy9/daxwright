@@ -296,36 +296,9 @@ impl Spec {
 impl Suite {
     /// Check the entire file, including unselected cases, before opening a connection.
     pub fn parse(text: &str, load: &Load, selected: &[String]) -> Result<Self, String> {
-        if load.has_errors() {
-            return Err("Cannot bind cases to incomplete TMDL. Run check first.".into());
-        }
         let catalog: Catalog = serde_json::from_str(text).map_err(input_error)?;
-        let mut cases = Vec::new();
-        let mut ids = BTreeSet::new();
-        for spec in catalog.cases {
-            let id = spec.id.clone();
-            if id.trim().is_empty()
-                || id
-                    .chars()
-                    .any(|c| c.is_control() || matches!(c, '\u{fffe}' | '\u{ffff}'))
-            {
-                return Err("Expected a nonempty case id without control characters.".into());
-            }
-            if !ids.insert(id.clone()) {
-                return Err(format!("Duplicate case id: {id}."));
-            }
-            let case = spec.prepare(load).map_err(|e| format!("{id}: {e}"))?;
-            if selected.is_empty() || selected.contains(&id) {
-                cases.push(case);
-            }
-        }
-        if let Some(id) = selected.iter().find(|id| !ids.contains(*id)) {
-            return Err(format!("Unknown case: {id}."));
-        }
-        if cases.is_empty() {
-            return Err("No test cases.".into());
-        }
-        Ok(Self { cases })
+        catalog.validate_ids(selected)?;
+        catalog.bind(load, selected)
     }
 
     pub fn checked(&self) -> TestReport {
@@ -340,17 +313,50 @@ impl Suite {
     }
 }
 
+impl Catalog {
+    fn validate_ids(&self, selected: &[String]) -> Result<(), String> {
+        let mut ids = BTreeSet::new();
+        for spec in &self.cases {
+            let id = &spec.id;
+            if id.trim().is_empty()
+                || id
+                    .chars()
+                    .any(|c| c.is_control() || matches!(c, '\u{fffe}' | '\u{ffff}'))
+            {
+                return Err("Expected a nonempty case id without control characters.".into());
+            }
+            if !ids.insert(id) {
+                return Err(format!("Duplicate case id: {id}."));
+            }
+        }
+        if let Some(id) = selected.iter().find(|id| !ids.contains(*id)) {
+            return Err(format!("Unknown case: {id}."));
+        }
+        if ids.is_empty() {
+            return Err("No test cases.".into());
+        }
+        Ok(())
+    }
+
+    fn bind(self, load: &Load, selected: &[String]) -> Result<Suite, String> {
+        if load.has_errors() {
+            return Err("Cannot bind cases to incomplete TMDL. Run check first.".into());
+        }
+        let mut cases = Vec::new();
+        for spec in self.cases {
+            let id = spec.id.clone();
+            let case = spec.prepare(load).map_err(|e| format!("{id}: {e}"))?;
+            if selected.is_empty() || selected.contains(&id) {
+                cases.push(case);
+            }
+        }
+        Ok(Suite { cases })
+    }
+}
+
 impl Case {
     fn result(&self, verdict: TestVerdict, message: &str) -> TestResult {
-        TestResult {
-            id: self.id.clone(),
-            kind: self.kind,
-            verdict,
-            query: None,
-            types: vec![],
-            message: message.into(),
-            rows: None,
-        }
+        test_result(&self.id, self.kind, verdict, message)
     }
 
     fn assess(
@@ -473,6 +479,18 @@ impl Case {
             rows: Some(rows),
             ..self.result(verdict, &message)
         })
+    }
+}
+
+fn test_result(id: &str, kind: TestKind, verdict: TestVerdict, message: &str) -> TestResult {
+    TestResult {
+        id: id.into(),
+        kind,
+        verdict,
+        query: None,
+        types: vec![],
+        message: message.into(),
+        rows: None,
     }
 }
 

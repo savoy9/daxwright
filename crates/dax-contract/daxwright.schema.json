@@ -555,6 +555,107 @@
         "failed"
       ]
     },
+    "CompactTestResult": {
+      "description": "Only engine commands include `engine`. A refusal never carries values.",
+      "type": "object",
+      "properties": {
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "tests": {
+          "$ref": "#/$defs/TestSummary"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "tests",
+        "diagnostics",
+        "truncated"
+      ],
+      "unevaluatedProperties": false
+    },
     "Comparison": {
       "type": "object",
       "properties": {
@@ -989,6 +1090,9 @@
         },
         {
           "$ref": "#/$defs/CompactResult"
+        },
+        {
+          "$ref": "#/$defs/CompactTestResult"
         }
       ]
     },
@@ -1861,6 +1965,26 @@
         "end"
       ]
     },
+    "TestIssue": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/TestVerdict"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "verdict",
+        "message"
+      ]
+    },
     "TestKind": {
       "type": "string",
       "enum": [
@@ -1938,6 +2062,46 @@
         "verdict",
         "types",
         "message"
+      ]
+    },
+    "TestSummary": {
+      "type": "object",
+      "properties": {
+        "failed": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "issues": {
+          "description": "Failures first, then cases that did not run. Counts cover the whole selection.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestIssue"
+          }
+        },
+        "notRun": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "ran": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ran",
+        "passed",
+        "failed",
+        "notRun",
+        "issues"
       ]
     },
     "TestVerdict": {

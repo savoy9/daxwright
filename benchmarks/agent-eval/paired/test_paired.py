@@ -68,8 +68,9 @@ class Isolation(unittest.TestCase):
             trial.call("save", {"status": "unsure", "edits": {"Handling Fees": expr}})
         self.assertEqual(trial.call("search", {"text": "Handling Fees"})["lines"],
                          ["tables/Dispatch.tmdl:\tmeasure 'Handling Fees' = 2"])
-        with self.assertRaises(ValueError):
-            Trial("daxwright", "fixed", measures("easy")).call("run", {"target": {"desktop": 1}})
+        for name in ("run", "check"):
+            with self.assertRaises(ValueError):
+                Trial("daxwright", "fixed", measures("easy")).call(name, {"target": {"desktop": 1}})
 
     def test_equal_agent_inputs_and_counted_tool_use(self):
         prompts = []

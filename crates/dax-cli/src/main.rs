@@ -1,4 +1,4 @@
-use dax_contract::{CommandResult, Outcome};
+use dax_contract::{CommandResult, ObjectKind, Outcome};
 use dax_live::{Dax, Target};
 use dax_model::{Load, load_tmdl};
 use dax_semantics::{Input, check};
@@ -14,6 +14,7 @@ mod test;
 use live::{Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
+       daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring>] [--offset <count>]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> (--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -27,7 +28,8 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright fixture deploy <recipe.json> --workspace <workspace URL> [--rebuild]
        daxwright fixture list --workspace <workspace URL>
        daxwright fixture remove <key> --workspace <workspace URL>
-       daxwright mcp [TMDL folder]
+       daxwright mcp [folder]
+       daxwright mcp --offline <TMDL folder>
        daxwright --version
 
 Profile defaults to 5 warm runs after one discarded warm-up per version.
@@ -61,13 +63,23 @@ fn main() -> ExitCode {
     {
         return test::command(rest);
     }
-    if let [command, folders @ ..] = args.as_slice()
+    if let [command, options @ ..] = args.as_slice()
         && command == "mcp"
-        && folders.len() <= 1
     {
+        let (folder, offline) = match options {
+            [] => (None, false),
+            [folder] if !folder.starts_with("--") => (Some(Path::new(folder)), false),
+            [flag, folder] if flag == "--offline" && !folder.starts_with("--") => {
+                (Some(Path::new(folder)), true)
+            }
+            _ => {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            }
+        };
         // A panic payload could contain private DAX or engine data.
         std::panic::set_hook(Box::new(|_| eprintln!("MCP internal error.")));
-        return match mcp::serve(folders.first().map(Path::new)) {
+        return match mcp::serve(folder, offline) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("MCP stdio: {error}");
@@ -76,7 +88,7 @@ fn main() -> ExitCode {
         };
     }
     if matches!(args.as_slice(), [flag] if flag == "--help" || flag == "-h")
-        || matches!(args.as_slice(), [command, flag] if matches!(command.as_str(), "profile" | "cleanup" | "fixture") && matches!(flag.as_str(), "--help" | "-h"))
+        || matches!(args.as_slice(), [command, flag] if matches!(command.as_str(), "lookup" | "profile" | "cleanup" | "fixture") && matches!(flag.as_str(), "--help" | "-h"))
     {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
@@ -122,6 +134,44 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
+    if command == "lookup" && !source.starts_with("--") {
+        let (mut kind, mut table, mut name, mut offset) = (None, None, None, None);
+        for pair in args.chunks(2) {
+            let [flag, value] = pair else {
+                return Err(USAGE.into());
+            };
+            if value.starts_with("--") {
+                return Err(format!("Missing value for {flag}."));
+            }
+            match flag.as_str() {
+                "--kind" if kind.is_none() => {
+                    kind = Some(match value.as_str() {
+                        "table" => ObjectKind::Table,
+                        "column" => ObjectKind::Column,
+                        "measure" => ObjectKind::Measure,
+                        _ => return Err("Expected --kind table, column or measure.".into()),
+                    })
+                }
+                "--table" if table.is_none() => table = Some(value.as_str()),
+                "--name" if name.is_none() => name = Some(value.as_str()),
+                "--offset" if offset.is_none() => {
+                    offset = Some(
+                        value
+                            .parse()
+                            .map_err(|_| "Expected a nonnegative offset.")?,
+                    )
+                }
+                _ => return Err(USAGE.into()),
+            }
+        }
+        return Ok(dax_semantics::lookup_model(
+            &load(Path::new(source))?,
+            kind,
+            table,
+            name,
+            offset.unwrap_or(0),
+        ));
+    }
     if command == "fixture" {
         let (action, argument, flag, workspace) = match (source.as_str(), args) {
             ("list", [flag, workspace]) => ("list", "-", flag, workspace),
@@ -329,36 +379,38 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         };
         return execute(Operation::Run(input));
     }
-    let (loaded, unavailable) = match target {
-        None => (load(Path::new(source))?, Vec::new()),
-        Some(target) => {
-            let live = target.load()?;
-            (
-                Load {
-                    model: live.model,
-                    diagnostics: Vec::new(),
-                    unprojected: Vec::new(),
-                },
-                live.unavailable,
-            )
-        }
+    match target {
+        None => Ok(check(&load(Path::new(source))?, input)),
+        Some(target) => Ok(check_live(target.load()?, input)),
+    }
+}
+
+fn check_live(live: dax_live::LiveModel, input: Input<'_>) -> CommandResult {
+    let loaded = Load {
+        model: live.model,
+        diagnostics: Vec::new(),
+        unprojected: Vec::new(),
     };
     let mut result = check(&loaded, input);
-    if let Some(note) = dax_live::availability_note(&unavailable) {
-        match &mut result.outcome {
-            Outcome::Ok { .. } => {
-                result.outcome = Outcome::Degraded {
-                    reason: note,
-                    engine: None,
-                }
-            }
-            Outcome::Degraded { reason, .. } | Outcome::Refused { reason, .. } => {
-                reason.push(' ');
-                reason.push_str(&note);
+    if let Some(note) = dax_live::availability_note(&live.unavailable) {
+        add_check_note(&mut result, note);
+    }
+    result
+}
+
+fn add_check_note(result: &mut CommandResult, note: String) {
+    match &mut result.outcome {
+        Outcome::Ok { .. } => {
+            result.outcome = Outcome::Degraded {
+                reason: note,
+                engine: None,
             }
         }
+        Outcome::Degraded { reason, .. } | Outcome::Refused { reason, .. } => {
+            reason.push(' ');
+            reason.push_str(&note);
+        }
     }
-    Ok(result)
 }
 
 fn load(folder: &Path) -> Result<Load, String> {
