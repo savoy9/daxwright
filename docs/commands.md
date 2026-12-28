@@ -294,14 +294,31 @@ pass these arguments to `run`:
 | `why_blank` | Same as `probe`, omitting `node` | Trace a typed blank. A gap in `engine.finding` isn't a proven cause. |
 | `profile` | `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Time five warm runs. Use `full: true` for individual runs or `details: true` to include storage queries and top physical operators. |
 
-Live tools accept `maxRows` and `timeoutMs`. All except `profile` accept
-`roles` (array) and `asUser`.
-All except `run` take `maxQueries`. The four debugger tools take `rowLimit`
-(1 to 1,000). `equiv` and `diverge` take `columns` and `filters` arrays and an
-optional `query` template; `equiv` also takes `tolerance`. Use `edits: true`
-to preview the complete startup folder against the matching live model.
+Live tools accept positive integer `maxRows` (total across result sets and
+replays) and `timeoutMs`. All except `run` take `maxQueries`. Only the four
+debugger tools take `rowLimit` (1 to 1,000 rows per row probe).
+All except `profile` accept `roles` (array of exact role names) and `asUser`
+(UPN; Desktop also needs a role). Use `edits: true` to preview the complete
+startup folder against the matching live model.
 As on the CLI, changed definitions and their callers are scoped to the query.
 Nothing is deployed. Keep the same target, identity and edits across steps.
+
+For `equiv`, supply **either** `left` and `right` (scalar DAX strings)
+**or** a deployed measure such as `"left":"[Billed]"` and `"edits":true`
+without `right`. Only `ok` means no difference was found in the tested
+contexts. `tolerance` is absolute and applies only to doubles. Repeat the
+pair with `diverge` to investigate a difference. Both tools accept `columns`
+(up to four qualified grouping columns) and `filters` (DAX expressions)
+for generated contexts. For a custom `query`, use one `EVALUATE` with one
+`[__equiv]` reference and a `value` output, e.g. `EVALUATE ROW("value", [__equiv])`.
+With `diverge`, omit `columns` and `filters` when supplying `query` or `cell`.
+
+For a visual, copy the whole original `query`. Use a zero-based `cell.resultSet`
+and the exact measure output label as `cell.column`. In `cell.row`, map the
+other labels to the typed values from `run` that identify one row, including
+subtotal flags. For example, `{"Dispatch[Depot]":{"kind":"string","value":"West"}}`.
+Use `{}` for a single row. `probe` with `"node":"list"` lists paths without
+executing DAX.
 
 All lookup filters are optional. `kind` is `table`, `column` or `measure`;
 `table` matches a whole name and `name` a substring, both case insensitive.
@@ -310,7 +327,10 @@ the number returned to `offset` (initially 0) for the next page of up to
 100. Physical columns can have a `sourceColumn` and `dataType` instead of
 DAX. Lookup does not return M or SQL partition expressions.
 
-Read **one** of `structuredContent` or the identical JSON text block.
+`tools/list` describes inputs, using examples for `target` and `cell`.
+The server validates their full shapes. For output schemas, use the
+[published contract](../crates/dax-contract/daxwright.schema.json) rather
+than `tools/list`. Read **one** of `structuredContent` or the identical JSON text block.
 `isError` marks `refused`, not `degraded`. Invalid arguments are JSON-RPC
 errors. CLI budgets apply by default, including 100 rows for `run`, except
 that `profile` defaults to 45,000 ms instead of 120,000 ms.

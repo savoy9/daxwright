@@ -260,12 +260,19 @@ fn edits_compare_all_affected_deployed_measures_not_just_the_leaf() {
     assert_eq!(p.subjects.len(), 2);
     assert!(p.subjects[0].0.ends_with("[M]"));
     assert!(p.subjects[1].0.ends_with("[N]"));
+    let bad = Request {
+        left: "[M] + [private]",
+        ..input
+    };
+    let message = plan(&live, &bad).err().unwrap();
+    assert!(message.contains("left") && message.contains("[Measure]"));
+    assert!(!message.contains("private"));
     assert!(
         plan(
             &live,
             &Request {
                 left: "[Clock]",
-                ..input
+                ..bad
             }
         )
         .is_err()
@@ -329,6 +336,8 @@ fn custom_query_substitution_uses_a_real_reference_only() {
         "EVALUATE { [__equiv], [__equiv] }",
         "DEFINE MEASURE T[M] = 0 EVALUATE { [__equiv] }",
     ] {
-        assert!(substitute(invalid, "1").is_err());
+        let message = substitute(invalid, "1").unwrap_err();
+        assert!(message.contains(r#"query like EVALUATE ROW("value", [__equiv])"#));
+        assert!(!message.contains(invalid));
     }
 }
