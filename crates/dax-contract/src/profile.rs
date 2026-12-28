@@ -8,12 +8,39 @@ pub struct Profile {
     pub cache_policy: String,
     pub baseline: Series,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub ranking: Option<Ranking>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub candidate: Option<Series>,
     /// Baseline minus candidate. Positive means faster.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_ms: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Ranking {
+    pub complete: bool,
+    pub note: String,
+    pub columns: Vec<ColumnCost>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ColumnCost {
+    pub column: String,
+    pub measured: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_ms: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub range_ms: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saving_above_noise: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runs: Vec<Run>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -31,6 +58,10 @@ pub struct Series {
 pub struct CompactProfile {
     pub cache_policy: String,
     pub baseline: CompactSeries,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ranking: Option<Ranking>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub used: Option<crate::Budget>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub candidate: Option<CompactSeries>,
     /// Baseline minus candidate. Positive means faster.

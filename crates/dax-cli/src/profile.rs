@@ -79,6 +79,11 @@ pub fn run(
             args = tail;
             continue;
         }
+        if profile && flag == "--rank" && comparison.is_none() {
+            comparison = Some(Comparison::Rank);
+            args = tail;
+            continue;
+        }
         let [value, rest @ ..] = tail else {
             return Err(USAGE.into());
         };
@@ -126,11 +131,12 @@ pub fn run(
         return Err(USAGE.into());
     }
     let edits = edits.map(load).transpose()?;
+    let comparison = comparison.unwrap_or(Comparison::Single);
     let request = Request {
         query: query.as_deref().ok_or(USAGE)?,
         edits: edits.as_ref(),
-        comparison: comparison.unwrap_or(Comparison::Single),
-        runs: runs.unwrap_or(5),
+        comparison,
+        runs: runs.unwrap_or_else(|| comparison.default_runs()),
         cache,
         details,
     };

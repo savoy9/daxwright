@@ -24,14 +24,19 @@ Eligible calls share one Azure CLI token acquisition. Reuse lasts less than
 a minute and requires over two minutes until `expires_on`. Each call checks
 the CLI account selection (`azureProfile.json` path, modification time and
 contents). A changed or unreadable profile or missing expiry means asking
-`az` again. Daxwright does not read the CLI credential store.
+`az` again. Only sessions opened under the current cached login are
+eligible, even if a new login returns the same token. Daxwright does not
+read the CLI credential store.
 
-[`profile` and `cleanup`](../dax-profile/) always open their own session
-with a unique application name. `ExecutionMetrics` has no session ID.
+[`profile`](../dax-profile/) checks out a separate kind of service session
+over MCP. The application name is unique to that connection because
+`ExecutionMetrics` has no session ID. Only a complete, successful series
+with the trace deleted can return its connection to the pool. `cleanup`
+always opens its own session.
 Non-impersonated service opens clone the same `ConnectOptions` in this
 process. For one minute the driver can reuse route information and the
-HTTPS pool for the same token, workspace, model and network timeout, not
-the XMLA session. The last resolution, including tokens, stays in memory
+HTTPS pool for the same token, workspace, model and network timeout,
+independently of XMLA session reuse. The last resolution, including tokens, stays in memory
 until replaced or the process exits. View As uses fresh options.
 
 ## What is read
