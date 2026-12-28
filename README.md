@@ -4,7 +4,8 @@ Daxwright is a collection of high-quality, advanced DAX authoring tools
 for agentic development in Power BI.
 
 **[0.1.0 alpha](docs/releases/v0.1.0.md).** Commands and JSON formats may
-change. [Install the Windows x64 ZIP or build from source](#install-and-try-it-offline).
+change. [Install the Windows x64 ZIP or build from source](#install-and-try-it-offline),
+then [connect your agent to your model](#register-the-mcp-server).
 Only Power BI Desktop on Windows or the Power BI service can supply values.
 We've tested the service only as workspace admins, not with Build permission alone.
 
@@ -17,7 +18,7 @@ We've tested the service only as workspace admins, not with Build permission alo
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |
 | [`fixture`](crates/dax-test/#kept-import-fixtures) | Deploy a seeded synthetic Import model for repeated measurements, list it or remove it. **This writes a kept model to your workspace.** | CLI only |
 | [`test`](crates/dax-test/) | Check expected values or private snapshots. Test edge cases with synthetic rows [locally](crates/dax-test/#local-fixtures) or [in the service](crates/dax-test/#hosted-fixtures) using the .NET helper. **Hosted fixtures write a temporary model to your workspace.** | CLI only |
-| [`profile`](crates/dax-profile/) | Compare median query times before and after an edit. **`--clear-cache` (MCP: `clearCache`) affects everyone using the model.** | Both |
+| [`profile`](crates/dax-profile/) | Compare median query times before and after an edit. See [cache precautions](#register-the-mcp-server). | Both |
 | [`cleanup`](crates/dax-profile/#recovering-a-trace) | Remove a trace or [fixture model](crates/dax-test/#fixtures-and-targets) after an interrupted run. | CLI only |
 
 ## Install and try it offline
@@ -51,9 +52,10 @@ before extracting it to a new folder under your user profile:
 }
 ```
 
-Expect `daxwright 0.1.0`. [Try the sample](#check-the-sample) in this same
-window. For future shells, add the folder printed by `Get-Location` to your
-user `Path` in Windows Environment Variables, then restart the terminal.
+Expect `daxwright 0.1.0`. In this window, [register the MCP server for your
+project](#register-the-mcp-server) or [try the sample](#check-the-sample).
+For future shells, add the install folder (`Get-Location` now) to your user
+`Path` in Windows Environment Variables, then restart the terminal.
 
 ### Build from source
 
@@ -111,22 +113,21 @@ project, point `$model` at `.SemanticModel/definition`, not a `.pbix` file.
 **Treat query results, model definitions and replay DAX as business data.**
 Keep them out of logs, commits and issues. Choose one connection:
 
-**Desktop (Windows).** [Open the sample and find its port](docs/commands.md#connect-to-desktop).
+**Desktop (Windows).** [Open your model and find its port](docs/commands.md#connect-to-desktop).
 Replace `12345` with that port:
 
 ```powershell
 $port = 12345
-daxwright run --desktop $port --expression '[Total Units]'
-daxwright equiv --desktop $port '[Total Units]' 'SUMX(Dispatch, Dispatch[Units])'
+daxwright run --desktop $port --expression '1 + 1'
 ```
 
-Read the value in `engine.queries[0].resultSets`. If `equiv` finds no
-difference, that applies only to the filters it tried. Close the sample
-without saving.
+Look for `2` in `engine.queries[0].resultSets`. With the sample, you can also
+[compare a rewrite](docs/commands.md#compare-a-rewrite).
 
 **Service.** Install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli).
 For a model on an [XMLA-enabled capacity](https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-connect-tools),
-substitute the connection URL from workspace settings and the exact model name:
+replace the URL with the XMLA connection URL from workspace settings and
+`DispatchLab` with the exact model name:
 
 ```powershell
 az login
@@ -139,37 +140,80 @@ Live checks and edit previews also need permission to read model definitions.
 
 ## Register the MCP server
 
-The included Model Context Protocol (MCP) server connects agents to Daxwright.
-For GitHub Copilot CLI, run this from the same folder as the offline check.
-It prints a configuration with absolute paths and only the two offline tools
-enabled. For your own project, first set `$model` to its `definition` folder.
+**Before enabling live tools:** They can read any model your sign-in can
+reach, regardless of the folder you choose. Results, definitions and replay
+DAX go to the agent. **`profile` with `clearCache: true` (`--clear-cache`
+on the CLI) clears cached results for everyone using the model.** Use an
+approved client and disable transcript and tool logging. Set model limits in
+your team's instructions; Daxwright has no allowlist or consent prompt.
+
+### Configure GitHub Copilot CLI
+
+With [GitHub Copilot CLI](https://docs.github.com/copilot/how-tos/copilot-cli)
+installed, change to the **project folder where you start `copilot`** in
+the same PowerShell window. You don't need the sample. For all nine tools,
+set `$model` to your project's TMDL `definition` folder, not a `.pbix` file
+or the whole `.SemanticModel` folder.
+
+- **Live only:** Set `$model = $null` instead. No folder is needed unless
+  you use `check`, `lookup` or preview local edits.
+- **Offline only:** Keep the folder and replace the `tools` line with
+  `tools = @('check', 'lookup')`. No sign-in or running model is needed.
+
+If `.mcp.json` already exists, skip `New-Item` and merge the `daxwright`
+entry printed by `$config` into its `mcpServers` before the last command.
+Keep this machine-specific file out of version control.
 
 ```powershell
-@{
+$model = '.\Example.SemanticModel\definition'
+$serverArgs = @('mcp')
+if ($model) { $serverArgs += (Resolve-Path -LiteralPath $model -ErrorAction Stop).Path }
+$config = @{
     mcpServers = @{
         daxwright = @{
             type = 'local'
-            command = (Get-Command daxwright -CommandType Application).Source
-            args = @('mcp', (Resolve-Path $model).Path)
-            tools = @('check', 'lookup')
+            command = (Get-Command daxwright -CommandType Application -ErrorAction Stop).Source
+            args = $serverArgs
+            tools = @('check', 'lookup', 'run', 'equiv', 'probe', 'explain', 'diverge', 'why_blank', 'profile')
         }
     }
 } | ConvertTo-Json -Depth 4
+New-Item -Path .mcp.json -ItemType File -Value $config
+copilot mcp get daxwright
 ```
 
-Save the output as `.mcp.json` in the folder where you start `copilot`
-(or merge the `daxwright` entry into an existing `mcpServers`). Keep this
-machine-specific file out of version control. Run `copilot mcp get daxwright`
-there to verify the configuration. With the sample, start `copilot` and ask:
-"Use Daxwright to look up `[Total Units]` and check its expression."
-The agent should find `SUM ( Dispatch[Units] )` and report no errors.
-Other stdio clients can launch `daxwright mcp` with the absolute path to
-the `definition` folder.
+Check that Copilot lists the tools you chose. Start `copilot` in this folder
+to launch the server. To try it offline, ask it to use Daxwright to look up
+one of your measures by name and check its expression.
 
-**The startup folder is not a security boundary.** If you enable live tools,
-the server can read any model your sign-in can reach. Even offline tools
-return definitions to the agent. Use an approved client and disable transcript
-and tool logging. See [live tools, targets and limits](docs/commands.md#register-the-mcp-server).
+### Make a first live call
+
+Supply a `target` on **each live call**. The server doesn't discover Desktop
+ports or service workspaces and models. Ask Copilot: **Use Daxwright's `run`
+tool with these arguments and tell me the value.** Include one of the
+following examples with your substitutions.
+
+**Desktop (Windows):** Open your model, [find its port](docs/commands.md#connect-to-desktop)
+and keep it open. Replace `12345` with that port.
+
+```json
+{"target":{"desktop":12345},"expression":"1 + 1"}
+```
+
+**Service:** [Install the Azure CLI and run `az login`](#get-a-value-from-power-bi)
+in PowerShell with an account that can query the model. Use the full XMLA
+URL from workspace settings and the exact model name.
+
+```json
+{
+  "target": {"workspace": "powerbi://api.powerbi.com/v1.0/myorg/Example", "model": "DispatchLab"},
+  "expression": "1 + 1",
+  "timeoutMs": 120000
+}
+```
+
+Expect `2` from Power BI. Then replace `1 + 1` with a measure such as
+`[Total Units]` from your model. See [MCP arguments and results](docs/commands.md#register-the-mcp-server).
 
 ## Project resources
 
