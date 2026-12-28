@@ -5,6 +5,168 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 #[test]
+fn live_check_without_a_folder_honors_cancellation_and_never_falls_back() {
+    let cache = dax_live::ServiceCache::default();
+    let call = |args| {
+        let cancel = Cancellation::default();
+        cancel.cancel();
+        tools::call(
+            None,
+            &cache,
+            json!({"name":"check","arguments":args}),
+            cancel,
+        )
+    };
+    for input in [
+        json!({}),
+        json!({"expression":"1"}),
+        json!({"query":"EVALUATE {1}"}),
+    ] {
+        let mut args = input;
+        args["target"] = json!({"desktop":12345});
+        args["timeoutMs"] = json!(128);
+        let (result, full) = call(args).unwrap();
+        let reply = content(result, full);
+        let body = &reply["structuredContent"];
+        assert!(body["reason"].as_str().unwrap().contains("cancelled"));
+        assert_eq!(body["engine"]["budget"]["timeMs"], 128);
+        assert_eq!(body["engine"]["used"]["queries"], 0);
+    }
+    for invalid in [
+        json!({"target":null}),
+        json!({"target":{"desktop":0}}),
+        json!({"target":{"desktop":1},"roles":["Reader"]}),
+        json!({"target":{"desktop":1},"edits":true}),
+        json!({"timeoutMs":123}),
+    ] {
+        assert!(call(invalid).is_err());
+    }
+}
+
+#[test]
+fn tests_refuse_unsupported_selections_before_connecting_and_confine_saved_suites() {
+    let cache = dax_live::ServiceCache::default();
+    let folder = Path::new("../dax-test/tests");
+    let call = |folder, suite: Value, select: Value, full| {
+        let cancel = Cancellation::default();
+        cancel.cancel();
+        let args = json!({"target":{"desktop":1},"suite":suite,"select":select,"full":full});
+        tools::call(
+            folder,
+            &cache,
+            json!({"name":"test","arguments":args}),
+            cancel,
+        )
+        .map(|(result, full)| content(result, full))
+    };
+    let saved = json!("dispatch.json");
+    let reply = call(Some(folder), saved.clone(), json!([]), false).unwrap();
+    assert_eq!(reply["isError"], true);
+    let body = &reply["structuredContent"];
+    assert_eq!(body["tests"]["notRun"], 5);
+    assert!(
+        body["tests"]["issues"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Snapshot")
+    );
+    let selected = call(Some(folder), saved.clone(), json!(["east"]), true).unwrap();
+    assert!(
+        selected["structuredContent"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("cancelled")
+    );
+    assert_eq!(
+        selected["structuredContent"]["tests"]["cases"][0]["verdict"],
+        "notRun"
+    );
+    assert!(call(None, saved, json!([]), false).is_err());
+    for path in [
+        "../tests/dispatch.json",
+        r"..\tests\dispatch.json",
+        r"\outside.json",
+        "data:stream.json",
+        "file.txt",
+    ] {
+        assert!(call(Some(folder), json!(path), json!([]), false).is_err());
+    }
+
+    let mut case = json!({"id":"a","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}}});
+    let mut suite = json!({"cases":[case]});
+    case["kind"] = json!("fixture");
+    case["id"] = json!("b");
+    suite["cases"].as_array_mut().unwrap().push(case);
+    let reply = call(None, suite, json!([]), false).unwrap();
+    let body = &reply["structuredContent"];
+    assert_eq!(reply["isError"], true);
+    assert!(body["reason"].as_str().unwrap().contains("CLI"));
+    assert_eq!(body["engine"]["used"]["queries"], 0);
+    assert_eq!(body["tests"]["ran"], 0);
+    assert_eq!(body["tests"]["passed"], 0);
+    assert_eq!(body["tests"]["notRun"], 2);
+    assert_eq!(body["tests"]["issues"][1]["verdict"], "notRun");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_saved_suite_cannot_be_a_link_outside_the_startup_folder() {
+    let folder = std::env::temp_dir().join(format!("daxwright-suite-{}", std::process::id()));
+    std::fs::create_dir(&folder).unwrap();
+    let link = folder.join("cases.json");
+    std::os::unix::fs::symlink(
+        Path::new("../dax-test/tests/dispatch.json")
+            .canonicalize()
+            .unwrap(),
+        &link,
+    )
+    .unwrap();
+    let cancel = Cancellation::default();
+    cancel.cancel();
+    let reply = tools::call(
+        Some(&folder),
+        &dax_live::ServiceCache::default(),
+        json!({"name":"test","arguments":{"target":{"desktop":1},"suite":"cases.json"}}),
+        cancel,
+    );
+    std::fs::remove_file(link).unwrap();
+    std::fs::remove_dir(folder).unwrap();
+    assert!(matches!(reply, Err(reason) if reason.contains("link")));
+}
+
+#[test]
+fn compact_tests_keep_failures_and_counts_even_when_full_evidence_overflows() {
+    let mut body = json!({"status":"degraded","reason":"Test assertion failed.","diagnostics":[],"truncated":false,
+    "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,"queries":[{"dax":"private","resultSets":[]}]},
+    "tests":{"comparisons":2,"cases":[
+        {"id":"a","kind":"dev model","verdict":"passed","types":[],"message":"Matched."},
+        {"id":"b","kind":"dev model","verdict":"failed","types":[],"message":"Wrong type."}
+    ]}});
+    let full = content(serde_json::from_value(body.clone()).unwrap(), true);
+    assert_eq!(full["structuredContent"], body);
+    for full in [false, true] {
+        if full {
+            body["engine"]["queries"][0]["dax"] = json!("private".repeat(MAX_RESULT));
+        }
+        let reply = content(serde_json::from_value(body.clone()).unwrap(), full);
+        let compact = &reply["structuredContent"];
+        assert_eq!(compact["status"], "degraded");
+        assert_eq!(reply["isError"], false);
+        assert_eq!(compact["truncated"], full);
+        assert_eq!(
+            compact["tests"],
+            json!({"ran":2,"passed":1,"failed":1,"notRun":0,
+            "issues":[{"id":"b","verdict":"failed","message":"Wrong type."}]})
+        );
+        assert!(!reply.to_string().contains("private"));
+        assert!(matches!(
+            serde_json::from_value::<McpResult>(compact.clone()).unwrap(),
+            McpResult::Tests(_)
+        ));
+    }
+}
+
+#[test]
 fn profile_checks_modes_and_budgets_before_connecting() {
     let cache = dax_live::ServiceCache::default();
     let call = |mut args: Value| {
@@ -73,6 +235,7 @@ fn profile_disconnect_interrupts_work_before_joining_workers() {
             input.push(Err(io::Error::other("Disconnected")));
         }
         let result = serve_with(
+            false,
             input.into_iter(),
             |reply| {
                 assert_eq!(reply["id"], 0);
@@ -183,6 +346,7 @@ fn a_slow_call_does_not_block_ping_engine_errors_or_cancellation() {
     std::thread::scope(|s| {
         s.spawn(move || {
             serve_with(
+                false,
                 lines.iter().map(|v| Ok(v.to_string())),
                 |reply| {
                     output.send(reply).unwrap();

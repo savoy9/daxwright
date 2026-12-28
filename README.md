@@ -9,15 +9,18 @@ then [connect your agent to your model](#register-the-mcp-server).
 Only Power BI Desktop on Windows or the Power BI service can supply values.
 We've tested the service only as workspace admins, not with Build permission alone.
 
+This table describes `main`. **The 0.1.0 ZIP has nine MCP tools.** For CLI
+`lookup`, MCP `test`, live MCP `check` or `mcp --offline`, [build from source](#build-from-source).
+
 | Tool | What you can do | [CLI](docs/commands.md) / [MCP](#register-the-mcp-server) |
 |---|---|---|
-| [`lookup`](docs/commands.md#register-the-mcp-server) | Find table, column and measure definitions in the model's text files (TMDL). | MCP only |
-| [`check`](docs/commands.md#check-dax) | Check DAX against TMDL offline and get suggestions for misspelled names. | Both offline; CLI only for live models |
+| [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in the model's text files (TMDL). | Both |
+| [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. | Both |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |
 | [`equiv`](docs/commands.md#compare-a-rewrite) | Compare a measure with its rewrite under sampled filters and replay any mismatch. | Both |
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |
 | [`fixture`](crates/dax-test/#kept-import-fixtures) | Deploy a seeded synthetic Import model for repeated measurements, list it or remove it. **This writes a kept model to your workspace.** | CLI only |
-| [`test`](crates/dax-test/) | Check expected values or private snapshots. Test edge cases with synthetic rows [locally](crates/dax-test/#local-fixtures) or [in the service](crates/dax-test/#hosted-fixtures) using the .NET helper. **Hosted fixtures write a temporary model to your workspace.** | CLI only |
+| [`test`](docs/commands.md#run-a-test-suite) | Check expected results on an existing model. The CLI also supports private snapshots and synthetic rows [locally](crates/dax-test/#local-fixtures) or [in the service](crates/dax-test/#hosted-fixtures). **Hosted fixtures write a temporary model to your workspace.** | Both; snapshots and fixtures CLI only |
 | [`profile`](crates/dax-profile/) | Rank a slow report's outputs in one call or compare query times before and after an edit. See [cache precautions](#register-the-mcp-server). | Both |
 | [`cleanup`](crates/dax-profile/#recovering-a-trace) | Remove a trace or [fixture model](crates/dax-test/#fixtures-and-targets) after an interrupted run. | CLI only |
 
@@ -151,14 +154,20 @@ your team's instructions; Daxwright has no allowlist or consent prompt.
 
 With [GitHub Copilot CLI](https://docs.github.com/copilot/how-tos/copilot-cli)
 installed, change to the **project folder where you start `copilot`** in
-the same PowerShell window. You don't need the sample. For all nine tools,
+the same PowerShell window. You don't need the sample. For all ten tools,
 set `$model` to your project's TMDL `definition` folder, not a `.pbix` file
 or the whole `.SemanticModel` folder.
 
-- **Live only:** Set `$model = $null` instead. No folder is needed unless
-  you use `check`, `lookup` or preview local edits.
-- **Offline only:** Keep the folder and replace the `tools` line with
-  `tools = @('check', 'lookup')`. No sign-in or running model is needed.
+- **0.1.0 ZIP:** Remove `'test'` from `tools`. Copilot CLI connects even
+  with that extra name, but the server still offers only nine tools and
+  `check` only reads TMDL.
+- **Live only:** Set `$model = $null`. On `main`, pass `target` to `check`
+  and [inline cases](docs/commands.md#run-a-test-suite) to `test`. A folder
+  is needed for `lookup`, offline checks, saved filenames and local edits.
+- **Offline only:** Keep the folder and use `tools = @('check', 'lookup')`.
+  **On `main`, also set `$serverArgs = @('mcp', '--offline')`** before
+  appending the folder. The tool list alone allows live `check`. With the
+  ZIP, keep `$serverArgs = @('mcp')`.
 
 If `.mcp.json` already exists, **run `$config` on its own instead of the
 `New-Item` line** to print the JSON. Merge the `daxwright` entry into the
@@ -175,7 +184,7 @@ $config = @{
             type = 'local'
             command = (Get-Command daxwright -CommandType Application -ErrorAction Stop).Source
             args = $serverArgs
-            tools = @('check', 'lookup', 'run', 'equiv', 'probe', 'explain', 'diverge', 'why_blank', 'profile')
+            tools = @('check', 'lookup', 'run', 'test', 'equiv', 'probe', 'explain', 'diverge', 'why_blank', 'profile')
         }
     }
 } | ConvertTo-Json -Depth 4
@@ -183,8 +192,9 @@ New-Item -Path .mcp.json -ItemType File -Value $config
 copilot mcp get daxwright
 ```
 
-Check that Copilot lists the tools you chose. Start `copilot` in this folder
-to launch the server. To try it offline, ask it to use Daxwright to look up
+`copilot mcp get` shows configuration, not what the server provides.
+Start `copilot` in this folder and use `/mcp get daxwright` to inspect
+the connected tools. To try it offline, ask it to use Daxwright to look up
 one of your measures by name and check its expression.
 
 ### Make a first live call

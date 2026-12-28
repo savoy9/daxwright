@@ -3,13 +3,15 @@
 [Install and try Daxwright](../README.md) first. Run `daxwright --help` for
 all flags. These PowerShell examples use the synthetic DispatchLab model;
 replace the sample port or workspace and model with your own target.
+This page describes `main`. CLI `lookup`, live MCP `check`, MCP `test`
+and `mcp --offline` require a newer build than the 0.1.0 ZIP.
 
 | Task | Command | MCP |
 |---|---|---|
-| [Check a model, expression or query](#check-dax) | `check` | Offline only |
-| [Find definitions](#register-the-mcp-server) | None | `lookup` |
+| [Check a model, expression or query](#check-dax) | `check` | Yes |
+| [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
-| [Test expected values or snapshots](#run-a-test-suite) | `test` | No |
+| [Test expected values or snapshots](#run-a-test-suite) | `test` | Expected results on an existing model only |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
 | [Compare two versions](#compare-a-rewrite) | `equiv` | Yes |
 | [Debug a visual cell](#explain-a-visual-cell) | `probe`, `explain`, `diverge`, `why_blank` | Yes |
@@ -72,6 +74,19 @@ Stdout is one compact [CommandResult](../crates/dax-contract/daxwright.schema.js
 
 Branch on `code`, not message text. Spans are half-open UTF-8 byte ranges in the original file (including BOM and CRLF) or supplied DAX. Suggestions are hints, never automatic replacements. See [coverage and missed errors](../crates/dax-semantics/README.md#checking).
 
+## Find definitions
+
+```powershell
+daxwright lookup $model --kind measure --table Dispatch --name units --offset 0
+```
+
+All filters are optional. `--kind` is `table`, `column` or `measure`;
+`--table` matches a whole name and `--name` a substring, both case insensitive.
+An empty `objects` list means no matches on this page. When `truncated` is
+true, add the number returned to `--offset` (initially 0) for the next page
+of up to 100. Physical columns can have a `sourceColumn` and `dataType`
+instead of DAX. Lookup does not return M or SQL partition expressions.
+
 ## Run DAX
 
 Use the same live target as `check` and supply one query or scalar expression.
@@ -111,6 +126,36 @@ daxwright test tests/cases.json --model definition --desktop 12345 --case units 
 
 The second command queries a running dev model. Use `--edits` instead of
 `--model` to test a candidate folder against it without deploying.
+
+### Run expected results over MCP
+
+Pass `test` the same suite JSON as the CLI, either inline or as the name of
+a regular `.json` file directly in the startup folder (no links or paths).
+Without a folder use the inline form:
+
+```json
+{
+  "target": {"desktop": 12345},
+  "suite": {"cases": [{
+    "id": "units", "kind": "dev model",
+    "input": {"measure": {"name": "[Total Units]"}},
+    "expect": {"value": {"kind": "integer", "value": "21"}}
+  }]}
+}
+```
+
+Use `{"target":{"desktop":12345},"suite":"cases.json","select":["units"]}`
+to run one saved case. Omit `select` to run all. The server binds against
+live metadata unless `edits: true` previews the startup TMDL. It needs
+metadata and query access, not .NET. It writes nothing. A selected fixture
+or snapshot refuses the **entire selection** before connecting. Use the CLI
+for those cases, including snapshot comparison, recording and fixture setup.
+
+Read `tests.ran`, `passed`, `failed`, `notRun` and `issues` (failures first).
+Only `ok` means all selected assertions passed. `degraded` means an assertion
+failed; `refused` means the run was incomplete or couldn't start. `full: true`
+returns `tests.cases` and, on completed runs, replay queries and actual rows.
+Defaults: 16 queries, 1,000 rows total, 30 seconds.
 
 ### Run a synthetic fixture
 
@@ -250,9 +295,10 @@ and evidence rules](../crates/dax-profile/#profile-over-mcp).
 
 Follow the [README setup and access precautions](../README.md#register-the-mcp-server)
 for Copilot CLI, including live-only and offline-only use. Other stdio
-clients launch `daxwright mcp [TMDL folder]` (MCP 2025-11-25 or 2025-06-18).
-`check` and `lookup` read the startup folder afresh on each call. No tool
-accepts a file path. Example team guidance for `AGENTS.md` or a skill:
+clients launch `daxwright mcp [folder]` (MCP 2025-11-25 or 2025-06-18).
+`daxwright mcp --offline <TMDL folder>` exposes only folder `check` and
+`lookup` and rejects live calls. Folder reads are fresh on each call.
+No tool accepts an arbitrary path. Example team guidance for `AGENTS.md` or a skill:
 
 > For this project query only the DispatchLab model in the Example development
 > workspace. If the target is unclear, ask for the workspace XMLA URL and model
@@ -271,9 +317,10 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 
 | Tool | Example arguments | Result |
 |---|---|---|
-| `check` | `{}`, `{"expression":"[Billed]"}` or `{"query":"EVALUATE { [Billed] }"}` | Same result as the CLI. Omit both fields to check the whole model. |
-| `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | Matching `objects` with declarations, DAX and source spans where available. |
+| `check` | `{}`, `{"expression":"[Billed]"}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL. A target reads live metadata instead, never executes DAX. Omit expression and query for the whole model. |
+| `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | [Matching definitions](#find-definitions) with DAX and source spans where available. Page with `offset`. |
 | `run` | `{"target":{"desktop":12345},"expression":"[Billed]"}` | Get typed rows. For debugging, run the original `query` and note the exact output labels. |
+| `test` | `{"target":{"desktop":12345},"suite":"cases.json"}` | [Run saved or inline assertions](#run-expected-results-over-mcp) on an existing model. |
 | `equiv` | `{"target":{"desktop":12345},"left":"[Billed]","edits":true}` | Compare with local edits or supply `right` instead. Inspect `engine.comparison`. |
 | `diverge` | `{"target":{"desktop":12345},"left":"[Billed]","right":"[Billed]+1"}` | Follow a difference to a checked step. Optionally select a `cell`. |
 | `probe` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"v\", [Billed])","cell":{"resultSet":0,"row":{},"column":"[v]"},"node":"list"}` | Discover paths, then replace `"list"` with an `engine.nodes` path array to inspect one occurrence. |
@@ -281,8 +328,9 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 | `why_blank` | Same as `probe`, omitting `node` | Trace a typed blank. A gap in `engine.finding` isn't a proven cause. |
 | `profile` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"bill\",[Billed],\"units\",[Total Units])","rank":true}` | Rank output costs. Omit `rank` for five warm runs of the original. Use `full: true` for individual runs or `details: true` for storage queries and top physical operators. |
 
-Live tools accept positive integer `maxRows` (total across result sets and
-replays) and `timeoutMs`. All except `run` take `maxQueries`. Only the four
+Live `check` accepts `timeoutMs` and `full`, not edits or identity overrides.
+Live query tools accept positive integer `maxRows` (total across result sets and
+replays) and `timeoutMs`. All query tools except `run` take `maxQueries`. Only the four
 debugger tools take `rowLimit` (1 to 1,000 rows per row probe).
 All except `profile` accept `roles` (array of exact role names) and `asUser`
 (UPN; Desktop also needs a role). Use `edits: true` to preview the complete
@@ -307,13 +355,6 @@ subtotal flags. For example, `{"Dispatch[Depot]":{"kind":"string","value":"West"
 Use `{}` for a single row. `probe` with `"node":"list"` lists paths without
 executing DAX.
 
-All lookup filters are optional. `kind` is `table`, `column` or `measure`;
-`table` matches a whole name and `name` a substring, both case insensitive.
-An empty `objects` list means no matches. When `truncated` is true, add
-the number returned to `offset` (initially 0) for the next page of up to
-100. Physical columns can have a `sourceColumn` and `dataType` instead of
-DAX. Lookup does not return M or SQL partition expressions.
-
 `tools/list` describes inputs, using examples for `target` and `cell`.
 The server validates their full shapes. For output schemas, use the
 [published contract](../crates/dax-contract/daxwright.schema.json) rather
@@ -325,7 +366,8 @@ that `profile` defaults to 45,000 ms instead of 120,000 ms.
 
 Offline tools return `CommandResult`. Live tools return
 [`McpResult`](../crates/dax-contract/daxwright.schema.json): by default,
-successful and degraded answers omit the budget, usage and replay DAX.
+successful and degraded answers omit replay DAX. `test` retains the budget
+and usage but omits result rows; other compact answers omit the budget and usage.
 Rankings retain query, row and elapsed time counts in `engine.profile.used`.
 They keep diagnostics, explicit identity overrides and the same typed cells
 as the CLI. Read `engine.queries[0].resultSets` for `run`. Debugger replay
@@ -342,7 +384,8 @@ measurements instead, never replay DAX, result rows or raw events. Only
 not a saved result: keep the model, startup folder, sign-in and overrides
 unchanged. Each result is limited to 64 KiB before the two MCP encodings.
 An oversized full reply falls back to compact with `truncated: true`.
-Lookup can return a shorter page, explanations a preorder prefix and
+Lookup can return a shorter page, tests fewer issues with unchanged counts,
+explanations a preorder prefix and
 comparisons fewer examples. An oversized iterator difference can show just
 the matched witness row on each side, with `iteration` rebased to `[0,0]`.
 Use a subtree, tighter filters, a lower `rowLimit` or the CLI for more.

@@ -69,7 +69,7 @@ grader process errors stop the run. Any failure gives a nonzero exit.
 
 For the local MCP arm, add `--tools <config.json>` to the same invocation.
 Use the [Copilot MCP configuration](../../docs/commands.md#register-the-mcp-server)
-with **`"args": ["mcp", "definition"]`**, not an absolute model path: each
+with **`"args": ["mcp", "--offline", "definition"]`**, not an absolute model path: each
 trial runs in its own temporary directory. Include just `mcpServers.daxwright`
 and list `check` and `lookup` explicitly, not `*`. Confirm the CLI exposes the named tools before comparing
 arms; the arm records configuration, not whether the agent used a tool.

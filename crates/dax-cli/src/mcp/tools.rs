@@ -1,7 +1,7 @@
 use crate::live::{Limits, Operation, Pair};
 use crate::{input_error, load, refused};
-use dax_contract::{Cell, CommandResult, NodeId, ObjectKind, profile::Cache};
-use dax_live::{Cancellation, Dax, Target};
+use dax_contract::{Cell, CommandResult, NodeId, ObjectKind, Outcome, profile::Cache};
+use dax_live::{Cancellation, Dax, Execution, Runner, Target};
 use dax_semantics::{Input, check, lookup_model};
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -25,6 +25,50 @@ impl Check {
             _ => Err("Supply either expression or query, not both.".into()),
         }
     }
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CheckArgs {
+    #[serde(flatten)]
+    input: Check,
+    #[schemars(with = "Option<Object>")]
+    target: Option<Model>,
+    timeout_ms: Option<NonZeroU32>,
+    #[serde(default)]
+    full: bool,
+}
+
+fn live_check(
+    target: Execution<'_>,
+    input: Input<'_>,
+    timeout: Option<NonZeroU32>,
+) -> CommandResult {
+    let mut runner = Runner::new(dax_contract::Budget {
+        time_ms: timeout.map_or(dax_live::DEFAULT_BUDGET.time_ms, NonZeroU32::get),
+        ..dax_live::DEFAULT_BUDGET
+    });
+    let live = match runner.with_catalog(target, |r, s, catalog| r.load(s, catalog)) {
+        Ok(live) => live,
+        Err(reason) => return runner.finish(Err(reason)),
+    };
+    let mut result = crate::check_live(live, input);
+    let status = match &result.outcome {
+        Outcome::Refused { reason, .. } => Err(reason.clone()),
+        _ => Ok(()),
+    };
+    let metadata = runner.finish(status);
+    if let Outcome::Degraded { reason, .. } = &metadata.outcome {
+        crate::add_check_note(&mut result, reason.clone());
+    }
+    match (&mut result.outcome, metadata.outcome) {
+        (
+            Outcome::Ok { engine } | Outcome::Degraded { engine, .. },
+            Outcome::Ok { engine: usage } | Outcome::Degraded { engine: usage, .. },
+        ) => *engine = usage,
+        (_, outcome) => result.outcome = outcome,
+    }
+    result
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -82,7 +126,7 @@ struct Profile {
     rank: bool,
     /// Scalar pair; query like EVALUATE ROW("value",[__equiv])
     equiv: Option<ProfilePair>,
-    /// Preview startup folder edits
+    /// Preview TMDL edits
     #[serde(default)]
     edits: bool,
     #[schemars(range(max = 100))]
@@ -180,7 +224,7 @@ struct Live {
     target: Model,
     #[serde(default)]
     full: bool,
-    /// Preview startup folder edits
+    /// Preview TMDL edits
     #[serde(default)]
     edits: bool,
     #[serde(default)]
@@ -207,9 +251,48 @@ struct Empty {}
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+struct Test {
+    suite: SuiteInput,
+    #[serde(default)]
+    select: Vec<String>,
+    max_queries: Option<NonZeroU32>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(untagged)]
+enum SuiteInput {
+    File(String),
+    Inline(Object),
+}
+
+impl SuiteInput {
+    fn read(self, folder: Option<&Path>) -> Result<String, String> {
+        let name = match self {
+            Self::Inline(suite) => return serde_json::to_string(&suite).map_err(|e| e.to_string()),
+            Self::File(name) => name,
+        };
+        let folder = folder.ok_or("Supply the suite inline or start mcp with its folder.")?;
+        if name.contains(['/', '\\', ':', '\0']) || !name.ends_with(".json") {
+            return Err(
+                "Supply a .json filename directly in the startup folder, not a path.".into(),
+            );
+        }
+        let path = folder.join(name);
+        let metadata = path
+            .symlink_metadata()
+            .map_err(|e| format!("Cannot open suite: {e}"))?;
+        if !metadata.is_file() || metadata.is_symlink() {
+            return Err("Expected a regular suite file, not a link.".into());
+        }
+        std::fs::read_to_string(path).map_err(|e| format!("Cannot read suite: {e}"))
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 struct Comparison {
     left: String,
-    /// Either right or edits:true (left = deployed [measure]), never both
+    /// Omit only with edits:true for a deployed [measure]
     right: Option<String>,
     /// Up to 4 Table[Column] names
     #[serde(default)]
@@ -302,13 +385,10 @@ fn schema<T: JsonSchema>() -> Value {
         }
         let example = match name.as_str() {
             "target" => {
-                json!(
-                    r#"{desktop:12345} (port) or {workspace:"powerbi://...",model:"name"} (full XMLA URL)"#
-                )
+                field.insert("type".into(), json!("object"));
+                json!(r#"{desktop:12345} or {workspace:"powerbi://...",model:"name"}"#)
             }
-            "cell" => json!(format!(
-                "Copy run labels and typed keys: {CELL}. Zero-based; row:{{}} for one row."
-            )),
+            "cell" => json!(format!("Run labels: {CELL}. row:{{}} for one row.")),
             _ => continue,
         };
         field.remove("additionalProperties");
@@ -317,15 +397,38 @@ fn schema<T: JsonSchema>() -> Value {
     schema
 }
 
-pub(super) fn list() -> Value {
+pub(super) fn offline_call(params: &Value) -> bool {
+    match params["name"].as_str() {
+        Some("lookup") => true,
+        Some("check") => params
+            .get("arguments")
+            .is_none_or(|args| Check::deserialize(args).is_ok()),
+        _ => false,
+    }
+}
+
+pub(super) fn list(offline: bool) -> Value {
     let tool = |name: &str, description: &str, input: Value, live: bool| {
         json!({"name":name,"description":description,"inputSchema":input,
                "annotations":{"readOnlyHint":name != "profile","openWorldHint":live}})
     };
+    let lookup = tool(
+        "lookup",
+        "Find TMDL definitions offline. Page with offset.",
+        schema::<Lookup>(),
+        false,
+    );
+    if offline {
+        return json!({"tools":[
+            tool("check","Check DAX offline: expression, query or neither (whole TMDL model).",schema::<Check>(),false),
+            lookup
+        ]});
+    }
     json!({"tools":[
-        tool("check","Check DAX offline: expression, query or neither (whole TMDL model).",schema::<Check>(),false),
-        tool("lookup","Find TMDL definitions offline. Page with offset.",schema::<Lookup>(),false),
+        tool("check","Check expression, query or whole model without running DAX. Omit target for TMDL.",schema::<CheckArgs>(),true),
+        lookup,
         tool("run","Evaluate one DAX expression or query. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
+        tool("test",r#"Verify expected results on a live model. suite: startup .json filename or {cases:[{id:"a",kind:"dev model",input:{measure:{name:"[M]"}},expect:{value:{kind:"blank"}}}]}. Fixtures and snapshots need CLI."#,schema::<Call<Test>>(),true),
         tool("equiv","Compare scalars across sampled contexts. Only ok means no difference found.",schema::<Call<Comparison,Equiv>>(),true),
         tool("probe","List steps with node:\"list\", then pass one engine.nodes path for its value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a visual cell's calculation tree or subtree.",schema::<Call<Visual,Explain>>(),true),
@@ -344,7 +447,13 @@ fn parse<T: DeserializeOwned + JsonSchema>(args: Value) -> Result<T, String> {
 fn argument_error<T: JsonSchema>(args: &Value) -> String {
     let schema = schema::<T>();
     let fields = schema["properties"].as_object().unwrap();
-    if fields.contains_key("target") && Model::deserialize(&args["target"]).is_err() {
+    if fields.contains_key("target")
+        && (args.get("target").is_some()
+            || schema["required"]
+                .as_array()
+                .is_some_and(|keys| keys.iter().any(|k| k == "target")))
+        && Model::deserialize(&args["target"]).is_err()
+    {
         return TARGET.into();
     }
     for (name, field) in fields {
@@ -369,6 +478,14 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
                 );
             }
             "cell" | "target" => continue,
+            "suite" => (
+                value.is_object() || value.is_string(),
+                "a .json filename or an object with cases",
+            ),
+            "select" => (
+                Vec::<String>::deserialize(value).is_ok(),
+                "an array of case IDs",
+            ),
             "node" if required => (
                 Selection::deserialize(value).is_ok(),
                 r#""list" or a path array from engine.nodes"#,
@@ -433,7 +550,7 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
         .map(String::as_str)
         .collect::<Vec<_>>()
         .join(", ");
-    for tool in list()["tools"].as_array().unwrap() {
+    for tool in list(false)["tools"].as_array().unwrap() {
         for name in tool["inputSchema"]["properties"]
             .as_object()
             .unwrap()
@@ -464,8 +581,20 @@ pub(super) fn call(
     let offline = || load(folder.ok_or(FOLDER)?);
     match name {
         "check" => {
-            let args = parse::<Check>(args)?;
-            let input = args.input()?;
+            if args.get("target").is_some_and(Value::is_null) {
+                return Err(TARGET.into());
+            }
+            let args = parse::<CheckArgs>(args)?;
+            let input = args.input.input()?;
+            if let Some(model) = args.target {
+                let target = Execution::from(model.target()?)
+                    .reuse_service(cache)
+                    .cancellable(cancellation);
+                return Ok((live_check(target, input, args.timeout_ms), args.full));
+            }
+            if args.timeout_ms.is_some() {
+                return Err("Supply target with timeoutMs or omit both for a folder check.".into());
+            }
             return Ok((
                 offline()
                     .map(|model| check(&model, input))
@@ -490,7 +619,7 @@ pub(super) fn call(
                 true,
             ));
         }
-        "run" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" | "profile" => {}
+        "run" | "test" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" | "profile" => {}
         _ => return Err("Unknown tool. See tools/list.".into()),
     }
     if name == "equiv" && args.get("rowLimit").is_some() {
@@ -543,6 +672,19 @@ pub(super) fn call(
                 Input::Model => return Err("Supply expression or query.".into()),
             };
             execute(live, Operation::Run(dax), None, None)
+        }
+        "test" => {
+            let Call { live, input, .. } = parse::<Call<Test>>(args)?;
+            let suite = input.suite.read(folder)?;
+            execute(
+                live,
+                Operation::Test {
+                    suite: &suite,
+                    selected: &input.select,
+                },
+                input.max_queries,
+                None,
+            )
         }
         "equiv" => {
             let Call { live, input, extra } = parse::<Call<Comparison, Equiv>>(args)?;

@@ -9,8 +9,13 @@ fn request(id: u32, method: &str, params: Value) -> Value {
 }
 
 fn session(requests: &[Value]) -> Vec<Value> {
+    session_with(&[LAB], requests)
+}
+
+fn session_with(options: &[&str], requests: &[Value]) -> Vec<Value> {
     let mut child = Command::new(env!("CARGO_BIN_EXE_daxwright"))
-        .args(["mcp", LAB])
+        .arg("mcp")
+        .args(options)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -46,6 +51,49 @@ fn session(requests: &[Value]) -> Vec<Value> {
         assert_eq!(reply["jsonrpc"], "2.0");
     }
     replies
+}
+
+#[test]
+fn offline_mode_limits_both_discovery_and_invocation() {
+    let replies = session_with(
+        &["--offline", LAB],
+        &[
+            request(1, "tools/list", json!({})),
+            request(
+                2,
+                "tools/call",
+                json!({"name":"check","arguments":{"expression":"[Billed]"}}),
+            ),
+            request(
+                3,
+                "tools/call",
+                json!({"name":"check","arguments":{"target":{"desktop":1}}}),
+            ),
+            request(
+                4,
+                "tools/call",
+                json!({"name":"run","arguments":{"target":{"desktop":1},"expression":"1"}}),
+            ),
+        ],
+    );
+    let tools = replies[0]["result"]["tools"].as_array().unwrap();
+    assert_eq!(tools.len(), 2);
+    assert!(
+        tools
+            .iter()
+            .all(|t| t["annotations"]["openWorldHint"] == false
+                && t["inputSchema"]["properties"].get("target").is_none())
+    );
+    assert_eq!(replies[1]["result"]["structuredContent"]["status"], "ok");
+    for reply in &replies[2..] {
+        assert_eq!(reply["error"]["code"], -32602);
+        assert!(
+            reply["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("Offline")
+        );
+    }
 }
 
 #[test]
@@ -98,6 +146,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         "check",
         "lookup",
         "run",
+        "test",
         "equiv",
         "probe",
         "explain",
@@ -117,23 +166,29 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         assert_eq!(schema["type"], "object");
         assert_eq!(schema["additionalProperties"], false);
         assert!(!schema.to_string().contains("\"$ref\""));
-        let live = !matches!(name, "check" | "lookup");
+        let live = name != "lookup";
         assert_eq!(
             tool["annotations"],
             json!({"readOnlyHint":name != "profile","openWorldHint":live})
         );
         if live {
-            assert!(
+            assert_eq!(
                 schema["required"]
                     .as_array()
-                    .unwrap()
-                    .contains(&json!("target"))
+                    .is_some_and(|fields| fields.contains(&json!("target"))),
+                name != "check"
             );
-            for field in ["target", "maxRows", "timeoutMs", "edits", "full"] {
+            for field in ["target", "timeoutMs", "full"] {
                 assert!(schema["properties"].get(field).is_some(), "{name}: {field}");
             }
+            for field in ["maxRows", "edits"] {
+                assert_eq!(schema["properties"].get(field).is_some(), name != "check");
+            }
             for field in ["roles", "asUser"] {
-                assert_eq!(schema["properties"].get(field).is_some(), name != "profile");
+                assert_eq!(
+                    schema["properties"].get(field).is_some(),
+                    !matches!(name, "profile" | "check")
+                );
             }
             let target = schema["properties"]["target"]["description"]
                 .as_str()
@@ -258,6 +313,10 @@ fn every_live_tool_reaches_the_shared_runner_with_limits_and_identity() {
     for (name, mut args) in [
         ("run", json!({"expression":"1"})),
         (
+            "test",
+            json!({"suite":{"cases":[{"id":"one","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}}}]}}),
+        ),
+        (
             "equiv",
             json!({"left":"[Billed]","right":null,"edits":true,"columns":["Dispatch[Depot]"],"filters":["Dispatch[Units] > 0"],"query":"EVALUATE ROW(\"value\", [__equiv])","tolerance":0}),
         ),
@@ -279,7 +338,7 @@ fn every_live_tool_reaches_the_shared_runner_with_limits_and_identity() {
         if name != "run" {
             args["maxQueries"] = json!(3);
         }
-        if !matches!(name, "run" | "equiv") {
+        if !matches!(name, "run" | "test" | "equiv") {
             args["rowLimit"] = json!(2);
         }
         calls.push(request(
@@ -377,6 +436,11 @@ fn lookup_filters_definitions_and_recovers_after_invalid_calls() {
             "tools/call",
             json!({"name":"lookup","arguments":{"kind":"table"}}),
         ),
+        request(
+            5,
+            "tools/call",
+            json!({"name":"lookup","arguments":{"kind":"measure","table":"dispatch","name":"i","offset":1}}),
+        ),
     ]);
     for reply in &replies[..2] {
         assert_eq!(reply["error"]["code"], -32602);
@@ -404,4 +468,34 @@ fn lookup_filters_definitions_and_recovers_after_invalid_calls() {
             .unwrap()
             .starts_with("DATATABLE")
     );
+    for (reply, flags) in replies[2..].iter().zip([
+        vec!["--table", "dispatch", "--name", "UNI"],
+        vec!["--kind", "table"],
+        vec![
+            "--kind", "measure", "--table", "dispatch", "--name", "i", "--offset", "1",
+        ],
+    ]) {
+        let cli = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .args(["lookup", LAB])
+            .args(flags)
+            .output()
+            .unwrap();
+        assert!(cli.status.success());
+        assert_eq!(
+            serde_json::from_slice::<Value>(&cli.stdout).unwrap(),
+            reply["result"]["structuredContent"]
+        );
+    }
+    for flags in [
+        vec!["--offset", "-1"],
+        vec!["--kind", "function"],
+        vec!["--table", "A", "--table", "B"],
+    ] {
+        let cli = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .args(["lookup", LAB])
+            .args(flags)
+            .output()
+            .unwrap();
+        assert_eq!(cli.status.code(), Some(2));
+    }
 }

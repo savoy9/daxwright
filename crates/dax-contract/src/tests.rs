@@ -38,6 +38,35 @@ pub struct TestReport {
     pub cases: Vec<TestResult>,
 }
 
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("unevaluatedProperties" = false))]
+pub struct CompactTestResult {
+    #[serde(flatten)]
+    pub outcome: super::Outcome,
+    pub tests: TestSummary,
+    pub diagnostics: Vec<super::Diagnostic>,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TestSummary {
+    pub ran: usize,
+    pub passed: usize,
+    pub failed: usize,
+    pub not_run: usize,
+    /// Failures first, then cases that did not run. Counts cover the whole selection.
+    pub issues: Vec<TestIssue>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TestIssue {
+    pub id: String,
+    pub verdict: TestVerdict,
+    pub message: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestResult {

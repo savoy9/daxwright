@@ -100,18 +100,19 @@ Commands return compact JSON. The CLI and MCP server share one schema.
 `profile` keeps only a local trace ownership record for crash recovery.
 
 The [stdio MCP server](commands.md#register-the-mcp-server) exposes offline
-`check` and `lookup`, plus `run`, `equiv`, `probe`, `explain`, `diverge`,
+`lookup`, offline or live `check`, existing-model `test`, plus `run`, `equiv`, `probe`, `explain`, `diverge`,
 `why_blank` and `profile` through the CLI operations. Each live call names a Desktop port
 or a service XMLA URL and model. Any model accessible to the signed-in user
 can be queried; teams specify which to use in their own agent guidance.
 Results and replay DAX return to the agent. Disable client logging. Only the startup
-folder can supply offline definitions or query-scoped edits. Cancellation
+folder can supply files for definitions, suites or query-scoped edits. Cancellation
 interrupts the active request without blocking other calls. The MCP response
 limit shortens lookup pages or explicitly refuses oversized evidence.
 
 | Command | Answers |
 |---|---|
 | `check` | What errors can be found without running this DAX? |
+| `lookup` | Where is this table, column or measure defined in TMDL? |
 | `run` | What does this query return? |
 | `test` | Do these measures still give the expected values? |
 | `equiv a b` | Do two measures agree across a set of filter contexts? |

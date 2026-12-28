@@ -67,12 +67,20 @@ fn content(mut result: CommandResult, full: bool) -> Value {
                     continue;
                 }
                 reply = compact::project(reply);
-                if matches!(reply, McpResult::Compact(_)) {
+                if !matches!(reply, McpResult::Full(_)) {
                     continue;
                 }
             }
             McpResult::Compact(result) => {
                 if compact::reduce(result) {
+                    continue;
+                }
+            }
+            McpResult::Tests(result) => {
+                let issues = &mut result.tests.issues;
+                if !issues.is_empty() {
+                    result.truncated = true;
+                    issues.truncate(issues.len() / 2);
                     continue;
                 }
             }
@@ -91,7 +99,11 @@ fn content(mut result: CommandResult, full: bool) -> Value {
         }
         reply = McpResult::Full(Box::new(result));
     };
-    let is_error = matches!(&reply, McpResult::Full(result) if matches!(result.outcome, Outcome::Refused {..}));
+    let is_error = match &reply {
+        McpResult::Full(result) => matches!(result.outcome, Outcome::Refused { .. }),
+        McpResult::Tests(result) => matches!(result.outcome, Outcome::Refused { .. }),
+        McpResult::Compact(_) => false,
+    };
     json!({
         "content":[{"type":"text","text":text}],
         "structuredContent":reply,
@@ -174,6 +186,7 @@ impl Calls {
 fn respond(
     phase: &mut Phase,
     calls: &Calls,
+    offline: bool,
     line: &str,
     start: impl FnOnce(Value, Value, Cancellation),
 ) -> Option<Value> {
@@ -214,7 +227,14 @@ fn respond(
         }
         "initialize" => return Some(error(id, -32600, "Already initialized")),
         _ if !matches!(phase, Phase::Ready) => return Some(error(id, -32002, "Not initialized")),
-        "tools/list" => tools::list(),
+        "tools/list" => tools::list(offline),
+        "tools/call" if offline && !tools::offline_call(params) => {
+            return Some(error(
+                id,
+                -32602,
+                "Offline mode allows only folder check and lookup.",
+            ));
+        }
         "tools/call" => match calls.start(id, params["name"] == "profile") {
             Ok(cancel) => {
                 start(id.clone(), request["params"].take(), cancel);
@@ -228,6 +248,7 @@ fn respond(
 }
 
 fn serve_with(
+    offline: bool,
     mut lines: impl Iterator<Item = io::Result<String>>,
     write: impl Fn(Value) -> io::Result<()> + Sync,
     call: impl Fn(Value, Cancellation) -> Result<(CommandResult, bool), String> + Sync,
@@ -245,18 +266,20 @@ fn serve_with(
                     .join()
                     .map_err(|_| io::Error::other("Worker failed"))??;
             }
-            if let Some(response) = respond(&mut phase, calls, &line?, |id, params, cancel| {
-                workers.push(scope.spawn(move || {
-                    let response = match call(params, cancel) {
-                        Ok((result, full)) => success(&id, content(result, full)),
-                        Err(message) => error(&id, -32602, &message),
-                    };
-                    if calls.finish(&id) {
-                        write(response)?;
-                    }
-                    Ok(())
-                }));
-            }) {
+            if let Some(response) =
+                respond(&mut phase, calls, offline, &line?, |id, params, cancel| {
+                    workers.push(scope.spawn(move || {
+                        let response = match call(params, cancel) {
+                            Ok((result, full)) => success(&id, content(result, full)),
+                            Err(message) => error(&id, -32602, &message),
+                        };
+                        if calls.finish(&id) {
+                            write(response)?;
+                        }
+                        Ok(())
+                    }));
+                })
+            {
                 write(response)?;
             }
             Ok(())
@@ -272,9 +295,10 @@ fn serve_with(
     })
 }
 
-pub fn serve(folder: Option<&Path>) -> io::Result<()> {
+pub fn serve(folder: Option<&Path>, offline: bool) -> io::Result<()> {
     let cache = dax_live::ServiceCache::default();
     let result = serve_with(
+        offline,
         io::stdin().lock().lines(),
         |response| {
             let mut stdout = io::stdout().lock();

@@ -60,6 +60,7 @@ def catalog(arm, task, native):
             if tool["name"] not in LIVE + tools.OFFLINE:
                 continue
             tool.pop("outputSchema", None)
+            tools.offline_check(tool)
             if tool["name"] in LIVE:
                 spec = tool["inputSchema"]
                 for key in FIXED:
@@ -140,10 +141,10 @@ class Trial(lab.Lab):
             if "error" in result:
                 raise ValueError(json.dumps(result))
             return result
-        if name in tools.OFFLINE:
-            return self.offline.call(name, **args)
         if args.keys() & FIXED:
             raise ValueError("Target, identity, budgets and warm cache policy are fixed.")
+        if name in tools.OFFLINE:
+            return self.offline.call(name, **args)
         return self.native.call(name, **args, target={"workspace": os.environ["EVAL_WORKSPACE"],
                                                       "model": self.model},
                                 maxRows=100 if name in ("run", "equiv") else 2000,
