@@ -1,6 +1,6 @@
 [package]
 name = "dax-debug"
-version = "0.1.0"
+version.workspace = true
 description = "Context checks and single-cell scalar and row DAX probes"
 edition.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "dax-test"
-version = "0.1.0"
+version.workspace = true
 description = "Compare DAX across bounded filter contexts"
 edition.workspace = true
 license.workspace = true

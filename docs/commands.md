@@ -1,10 +1,14 @@
 # CLI and MCP reference
 
-[Install and try Daxwright](../README.md) first. Run `daxwright --help` for
+[Install Daxwright 0.1.1](../README.md#install-and-try-it-offline) for the
+CLI and all ten MCP tools. Run `daxwright --help` for
 all flags. These PowerShell examples use the synthetic DispatchLab model;
 replace the sample port or workspace and model with your own target.
-This page describes `main`. CLI `lookup`, live MCP `check`, MCP `test`
-and `mcp --offline` require a newer build than the 0.1.0 ZIP.
+
+**[Upgrading from 0.1.0](../README.md#upgrade-from-010)?** Update the
+executable path in `.mcp.json`. For offline use, start the server with
+`daxwright mcp --offline <TMDL folder>`. Allowing only `check` and `lookup`
+in your client no longer prevents `check` from reading live metadata.
 
 | Task | Command | MCP |
 |---|---|---|

@@ -3,6 +3,7 @@ members = ["crates/dax-cli", "crates/dax-contract", "crates/dax-debug", "crates/
 resolver = "3"
 
 [workspace.package]
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/savoy9/daxwright"

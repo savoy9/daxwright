@@ -1,6 +1,6 @@
 [package]
 name = "dax-model"
-version = "0.1.0"
+version.workspace = true
 description = "Typed Power BI model and source-aware TMDL loader"
 edition.workspace = true
 license.workspace = true

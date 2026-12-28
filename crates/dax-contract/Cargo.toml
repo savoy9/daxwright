@@ -1,6 +1,6 @@
 [package]
 name = "dax-contract"
-version = "0.1.0"
+version.workspace = true
 description = "Shared JSON formats for the daxwright CLI and MCP server"
 edition.workspace = true
 license.workspace = true
