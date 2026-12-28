@@ -13,6 +13,45 @@ pub(super) struct Plan<'a> {
     limit: u32,
 }
 
+pub(super) struct Pack<'a> {
+    pub dax: String,
+    plans: Vec<Plan<'a>>,
+}
+
+impl Pack<'_> {
+    pub fn compare(
+        &self,
+        base: &[ResultSet],
+        sets: &[ResultSet],
+        cell: &Cell,
+        row: usize,
+        truncated: bool,
+    ) -> Vec<Sample> {
+        let mut samples = Vec::new();
+        for (ordinal, plan) in self.plans.iter().enumerate() {
+            let probe = &plan.probes[0];
+            let value = if let Some(set) = sets.get(ordinal) {
+                plan.single(base, std::slice::from_ref(set), cell, row, None)
+            } else if !truncated && ordinal == sets.len() && ordinal != 0 {
+                Err(error(
+                    "probe-execution",
+                    &format!("Engine rejected EVALUATE {} of the replay.", ordinal + 1),
+                ))
+            } else {
+                // No prefix may also mean a bind failure anywhere in the
+                // statement. Do not blame the first step without evidence.
+                break;
+            };
+            samples.push(Sample {
+                at: probe.at,
+                column: probe.labels[0].clone(),
+                value,
+            });
+        }
+        samples
+    }
+}
+
 pub(super) struct Binding {
     pub at: usize,
     pub labels: Vec<String>,
@@ -104,6 +143,34 @@ impl Analysis {
         if self.visual.ignored { MAX_BATCH } else { 1 }
     }
 
+    pub(super) fn can_pack(&self) -> bool {
+        let v = &self.visual;
+        // A visual defined by a query VAR would change the shared DEFINE.
+        v.count == 1 && v.insert >= v.evaluate && v.carry.iter().all(|&pos| pos >= v.evaluate)
+    }
+
+    /// Share declarations, not evidence: each EVALUATE still returns the
+    /// original visual with exactly one occurrence's diagnostic columns.
+    pub(super) fn pack(&self, indices: &[usize], limit: u32) -> Result<Pack<'_>> {
+        if !self.can_pack() || indices.iter().any(|&at| self.needs_proof(at)) {
+            return Err(error("probe-path", "Expected independent replays."));
+        }
+        let mut defs = String::new();
+        let mut dax = self.query[..self.visual.evaluate].to_owned();
+        let mut plans = Vec::new();
+        for &at in indices {
+            let mut additions = String::new();
+            let prefix = format!("{}p{at}_", self.prefix);
+            let probe = self.append_probe(at, &prefix, limit, &mut defs, &mut additions, None)?;
+            let plan = self.project(String::new(), additions, vec![probe], limit);
+            dax.push('\n');
+            dax.push_str(&plan.dax[self.visual.evaluate..]);
+            plans.push(plan);
+        }
+        self.insert_definitions(&mut dax, defs);
+        Ok(Pack { dax, plans })
+    }
+
     // Indices belong to one analyzed projection: no cross-core or cross-cell plans.
     #[cfg(test)]
     pub(super) fn batch(&self, indices: &[usize]) -> Result<Plan<'_>> {
@@ -186,7 +253,7 @@ impl Analysis {
 
     pub(super) fn project(
         &self,
-        mut defs: String,
+        defs: String,
         additions: String,
         probes: Vec<Binding>,
         limit: u32,
@@ -222,17 +289,21 @@ impl Analysis {
         for (range, replacement) in edits.into_iter().rev() {
             dax.replace_range(range, &replacement);
         }
-        if !defs.is_empty() {
-            if self.define == 0 {
-                defs.insert_str(0, "DEFINE")
-            }
-            dax.insert_str(self.define, &defs);
-        }
+        self.insert_definitions(&mut dax, defs);
         Plan {
             dax,
             analysis: self,
             probes,
             limit,
+        }
+    }
+
+    fn insert_definitions(&self, dax: &mut String, mut defs: String) {
+        if !defs.is_empty() {
+            if self.define == 0 {
+                defs.insert_str(0, "DEFINE")
+            }
+            dax.insert_str(self.define, &defs);
         }
     }
 

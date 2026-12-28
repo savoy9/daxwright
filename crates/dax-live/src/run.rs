@@ -219,8 +219,14 @@ pub struct Runner {
     diagnostics: Vec<Diagnostic>,
     warnings: Vec<String>,
     truncated: bool,
-    rejected: Option<String>,
+    rejected: Option<QueryResult>,
     last_types: Vec<ColumnType>,
+}
+
+enum Rejection {
+    Abort,
+    Discard,
+    KeepPrefix,
 }
 
 impl Runner {
@@ -280,7 +286,10 @@ impl Runner {
                 // Only a query-local rejection can stand in for a comparison
                 // side. Never continue a pair on a system or session error.
                 if query_rejection(e) {
-                    self.rejected = Some(query.dax().to_owned());
+                    self.rejected = Some(QueryResult {
+                        dax: query.dax().to_owned(),
+                        result_sets: vec![],
+                    });
                 }
                 return "The engine rejected the DAX. See diagnostics.".into();
             }
@@ -315,7 +324,20 @@ impl Runner {
         let mut current = None;
         for item in stream {
             self.remaining()?;
-            match item.map_err(|e| self.engine_error(&query, e))? {
+            let event = match item {
+                Ok(event) => event,
+                Err(e) => {
+                    let reason = self.engine_error(&query, e);
+                    if let Some(rejected) = &mut self.rejected
+                        && sets.len() < query.evaluations
+                    {
+                        // Only RowsetEnd establishes a complete EVALUATE.
+                        rejected.result_sets = sets;
+                    }
+                    return Err(reason);
+                }
+            };
+            match event {
                 Event::Start(columns) if current.is_none() => {
                     self.last_types.clear();
                     current = Some(ResultSet {
@@ -370,7 +392,7 @@ impl Runner {
 
     /// Never retry an Execute. On error discard the session and finish with the reason.
     pub fn execute(&mut self, connection: &mut Sessions, query: Query<'_>) -> Result<(), String> {
-        self.execute_inner(connection, query, false)
+        self.execute_inner(connection, query, Rejection::Abort)
     }
 
     /// Record a DAX rejection as an empty list of result sets. Other failures
@@ -380,7 +402,7 @@ impl Runner {
         connection: &mut Sessions,
         query: Query<'_>,
     ) -> Result<(), String> {
-        self.execute_inner(connection, query, true)
+        self.execute_inner(connection, query, Rejection::Discard)
     }
 
     /// Preserve declared XMLA types even for a zero-row result. Only query-local
@@ -421,7 +443,7 @@ impl Runner {
         &mut self,
         connection: &mut Sessions,
         query: Query<'_>,
-        comparison: bool,
+        rejection: Rejection,
     ) -> Result<(), String> {
         let remaining = self.remaining()?;
         let cancellation = self.cancellation.clone();
@@ -441,11 +463,13 @@ impl Runner {
                 }
                 Err(e) => Err(self.engine_error(&query, e)),
             };
-            if comparison && let Some(dax) = self.rejected.take() {
-                self.report.queries.push(QueryResult {
-                    dax,
-                    result_sets: Vec::new(),
-                });
+            if let Some(mut rejected) = self.rejected.take() {
+                match rejection {
+                    Rejection::Abort => return result,
+                    Rejection::Discard => rejected.result_sets.clear(),
+                    Rejection::KeepPrefix => (),
+                }
+                self.report.queries.push(rejected);
             } else {
                 result?;
             }
@@ -619,9 +643,32 @@ impl Runner {
         connection: &mut Sessions,
         query: Query<'_>,
     ) -> Result<Vec<ResultSet>, String> {
+        self.replay(connection, query, Rejection::Discard)
+    }
+
+    /// For independent EVALUATEs only. A query-local rejection preserves the
+    /// complete prefix. Warnings invalidate the statement; other errors abort.
+    pub fn execute_replay_prefix(
+        &mut self,
+        connection: &mut Sessions,
+        query: Query<'_>,
+    ) -> Result<Vec<ResultSet>, String> {
+        let mut sets = self.replay(connection, query, Rejection::KeepPrefix)?;
+        if self.truncated {
+            sets.pop();
+        }
+        Ok(sets)
+    }
+
+    fn replay(
+        &mut self,
+        connection: &mut Sessions,
+        query: Query<'_>,
+        rejection: Rejection,
+    ) -> Result<Vec<ResultSet>, String> {
         let start = self.diagnostics.len();
         let dax = query.dax().to_owned();
-        if let Err(reason) = self.execute_side(connection, query) {
+        if let Err(reason) = self.execute_inner(connection, query, rejection) {
             if self.report.queries.len() < self.report.used.queries as usize {
                 self.report.queries.push(QueryResult {
                     dax,
@@ -1004,6 +1051,43 @@ mod tests {
             ignore_missing(&mut before, &mut after);
             assert_eq!(before != after, changed);
         }
+    }
+
+    #[cfg(feature = "live-tests")]
+    #[test]
+    #[ignore = "requires a synthetic service model on DAX_WORKSPACE and DAX_MODEL"]
+    fn packed_replay_returns_only_complete_sets_on_rejection_or_row_stop() {
+        let target = Target::Service {
+            workspace: &std::env::var("DAX_WORKSPACE").unwrap(),
+            model: &std::env::var("DAX_MODEL").unwrap(),
+        };
+        let mut runner = Runner::new(Budget {
+            queries: 3,
+            rows: 4,
+            ..DEFAULT_BUDGET
+        });
+        runner
+            .with_connection(target, |r, c| {
+                let query = |q| Query::prepare(Dax::Query(q), &Edits::default()).unwrap();
+                let first = r.execute_replay_prefix(
+                    c,
+                    query(r#"EVALUATE {1} EVALUATE {ERROR("middle")} EVALUATE {3}"#),
+                )?;
+                assert_eq!(first.len(), 1);
+                assert_eq!(first[0].rows, [[Value::Integer(1)]]);
+                assert!(!r.truncated());
+                let last = r.execute_replay(c, query("EVALUATE {3}"))?;
+                assert_eq!(last[0].rows, [[Value::Integer(3)]]);
+                let clipped =
+                    r.execute_replay_prefix(c, query("EVALUATE {4} EVALUATE {5,6} EVALUATE {7}"))?;
+                assert_eq!(clipped.len(), 1);
+                assert_eq!(clipped[0].rows, [[Value::Integer(4)]]);
+                assert!(r.truncated());
+                assert_eq!((r.report.used.queries, r.report.used.rows), (3, 4));
+                assert_eq!(r.report.queries.len(), 3);
+                Ok(())
+            })
+            .unwrap();
     }
 
     #[cfg(feature = "live-tests")]

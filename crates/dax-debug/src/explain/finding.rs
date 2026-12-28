@@ -17,7 +17,7 @@ struct Step {
     op: Operation,
     applied_filter: bool,
     children: Vec<usize>,
-    sample: Option<(usize, String, Answer)>,
+    sample: Option<(Slot, String, Answer)>,
 }
 
 impl Step {
@@ -117,10 +117,10 @@ impl Tree {
 
 struct Report {
     finding: Finding,
-    selected: Vec<(Step, usize)>,
+    selected: Vec<Step>,
     warnings: Vec<Diagnostic>,
     truncated: bool,
-    evidence: Option<Value>,
+    evidence: Option<(Slot, Value)>,
 }
 
 impl Report {
@@ -143,9 +143,8 @@ impl Report {
         }
     }
 
-    fn select(&mut self, tree: Tree, at: usize, count: usize) {
-        self.selected
-            .push((tree.steps.into_iter().nth(at).unwrap(), count));
+    fn select(&mut self, tree: Tree, at: usize) {
+        self.selected.push(tree.steps.into_iter().nth(at).unwrap());
         self.warnings.extend(tree.warnings);
         self.truncated |= tree.truncated;
     }
@@ -228,25 +227,24 @@ fn diagnose<'a>(
         Outcome::Refused { .. } => unreachable!(),
     };
     let data = engine.as_mut().unwrap();
-    if let Some(cell) = &report.finding.cell {
-        let ordinal = cell.result_set as usize;
+    if report.finding.cell.is_some() {
         let mut nodes = vec![];
-        if let (Some(proof), Some(value)) = (&report.finding.evidence, report.evidence) {
-            let set = replay_set(data, proof.query, report.selected[0].1, proof.result_set);
+        if let (Some(proof), Some((slot, value))) = (&report.finding.evidence, report.evidence) {
+            let set = slot.set(data);
             set.columns.push(dax_contract::Column {
                 name: proof.column.clone().unwrap(),
                 node_id: None,
             });
             set.rows.push(vec![value]);
         }
-        for (mut step, count) in report.selected {
-            let (query, label, value) = step.sample.unwrap();
+        for mut step in report.selected {
+            let (slot, label, value) = step.sample.unwrap();
             step.node.parent = None;
             value.publish(
-                replay_set(data, query, count, ordinal),
+                slot.set(data),
                 &mut step.node,
-                query,
-                ordinal,
+                slot.query,
+                slot.ordinal,
                 label,
             );
             nodes.push(step.node);
@@ -345,13 +343,10 @@ pub fn diverge<'a>(
             };
             let mut tree = Explanation::default();
             session.observe(&mut tree, &mut subject, &cell, None, Some(&base))?;
-            trees.push((
-                Tree::new(&subject.analysis, tree)?,
-                subject.analysis.visual.count,
-            ));
+            trees.push(Tree::new(&subject.analysis, tree)?);
         }
-        let (right, right_count) = trees.pop().unwrap();
-        let (left, left_count) = trees.pop().unwrap();
+        let right = trees.pop().unwrap();
+        let left = trees.pop().unwrap();
         let mut report = Report::new(Some(cell), contexts, FindingKind::Difference);
         let (i, j) = difference::locate(&left.steps, &right.steps, &mut report.finding, [&a, &b])?;
         if report.finding.kind == FindingKind::NoDifferenceFound && generated {
@@ -360,8 +355,8 @@ pub fn diverge<'a>(
                 "Checked roots did not confirm the counterexample.",
             ));
         }
-        report.select(left, i, left_count);
-        report.select(right, j, right_count);
+        report.select(left, i);
+        report.select(right, j);
         Ok(report)
     })
 }

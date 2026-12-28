@@ -172,16 +172,16 @@ pub fn why_blank<'a>(
         if matches!(
             report.finding.cause,
             Some(ZeroDenominator | BlankDenominator)
-        ) && let Some((query, label, Answer::Scalar(value))) =
+        ) && let Some((slot, label, Answer::Scalar(value))) =
             &tree.steps[step.children[1]].sample
         {
             report.finding.evidence = Some(dax_contract::ProbeReplay {
-                query: *query,
-                result_set: a.visual.result,
+                query: slot.query,
+                result_set: slot.ordinal,
                 column: Some(label.clone()),
                 rows: None,
             });
-            report.evidence = Some(value.clone());
+            report.evidence = Some((*slot, value.clone()));
         }
         if blank(step)
             && let Operation::ColumnCall(
@@ -237,12 +237,19 @@ pub fn why_blank<'a>(
                     column: Some(label),
                     rows: None,
                 });
-                report.evidence = Some(value.clone());
+                report.evidence = Some((
+                    Slot {
+                        query,
+                        ordinal: a.visual.result,
+                        count: a.visual.count,
+                    },
+                    value.clone(),
+                ));
             } else {
                 report.finding.gap = Some(step.gap("Cannot check row presence in this frame."));
             }
         }
-        report.select(tree, at, a.visual.count);
+        report.select(tree, at);
         Ok(report)
     })
 }
