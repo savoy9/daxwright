@@ -4,6 +4,7 @@ use super::*;
 pub(super) struct Visual {
     pub result: usize,
     pub count: usize,
+    pub evaluate: usize,
     pub keys: Vec<String>,
     pub secondary: Vec<String>,
     pub axis: usize,
@@ -677,6 +678,7 @@ pub(super) fn recognize(model: &Model, q: &Body<'_>, root: Id, cell: &Cell) -> R
     Ok(Visual {
         result,
         count: trace.evals.len(),
+        evaluate: q.range(*eval).start,
         keys: table.keys,
         secondary: table.secondary,
         axis: table.axis,

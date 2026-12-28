@@ -242,11 +242,20 @@ exact name in `columns` and take that column of `rows[0]`.
 The baseline, batches of up to eight separate typed probes and any retries
 share `--max-queries` (32 DAX requests), `--max-rows` (20,000 across all
 sets) and `--timeout-ms` (90,000 including metadata). Scalars outside
-iterators run first. Row probes and projections outside `SUMMARIZECOLUMNS`
-run one probe at a time.
-A changed result, missing column or failed check discards
-the whole batch. On a stable snapshot, the command tries those steps singly
-within the remaining budget. Discarded queries retain their DAX but no rows.
+iterators run first. Scalars in `SUMMARIZECOLUMNS` can share a projection.
+A changed result, missing column or failed check discards that projection.
+On a stable snapshot, the command tries those steps singly within the
+remaining budget.
+
+For other scalar projections and bounded row probes, one request can
+carry up to eight independent `EVALUATE`s. Each repeats and checks the
+entire visual. This requires a single original `EVALUATE` and no changes
+to a shared `DEFINE` variable. Steps needing an independent row proof
+still run separately. The debugger reserves room for each visual and
+divides the remaining row allowance among the packed probes. A late DAX
+error keeps the checked prefix, refuses the failed step and tries the
+remaining steps separately if the budget allows. Read `replay.resultSet`
+even for a single-cell visual. Discarded queries retain their DAX but no rows.
 Under impersonation a redacted engine error stops the whole explanation;
 it is not a signal to try individual probes.
 

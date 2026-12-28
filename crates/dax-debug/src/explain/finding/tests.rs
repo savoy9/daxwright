@@ -4,6 +4,14 @@ use crate::tests::{card, cell, fixture};
 use Value::{Blank, Boolean, Double, Integer};
 use dax_contract::{Column, ProbeRows};
 
+fn slot(query: usize) -> Slot {
+    Slot {
+        query,
+        ordinal: 0,
+        count: 1,
+    }
+}
+
 fn observed(body: &str, values: &[Option<Value>]) -> Tree {
     let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
     let mut tree = Explanation::default();
@@ -13,7 +21,7 @@ fn observed(body: &str, values: &[Option<Value>]) -> Tree {
         if let Some(v) = v {
             assert!(tree.nodes[i].refusal.is_none(), "{body}: {i}");
             tree.values
-                .push((i, 1, "value".into(), Answer::Scalar(v.clone())));
+                .push((i, slot(1), "value".into(), Answer::Scalar(v.clone())));
         } else if tree.nodes[i].refusal.is_none() {
             refuse(
                 &mut tree.nodes[i],
@@ -57,7 +65,7 @@ fn keepfilters_needs_an_isolated_edit_and_complete_different_keys() {
         let mut tree = Explanation::default();
         tree.select(analysis, None).unwrap();
         tree.values
-            .push((0, 1, "value".into(), Answer::Scalar(value)));
+            .push((0, slot(1), "value".into(), Answer::Scalar(value)));
         let info = ProbeRows {
             row_count: rows.len() as u64,
             limit: 10,
@@ -73,7 +81,7 @@ fn keepfilters_needs_an_isolated_edit_and_complete_different_keys() {
             rows,
         };
         tree.values
-            .push((2, 2, "filter".into(), Answer::Rows(set, info, None)));
+            .push((2, slot(2), "filter".into(), Answer::Rows(set, info, None)));
         Tree::new(analysis, tree).unwrap()
     };
     let keys = vec![vec![Value::String("West".into())]];

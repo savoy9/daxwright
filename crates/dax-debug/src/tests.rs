@@ -507,7 +507,7 @@ fn matrix_prefix_refusal_is_node_local_even_for_one_parent() {
 }
 
 #[test]
-fn row_plans_keep_the_input_and_body_and_never_batch() {
+fn row_plans_keep_the_input_and_body_and_never_share_a_projection() {
     let body = "VAR Cost=Dispatch[Units]*2 RETURN Cost+Dispatch[Fee]";
     let q = card(&format!("SUMX(Dispatch,{body})+1"));
     let a = analyze(&fixture(), &q, &cell(0)).unwrap();
@@ -952,6 +952,7 @@ EVALUATE TOPN(3,Eligible,Period[Sequence],1,Period[Month],1) ORDER BY Period[Seq
     ] {
         let a = analyze(&fixture(), q, &cell(0)).unwrap();
         assert_eq!(a.width(), 1);
+        assert!(!a.can_pack());
         let p = a.plan(&a.nodes[0].path).unwrap();
         assert!(
             p.dax.contains(r#""v",[Boxes], "__dwvalue", [__dwchild0]"#)
