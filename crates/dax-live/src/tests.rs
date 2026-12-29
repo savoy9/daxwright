@@ -3,6 +3,23 @@ use dax_model::{Model, load_tmdl};
 use std::{fs, path::Path};
 
 #[test]
+fn model_open_refusal_is_not_a_metadata_denial() {
+    use crate::refusal_hint;
+
+    let metadata = "engine refused the request; check model metadata permissions";
+    for step in ["XMLA connection", "Metadata connection"] {
+        assert_eq!(
+            refusal_hint(step, Some(0xc114_004c)),
+            "could not open the model; check the model name, workspace, and your Read and Build permissions"
+        );
+        assert_eq!(refusal_hint(step, Some(0xc118_0076)), metadata);
+    }
+    for code in [0xc118_0076, 0xc114_004c] {
+        assert_eq!(refusal_hint("Read model version", Some(code)), metadata);
+    }
+}
+
+#[test]
 fn both_targets_request_binary_xml_unless_disabled() {
     use crate::Target;
     use xmla_rs::Encoding;

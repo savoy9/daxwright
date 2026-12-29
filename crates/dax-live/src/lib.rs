@@ -82,6 +82,15 @@ pub fn availability_note(unavailable: &[&str]) -> Option<String> {
     })
 }
 
+fn refusal_hint(step: &str, code: Option<u32>) -> &'static str {
+    match (step, code) {
+        ("XMLA connection" | "Metadata connection", Some(0xc114_004c)) => {
+            "could not open the model; check the model name, workspace, and your Read and Build permissions"
+        }
+        _ => "engine refused the request; check model metadata permissions",
+    }
+}
+
 fn failure(step: &str, error: Error) -> String {
     let reason = match &error {
         Error::Server(e) if e.is_session_lost() => {
@@ -100,7 +109,10 @@ fn failure(step: &str, error: Error) -> String {
         Error::Http {
             status: 401 | 403, ..
         } => "access denied; check az login, the XMLA URL, model name and metadata permissions".into(),
-        Error::Server(_) => format!("engine refused the request; check model metadata permissions: {error}"),
+        Error::Server(e) => {
+            let hint = refusal_hint(step, e.primary().and_then(|m| m.code));
+            format!("{hint}: {error}")
+        }
         _ => error.to_string(),
     };
     format!("{step}: {reason}")
