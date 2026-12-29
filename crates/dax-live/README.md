@@ -81,8 +81,12 @@ Separate requests are not a transaction; compare a stable model.
 ## Read and Build
 
 [Read and Build](https://learn.microsoft.com/en-us/power-bi/connect-data/service-datasets-permissions)
-include XMLA query access. They need not expose definitions. On a synthetic
-service model we connected as a workspace admin **restricted to a read role
+include XMLA query access. They need not expose definitions. If opening a
+model fails with `0xC114004C`, check the model name, workspace, and your
+Read and Build permissions. The engine doesn't distinguish a missing
+model from missing access.
+
+On a synthetic service model we connected as a workspace admin **restricted to a read role
 for every request**, including metadata. Unlike the CLI's `--role`, this
 tested what the engine let a reader discover. It did **not** test sign-in,
 workspace discovery or trace rights for a separate account with only Read
