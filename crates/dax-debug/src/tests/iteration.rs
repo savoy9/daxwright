@@ -12,12 +12,7 @@ fn iterator_input_and_body_have_separate_replay_requirements() {
         ("MINX", "", None, None),
         ("MEDIANX", "", None, None),
         ("MAXX", ",TRUE()", None, Some("probe-iterator")),
-        (
-            "MINX",
-            ",TRUE()",
-            Some("probe-untested"),
-            Some("probe-iterator"),
-        ),
+        ("MINX", ",TRUE()", None, Some("probe-iterator")),
         ("PRODUCTX", "", Some("probe-table"), Some("probe-iterator")),
     ] {
         let input = "VALUES(Dispatch[Rate])";
@@ -84,7 +79,13 @@ fn split_filter_checks_the_consumer_not_just_the_selected_expression() {
         ("SUMX(Dispatch,[Total Units])", "[Total Units]", true),
         ("MINX(Dispatch,[Total Units])", "[Total Units]", true),
         ("AVERAGEX(Dispatch,[Total Units])", "[Total Units]", true),
-        ("MEDIANX(Dispatch,[Total Units])", "[Total Units]", false),
+        ("MEDIANX(Dispatch,[Total Units])", "[Total Units]", true),
+        ("MEDIANX(Dispatch,[Total Units])", "Dispatch", true),
+        (
+            "MEDIANX(VALUES(Dispatch[Depot]),[Total Units])",
+            "[Total Units]",
+            false,
+        ),
         (
             "MAXX(VALUES(Dispatch[Rate]),[Total Units])",
             "[Total Units]",
