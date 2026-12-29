@@ -38,6 +38,17 @@ table, even if the current row has a column of the same name. This applies
 to each search pair, not to the search values or the optional alternate
 result. Those expressions keep their surrounding scope.
 
+`Target::Calendar` carries the owning table and calendar name. A calendar
+can be a date set, a calendar argument or a metadata reference (`NAMEOF`,
+`TABLEOF`), not an ordinary table. Variables and tables keep precedence.
+Binding a name does not establish that its calendar has the required tags.
+
+`WITH VISUAL SHAPE` binds `GROUP`, `TOTAL` and axis ordering to the input
+of the preceding `DEFINE TABLE`. Visual calculations use that table's
+columns, not unrelated model measures. `DENSIFY` adds a query column to
+the output, so a filter or sort on the result can refer to it. Binding is
+not a check of when a generated column can be evaluated.
+
 In `'Table'[Column].[Name]`, only `'Table'[Column]` is a reference. It
 must bind to a column. `dax-model` does not retain column variations, so
 the binder neither checks `[Name]` nor treats it as a measure dependency.
@@ -189,6 +200,48 @@ warning because `'Fact'[EstimatedCloseDate].[Date]` now parses and the
 base column binds. The remaining warning is `KMeansClustering` in
 `pbir-store`, still outside the function catalog.
 
+### Replay the public dax-sql queries
+
+From the repository root, use Node.js 22 and a fresh directory **outside**
+this repository. The suite contains material with separate licenses. Fetch
+it on demand; do not commit queries, models or results. The first command
+block is a one-time checkout (PowerShell):
+
+```powershell
+$suite = Join-Path $env:TEMP 'dax-sql-5a1a3d8'
+git init -q $suite
+git -C $suite config core.autocrlf false
+git -C $suite sparse-checkout set conformance
+git -C $suite fetch --depth=1 --filter=blob:none https://github.com/djouallah/dax-sql.git 5a1a3d8e57f27f9770c0a54642ebe1e8609f4398
+git -C $suite checkout --detach FETCH_HEAD
+```
+
+```powershell
+node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql
+```
+
+The [adapter](../../tools/check-dax-sql.mjs) uses the pinned suite's own
+loader, checks query hashes and skips SQL. It projects tables, columns,
+measures and complete calendar column groups into TMDL. The
+[example](../dax-cli/examples/check_dax_sql.rs) prints one JSON line per
+query with diagnostics, including the suite ID and Power BI's `accepted`
+flag. Compare these lines, not just the counts, across revisions.
+
+Of **7,585 accepted** queries, refusals fell from 124 to 16. All 60
+calendar failures reproduced with both calendars fully tagged. The other
+48 fixes were visual shapes. Four additional queries lost warnings only.
+The [16 parser rejections](https://github.com/savoy9/DaxParse-RS/issues/61)
+are six definitions after a visual shape, four `VAR.P`/`VAR.S` calls,
+three digit-leading function name segments, two two-axis arguments and
+one `BLANKS LAST` after a direction.
+
+Of **312 rejected** queries, 21 retained their diagnostics unchanged.
+Another 17 had only false missing-name errors: ten missing time categories,
+one multi-column date argument, one cross-calendar filter, one role-specific
+visibility error, three `RANK` reset conflicts and one non-unique `EXPAND`
+input. These are missed errors, not evidence that the queries are valid.
+The replay does not enforce role permissions or evaluate filter contexts.
+
 ## Function catalog
 
 `dax_semantics::lookup("SumX")` returns a `Function` by ASCII case-insensitive
@@ -233,6 +286,25 @@ is `REPEATGROUP`), `!` means `SKIPPABLE`. No parameter rows means no formal
 arguments in this capture. Names and flags are engine facts. The engine gives
 descriptions, not a kind enum, and DAX `RETURN_TYPE` and `PARAMETER_LIST`
 were empty. No descriptive text, connections or model identifiers are stored.
+
+Two additional built-ins returned no Discover rows. The generator keeps
+their observed signatures separate. On a temporary service model with
+two years and twelve months, `HASH()` and `GROUPCROSSAPPLY()` each
+reported a minimum of one argument. `HASH` accepted one through four
+scalars and a 65-argument control, rejected a multi-column table and
+returned a scalar. `GROUPCROSSAPPLY` accepted repeated grouping columns,
+filter tables and name/expression pairs:
+
+```dax
+EVALUATE GROUPCROSSAPPLY(Days[Yr], Days[Mo], Days, "a", 1, "b", 2)
+EVALUATE GROUPCROSSAPPLY(Days[Yr], VALUES(Days[Yr]), VALUES(Days[Mo]), "a", 1, "b", 2)
+EVALUATE GROUPCROSSAPPLY("a", 1, "b", 2)
+EVALUATE { COUNTROWS(GROUPCROSSAPPLY(Days)) }
+```
+
+The first returned 24 rows and four columns. A trailing name without
+an expression was rejected. These observations establish roles and
+return shapes, not iteration, volatility or filter behavior.
 
 | Fact | Additional evidence |
 |---|---|
@@ -280,7 +352,7 @@ The remaining controls cover [table operations](https://learn.microsoft.com/dax/
 
 ### Coverage and gaps
 
-**345 of 473** built-ins have reviewed behavior, up from 263. The
+**345 of 475** built-ins have reviewed behavior, up from 263. The
 [Desktop debugger controls](../dax-debug/src/tests/everyday.rs) cover nine
 additional scalar type predicates, `NETWORKDAYS`, `ISAFTER` and `CONTAINSROW`.
 No argument of these calls introduces a new row or filter context. That does
@@ -296,7 +368,7 @@ in all 7,034 recovered bodies, not evaluation frequencies. `USERCULTURE`
 (699), `SELECTEDMEASURE` (320), `LOOKUPVALUE` (178) and `DATEADD` (176)
 were the most frequent newly covered calls.
 
-Of the 128 unknowns, 73 are `INFO.*`. The public calls still unknown are:
+Of the 130 unknowns, 73 are `INFO.*`. The public calls still unknown are:
 
 - `EXTERNALMEASURE` (357): the remote definition and execution context
   are outside the local evidence.

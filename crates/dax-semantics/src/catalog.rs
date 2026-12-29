@@ -151,6 +151,8 @@ pub(super) static FUNCTIONS: &[Function] = &[
     function("GEOMEAN", Return::Scalar, &[arg("ColumnName", Column)]),
     function("GEOMEANX", Return::Scalar, &[arg("Table", Table), arg("Expression", Scalar)]),
     function("GROUPBY", Return::Table, &[arg("Table", Table), arg("GroupBy_ColumnName", GroupBy).optional().repeat(1), arg("Name", Name).optional().repeat(2), arg("Expression", Scalar).optional().repeat(2)]),
+    function("GROUPCROSSAPPLY", Return::Table, &[arg("GroupBy_ColumnName", GroupBy).optional().repeat(1), arg("FilterTable", Table).optional().repeat(2), arg("Name", Name).optional().repeat(3), arg("Expression", Scalar).optional().repeat(3)]),
+    function("HASH", Return::Scalar, &[arg("Value", Scalar).repeat(0)]),
     function("HASONEFILTER", Return::Scalar, &[arg("ColumnName", Column)]),
     function("HASONEVALUE", Return::Scalar, &[arg("ColumnName", Column)]),
     function("HOUR", Return::Scalar, &[arg("Datetime", Scalar)]),

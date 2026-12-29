@@ -71,6 +71,91 @@ fn desktop_witnesses() {
 }
 
 #[test]
+fn calendar_names_are_not_tables() {
+    let load = load_tmdl([(
+        "clock",
+        "table Clock\n\tcolumn Stamp\n\t\tdataType: dateTime\n\tcolumn Yr\n\tcolumn Wk\n\
+         \tcalendar Seasons\n\t\tcalendarColumnGroup = year\n\t\t\tprimaryColumn: Yr\n\
+         \t\tcalendarColumnGroup = week\n\t\t\tprimaryColumn: Wk\n\
+         \t\tcalendarColumnGroup = date\n\t\t\tprimaryColumn: Stamp\n",
+    )]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    for text in [
+        "TOTALYTD(1, ('seasons'))",
+        "DATESWTD(Seasons)",
+        "DATEADD(Seasons, -1, WEEK)",
+        "NAMEOF(Seasons)",
+        "TABLEOF(Seasons)",
+    ] {
+        let b = bind_expression(&load.model, text);
+        clean(&b, text);
+        assert!(b.syntax.references(text).any(|r| matches!(
+            b.target(r.node),
+            Some(Target::Calendar { table, name }) if table == "Clock" && name == "Seasons"
+        )));
+    }
+    for text in [
+        "TOTALYTD(1, 'Seasns')",
+        "DATESWTD(Seasns)",
+        "COUNTROWS('Seasons')",
+        "TOTALYTD('Seasons', Clock[Stamp])",
+    ] {
+        let b = bind_expression(&load.model, text);
+        assert_eq!(b.diagnostics.len(), 1, "{text}");
+        assert!(matches!(
+            b.diagnostics[0].code,
+            "unknown-name" | "unknown-table"
+        ));
+    }
+}
+
+#[test]
+fn visual_shape_uses_its_input_and_exposes_the_densified_output() {
+    let text = r#"DEFINE
+        TABLE Other = ROW("Wrong", 0)
+        COLUMN Panel[Change] = PREVIOUS([Fee], COLUMNS)
+        COLUMN Panel[Later] = NEXT([Fee], 1, ROWS, DEFAULT, HIGHESTPARENT)
+        COLUMN Panel[Place] = RANK(DENSE, ORDERBY([Fee], DESC))
+        TABLE Panel = ROW("Port", 2, "AllPorts", FALSE(), "Fee", 4)
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Port] TOTAL [AllPorts] ORDER BY [Port] ASC
+        DENSIFY "Padded"
+        EVALUATE FILTER(Panel, NOT([Padded])) ORDER BY Panel[Padded], Panel[Change]"#;
+    let model = model();
+    let b = bind_query(&model, text);
+    clean(&b, text);
+    for token in ["[Port]", "[AllPorts]", "[Fee]", "[Padded]", "Panel[Padded]"] {
+        assert!(matches!(refs(&b, text, token)[0], Target::QueryColumn(_)));
+    }
+    assert_eq!(refs(&b, text, "COLUMNS"), [&Target::Keyword]);
+    assert_eq!(refs(&b, text, "DEFAULT"), [&Target::Keyword]);
+    for (token, missing) in [
+        ("GROUP [Port]", "GROUP [Wrong]"),
+        ("TOTAL [AllPorts]", "TOTAL [Billed]"),
+        ("ORDER BY [Port]", "ORDER BY [Padded]"),
+        ("PREVIOUS([Fee]", "PREVIOUS([Billed]"),
+        ("ORDERBY([Fee]", "ORDERBY([Wrong]"),
+        ("NOT([Padded]", "NOT([Wrong]"),
+        ("Panel[Padded]", "Panel[Wrong]"),
+    ] {
+        let bad = text.replacen(token, missing, 1);
+        let b = bind_query(&model, &bad);
+        assert_eq!(b.diagnostics.len(), 1, "{bad}: {:?}", b.diagnostics);
+        assert_eq!(b.diagnostics[0].code, "unknown-member");
+    }
+    let open = text.replace(
+        r#"ROW("Port", 2, "AllPorts", FALSE(), "Fee", 4)"#,
+        "INFO.VIEW.COLUMNS()",
+    );
+    let b = bind_query(&model, &open);
+    assert!(b.diagnostics.is_empty());
+    assert_eq!(refs(&b, &open, "[Port]")[0], &Target::Unresolved);
+    assert!(matches!(
+        refs(&b, &open, "[Padded]")[0],
+        Target::QueryColumn(_)
+    ));
+}
+
+#[test]
 fn lookupvalue_search_columns_belong_to_the_result_table() {
     let load = load_tmdl([(
         "tables",

@@ -203,6 +203,8 @@ impl Function {
         match self.name {
             // Discover describes a single repeatable table in both cases.
             "CROSSJOIN" | "UNION" => 2,
+            // Any group can be absent, but not all three together.
+            "GROUPCROSSAPPLY" => 1,
             _ => self.arguments.iter().filter(|a| !a.optional).count(),
         }
     }

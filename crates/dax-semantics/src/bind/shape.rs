@@ -16,6 +16,8 @@ fn inferred_columns(t: &dax_model::Table) -> bool {
 pub(super) struct Shape {
     columns: Vec<Field>,
     open: bool,
+    /// Shape clauses and visual calculations cannot fall back to model measures.
+    pub(super) visual_scope: bool,
 }
 
 struct Field {
@@ -194,8 +196,17 @@ impl Binder<'_> {
                 }
                 candidates.extend(row.columns.iter().map(|c| c.name.as_str()));
                 open |= row.open;
-                if open && table.is_none() {
+                if open && (table.is_none() || row.visual_scope) {
                     return Target::Unresolved;
+                }
+                if row.visual_scope {
+                    return self.diagnose(
+                        member,
+                        name,
+                        Target::Unknown,
+                        "unknown-member",
+                        closest(name, candidates),
+                    );
                 }
             }
             if let Some(t) = self.homes.get(&scope) {
@@ -293,6 +304,16 @@ impl Binder<'_> {
         let mut row = match self.table(table) {
             Some(Target::QueryTable(id)) => {
                 let mut row = self.initializer(id, budget);
+                if let Some(visual) = &self.visual
+                    && visual.table == id
+                    && let Some(label) = visual.densify
+                {
+                    if self.kind(label) == N::LiteralExpression {
+                        row.alias(self.value(label), label);
+                    } else {
+                        row.open = true;
+                    }
+                }
                 for c in &mut row.columns {
                     c.table = Some(table.into());
                 }
@@ -314,6 +335,7 @@ impl Binder<'_> {
                         })
                         .collect(),
                     open: inferred_columns(t),
+                    visual_scope: false,
                 }
             }
             _ => Shape::unknown(),
@@ -333,7 +355,7 @@ impl Binder<'_> {
         row
     }
 
-    fn initializer(&self, id: NodeId, budget: usize) -> Shape {
+    pub(super) fn initializer(&self, id: NodeId, budget: usize) -> Shape {
         self.tree
             .declaration(id)
             .and_then(|d| d.initializer)
