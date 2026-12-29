@@ -8,6 +8,7 @@ fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
     for name in [
         "check",
         "lookup",
+        "match",
         "run",
         "test",
         "equiv",
@@ -79,10 +80,30 @@ fn trace_commands_reject_view_as_and_underfunded_warmups_before_connecting() {
             "5",
         ],
     );
+    let json = serde_json::to_value(&result).unwrap();
+    let ids = &json["engine"]["fingerprints"];
+    assert_eq!(ids["input"]["version"], 1);
+    assert_ne!(ids["input"]["exact"], ids["compare"]["exact"]);
+    assert_eq!(ids["input"]["shape"], ids["compare"]["shape"]);
     assert!(
         matches!(result.outcome, dax_contract::Outcome::Refused { engine: Some(usage), reason }
         if reason.contains("warm-ups") && usage.used.queries == 0)
     );
+}
+
+#[test]
+fn run_fingerprints_the_supplied_kind_and_never_recovers_a_partial_query() {
+    let input = |flag, text| {
+        let reply = command("run", &["--desktop", "1", flag, text, "--role", "a,b"]);
+        serde_json::to_value(reply).unwrap()["engine"]["fingerprints"]["input"].clone()
+    };
+    assert_eq!(input("--expression", "1")["sourceKind"], "expression");
+    let query = input("--query", "EVALUATE FILTER('Sales', sales[Amount] > (100))");
+    assert_eq!(query["sourceKind"], "query");
+    assert_eq!(query["exact"], "1c8f7c5475ba36ab6d77686ae84a8fc6");
+    assert_eq!(query["shape"], "4f60a79306cadebacbca38584533fb0f");
+    let invalid = input("--query", "EVALUATE {1} EVALUATE (");
+    assert!(invalid["unavailable"].is_string() && invalid.get("shape").is_none());
 }
 
 #[test]

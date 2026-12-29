@@ -89,6 +89,15 @@ The limits on queries, rows and time that an engine command runs within.
 
 ## Debugging and profiling
 
+**Capture**:
+A collection of query occurrences, with timings when recorded. Repeating the same query adds another occurrence.
+
+**Exact ID**:
+A fingerprint of normalized DAX text that keeps literal spellings. Matching IDs identify the same logical text, not the same results.
+
+**Shape ID**:
+A fingerprint of the same structure that also ignores ordinary literal values within each literal category. Output labels and sort directions still matter.
+
 **Subexpression**:
 A part of a measure or inline expression that has its own value.
 

@@ -59,6 +59,7 @@ pub(super) fn project(reply: McpResult) -> McpResult {
     };
     let mut engine = CompactEngine {
         identity: report.identity,
+        fingerprints: report.fingerprints,
         queries: report
             .queries
             .into_iter()

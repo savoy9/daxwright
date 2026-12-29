@@ -6,6 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+pub mod matching;
 pub mod profile;
 mod value;
 pub use value::Value;
@@ -187,6 +188,38 @@ impl std::fmt::Debug for Identity {
     }
 }
 
+pub const MATCH_MEANING: &str = "Matches identify normalized DAX text, not results. Shape also ignores ordinary literal values.";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum FingerprintSource {
+    Query,
+    Expression,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged, rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum InputFingerprint {
+    Available {
+        version: u8,
+        source_kind: FingerprintSource,
+        exact: String,
+        shape: String,
+    },
+    Unavailable {
+        unavailable: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Fingerprints {
+    pub meaning: String,
+    pub input: InputFingerprint,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compare: Option<InputFingerprint>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EngineReport {
@@ -195,6 +228,8 @@ pub struct EngineReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub identity: Option<Identity>,
     pub queries: Vec<QueryResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fingerprints: Option<Box<Fingerprints>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comparison: Option<Comparison>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -264,6 +299,8 @@ pub struct CompactEngine {
     pub identity: Option<Identity>,
     /// In execution order. Comparisons retain only rows cited by firstDifferences.
     pub queries: Vec<CompactQuery>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fingerprints: Option<Box<Fingerprints>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comparison: Option<Comparison>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -459,6 +496,8 @@ pub enum DifferenceKind {
 pub struct Usage {
     pub budget: Budget,
     pub used: Budget,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fingerprints: Option<Box<Fingerprints>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub identity: Option<Identity>,
     /// Failed attempts only, with no measurements or replay text.

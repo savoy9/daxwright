@@ -24,7 +24,12 @@ now, they withhold results and ask you to rerun.
 | [`fixture`](crates/dax-test/#kept-import-fixtures) | Deploy a seeded synthetic Import model for repeated measurements, list it or remove it. **This writes a kept model to your workspace.** | CLI only |
 | [`test`](docs/commands.md#run-a-test-suite) | Check expected results on an existing model. The CLI also supports private snapshots and synthetic rows [locally](crates/dax-test/#local-fixtures) or [in the service](crates/dax-test/#hosted-fixtures). **Hosted fixtures write a temporary model to your workspace.** | Both; snapshots and fixtures CLI only |
 | [`profile`](crates/dax-profile/) | Rank a slow report's outputs in one call or compare query times before and after an edit. See [cache precautions](#register-the-mcp-server). | Both |
+| [`match`](docs/commands.md#match-queries-offline) | Group saved queries or compare Performance Analyzer captures across models by normalized query text, not results. | CLI only |
 | [`cleanup`](crates/dax-profile/#recovering-a-trace) | Remove a trace or [fixture model](crates/dax-test/#fixtures-and-targets) after an interrupted run. | CLI only |
+
+`match` and the [query IDs](docs/commands.md#query-ids) in `run` and `profile`
+are on `main`, not in the 0.1.3 ZIP. To try them, [build from source](#build-from-source)
+without `--branch v0.1.3`.
 
 ## Install and try it offline
 

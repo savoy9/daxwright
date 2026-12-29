@@ -3,6 +3,9 @@
   "title": "Daxwright",
   "anyOf": [
     {
+      "$ref": "#/$defs/MatchReport"
+    },
+    {
       "$ref": "#/$defs/McpResult"
     },
     {
@@ -59,6 +62,44 @@
       "enum": [
         "warm",
         "cold"
+      ]
+    },
+    "CaptureSummary": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "medianMs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "timed": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "variants": {
+          "description": "Exact IDs and all their occurrences in this capture.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Location"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "timed",
+        "variants"
       ]
     },
     "Cell": {
@@ -319,6 +360,16 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Finding"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fingerprints": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fingerprints"
             },
             {
               "type": "null"
@@ -847,6 +898,16 @@
             }
           ]
         },
+        "fingerprints": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fingerprints"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "fixtures": {
           "type": [
             "array",
@@ -996,6 +1057,39 @@
         "notBlank"
       ]
     },
+    "FingerprintSource": {
+      "type": "string",
+      "enum": [
+        "query",
+        "expression"
+      ]
+    },
+    "Fingerprints": {
+      "type": "object",
+      "properties": {
+        "compare": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InputFingerprint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "input": {
+          "$ref": "#/$defs/InputFingerprint"
+        },
+        "meaning": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "meaning",
+        "input"
+      ]
+    },
     "Fix": {
       "type": "object",
       "properties": {
@@ -1040,6 +1134,49 @@
         "roles"
       ]
     },
+    "InputFingerprint": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "exact": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "sourceKind": {
+              "$ref": "#/$defs/FingerprintSource"
+            },
+            "version": {
+              "type": "integer",
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "sourceKind",
+            "exact",
+            "shape"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "unavailable": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "unavailable"
+          ]
+        }
+      ]
+    },
     "KeepFiltersChange": {
       "type": "string",
       "enum": [
@@ -1080,6 +1217,153 @@
         "model",
         "state"
       ]
+    },
+    "Location": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "description": "Zero-based export event index, absent for a saved query.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "file": {
+          "description": "Zero-based file index on this side.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "file"
+      ]
+    },
+    "MatchReport": {
+      "description": "Only engine commands include `engine`. A refusal never carries values.",
+      "type": "object",
+      "properties": {
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ShapeGroup"
+          }
+        },
+        "meaning": {
+          "type": "string"
+        },
+        "paired": {
+          "type": "boolean"
+        },
+        "sourceKind": {
+          "$ref": "#/$defs/FingerprintSource"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "unavailable": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unavailable"
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "diagnostics",
+        "truncated",
+        "meaning",
+        "sourceKind",
+        "paired",
+        "groups",
+        "unavailable"
+      ],
+      "unevaluatedProperties": false
     },
     "McpResult": {
       "description": "Live MCP tools return the compact projection by default. Request `full: true`\nwith the same arguments for exact replay DAX, all rows and usage.",
@@ -1878,6 +2162,53 @@
         "info"
       ]
     },
+    "ShapeGroup": {
+      "type": "object",
+      "properties": {
+        "deltaMs": {
+          "description": "Right median minus left median, only when both have observations.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "left": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaptureSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "right": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaptureSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shape": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "shape"
+      ]
+    },
     "Source": {
       "oneOf": [
         {
@@ -2277,12 +2608,42 @@
         "active"
       ]
     },
+    "Unavailable": {
+      "type": "object",
+      "properties": {
+        "location": {
+          "$ref": "#/$defs/Location"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "side": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "side",
+        "location",
+        "reason"
+      ]
+    },
     "Usage": {
       "description": "A rejected or interrupted request can consume budget without producing an answer.",
       "type": "object",
       "properties": {
         "budget": {
           "$ref": "#/$defs/Budget"
+        },
+        "fingerprints": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fingerprints"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "identity": {
           "anyOf": [

@@ -20,6 +20,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Compare two versions](#compare-a-rewrite) | `equiv` | Yes |
 | [Debug a visual cell](#explain-a-visual-cell) | `probe`, `explain`, `diverge`, `why_blank` | Yes |
 | [Measure a query](#profile-a-query) | `profile` | Yes |
+| [Group or compare query captures offline](#match-queries-offline) | `match` | No |
 | Recover a [trace](../crates/dax-profile/#recovering-a-trace) or [fixture](../crates/dax-test/#fixtures-and-targets) | `cleanup` | No |
 
 ## Connect to Desktop
@@ -152,6 +153,75 @@ Defaults: one request, 100 rows total (`--max-rows`), 30 seconds
 (`--timeout-ms 30000`). `engine.budget` and `engine.used` report those
 units. Check `truncated` even on `ok` (0). `degraded` (1) has values
 and a reason. `refused` (2) has no values, even after a late engine error.
+
+### Query IDs
+
+On `main` (not in 0.1.3), `run` and `profile` include `engine.fingerprints.input`
+in CLI and MCP replies, including compact replies. `profile --compare` also
+reports `engine.fingerprints.compare`. These identify **what you supplied**,
+before wrapping a scalar, injecting edited definitions or generating profiling
+variants. For example, `EVALUATE FILTER(Sales, Sales[Amount] > 100)` gives:
+
+```json
+{"version":1,"sourceKind":"query","exact":"1c8f7c5475ba36ab6d77686ae84a8fc6","shape":"4f60a79306cadebacbca38584533fb0f"}
+```
+
+**A match means the same normalized text at that level, not the same results.**
+The model isn't part of either ID. Compare development with production, or
+find the same workload on different models without connecting to either.
+
+- `exact` (L1) ignores comments, spacing, redundant parentheses, ASCII name
+  case, equivalent name quoting and renaming bound local variables. It keeps
+  literal spelling.
+- `shape` (L2) also ignores ordinary literal values within a category. Changing
+  `100` to `500` above keeps the shape; changing `>` to `>=` changes both IDs.
+  Output labels, sort directions and referenced model names still matter.
+
+Save the [DAXFP contract version](https://github.com/savoy9/DaxParse-RS/blob/v0.4.0/docs/fingerprint-v1.md),
+`sourceKind` (`query` or `expression`) and level with each 128-bit hex digest.
+Compare only like with like. Digests can collide and aren't anonymization or
+result cache keys. If the whole input can't be fingerprinted, `{"unavailable":"…"}`
+replaces that pair. This doesn't change execution or bypass existing safety checks.
+
+## Match queries offline
+
+Use the CLI from `main`. Each side takes one or more UTF-8 files: Performance
+Analyzer JSON exports or saved DAX queries (one whole query per file, including
+all its `EVALUATE` statements). Use `-` once for stdin. No model or sign-in needed.
+
+```powershell
+daxwright match page.json --format text
+daxwright match dev.json --against prod.json --format json
+daxwright match first.dax second.dax --against after.json
+'EVALUATE FILTER(Sales, Sales[Amount] > 100)' | daxwright match - --format text
+```
+
+```text
+Query shapes: 1. Matches identify normalized DAX text, not results. Shape also ignores ordinary literal values.
+v1 shape 4f60a79306cadebacbca38584533fb0f
+  left: 0/1 timed, median unavailable
+    exact 1c8f7c5475ba36ab6d77686ae84a8fc6 at 0
+```
+
+JSON (default) returns a [MatchReport](../crates/dax-contract/daxwright.schema.json).
+Each `groups` entry has a `version`, `shape` and a summary for each present
+side. With `--against`, `paired` is true; a null `left` or `right` means the
+shape was found only on the other side. `variants` maps each [exact ID](#query-ids)
+to every occurrence. `file` counts from zero on that side; `event` indexes the
+original `events` array from zero. Text uses `file:event`, or just `file` for
+a saved query. Neither format echoes the query text.
+
+`count` includes repeats. `timed` counts `Execute DAX Query` events with a
+usable RFC 3339 `start` and `end`; `metrics.QueryText` supplies the DAX.
+`medianMs` summarizes those elapsed times, not visual rendering or profiler
+trace times. `deltaMs` is **right median minus left median** (positive means
+slower on the right). Repeats aren't paired by order. Missing timings never
+count as zero: medians and deltas without enough data are null.
+
+Missing or unparseable query text goes in `unavailable` by side and location,
+not into a shared shape (`degraded`, exit 1). Bad arguments, unreadable files
+and malformed exports are `refused` (2). One-sided shapes and untimed queries
+are normal (`ok`, 0).
 
 ## Run a test suite
 
@@ -309,7 +379,8 @@ a lead when `savingAboveNoise` is true. Check `reason` for skipped or
 incomplete measurements. Shared work makes the savings non-additive.
 See [ranking and budgets](../crates/dax-profile/#rank-a-slow-report).
 
-Read `engine.profile.baseline.runs` and `median`. The default is three warm
+Read `engine.profile.baseline.runs` and `median`. Use the original
+[query IDs](#query-ids) to find that workload in saved captures. The default is three warm
 runs per version for ranking, otherwise five warm
 runs after one discarded warm-up per version. **`--clear-cache` drops cached
 results for everyone using the model** before each cold run. It does not

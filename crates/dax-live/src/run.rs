@@ -306,6 +306,7 @@ impl Runner {
                     time_ms: 0,
                 },
                 queries: Vec::new(),
+                fingerprints: None,
                 identity: None,
                 comparison: None,
                 profile: None,
@@ -326,6 +327,14 @@ impl Runner {
     pub fn cancellable(mut self, cancellation: Cancellation) -> Self {
         self.cancellation = cancellation;
         self
+    }
+
+    pub fn record_inputs(&mut self, input: Dax<'_>, compare: Option<&str>) {
+        self.report.fingerprints = Some(Box::new(dax_contract::Fingerprints {
+            meaning: dax_contract::MATCH_MEANING.into(),
+            input: input.fingerprint(),
+            compare: compare.map(|text| Dax::Query(text).fingerprint()),
+        }));
     }
 
     pub fn remaining(&self) -> Result<Duration, String> {
@@ -788,6 +797,7 @@ impl Runner {
                 engine: Some(Usage {
                     budget: self.report.budget,
                     used: self.report.used,
+                    fingerprints: self.report.fingerprints,
                     identity: self.report.identity,
                     profile: None,
                     queries: None,
@@ -1115,6 +1125,7 @@ pub fn run<'a>(
     budget: Budget,
 ) -> CommandResult {
     let mut runner = Runner::new(budget);
+    runner.record_inputs(input, None);
     let result = runner.run(target.into(), input, folder);
     runner.finish(result)
 }

@@ -1,5 +1,6 @@
 use crate::Edits;
-use dax_contract::{Diagnostic, Severity, Source, SourceSpan};
+use dax_analysis::{Analysis, FingerprintMode::Digest, InputError};
+use dax_contract::{Diagnostic, FingerprintSource, InputFingerprint, Severity, Source, SourceSpan};
 use dax_core::{LineIndex, NodeKind as N, ParseArena, ParseOptions, SourceKind, TokenKind, parse};
 use dax_model::Expression;
 use std::ops::Range;
@@ -8,6 +9,52 @@ use std::ops::Range;
 pub enum Dax<'a> {
     Query(&'a str),
     Expression(&'a str),
+}
+
+impl Dax<'_> {
+    /// Fingerprint the complete input, never the replay with generated definitions.
+    pub fn fingerprint(self) -> InputFingerprint {
+        let (text, source_kind, kind) = match self {
+            Self::Query(text) => (text, SourceKind::Query, FingerprintSource::Query),
+            Self::Expression(text) => (text, SourceKind::Expression, FingerprintSource::Expression),
+        };
+        let unavailable = |reason: &str| InputFingerprint::Unavailable {
+            unavailable: reason.into(),
+        };
+        if text.len() > u32::MAX as usize {
+            return unavailable("Input exceeds the parser size limit.");
+        }
+        let Ok(doc) = dax_core::Document::parse(
+            text.to_owned(),
+            ParseOptions {
+                source_kind,
+                ..Default::default()
+            },
+        ) else {
+            return unavailable("Cannot construct the DAX document.");
+        };
+        let analysis = match Analysis::new(&doc) {
+            Ok(analysis) => analysis,
+            Err(InputError::Empty) => return unavailable("Empty DAX."),
+            Err(error) if error.is_limit_exceeded() => {
+                return unavailable("Parser limit exceeded.");
+            }
+            Err(InputError::Invalid(_)) => return unavailable("Invalid DAX syntax."),
+        };
+        let keys = match analysis.fingerprints(Digest, Digest) {
+            Ok(keys) => keys,
+            Err(error) => return unavailable(&error.to_string()),
+        };
+        let (Some(exact), Some(shape)) = (keys.normalized, keys.parameterized) else {
+            return unavailable("Incomplete fingerprint pair.");
+        };
+        InputFingerprint::Available {
+            version: exact.version,
+            source_kind: kind,
+            exact: format!("{:032x}", u128::from_be_bytes(exact.digest)),
+            shape: format!("{:032x}", u128::from_be_bytes(shape.digest)),
+        }
+    }
 }
 
 struct Segment<'a> {
