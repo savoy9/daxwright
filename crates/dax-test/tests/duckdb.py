@@ -35,6 +35,75 @@ def run(*variants, code=0, env=None):
     return replies
 
 
+def time_intelligence(root):
+    # Power BI Import: the same four rows, with and without calendar tags.
+    folder = root / "periods"
+    (folder / "tables").mkdir(parents=True)
+    (folder / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1702\n")
+    (folder / "model.tmdl").write_text("model Model\n\tculture: en-US\n\nref table Dates\nref table Gaps\n")
+    tables = []
+    for name in ("Dates", "Gaps"):
+        text = f"table {name}\n"
+        if name == "Dates":
+            text += ("\n\tmeasure Days = COUNTROWS(Dates)\n"
+                     "\n\tmeasure Period = TOTALYTD([Days], 'Dates Cal')\n"
+                     "\n\tmeasure Nested = [Period]\n"
+                     "\n\tcalendar 'Dates Cal'\n")
+            for unit, col in [("date", "Stamp"), ("year", "Yr"), ("quarter", "Qtr"), ("month", "Mo")]:
+                text += f"\t\tcalendarColumnGroup = {unit}\n\t\t\tprimaryColumn: {col}\n"
+        columns = {"Stamp": "dateTime", "Yr": "integer", "Qtr": "integer", "Mo": "integer"}
+        for col, ty in columns.items():
+            kind = "int64" if ty == "integer" else ty
+            text += f"\n\tcolumn {col}\n\t\tdataType: {kind}\n\t\tsourceColumn: {col}\n"
+        text += f'\n\tpartition {name} = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n'
+        (folder / "tables" / f"{name}.tmdl").write_text(text)
+        tables.append(hosted.table(name, columns, [
+            (f"2024-{day}T00:00:00", "2024", "20241", "2024" + day[:2])
+            for day in ("01-31", "02-01", "02-29", "03-01")]))
+    data = write(root, "period-data.json", {"tables": tables})
+
+    def dates(query, *days, table="Gaps"):
+        return {"id": query.split("(")[0], "kind": "fixture",
+                "input": {"query": f"EVALUATE {query} ORDER BY {table}[Stamp]"},
+                "expect": {"table": {"columns": [{"name": f"{table}[Stamp]", "type": "dateTime"}],
+                                     "rows": [[hosted.cell("dateTime", f"2024-{d}T00:00:00")] for d in days]}}}
+
+    safe = [
+        hosted.case("ordinary", 'EVALUATE ROW("v",CALCULATE([Days],Dates[Mo]=202402))', 2),
+        dates("FIRSTDATE(Gaps[Stamp])", "01-31"),
+        dates('DATESINPERIOD(Gaps[Stamp],dt"2024-02-29",-1,MONTH)', "02-01", "02-29"),
+        *[hosted.case(fn, f'EVALUATE ROW("v",CALCULATE({fn}(COUNTROWS(Gaps),Gaps[Stamp]),Gaps[Mo]=202402))', 2)
+          for fn in ("TOTALYTD", "TOTALQTD", "TOTALMTD")],
+    ]
+
+    def args(cases, inputs=data):
+        return [write(root, "period-tests.json", {"cases": cases}), "--model", folder, "--fixtures", inputs]
+
+    run(args([*safe, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
+                           "01-31", "02-01", "02-29", table="Dates")]))
+    unsafe = [
+        "COUNTROWS(DATESYTD('Dates Cal'))",
+        "[Nested]",
+        "CALCULATE(TOTALYTD([Days],Dates[Stamp]),Dates[Mo]=202402)",
+        'COUNTROWS(DATESINPERIOD(Dates[Stamp],dt"2024-02-29",-1,MONTH))',
+        "CALCULATE([Days],DATESYTD(Dates[Stamp]))",
+        'COUNTROWS(DATESINPERIOD(Gaps[Stamp],dt"2024-02-15",-1,MONTH))',
+    ]
+    mixed, = run(args([safe[0], *[
+        {"id": f"bad{i}", "kind": "fixture", "input": {"query": f'EVALUATE ROW("v",{expr})'},
+         "expect": {"error": ".+"}} for i, expr in enumerate(unsafe)]]), code=2)
+    assert mixed["tests"]["comparisons"] == 1, mixed
+    assert mixed["tests"]["cases"][0]["verdict"] == "passed"
+    for case, reason in zip(mixed["tests"]["cases"][1:], ["calendar"] * 5 + ["stored date"], strict=True):
+        assert case["verdict"] == "notRun" and reason in case["message"], case
+    tables[1]["rows"][0][0] = hosted.cell("dateTime", None)
+    blank = write(root, "period-blank.json", {"tables": tables})
+    for result in run(args(safe[1:], blank), [*args(safe[1:]), "--semantics", "directlake"], code=2):
+        assert result["tests"]["comparisons"] == 0, result
+        assert all(c["verdict"] == "notRun" and "time intelligence" in c["message"]
+                   for c in result["tests"]["cases"]), result
+
+
 def fixture(root):
     for name in ("base", "lake", "edit", "typed"):
         folder = root / name
@@ -164,6 +233,7 @@ def cold(root):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         fixture(Path(folder))
+        time_intelligence(Path(folder))
         examples = Path(__file__).resolve().parents[1] / "examples"
         run([examples / "sales-tests.json", "--model", examples / "sales.json"])
         print("Sales recipe: both original cases passed")

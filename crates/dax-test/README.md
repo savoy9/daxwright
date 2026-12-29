@@ -231,9 +231,30 @@ This is a local comparison, **not** a Power BI result. Confirm by changing
 the target to `local` or `hosted` and removing any semantics override.
 Only Power BI can record snapshots, test roles or users, or measure engine
 performance. Unsupported queries are `notRun`, not expected errors or
-passes. The runner conservatively rejects calendar-based time intelligence,
-`FIRSTDATE`, `DATESINPERIOD`, `TOTALYTD`/`TOTALQTD`/`TOTALMTD`, `TOPNSKIP`,
-and metadata functions. Constant `DATE` offsets use Power BI's 300 ticks
+passes. A calendar declaration no longer blocks the whole model. You can
+read or filter its columns normally. A time-intelligence call that names a
+calendar still needs Power BI, even through a chain of measures. Unused
+measures do not trigger this check. Calculated tables, calculated columns,
+calculation items and injected definitions are checked conservatively.
+
+For Import fixtures, `FIRSTDATE`, `LASTDATE`, `DATESINPERIOD`, `DATESBETWEEN`,
+`PREVIOUSMONTH`, `DATESYTD`/`DATESQTD`/`DATESMTD` and
+`TOTALYTD`/`TOTALQTD`/`TOTALMTD` can run
+with a direct physical date column and no optional arguments. Use nonempty,
+nonblank midnight dates from 1901 onward, without key or uniqueness flags,
+on a table that isn't the one side of a relationship. On tables with calendars
+only return the classic date table directly, e.g.
+`EVALUATE CALCULATETABLE(DATESYTD(Dates[Stamp]), Dates[Mo]=202402)`.
+Using that result as a filter or calculating a total can change which tags
+Power BI clears. `DATEADD` only runs directly under `EVALUATE` because the
+selection may not be contiguous. Its intervals and those of `DATESINPERIOD`
+are `DAY`, `MONTH`, `QUARTER` or `YEAR`. Start `DATESINPERIOD` at a stored
+date (for example `dt"2024-02-29"`) or `MAX` of the same column. These
+checks don't certify generated recipes or Direct Lake.
+See [the Import comparisons](../../docs/adr/0012-local-fixture-answers.md).
+
+The runner also rejects `TOPNSKIP` and metadata functions.
+Constant `DATE` offsets use Power BI's 300 ticks
 per second. The runner refuses arithmetic involving `MIN` and a physical
 date column in either mode: a fractional offset can survive locally even
 when Power BI rounds it. It also refuses currency results returned as

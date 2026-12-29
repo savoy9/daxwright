@@ -208,7 +208,7 @@ function guard(expressions, physicalDates) {
     }).join('\n');
     if (/\b(USERNAME|USERPRINCIPALNAME|USEROBJECTID|NOW|TODAY|UTCNOW|UTCTODAY|RAND|RANDBETWEEN|COLUMNSTATISTICS|INFO\.[\w.]+)\s*\(/i.test(text))
         refuse('Identity, clock, random and metadata queries require Power BI.');
-    if (/\b(DATESINPERIOD|FIRSTDATE|TOPNSKIP|TOTALYTD|TOTALQTD|TOTALMTD)\s*\(/i.test(text))
+    if (/\bTOPNSKIP\s*\(/i.test(text))
         refuse('This time intelligence or paging function requires Power BI.');
     // MIN and the offset may be in different definitions, or hidden by a comparison.
     if (readsDate && /\bMIN\s*\(/i.test(text) && /[+-]/.test(text))
@@ -244,6 +244,7 @@ async function query(input, db, timing) {
         let phase = 'compile';
         try {
             guard([...bodies, dax], physicalDates);
+            if (input.timeRefusals[index]) refuse(input.timeRefusals[index]);
             const begin = clock();
             const part = compiler.compile(dax);
             const compiled = clock();

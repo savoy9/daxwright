@@ -125,6 +125,24 @@ impl Field<'_> {
 }
 
 impl Fixtures {
+    pub(super) fn modern_dates(&self, table: &str, column: &str) -> Option<BTreeSet<&str>> {
+        let input = self.tables.iter().find(|t| t.name == table)?;
+        let index = input.columns.iter().position(|c| c.name == column)?;
+        // Fixture validation already requires canonical ISO dateTimes.
+        let mut dates = BTreeSet::new();
+        for row in &input.rows {
+            let Value::DateTime(value) = &row[index] else {
+                return None;
+            };
+            let date = value.strip_suffix("T00:00:00")?;
+            if date < "1901-" {
+                return None;
+            }
+            dates.insert(date);
+        }
+        (!dates.is_empty()).then_some(dates)
+    }
+
     pub(super) fn verify(
         &self,
         load: &Load,
