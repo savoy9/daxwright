@@ -12,6 +12,26 @@ fn tom_database_identity_and_language_are_not_model_properties() {
 }
 
 #[test]
+fn calculated_table_column_accepts_tom_origin_metadata() {
+    let input = "\
+table Quarry
+\tcolumn 'Pebble code'
+\t\tdataType: int64
+table Clones
+\tcolumn Pebble
+\t\tisNameInferred
+\t\tsourceColumn: [Pebble code]
+\t\tcolumnOrigin: Quarry.'Pebble code'
+\tpartition Clones = calculated
+\t\tsource = Quarry
+";
+    let load = load_tmdl([("tables", input)]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    let column = &load.model.tables[1].columns[0];
+    assert_eq!(column.source_column.as_deref(), Some("[Pebble code]"));
+}
+
+#[test]
 fn partial_declarations_keep_the_expression_file_and_original_bytes() {
     let first = "table T\n\tmeasure 'Net Sales'\n\t\tisHidden\n";
     let second = "\u{feff}table T\r\n\tmeasure 'Net Sales' =\r\n\t\t\t1 +\r\n\t\t\t  [売上]\r\n";
