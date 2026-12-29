@@ -176,11 +176,14 @@ All detected measure and function changes are intentional, even unrelated
 ones. This is **not** a deployment diff.
 
 The query uses the deployed data and identity. It never applies or compares
-data sources, credentials, shared M expressions and parameters, partition
-M or SQL, entity/schema names, source references, refresh policies or role
-membership. A different server parameter or a removed M body does not block
-preview. Partition kind, mode, calculated table DAX and data coverage still
-matter. Annotations, translations, lineage and perspectives are not previewed.
+data sources, credentials, shared M expressions and parameters, physical
+source column mappings, storage defaults, refresh policies or role membership.
+Source partitions can differ in name, count, kind, mode, coverage and source
+text without a warning. For example, a single Import partition can correspond
+to service-generated refresh ranges or a Direct Lake entity. Calculated tables
+must still match, including their DAX and output column mappings. Unknown
+partition kinds fail the load. Annotations, translations, lineage and
+perspectives are not previewed.
 
 Edit requests supplement the binding projection above. For the Rust API,
 use `target.load_for(true)` before `Edits::between`. A pooled service session

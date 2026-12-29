@@ -110,9 +110,10 @@ daxwright run --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'Dispatch
 `--edits` takes the **whole matching definition folder**, not a patch.
 It applies all measure and function expression differences and their transitive
 callers for this query only. It never writes or refreshes a model. It uses
-deployed data even if the folder has different Power Query parameters, Direct
-Lake sources or refresh settings. Structural changes such as a different
-relationship or date variation still [block preview](../crates/dax-live/README.md#previewing-edits).
+deployed data even if the folder has different Power Query parameters, storage
+modes or source partitions. An Import folder can preview against Direct Lake
+or service-generated incremental refresh partitions. Changes to calculated
+tables, relationships or date variations still [block preview](../crates/dax-live/README.md#previewing-edits).
 
 Stdout contains **business data and replay DAX**. Don't log it. Read
 `engine.queries[0].dax` and `resultSets` together. Each row is an array

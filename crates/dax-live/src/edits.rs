@@ -1,16 +1,56 @@
 use crate::{LiveModel, availability_note};
-use dax_model::{Expression, Load, Model, facts};
+use dax_model::{Expression, Load, Model, PartitionKind, facts};
 use dax_semantics::{Bindings, SourceKind, Target, bind_expression, bind_model};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt;
+
+fn source_backed(kind: PartitionKind) -> bool {
+    match kind {
+        PartitionKind::Calculated => false,
+        PartitionKind::Query
+        | PartitionKind::None
+        | PartitionKind::M
+        | PartitionKind::Entity
+        | PartitionKind::PolicyRange
+        | PartitionKind::Inferred
+        | PartitionKind::Parquet => true,
+    }
+}
+
+fn preview_facts(model: &Model) -> Result<facts::Facts, String> {
+    let mut facts = comparable(model)?;
+    facts
+        .get_mut("model")
+        .expect("extracted model")
+        .remove("defaultMode");
+    for t in &model.tables {
+        // Refresh can replace a single folder partition with many service ranges.
+        for p in &t.partitions {
+            if source_backed(p.kind) {
+                facts.remove(&format!("partition|{}|{}", t.name, p.name));
+            }
+        }
+        // Calculated table columns map to the output of a DAX expression.
+        if t.calculation_group.is_none() {
+            for c in &t.columns {
+                if !c.is_calculated_table_column && c.expression.is_none() {
+                    facts
+                        .get_mut(&format!("column|{}|{}", t.name, c.name))
+                        .expect("extracted column")
+                        .remove("sourceColumn");
+                }
+            }
+        }
+    }
+    Ok(facts)
+}
 
 fn comparable(model: &Model) -> Result<facts::Facts, String> {
     let mut facts = facts::extract(model)?;
     facts.remove("order|tables");
     for t in &model.tables {
-        // A preview queries deployed data, never a folder's refresh expression.
         for p in &t.partitions {
-            if p.kind == dax_model::PartitionKind::M {
+            if p.kind == PartitionKind::M {
                 facts
                     .get_mut(&format!("partition|{}|{}", t.name, p.name))
                     .expect("extracted partition")
@@ -52,9 +92,12 @@ impl fmt::Display for Difference {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn differences(expected: &Model, actual: &Model) -> Result<Vec<Difference>, String> {
-    let expected = comparable(expected)?;
-    let mut actual = comparable(actual)?;
+    Ok(compare(comparable(expected)?, comparable(actual)?))
+}
+
+fn compare(expected: facts::Facts, mut actual: facts::Facts) -> Vec<Difference> {
     let mut changes = Vec::new();
     for (key, a) in expected {
         let Some(mut b) = actual.remove(&key) else {
@@ -74,7 +117,7 @@ pub(crate) fn differences(expected: &Model, actual: &Model) -> Result<Vec<Differ
         }
     }
     changes.extend(actual.into_keys().map(Difference::Live));
-    Ok(changes)
+    changes
 }
 
 fn check_settings(folder: &Model, live: &Model) -> Result<(), String> {
@@ -139,7 +182,7 @@ impl<'a> Edits<'a> {
         let model = &folder.model;
         let mut changed = HashSet::new();
         let mut added = HashSet::new();
-        for diff in differences(model, &live.model)? {
+        for diff in compare(preview_facts(model)?, preview_facts(&live.model)?) {
             match &diff {
                 Difference::Field(_, field)
                     if matches!(field.as_str(), "description" | "displayFolder") =>
@@ -211,6 +254,10 @@ impl<'a> Edits<'a> {
             }
         }
         for body in bind_model(model) {
+            // Only the deployed partitions determine which rows the query reads.
+            if body.kind == SourceKind::DataCoverage {
+                continue;
+            }
             let owner = if let Some(m) = &body.measure {
                 format!("measure|{}|{}", m.table, m.name)
             } else if body.kind == SourceKind::UdfBody {
