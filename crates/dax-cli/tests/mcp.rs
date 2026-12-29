@@ -102,6 +102,40 @@ fn offline_mode_limits_both_discovery_and_invocation() {
 }
 
 #[test]
+fn lint_is_explicit_and_folder_only() {
+    let expression = "EVALUATEANDLOG([Billed])";
+    let requests = [
+        request(
+            1,
+            "tools/call",
+            json!({"name":"check","arguments":{"expression":expression}}),
+        ),
+        request(
+            2,
+            "tools/call",
+            json!({"name":"check","arguments":{"expression":expression,"lint":true}}),
+        ),
+        request(
+            3,
+            "tools/call",
+            json!({"name":"check","arguments":{"target":{"desktop":1},"lint":true}}),
+        ),
+    ];
+    for options in [&[LAB][..], &["--offline", LAB]] {
+        let results = session_with(options, &requests);
+        assert_eq!(
+            results[0]["result"]["structuredContent"]["diagnostics"],
+            json!([])
+        );
+        assert_eq!(
+            results[1]["result"]["structuredContent"]["diagnostics"][0]["code"],
+            "evaluateandlog"
+        );
+        assert_eq!(results[2]["error"]["code"], -32602);
+    }
+}
+
+#[test]
 fn check_reports_limited_assistance_in_both_mcp_encodings() {
     let query = "EVALUATE {1 + }\n".repeat(40);
     let replies = session(&[request(

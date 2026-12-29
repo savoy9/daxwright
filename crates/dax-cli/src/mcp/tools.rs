@@ -28,11 +28,15 @@ impl Check {
     }
 }
 
+const LIVE_CHECK_FIELDS: [&str; 3] = ["target", "timeoutMs", "full"];
+
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct CheckArgs {
     #[serde(flatten)]
     input: Check,
+    #[serde(default)]
+    lint: bool,
     #[schemars(with = "Option<Object>")]
     target: Option<Model>,
     timeout_ms: Option<NonZeroU32>,
@@ -444,9 +448,12 @@ fn schema<T: JsonSchema>() -> Value {
 pub(super) fn offline_call(params: &Value) -> bool {
     match params["name"].as_str() {
         Some("lookup") => true,
-        Some("check") => params
-            .get("arguments")
-            .is_none_or(|args| Check::deserialize(args).is_ok()),
+        Some("check") => params.get("arguments").is_none_or(|args| {
+            LIVE_CHECK_FIELDS
+                .iter()
+                .all(|field| args.get(field).is_none())
+                && CheckArgs::deserialize(args).is_ok()
+        }),
         _ => false,
     }
 }
@@ -463,13 +470,17 @@ pub(super) fn list(offline: bool) -> Value {
         false,
     );
     if offline {
+        let mut check = schema::<CheckArgs>();
+        for field in LIVE_CHECK_FIELDS {
+            check["properties"].as_object_mut().unwrap().remove(field);
+        }
         return json!({"tools":[
-            tool("check","Check DAX offline: expression, query or neither (whole TMDL model).",schema::<Check>(),false),
+            tool("check","Check expression, query or whole TMDL model offline. lint:true for conventions instead.",check,false),
             lookup
         ]});
     }
     json!({"tools":[
-        tool("check","Check expression, query or whole model without running DAX. Omit target for TMDL.",schema::<CheckArgs>(),true),
+        tool("check","Check expression, query or model without execution. No target: TMDL; lint:true lints instead.",schema::<CheckArgs>(),true),
         lookup,
         tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
         tool("test",r#"suite: startup .json or {cases:[{id:"a",kind:"dev model",input:{measure:{name:"[M]"}},expect:{value:{kind:"blank"}}}]}. For kind:"fixture" use duckdb, current TMDL, optional import/directlake. First use installs via npm/Git (~17s)."#,schema::<Call<Test>>(),true),
@@ -578,7 +589,9 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
                 value.is_boolean(),
                 "true to preview startup folder edits, not a path or patch",
             ),
-            "full" | "details" | "clearCache" | "rank" => (value.is_boolean(), "true or false"),
+            "full" | "details" | "clearCache" | "rank" | "lint" => {
+                (value.is_boolean(), "true or false")
+            }
             "tolerance" => (
                 value.is_number(),
                 "a nonnegative absolute number for doubles",
@@ -631,6 +644,15 @@ pub(super) fn call(
             }
             let args = parse::<CheckArgs>(args)?;
             let input = args.input.input()?;
+            if args.lint {
+                if args.target.is_some() || args.timeout_ms.is_some() {
+                    return Err("Lint requires a TMDL folder. Omit target and timeoutMs.".into());
+                }
+                return Ok((
+                    crate::lint::offline(folder.ok_or(FOLDER)?, input).unwrap_or_else(refused),
+                    true,
+                ));
+            }
             if let Some(model) = args.target {
                 let target = Execution::from(model.target()?)
                     .reuse_service(cache)

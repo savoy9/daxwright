@@ -21,7 +21,7 @@ fn severity(level: dax_model::Severity) -> Severity {
     }
 }
 
-pub(crate) fn file_span(at: &dax_model::Source) -> SourceSpan {
+pub fn file_span(at: &dax_model::Source) -> SourceSpan {
     SourceSpan {
         source: Source::Tmdl {
             path: at.file.to_string(),
@@ -31,7 +31,7 @@ pub(crate) fn file_span(at: &dax_model::Source) -> SourceSpan {
     }
 }
 
-pub(crate) fn load_diagnostics(load: &Load) -> Vec<Diagnostic> {
+pub fn load_diagnostics(load: &Load) -> Vec<Diagnostic> {
     load.diagnostics
         .iter()
         .map(|d| Diagnostic {

@@ -20,6 +20,10 @@ enum InputLine {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let lint = std::env::args()
+        .any(|arg| arg == "--lint")
+        .then(|| dax_lint::Rules::parse("rules: {}"))
+        .transpose()?;
     let mut loaded = None;
     let (mut accepted_count, mut rejected_count) = (0, 0);
     let (mut refused, mut warnings) = (0, 0);
@@ -31,7 +35,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 loaded = Some(load);
             }
             InputLine::Query { id, accepted, dax } => {
-                let result = check(loaded.as_ref().expect("model first"), Input::Query(&dax));
+                let model = loaded.as_ref().expect("model first");
+                let result = match &lint {
+                    Some(rules) => rules.lint(model, Input::Query(&dax), std::path::Path::new("")),
+                    None => check(model, Input::Query(&dax)),
+                };
                 if accepted {
                     accepted_count += 1;
                     if matches!(result.outcome, Outcome::Refused { .. }) {
@@ -52,8 +60,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     assert_eq!((accepted_count, rejected_count), (7585, 312));
+    let command = if lint.is_some() { "lint" } else { "check" };
     eprintln!(
-        "{accepted_count} accepted by Power BI: {refused} refused by check, {warnings} warning-only"
+        "{accepted_count} accepted by Power BI: {refused} refused by {command}, {warnings} warning-only"
     );
     Ok(())
 }
