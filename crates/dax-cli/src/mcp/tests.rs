@@ -13,6 +13,7 @@ fn live_check_without_a_folder_honors_cancellation_and_never_falls_back() {
         tools::call(
             None,
             &cache,
+            &dax_test::suite::DuckDb::isolated(),
             json!({"name":"check","arguments":args}),
             cancel,
         )
@@ -54,6 +55,7 @@ fn tests_refuse_unsupported_selections_before_connecting_and_confine_saved_suite
         tools::call(
             folder,
             &cache,
+            &dax_test::suite::DuckDb::isolated(),
             json!({"name":"test","arguments":args}),
             cancel,
         )
@@ -128,12 +130,52 @@ fn a_saved_suite_cannot_be_a_link_outside_the_startup_folder() {
     let reply = tools::call(
         Some(&folder),
         &dax_live::ServiceCache::default(),
+        &dax_test::suite::DuckDb::isolated(),
         json!({"name":"test","arguments":{"target":{"desktop":1},"suite":"cases.json"}}),
         cancel,
     );
     std::fs::remove_file(link).unwrap();
     std::fs::remove_dir(folder).unwrap();
     assert!(matches!(reply, Err(reason) if reason.contains("link")));
+}
+
+#[test]
+fn local_tests_require_a_folder_and_reject_live_options_and_fixture_paths() {
+    let db = dax_test::suite::DuckDb::isolated();
+    let cache = dax_live::ServiceCache::default();
+    let call = |folder, args| {
+        tools::call(
+            folder,
+            &cache,
+            &db,
+            json!({"name":"test","arguments":args}),
+            Cancellation::default(),
+        )
+    };
+    let folder = Some(Path::new("../dax-test/tests"));
+    let args = json!({"target":{"duckdb":{"tables":[]}},"suite":{"cases":[]}});
+    assert!(call(None, args.clone()).is_err());
+    for invalid in [
+        json!({"edits":true}),
+        json!({"roles":["Reader"]}),
+        json!({"asUser":"private"}),
+        json!({"target":{"duckdb":"data.json","desktop":1}}),
+        json!({"target":{"duckdb":"data.json","semantics":"unknown"}}),
+        json!({"maxQueries":0}),
+    ] {
+        let mut input = args.clone();
+        input
+            .as_object_mut()
+            .unwrap()
+            .extend(invalid.as_object().unwrap().clone());
+        assert!(call(folder, input).is_err());
+    }
+    let mut input = args;
+    input["target"]["duckdb"] = json!("../tests/dispatch.json");
+    let (result, _) = call(folder, input).unwrap();
+    assert!(
+        matches!(result.outcome, Outcome::Refused { reason, .. } if reason.contains("startup folder"))
+    );
 }
 
 #[test]
@@ -180,6 +222,7 @@ fn profile_checks_modes_and_budgets_before_connecting() {
         tools::call(
             None,
             &cache,
+            &dax_test::suite::DuckDb::isolated(),
             json!({"name":"profile","arguments":args}),
             cancel,
         )

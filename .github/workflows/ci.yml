@@ -86,5 +86,6 @@ jobs:
         run: |
           mbx build --locked --release -p dax-cli
           python3 -B crates/dax-test/tests/duckdb.py target/release/daxwright --cold
+          python3 -B crates/dax-test/tests/mcp_duckdb.py target/release/daxwright
       - name: Build portable crates for WASM
         run: mbx build --locked -p dax-tmdl -p dax-model -p dax-semantics --target wasm32-unknown-unknown

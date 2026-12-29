@@ -300,6 +300,7 @@ fn serve_with(
 
 pub fn serve(folder: Option<&Path>, offline: bool) -> io::Result<()> {
     let cache = dax_live::ServiceCache::default();
+    let db = dax_test::suite::DuckDb::isolated();
     let result = serve_with(
         offline,
         io::stdin().lock().lines(),
@@ -308,7 +309,7 @@ pub fn serve(folder: Option<&Path>, offline: bool) -> io::Result<()> {
             writeln!(stdout, "{response}")?;
             stdout.flush()
         },
-        |params, cancel| tools::call(folder, &cache, params, cancel),
+        |params, cancel| tools::call(folder, &cache, &db, params, cancel),
     );
     cache
         .close()

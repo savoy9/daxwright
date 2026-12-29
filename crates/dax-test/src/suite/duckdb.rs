@@ -12,13 +12,17 @@ use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Mutex, TryLockError};
 use std::time::Duration;
 
 mod recipe;
 pub use recipe::Recipe;
 
 #[derive(Default)]
-pub struct DuckDb(Option<Worker>);
+pub struct DuckDb {
+    worker: Mutex<Option<Worker>>,
+    isolated: bool,
+}
 
 struct Worker {
     child: Child,
@@ -240,8 +244,54 @@ fn inferred(model: &Model) -> Result<Semantics, String> {
 }
 
 impl DuckDb {
+    /// Share the worker, but never the database, between independent callers.
+    pub fn isolated() -> Self {
+        Self {
+            isolated: true,
+            ..Self::default()
+        }
+    }
+
+    fn exchange(
+        &self,
+        request: Json,
+        runner: &Runner,
+        count: usize,
+    ) -> Result<Vec<Answer>, String> {
+        let mut slot = loop {
+            let remaining = runner.remaining()?;
+            match self.worker.try_lock() {
+                Ok(slot) => break slot,
+                Err(TryLockError::WouldBlock) => {
+                    std::thread::sleep(remaining.min(Duration::from_millis(5)));
+                }
+                Err(TryLockError::Poisoned(_)) => return Err("DuckDB worker failed.".into()),
+            }
+        };
+        // Only put a worker back after consuming a complete response. A late
+        // reply after cancellation or timeout must never reach the next call.
+        let worker = if let Some(mut worker) = slot.take()
+            && worker
+                .child
+                .try_wait()
+                .map_err(|e| e.to_string())?
+                .is_none()
+        {
+            worker
+        } else {
+            Worker::start()?
+        };
+        let answers = worker.exchange(request, runner)?;
+        runner.remaining()?;
+        if answers.len() != count {
+            return Err("Missing local answers.".into());
+        }
+        *slot = Some(worker);
+        Ok(answers)
+    }
+
     pub(super) fn execute(
-        &mut self,
+        &self,
         suite: &Suite,
         run: &Run<'_>,
         recipe: Option<&Recipe>,
@@ -302,16 +352,9 @@ impl DuckDb {
                 .collect::<Result<Vec<_>, _>>()?;
             let schemas: Vec<_> = suite.cases.iter().map(expected_types).collect();
             let request = json!({"model":compiler_model(model)?, "semantics":semantics, "queries":dax,
-                "schemas":schemas,
+                "schemas":schemas, "isolated":self.isolated,
                 "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows});
-            runner.remaining()?;
-            if self.0.is_none() {
-                self.0 = Some(Worker::start()?);
-            }
-            let answers = self.0.as_ref().unwrap().exchange(request, &runner)?;
-            if answers.len() != dax.len() {
-                return Err("Missing local answers.".into());
-            }
+            let answers = self.exchange(request, &runner, dax.len())?;
             for (i, (answer, dax)) in answers.into_iter().zip(dax).enumerate() {
                 attempted += 1;
                 let case = &suite.cases[i];
@@ -343,7 +386,6 @@ impl DuckDb {
             runner.remaining().map(|_| ())
         })();
         if status.is_err() {
-            self.0 = None;
             for case in &mut report.cases {
                 if case.verdict == TestVerdict::NotRun {
                     case.message = "Local setup or execution failed. See JSON reason.".into();

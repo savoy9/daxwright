@@ -200,6 +200,9 @@ injected alongside query functions. Use `--edits` for a candidate or
 `--next` for a batch of independent argument lists. One worker serves all
 cases and variants, replacing only changed input tables. Each variant has
 its own budget, JSON line and verdict; the largest exit code wins.
+For the [MCP `test` tool](../../docs/commands.md#run-expected-results-over-mcp),
+save the edited TMDL and call again with `target: {"duckdb":"data.json"}`.
+Only the worker stays warm between calls, not the database.
 
 ```sh
 daxwright test tests/cases.json --model definition --fixtures tests/data.json --target duckdb \

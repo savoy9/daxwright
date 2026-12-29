@@ -22,7 +22,7 @@ output, [check what changed](docs/releases/v0.2.0.md#changes-for-callers).
 | [`equiv`](docs/commands.md#compare-a-rewrite) | Compare a measure with its rewrite under sampled filters and replay any mismatch. | Both |
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |
 | [`fixture`](crates/dax-test/#kept-import-fixtures) | Deploy a seeded synthetic Import model for repeated measurements, list it or remove it. **This writes a kept model to your workspace.** | CLI only |
-| [`test`](docs/commands.md#run-a-test-suite) | Check expected results on an existing model. The CLI also supports private snapshots and synthetic rows [locally](crates/dax-test/#local-fixtures) or [in the service](crates/dax-test/#hosted-fixtures). **Hosted fixtures write a temporary model to your workspace.** | Both; snapshots and fixtures CLI only |
+| [`test`](docs/commands.md#run-a-test-suite) | Check expected results on an existing model or run [synthetic rows in DuckDB](crates/dax-test/#duckdb-fixtures) without sign-in. **Hosted fixtures write a temporary model to your workspace.** | Both; snapshots and Power BI fixture setup CLI only |
 | [`profile`](crates/dax-profile/) | Rank a slow report's outputs in one call or compare query times before and after an edit. See [cache precautions](#register-the-mcp-server). | Both |
 | [`match`](docs/commands.md#match-queries-offline) | Group saved queries or compare Performance Analyzer captures across models by normalized query text, not results. | CLI only |
 | [`cleanup`](crates/dax-profile/#recovering-a-trace) | Remove a trace or [fixture model](crates/dax-test/#fixtures-and-targets) after an interrupted run. | CLI only |
@@ -200,7 +200,9 @@ or the whole `.SemanticModel` folder.
 
 - **Live only:** Set `$model = $null`. Pass `target` to `check`
   and [inline cases](docs/commands.md#run-a-test-suite) to `test`. A folder
-  is needed for `lookup`, offline checks, saved filenames and local edits.
+  is needed for `lookup`, offline checks, saved filenames, local edits and
+  [DuckDB tests](docs/commands.md#run-expected-results-over-mcp). The first
+  DuckDB call installs packages with npm and Git.
 - **Offline only:** Keep the folder and use `tools = @('check', 'lookup')`.
   **Also set `$serverArgs = @('mcp', '--offline')`** before
   appending the folder. The tool list alone allows live `check`.
