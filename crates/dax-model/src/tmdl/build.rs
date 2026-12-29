@@ -72,6 +72,9 @@ impl Loader {
             description: t.description(),
             is_hidden: t.flag("ishidden"),
             is_private: t.flag("isprivate"),
+            is_auto_date: ["__PBI_LocalDateTable", "__PBI_TemplateDateTable"]
+                .iter()
+                .any(|name| t.find("annotation", name).is_some_and(|a| a.flag("value"))),
             default_detail_rows: t.definition("defaultdetailrowsdefinition"),
             columns,
             measures: t.all("measure").map(measure).collect(),

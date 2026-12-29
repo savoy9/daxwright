@@ -7,6 +7,7 @@ const LAB: &str = "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definit
 fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
     for name in [
         "check",
+        "lint",
         "lookup",
         "match",
         "run",
@@ -32,6 +33,43 @@ fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
             assert!(line.contains(&format!("daxwright {name} ")), "{line}");
         }
     }
+}
+
+#[test]
+fn lint_discovers_sparse_rules_without_altering_check() {
+    let root = std::env::temp_dir().join(format!("daxwright-lint-{}", std::process::id()));
+    let folder = root.join("definition");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::create_dir(root.join(".git")).unwrap();
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::write(
+        folder.join("model.tmdl"),
+        "table T\n\tmeasure M = IFERROR(1, 0)\n",
+    )
+    .unwrap();
+    let path = folder.to_str().unwrap();
+    assert_eq!(command("lint", &[path]).diagnostics[0].code, "iferror");
+    std::fs::write(root.join("daxlint.yaml"), "rules:\n  iferror: error\n").unwrap();
+    assert_eq!(command("lint", &[path]).outcome.exit_code(), 2);
+    assert_eq!(command("lint", &[path, "--init"]).outcome.exit_code(), 0);
+    assert_eq!(command("lint", &[path]).outcome.exit_code(), 0);
+    let config = folder.join("daxlint.yaml");
+    std::fs::write(&config, "rules:\n  iferrors: error\n").unwrap();
+    assert_eq!(command("lint", &[path, "--init"]).outcome.exit_code(), 2);
+    assert!(
+        matches!(command("lint", &[path]).outcome, dax_contract::Outcome::Refused {reason,..} if reason.contains("iferrors"))
+    );
+    assert!(check(&[path]).diagnostics.is_empty());
+    let explicit = root.join("daxlint.yaml");
+    let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .args(["lint", path, "--rule", "iferror", "--config"])
+        .arg(explicit)
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let yaml = String::from_utf8(out.stdout).unwrap();
+    assert!(yaml.contains("severity: error") && yaml.contains("pattern: IFERROR"));
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 fn check(args: &[&str]) -> CommandResult {

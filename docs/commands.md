@@ -14,6 +14,7 @@ in your client no longer prevents `check` from reading live metadata.
 | Task | Command | MCP |
 |---|---|---|
 | [Check a model, expression or query](#check-dax) | `check` | Yes |
+| [Lint DAX and relationships offline](#lint-dax) | `lint` | Folder `check` with `lint: true` |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
@@ -119,6 +120,116 @@ query, expression or model body, counted before grouping. Beyond that it sets
 `truncated: true` and returns the remaining parser diagnostics in order,
 without grouping, extra hints or fixes. This limit cuts off assistance, not
 diagnostics. The separate [MCP](#register-the-mcp-server) reply size limit still applies.
+
+## Lint DAX
+
+`check` asks whether DAX is valid. `lint` flags conventions and possible
+mistakes, not errors in the language. Neither runs the DAX. Start without
+configuration, sign-in or a network connection:
+
+```powershell
+$model = 'benchmarks/agent-eval/DispatchLab.SemanticModel/definition'
+daxwright lint $model
+daxwright lint $model --expression 'IFERROR([Billed], 0)'
+daxwright lint $model --rule iferror
+daxwright lint $model --init
+```
+
+`--init` creates `daxlint.yaml` in the model folder with every built-in
+rule commented out. It won't overwrite a file. Keep the `rules:` line and
+add just the changes you want under it, for example:
+
+```yaml
+rules:
+  iferror: error
+  use-summarizecolumns:
+    severity: warning
+    pattern: ADDCOLUMNS(SUMMARIZE($...), $...)
+    message: Consider SUMMARIZECOLUMNS and compare results with equiv.
+    bad: ADDCOLUMNS(SUMMARIZE(Dispatch, Dispatch[Units]), "Bill", [Billed])
+    good: SUMMARIZECOLUMNS(Dispatch[Units], "Bill", [Billed])
+```
+
+Run the expression again: `iferror` now exits 2. Try the new rule:
+
+```powershell
+daxwright lint $model --expression 'ADDCOLUMNS(SUMMARIZE(Dispatch, Dispatch[Units]), "Bill", [Billed])'
+daxwright lint $model --rule use-summarizecolumns
+```
+
+The CLI uses the nearest `daxlint.yaml` from the model folder through the
+Git root, or only the folder outside Git. `--config <file>` selects one file
+instead (also for `--init` and `--rule`). `--rule` prints the effective YAML
+definition. Commit only overrides: unlisted rules and fields inherit updates.
+For MCP use `check` with `{"lint":true,"expression":"[Billed] / 0"}` **instead**
+of a validity check. It reads only the startup folder's config, never a
+parent, explicit path or live target. Omit the expression for the whole
+model. Both interfaces also accept a query instead (`--query` on the CLI).
+As with `check`, `-` reads DAX from stdin. Single inputs skip model-wide rules.
+
+### Rules and settings
+
+The default severities are `warning` and `info`. Either exits 0 (`ok`).
+Use `error` to fail CI (`refused`, 2), or `off` to disable a rule. Bad input,
+including unknown rules and settings, also exits 2. If syntax recovery or
+fingerprinting prevents full coverage, expect `degraded` (1) unless there
+are errors. Run `check` separately for validity.
+
+| Rule | Default | What triggers it |
+|---|---|---|
+| `unused-variable` | warning | A `VAR` with no reference in its scope |
+| `evaluateandlog` | warning | An `EVALUATEANDLOG` call |
+| `calculate-variable` | warning | The first argument of `CALCULATE` is a variable, already evaluated |
+| `filter-table` | info | A direct whole-table `FILTER` with a simple column comparison in a calculation filter argument. Skips `ALL`/`ALLSELECTED` and calculations that directly reference other tables, since expanded-table effects can be intentional |
+| `iferror`, `iserror` | warning | Calls to `IFERROR` or `ISERROR`, respectively |
+| `duplicate-measure` | info | Each measure after the first with the same [exact ID](#query-ids) syntax, not necessarily the same result. Excludes single literals, often placeholders |
+| `unqualified-column` | warning | A bound model column written without its table, including in role filters and calculated columns. `LOOKUPVALUE` search columns use the result table. Skips virtual columns without a table and Power BI's generated date calculations |
+| `qualified-measure` | info | A measure whose table prefix can safely be omitted |
+| `divide` | warning | `/` with a potentially zero denominator. `possible-zero` recognizes nonzero numeric literals, simple variable initializers, positive `MAX` bounds and direct `IF` guards. `always` flags every `/` |
+| `inactive-relationship` | info | No `USERELATIONSHIP` activation found in model DAX (not a claim about reports) |
+| `relationship-type` | warning | Both endpoint types are known and differ |
+| `userelationship-rls` | warning | A relationship endpoint or the expression's home table has a role filter |
+| `comments` | off | Set `all` or `todo` to warn on every DAX comment or only those containing `TODO` (case insensitive) |
+
+Use a single severity or option, or a map for multiple settings. For
+example, to flag all divisions except one specific slash, copy its
+`span.start` and the file path **relative to the model**:
+
+```yaml
+rules:
+  divide:
+    option: always
+    severity: info
+    ignore: [{file: tables/Dispatch.tmdl, start: 123}]
+  evaluateandlog:
+    message: Remove EVALUATEANDLOG before opening a PR.
+```
+
+`ignore` applies to that rule at exactly that UTF-8 byte offset; update it
+when the file moves or earlier edits shift the finding. `diagnostics[].code`
+is the rule name. The [same span and replacement contract](#check-dax)
+applies. Mechanical suggestions are checked by binding the edited DAX again.
+No files are rewritten. For changes that could affect results, compare with
+`equiv`; don't delete measures based on model usage, since reports aren't visible.
+
+### Write a pattern
+
+`iferror`, `iserror` and `evaluateandlog` are editable patterns. The other
+built-ins use code and accept only severity, `ignore` and the listed options.
+New rules need a lowercase name (letters, digits and hyphens), `severity`,
+`message`, `pattern`, `bad` and `good`. Each example is a DAX expression:
+`bad` must contain a match and `good` must not. Every load tests the merged
+definition, even for a disabled pattern. No model or engine is needed for
+those tests. Patterns never supply fixes.
+
+Patterns match syntax subtrees, not substrings. Whitespace, comments and
+ASCII name case don't matter; parentheses, argument order, explicit omissions
+and string literal case do. `$x` matches one subtree. Reuse a name for the
+same syntax, e.g. `IF($condition, $x, $x)`. `$...` stands for zero or more
+argument slots, once per list. `FORMAT($value, $format)` won't match a
+third argument; `FORMAT($value, $format, $...)` will. Dollars in strings
+and comments are literal. Quote YAML scalars starting with `[` or use `|-`
+for multiline DAX.
 
 ## Find definitions
 
@@ -492,7 +603,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 
 | Tool | Example arguments | Result |
 |---|---|---|
-| `check` | `{}`, `{"expression":"[Billed]"}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL. A target reads live metadata instead, never executes DAX. Omit expression and query for the whole model. |
+| `check` | `{}`, `{"expression":"[Billed]"}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL; add `lint: true` for [lint instead](#lint-dax). A target reads live metadata instead, never executes DAX. Omit expression and query for the whole model. |
 | `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | [Matching definitions](#find-definitions) with DAX and source spans where available. Page with `offset`. |
 | `run` | `{"target":{"desktop":12345},"expression":"[Billed]"}` | Get typed rows. For debugging, run the original `query` and note the exact output labels. |
 | `test` | `{"target":{"desktop":12345},"suite":"cases.json"}` or `{"target":{"duckdb":"data.json"},"suite":"cases.json"}` | [Run saved or inline assertions](#run-expected-results-over-mcp) on a live model or synthetic fixtures. |

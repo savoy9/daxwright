@@ -15,7 +15,7 @@ mod check;
 mod model_lookup;
 
 pub use bind::*;
-pub use check::{Input, check};
+pub use check::{Input, check, file_span, load_diagnostics};
 pub use model_lookup::lookup_model;
 
 /// Iterate in canonical (uppercase, ASCII) name order.

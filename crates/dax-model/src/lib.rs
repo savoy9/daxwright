@@ -60,6 +60,8 @@ pub struct Table {
     pub description: Option<String>,
     pub is_hidden: bool,
     pub is_private: bool,
+    /// Power BI marks generated local and template date tables in TMDL.
+    pub is_auto_date: bool,
     pub default_detail_rows: Option<Expression>,
     pub columns: Vec<Column>,
     pub measures: Vec<Measure>,
