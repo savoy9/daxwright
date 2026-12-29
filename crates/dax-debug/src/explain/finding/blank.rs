@@ -91,7 +91,7 @@ pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
                     None
                 }
             }
-            (Operation::Call("SUMX" | "AVERAGEX" | "MAXX" | "MINX", 2), [input, body]) => {
+            (Operation::Call(name, n), [input, body]) if support::rows(name, *n).blank => {
                 if matches!(steps[*input].value(), Some(Answer::Rows(_, info, _)) if info.row_count == 0)
                 {
                     return finish(NoRows);
@@ -122,7 +122,7 @@ pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
                 }
                 None
             }
-            (Operation::ColumnCall("SUM" | "AVERAGE" | "MAX" | "MIN" | "SELECTEDVALUE", ..), _) => {
+            (Operation::ColumnCall(name, ..), _) if support::column(name).blank.is_some() => {
                 return at;
             }
             _ => s.forwarded(steps, at),
@@ -184,14 +184,11 @@ pub fn why_blank<'a>(
             report.evidence = Some((*slot, value.clone()));
         }
         if blank(step)
-            && let Operation::ColumnCall(
-                name @ ("SUM" | "AVERAGE" | "MAX" | "MIN" | "SELECTEDVALUE"),
-                table,
-                column,
-            ) = &step.op
+            && let Operation::ColumnCall(name, table, column) = &step.op
+            && let Some(check) = support::column(name).blank
         {
             let table = dax_core::quote_table_name(table);
-            let selected = *name == "SELECTEDVALUE";
+            let selected = check == support::BlankCheck::VisibleValues;
             let witness = if selected {
                 let column = dax_core::quote_bracketed_name(column);
                 format!("COALESCE(COUNTROWS(VALUES({table}{column})),0)")

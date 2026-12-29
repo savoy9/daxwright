@@ -3,6 +3,7 @@ use super::*;
 use dax_contract::{Column, ProbeChildren, ProbeRows, ResultSet, Value};
 use dax_model::DataType;
 use std::ops::Range;
+use support::Capture;
 
 mod proof;
 mod shape;
@@ -82,7 +83,7 @@ fn matches_type(value: &Value, kind: DataType) -> bool {
 }
 
 struct Iteration {
-    name: &'static str,
+    kind: Capture,
     original: String,
     body: String,
     body_start: usize,
@@ -125,7 +126,7 @@ impl Source {
     // A Boolean calculation filter iterates the distinct combinations of
     // its row reads, not the visible rows or columns consumed by aggregations.
     pub fn predicate(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
-        use dax_semantics::{FilterEffect, Iteration as Iter, Kind, Return};
+        use dax_semantics::Kind;
         let mut pending = vec![id];
         let mut keys = vec![];
         let mut base = None;
@@ -144,10 +145,7 @@ impl Source {
                         .all(|e| b.kind(e) == N::LiteralExpression) => {}
                 N::CallExpression => {
                     let f = lookup(b.call(n))?;
-                    if f.returns != Return::Scalar
-                        || f.iteration() != Iter::None
-                        || f.filter_effect() != FilterEffect::Unchanged
-                    {
+                    if !support::unchanged_scalar(f) {
                         return None;
                     }
                     let args = b.args(n);
@@ -188,7 +186,7 @@ impl Source {
         Some(Self {
             filter: None,
             iteration: Some(Iteration {
-                name: "FILTER",
+                kind: Capture::Filter,
                 original: format!("FILTER({table},{body})"),
                 body: body.into(),
                 body_start: b.range(id).start,
@@ -259,20 +257,13 @@ impl Source {
         self.filter.is_some()
     }
 
-    pub fn iterator(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
+    pub fn iterator(model: &Model, b: &Body<'_>, id: Id, kind: Capture) -> Option<Self> {
         let [table, body] = b.args(id)[..] else {
             return None;
         };
-        let name = b.call(id);
-        if !matches!(
-            name,
-            "SUMX" | "AVERAGEX" | "MAXX" | "MINX" | "MEDIANX" | "FILTER"
-        ) {
-            return None;
-        }
         let mut source = Self::table(model, b, table)?;
         source.iteration = Some(Iteration {
-            name,
+            kind,
             original: b.raw(id).into(),
             body: b.raw(body).into(),
             body_start: b.range(body).start,
@@ -326,7 +317,7 @@ impl Source {
         // an explicit FILTER, it has a distinct same-table key domain.
         self.iteration
             .as_ref()
-            .is_none_or(|i| i.name != "FILTER" || i.range.start == i.body_start)
+            .is_none_or(|i| i.kind != Capture::Filter || i.range.start == i.body_start)
     }
 
     pub fn scalar(&self) -> bool {
@@ -370,13 +361,11 @@ impl Source {
             body.replace_range(range, &format!("{p}captured"));
             body = format!("VAR {p}captured = ({child})\nRETURN {body}");
         }
-        let expr = if i.name == "FILTER" {
-            format!("FILTER({table},{body})")
-        } else {
-            format!(
-                r#"{}(ADDCOLUMNS({table},"{p}full",{body}),[{p}full])"#,
-                i.name
-            )
+        let expr = match i.kind {
+            Capture::Filter => format!("FILTER({table},{body})"),
+            Capture::Aggregate(name) => {
+                format!(r#"{name}(ADDCOLUMNS({table},"{p}full",{body}),[{p}full])"#)
+            }
         };
         Ok((i.range.start - start..i.range.end - start, expr))
     }
@@ -400,12 +389,13 @@ impl Source {
             };
             fields.push_str(&format!(r#", "{p}child", [{p}v]"#));
             let parent = &i.original;
-            if i.name == "FILTER" {
-                check.push_str(&format!(
+            match i.kind {
+                Capture::Filter => check.push_str(&format!(
                     " && COUNTROWS(FILTER({p}rows,[{p}full])) == COUNTROWS({parent})"
-                ));
-            } else {
-                check.push_str(&format!(" && {}({p}rows,[{p}full]) == ({parent})", i.name));
+                )),
+                Capture::Aggregate(name) => {
+                    check.push_str(&format!(" && {name}({p}rows,[{p}full]) == ({parent})"))
+                }
             }
             format!(
                 r#"ADDCOLUMNS({},"{p}full",{},"{p}v",IF(({reached})==1,{child},IF(ISBLANK({reached}),"U","X")))"#,

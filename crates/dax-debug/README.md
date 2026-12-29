@@ -480,6 +480,18 @@ arithmetic or simple column selections. The selection query covers up to 128
 call/group pairs; larger paths retain ordinary guards. Expansion is bounded
 to 256 body steps and 64 KiB of source per capture.
 
+## Adding debugger support for a function
+
+Start in [support.rs](src/support.rs), not the language catalog. For an
+iterator, choose its argument path, table input, capture, independent proof
+for input and body, nested check, grouped filter, blank and calculation-item
+roles. Check each arity separately. Leave unverified roles off: being able
+to replay rows does not establish why an aggregate is blank.
+
+Add accepted and refused examples to the [iterator tests](src/tests/iteration.rs).
+Keep the proof bound to the original expression, not the replay. Check the
+rows against Desktop and include a damaged replay that keeps the same total.
+
 ## Limits
 
 [Projection tracing](src/visual.rs) follows the selected result through

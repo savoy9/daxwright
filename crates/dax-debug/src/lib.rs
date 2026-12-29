@@ -11,6 +11,7 @@ mod explain;
 mod items;
 mod replay;
 mod rows;
+mod support;
 #[cfg(test)]
 mod tests;
 mod visual;

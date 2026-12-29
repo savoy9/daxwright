@@ -91,7 +91,7 @@ fn desktop_boolean_filters() {
                         };
                         let a = analyze(&live.model,&q,&cell(0)).unwrap();
                         let damage = depot == Some("East");
-                        rows += check_predicate(r,c,&a,step,&oracle,damage);
+                        rows += check_predicate(r,c,&live.model,&a,step,&oracle,damage);
                         selections+=1;
                         detected+=usize::from(damage);
                     }
@@ -109,6 +109,7 @@ fn desktop_boolean_filters() {
 fn check_predicate(
     r: &mut Runner,
     c: &mut dax_live::Sessions,
+    model: &Model,
     a: &Analysis,
     step: &str,
     oracle: &str,
@@ -116,7 +117,9 @@ fn check_predicate(
 ) -> usize {
     let path = &node(a, step).path;
     let p = a.plan(path).unwrap();
-    assert!(!a.unclassified.contains(&a.occurrence(path).unwrap()));
+    let at = a.occurrence(path).unwrap();
+    assert!(!a.unclassified.contains(&at));
+    let proof = a.proof(model, at, &cell(0)).unwrap();
     let first = r.report().queries.len();
     // A visible-only domain can still reproduce the parent.
     let broken = p
@@ -131,6 +134,7 @@ fn check_predicate(
     for text in [a.query.as_str(), &p.dax, oracle]
         .into_iter()
         .chain(damage.then_some(broken.as_str()))
+        .chain(proof.as_ref().map(|p| p.plan.dax.as_str()))
     {
         let query = r.prepare(Dax::Query(text), &Edits::default()).unwrap();
         r.execute(c, query)
@@ -138,7 +142,12 @@ fn check_predicate(
     }
     assert!(!r.truncated() && !r.has_engine_warnings());
     let sets = &r.report().queries[first..];
-    let compare = |j: usize| p.compare(&sets[0].result_sets, &sets[j].result_sets, &cell(0), 0);
+    let base = &sets[0].result_sets;
+    let evidence = proof.as_ref().map(|p| {
+        p.evidence(base, &sets.last().unwrap().result_sets, 0)
+            .unwrap()
+    });
+    let compare = |j: usize| p.single(base, &sets[j].result_sets, &cell(0), 0, evidence);
     let mut control = sets[2].result_sets[0].rows.clone();
     let replay::Answer::Rows(mut set, info, _) =
         compare(1).unwrap_or_else(|e| panic!("{}: {e:?}", a.query))
@@ -153,6 +162,7 @@ fn check_predicate(
     if damage {
         match compare(3) {
             Ok(replay::Answer::Rows(wrong, ..)) => assert_ne!(wrong.rows.len(), control.len()),
+            Err(e) if evidence.is_some() => assert_eq!(e.code, "probe-row-proof"),
             Err(e) => assert_eq!(e.code, "probe-recombination"),
             _ => panic!(),
         }

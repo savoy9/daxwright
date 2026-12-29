@@ -101,15 +101,11 @@ impl Expansion<'_> {
                 N::IdentifierName
                     if iterator && matches!(b.target(id), Some(Target::Variable(_))) => {}
                 N::CallExpression => match (b.call(id), b.args(id).as_slice()) {
-                    (
-                        "SUM" | "MIN" | "MAX" | "AVERAGE" | "COUNT" | "COUNTBLANK"
-                        | "DISTINCTCOUNT" | "SELECTEDVALUE",
-                        [col],
-                    ) if column(&b, *col) => (),
+                    (name, [col]) if support::column(name).item && column(&b, *col) => (),
                     ("LEN", [arg]) => stack.push(*arg),
                     ("COUNTROWS", [t]) if matches!(b.target(*t), Some(Target::Table(_))) => (),
                     ("BLANK", []) => (),
-                    ("SUMX" | "AVERAGEX" | "MAXX", [input, expr]) if iterator => {
+                    (name, [input, expr]) if iterator && support::rows(name, 2).item => {
                         let mut domain = *input;
                         while b.call(domain) == "FILTER" {
                             let [base, test] = *b.args(domain).as_slice() else {
@@ -184,7 +180,7 @@ pub(super) fn iterator(model: &Model, a: &Analysis, call: &Call) -> Option<Analy
     if call.depth != 0
         || !matches!(
             a.operations.get(original[0].path.last()?),
-            Some(context::Operation::Call("SUMX" | "AVERAGEX" | "MAXX", 2))
+            Some(context::Operation::Call(name, n)) if support::rows(name, *n).item
         )
     {
         return None;

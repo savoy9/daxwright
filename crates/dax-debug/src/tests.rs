@@ -813,7 +813,7 @@ fn desktop_rows() {
     let predicate = replay("Dispatch[Units]>100");
     assert_eq!(predicate.rows.as_ref().unwrap().row_count, 3);
     assert_eq!(
-        report.queries[predicate.query].result_sets[0].rows[0].last(),
+        report.queries[predicate.query].result_sets[predicate.result_set].rows[0].last(),
         Some(&Boolean(false))
     );
 }

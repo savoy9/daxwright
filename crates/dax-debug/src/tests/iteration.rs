@@ -3,6 +3,53 @@ use super::*;
 use dax_contract::ProbeChildren;
 
 #[test]
+fn iterator_input_and_body_have_separate_replay_requirements() {
+    let model = fixture();
+    for (function, extra, input_error, body_error) in [
+        ("SUMX", "", None, None),
+        ("AVERAGEX", "", None, None),
+        ("MAXX", "", None, None),
+        ("MINX", "", None, None),
+        ("MEDIANX", "", None, None),
+        ("MAXX", ",TRUE()", None, Some("probe-iterator")),
+        (
+            "MINX",
+            ",TRUE()",
+            Some("probe-untested"),
+            Some("probe-iterator"),
+        ),
+        ("PRODUCTX", "", Some("probe-table"), Some("probe-iterator")),
+    ] {
+        let input = "VALUES(Dispatch[Rate])";
+        let q = card(&format!(
+            "{function}({input},IF(Dispatch[Rate]>5,[Total Units],0){extra})"
+        ));
+        let a = analyze(&model, &q, &cell(0)).unwrap();
+        for (step, error) in [(input, input_error), ("[Total Units]", body_error)] {
+            let path = &node(&a, step).path;
+            let plan = a.plan(path);
+            assert_eq!(
+                plan.as_ref().err().map(|d| d.code.as_str()),
+                error,
+                "{q}: {step}"
+            );
+            if error.is_none() && step != input {
+                let proof = a
+                    .proof(&model, a.occurrence(path).unwrap(), &cell(0))
+                    .unwrap()
+                    .unwrap();
+                assert!(
+                    proof
+                        .plan
+                        .dax
+                        .contains("CONCATENATEX(VALUES(Dispatch[Rate])")
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn losing_a_nonwinning_color_is_not_a_complete_maximum() {
     // Original child logs from the synthetic Ink/Outlet matrix. In all
     // four cells the one-row packet and its own count pass reconstruction.
@@ -35,6 +82,9 @@ fn split_filter_checks_the_consumer_not_just_the_selected_expression() {
     for (body, step, admitted) in [
         ("COUNTROWS(Dispatch)", "Dispatch", true),
         ("SUMX(Dispatch,[Total Units])", "[Total Units]", true),
+        ("MINX(Dispatch,[Total Units])", "[Total Units]", true),
+        ("AVERAGEX(Dispatch,[Total Units])", "[Total Units]", true),
+        ("MEDIANX(Dispatch,[Total Units])", "[Total Units]", false),
         (
             "MAXX(VALUES(Dispatch[Rate]),[Total Units])",
             "[Total Units]",

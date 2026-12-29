@@ -2,7 +2,6 @@
 //! companion's expression, frames, domain or reconstruction.
 use super::*;
 use context::Frame;
-use dax_semantics::{FilterEffect, Iteration, Return};
 use items::RowStep;
 
 fn unsupported() -> Box<Diagnostic> {
@@ -400,20 +399,16 @@ impl Scan<'_> {
                         .position(|&n| n == child)
                         .ok_or_else(unsupported)?;
                     let name = b.call(parent);
+                    let rows = support::rows(name, args.len());
+                    let guard = support::guard(name);
                     match (name, i) {
-                        ("SUMX" | "MAXX" | "MINX" | "MEDIANX" | "AVERAGEX" | "FILTER", 1)
-                            if args.len() == 2 =>
-                        {
+                        (_, 1) if rows.prove_body => {
                             let source =
                                 Source::table(self.model, b, args[0]).ok_or_else(unsupported)?;
                             expr = self.project(b, source, Some(child), Some(expr))?;
                         }
-                        (
-                            "SUMX" | "MAXX" | "MINX" | "MEDIANX" | "AVERAGEX" | "FILTER"
-                            | "COUNTROWS",
-                            0,
-                        ) if expr.levels > 0 => {}
-                        ("IF", 1 | 2) => {
+                        (_, 0) if rows.prove_input && expr.levels > 0 => {}
+                        (_, 1 | 2) if matches!(guard, Some(support::Guard::If)) => {
                             let test = b.raw(args[0]);
                             expr.text = if i == 1 {
                                 format!(r#"IF({test},{},"U")"#, expr.text)
@@ -436,16 +431,8 @@ impl Scan<'_> {
                                 expr = self.project(b, source, Some(child), Some(expr))?;
                             }
                         }
-                        (
-                            "IF" | "SWITCH" | "COALESCE" | "IFERROR" | "AND" | "OR" | "DIVIDE"
-                            | "SELECTEDVALUE" | "CONTAINSROW",
-                            1..,
-                        ) => return Err(unsupported()),
-                        _ if lookup(name).is_some_and(|f| {
-                            f.returns == Return::Scalar
-                                && f.iteration() == Iteration::None
-                                && f.filter_effect() == FilterEffect::Unchanged
-                        }) => {}
+                        (_, 1..) if guard.is_some() => return Err(unsupported()),
+                        _ if lookup(name).is_some_and(support::unchanged_scalar) => {}
                         _ => return Err(unsupported()),
                     }
                 }
