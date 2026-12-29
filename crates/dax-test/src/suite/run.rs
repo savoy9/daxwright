@@ -11,6 +11,8 @@ use dax_model::Load;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+const CHANGED: &str = "The model changed during the test run. Run the suite again.";
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Snapshot {
@@ -273,38 +275,40 @@ impl Suite {
         let status = if unsupported {
             Err("Fixture and snapshot cases require the CLI. No cases ran; select only dev model assertions.".into())
         } else {
-            runner.with_catalog(target, |runner, sessions, metadata| {
-                let (before, live) =
-                    runner.snapshot_and_load(sessions, metadata, edits.is_some())?;
-                let (suite, edits) = match edits {
-                    Some(folder) => (
-                        catalog.bind(folder, selected)?,
-                        Edits::between(&live, folder)?,
-                    ),
-                    None => (
-                        catalog.bind(
-                            &Load {
-                                model: live.model,
-                                diagnostics: vec![],
-                            },
-                            selected,
-                        )?,
-                        Edits::default(),
-                    ),
-                };
-                report.injected_definitions = edits.definition_count();
-                suite.execute(
-                    TestKind::DevModel,
-                    &mut Live {
-                        runner,
-                        sessions,
-                        edits,
-                    },
-                    &BTreeMap::new(),
-                    &mut report,
-                )?;
-                Self::verify_model(runner, sessions, before)
-            })
+            runner.with_model(
+                target,
+                edits.is_some(),
+                CHANGED,
+                |runner, sessions, live, _| {
+                    let (suite, edits) = match edits {
+                        Some(folder) => (
+                            catalog.bind(folder, selected)?,
+                            Edits::between(&live, folder)?,
+                        ),
+                        None => (
+                            catalog.bind(
+                                &Load {
+                                    model: live.model,
+                                    diagnostics: vec![],
+                                },
+                                selected,
+                            )?,
+                            Edits::default(),
+                        ),
+                    };
+                    report.injected_definitions = edits.definition_count();
+                    suite.execute(
+                        TestKind::DevModel,
+                        &mut Live {
+                            runner,
+                            sessions,
+                            edits,
+                        },
+                        &BTreeMap::new(),
+                        &mut report,
+                    )
+                },
+            )
         };
         Ok(Self::finish(runner, status, report))
     }
@@ -385,8 +389,7 @@ impl Suite {
                 .view_as(request.identity.roles, request.identity.user)
                 .cancellable(request.cancellation);
             status = if let Some(folder) = request.edits {
-                runner.with_catalog(target, |runner, sessions, catalog| {
-                    let (before, live) = runner.snapshot_and_load(sessions, catalog, true)?;
+                runner.with_model(target, true, CHANGED, |runner, sessions, live, _| {
                     let edits = Edits::between(&live, folder)?;
                     report.injected_definitions += edits.definition_count();
                     self.execute(
@@ -398,8 +401,7 @@ impl Suite {
                         },
                         &baselines,
                         &mut report,
-                    )?;
-                    Self::verify_model(runner, sessions, before)
+                    )
                 })
             } else {
                 runner.with_connection(target, |runner, sessions| {
@@ -449,17 +451,6 @@ impl Suite {
             }
         }
         Ok((result, recording))
-    }
-
-    fn verify_model(
-        runner: &Runner,
-        sessions: &mut Sessions,
-        before: dax_live::Snapshot,
-    ) -> Result<(), String> {
-        if before.model_changed(runner.snapshot(sessions)?) {
-            return Err("The model changed during the test run. Run the suite again.".into());
-        }
-        Ok(())
     }
 
     fn finish(runner: Runner, status: Result<(), String>, mut report: TestReport) -> CommandResult {

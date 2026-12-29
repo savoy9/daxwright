@@ -52,8 +52,8 @@ pub fn probe<'a>(
     let mut unclassified = false;
     let mut refusal = None;
     let mut code = "probe-metadata";
-    let result = runner.with_catalog(target, |r, c, catalog| {
-        let (before, live) = r.snapshot_and_load(c, catalog, folder.is_some())?;
+    let changed = "The model changed during the probe. Run the probe again.";
+    let result = runner.with_model(target, folder.is_some(), changed, |r, c, live, _| {
         let mut fail = |d: Box<Diagnostic>| {
             let reason = d.message.clone();
             refusal = Some(*d);
@@ -64,6 +64,7 @@ pub fn probe<'a>(
         let Some(path) = path else {
             analysis.list_items(model).map_err(&mut fail)?;
             nodes = Some(analysis.nodes);
+            code = "probe-snapshot";
             return Ok(());
         };
         let original = analysis.occurrence(path);
@@ -164,9 +165,6 @@ pub fn probe<'a>(
             return Err("Probe result truncated or returned an engine warning.".into());
         }
         code = "probe-snapshot";
-        if before.model_changed(r.snapshot(c)?) {
-            return Err("The model changed during the probe. Run the probe again.".into());
-        }
         let queries = &r.report().queries;
         let value = plan
             .single(

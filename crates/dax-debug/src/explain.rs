@@ -1,6 +1,6 @@
 use super::*;
 use dax_contract::{Budget, CommandResult, EngineReport, Outcome, ReplayText, ResultSet};
-use dax_live::{Dax, Edits, Execution, Query, Runner, Sessions, Snapshot};
+use dax_live::{Dax, Edits, Execution, LiveModel, Query, Replays, Runner, Sessions};
 use dax_model::Load;
 use replay::Sample;
 
@@ -217,17 +217,13 @@ pub fn explain<'a>(
     let limits = limits.into();
     let mut runner = Runner::new(limits.budget);
     let mut tree = Explanation::default();
-    let mut failure = None;
-    let result = runner.with_catalog(target, |r, c, catalog| {
-        let (before, live) = r.snapshot_and_load(c, catalog, folder.is_some())?;
-        let mut session = Session {
-            runner: r,
-            connection: c,
-            before,
-            limits,
-        };
-        let work = (|| {
-            let (analysis, edits) = execute::setup(&live, query, cell, folder)?;
+    let result = with_session(
+        &mut runner,
+        target,
+        limits,
+        folder.is_some(),
+        |session, live| {
+            let (analysis, edits) = execute::setup(live, query, cell, folder)?;
             session.observe(
                 &mut tree,
                 &mut Subject {
@@ -239,22 +235,51 @@ pub fn explain<'a>(
                 cell,
                 path,
                 None,
-            )?;
-            session.verify()
-        })();
-        work.map_err(|d| {
-            let message = d.message.clone();
-            failure = Some(*d);
-            message
+            )
+        },
+    );
+    finish(runner, tree, result)
+}
+
+fn with_session<'a, T>(
+    runner: &mut Runner,
+    target: impl Into<Execution<'a>>,
+    limits: Limits,
+    edits: bool,
+    work: impl FnOnce(&mut Session<'_>, &LiveModel) -> Result<T>,
+) -> Result<T> {
+    let mut failure = None;
+    let changed = "The model changed during replay.";
+    runner
+        .with_catalog(target, |r, c, catalog| {
+            let mut loaded = false;
+            r.on_model(c, catalog, edits, changed, |r, c, live, replays| {
+                loaded = true;
+                let mut session = Session {
+                    runner: r,
+                    connection: c,
+                    replays,
+                    limits,
+                };
+                work(&mut session, &live).map_err(|d| {
+                    let message = d.message.clone();
+                    failure = Some(d);
+                    message
+                })
+            })
+            .inspect_err(|reason| {
+                if loaded && failure.is_none() {
+                    failure = Some(error("probe-snapshot", reason));
+                }
+            })
         })
-    });
-    finish(runner, tree, result, failure)
+        .map_err(|reason| failure.unwrap_or_else(|| error("probe-metadata", &reason)))
 }
 
 struct Session<'a> {
     runner: &'a mut Runner,
     connection: &'a mut Sessions,
-    before: Snapshot,
+    replays: &'a mut Replays,
     limits: Limits,
 }
 
@@ -266,20 +291,6 @@ struct Subject<'a> {
 }
 
 impl Session<'_> {
-    fn verify(self) -> Result<()> {
-        if !self.connection.needs_final_snapshot() {
-            return Ok(());
-        }
-        let after = self
-            .runner
-            .snapshot(self.connection)
-            .map_err(|s| error("probe-snapshot", &s))?;
-        if self.before.model_changed(after) {
-            return Err(error("probe-snapshot", "The model changed during replay."));
-        }
-        Ok(())
-    }
-
     fn execute(&mut self, prepared: Query<'_>) -> Result<Vec<ResultSet>> {
         let sets = self
             .runner
@@ -290,14 +301,9 @@ impl Session<'_> {
     }
 
     fn check_snapshot(&mut self) -> Result<()> {
-        if self
-            .runner
-            .replay_changed(self.connection, &self.before)
-            .map_err(|s| error("probe-snapshot", &s))?
-        {
-            return Err(error("probe-snapshot", "The model changed during replay."));
-        }
-        Ok(())
+        self.replays
+            .check(self.runner, self.connection)
+            .map_err(|s| error("probe-snapshot", &s))
     }
 
     fn baseline(&mut self, query: &str, edits: &Edits<'_>) -> Result<Vec<ResultSet>> {
@@ -532,21 +538,13 @@ impl Session<'_> {
     }
 }
 
-fn finish(
-    runner: Runner,
-    mut tree: Explanation,
-    mut result: std::result::Result<(), String>,
-    failure: Option<Diagnostic>,
-) -> CommandResult {
-    if let Err(reason) = &result {
+fn finish(runner: Runner, mut tree: Explanation, result: Result<()>) -> CommandResult {
+    let mut result = result.map_err(|failure| {
+        let reason = failure.message.clone();
         if runner.timed_out() {
-            tree.stop = Some(*error("explain-budget", reason));
+            tree.stop = Some(*error("explain-budget", &reason));
         }
-        let d = tree
-            .stop
-            .clone()
-            .or(failure)
-            .unwrap_or_else(|| *error("probe-metadata", reason));
+        let d = tree.stop.clone().unwrap_or(*failure);
         for node in &mut tree.nodes {
             if node.refusal.is_none() {
                 refuse(node, d.clone());
@@ -555,7 +553,8 @@ fn finish(
         if tree.stop.is_none() {
             tree.fallback.push(d);
         }
-    }
+        reason
+    });
     if let Some(stop) = &tree.stop {
         let done: HashSet<_> = tree.values.iter().map(|v| v.0).collect();
         for (i, node) in tree.nodes.iter_mut().enumerate() {
@@ -855,7 +854,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(attempts, [eligible[..8].to_vec(), vec![0], vec![1]]);
-        let out = finish(Runner::new(EXPLAIN_BUDGET), tree, Ok(()), None);
+        let out = finish(Runner::new(EXPLAIN_BUDGET), tree, Ok(()));
         assert!(out.truncated);
         let Outcome::Refused {
             engine: Some(usage),
@@ -897,12 +896,7 @@ mod tests {
                 Err(error("probe-snapshot", "Changed."))
             })
             .unwrap_err();
-        let out = finish(
-            Runner::new(EXPLAIN_BUDGET),
-            tree,
-            Err(d.message.clone()),
-            Some(*d),
-        );
+        let out = finish(Runner::new(EXPLAIN_BUDGET), tree, Err(d));
         let Outcome::Refused {
             engine: Some(usage),
             ..

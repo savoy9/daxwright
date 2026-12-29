@@ -48,7 +48,7 @@ fn live_check(
         time_ms: timeout.map_or(dax_live::DEFAULT_BUDGET.time_ms, NonZeroU32::get),
         ..dax_live::DEFAULT_BUDGET
     });
-    let live = match runner.with_catalog(target, |r, s, catalog| r.load(s, catalog)) {
+    let live = match runner.load(target) {
         Ok(live) => live,
         Err(reason) => return runner.finish(Err(reason)),
     };

@@ -305,32 +305,42 @@ pub fn profile_with_cache(
         Ok(slot) => slot,
         Err(reason) => return runner.finish(Err(reason)),
     };
-    let result = runner.with_profile_connection(target, cache, |runner, connection| {
-        let model = request
-            .edits
-            .map(|_| runner.trace_model(connection, target))
-            .transpose()?;
-        // Reserve a measured pass before spending the budget on warm-ups.
-        let plan = query::prepare(
-            &request,
-            model.as_ref(),
-            (budget.queries / (1 + warm)) as usize,
-        )?;
-        let timed = time_queries(runner, connection, plan, &request)?;
-        let clean = runs(&timed.0).all(|r| matches!(r, Run::Measured { .. }))
-            && timed.0.ranking.as_ref().is_none_or(|r| r.complete);
-        Ok((timed, clean))
-    });
+    let hint = |runner: &mut Runner, profile: &mut Profile, comparable: bool| {
+        if comparable && saving_above_noise(profile) == Some(true) {
+            let mut execution = Execution::from(target).cancellable(cancellation.clone());
+            if let Some(cache) = cache {
+                execution = execution.reuse_service(cache);
+            }
+            profile.hint = check_rewrite(runner, execution, &request);
+        }
+    };
+    let result = runner.with_profile_connection(
+        target,
+        cache,
+        request.edits.is_some(),
+        |runner, connection, model| {
+            // Reserve a measured pass before spending the budget on warm-ups.
+            let plan = query::prepare(
+                &request,
+                model.as_ref(),
+                (budget.queries / (1 + warm)) as usize,
+            )?;
+            let (mut profile, comparable) = time_queries(runner, connection, plan, &request)?;
+            // An edited hint must refer to the same model as the measurements.
+            if model.is_some() {
+                hint(runner, &mut profile, comparable);
+            }
+            let clean = runs(&profile).all(|r| matches!(r, Run::Measured { .. }))
+                && profile.ranking.as_ref().is_none_or(|r| r.complete);
+            Ok(((profile, comparable), clean))
+        },
+    );
     let (mut profile, comparable) = match result {
         Ok(result) => result,
         Err(reason) => return runner.finish(Err(reason)),
     };
-    if comparable && saving_above_noise(&profile) == Some(true) {
-        let mut execution = Execution::from(target).cancellable(cancellation);
-        if let Some(cache) = cache {
-            execution = execution.reuse_service(cache);
-        }
-        profile.hint = check_rewrite(&mut runner, execution, &request);
+    if request.edits.is_none() {
+        hint(&mut runner, &mut profile, comparable);
     }
     let incomplete = profile.ranking.as_ref().is_some_and(|r| !r.complete);
     let failed = if incomplete && let Err(reason) = runner.remaining() {
