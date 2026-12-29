@@ -17,10 +17,12 @@ const MAX_ACTIVE: usize = 8;
 
 fn content(mut result: CommandResult, full: bool) -> Value {
     let usage = match &result.outcome {
-        Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => {
-            engine.as_ref().map(|e| (e.budget, e.used))
-        }
-        Outcome::Refused { engine, .. } => engine.as_ref().map(|e| (e.budget, e.used)),
+        Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => engine
+            .as_ref()
+            .map(|e| (e.budget, e.used, e.fingerprints.clone())),
+        Outcome::Refused { engine, .. } => engine
+            .as_ref()
+            .map(|e| (e.budget, e.used, e.fingerprints.clone())),
     };
     if !full
         && let Outcome::Refused {
@@ -88,9 +90,10 @@ fn content(mut result: CommandResult, full: bool) -> Value {
         let mut result = refused("Result exceeds the 64 KiB MCP limit. Narrow the query, filters or node, lower row limits, or use the CLI.".into());
         result.truncated = true;
         if let Outcome::Refused { engine, .. } = &mut result.outcome {
-            *engine = usage.map(|(budget, used)| Usage {
+            *engine = usage.clone().map(|(budget, used, fingerprints)| Usage {
                 budget,
                 used,
+                fingerprints,
                 identity: None,
                 profile: None,
                 queries: None,

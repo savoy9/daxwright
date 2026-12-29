@@ -287,6 +287,13 @@ pub fn profile_with_cache(
     cache: Option<&ServiceCache>,
 ) -> CommandResult {
     let mut runner = Runner::new(budget).cancellable(cancellation.clone());
+    runner.record_inputs(
+        dax_live::Dax::Query(request.query),
+        match request.comparison {
+            Comparison::Query(other) => Some(other),
+            _ => None,
+        },
+    );
     if !(1..=100).contains(&request.runs) {
         return runner.finish(Err("Expected 1 to 100 runs per version.".into()));
     }

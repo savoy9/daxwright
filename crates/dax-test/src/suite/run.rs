@@ -473,6 +473,7 @@ impl Suite {
                 engine: engine.map(|e| Usage {
                     budget: e.budget,
                     used: e.used,
+                    fingerprints: e.fingerprints,
                     identity: e.identity,
                     profile: None,
                     queries: None,

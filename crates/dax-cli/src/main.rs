@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use std::{env, fs};
 
 mod live;
+mod matching;
 mod mcp;
 mod profile;
 mod test;
@@ -16,6 +17,7 @@ use live::{Limits, Operation};
 const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|->]
        daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->] [--timeout-ms <ms>]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
+       daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> (--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -33,6 +35,10 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright mcp --offline <TMDL folder>
        daxwright --version";
 
+const MATCH: &str =
+    "Group Performance Analyzer exports (.json) or saved DAX queries by shape offline.
+Compare captures with --against, even across models. Matches concern text, not results.
+Delta is right minus left median in ms. Use stdin (-) once. Default format: json.";
 const PROFILE: &str = "Profile defaults to 5 warm runs after one discarded warm-up per version.
 --details includes storage queries and top physical plan operators. Treat as business data.
 --clear-cache makes each run cold: drops cached results for EVERYONE using the model,
@@ -54,7 +60,7 @@ fn help(args: &[String]) -> bool {
         return false;
     }
     if args.is_empty() {
-        println!("{USAGE}\n\n{PROFILE}\n{CLEANUP}\n{FIXTURE}\n\n{VIEW_AS}");
+        println!("{USAGE}\n\n{MATCH}\n\n{PROFILE}\n{CLEANUP}\n{FIXTURE}\n\n{VIEW_AS}");
         return true;
     }
     let [command] = args else { return false };
@@ -73,6 +79,7 @@ fn help(args: &[String]) -> bool {
         println!("       {form}");
     }
     match command.as_str() {
+        "match" => println!("\n{MATCH}"),
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
         "fixture" => println!("\n{FIXTURE}"),
@@ -100,6 +107,11 @@ fn main() -> ExitCode {
         std::panic::set_hook(Box::new(|_| {
             eprintln!("Internal error. Check ownership records before retrying cleanup.")
         }));
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "match"
+    {
+        return matching::command(rest);
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "test"

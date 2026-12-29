@@ -46,7 +46,7 @@ Two assumptions in the first draft were wrong:
 
 | Repo | Owns | Does not own |
 |---|---|---|
-| [DaxParse-RS](https://github.com/savoy9/DaxParse-RS) | Lexing, lossless syntax tree, syntax diagnostics, references, text rewriting | Models, evaluation |
+| [DaxParse-RS](https://github.com/savoy9/DaxParse-RS) | Lexing, lossless syntax tree, syntax diagnostics, references, text rewriting, structural fingerprints | Models, evaluation |
 | [xmla-rs](https://github.com/savoy9/xmla-rs) | Connecting to a model: sign-in, queries, cancel, raw metadata, traces | DAX meaning, models, anything that interprets results |
 | **daxwright** | Model loading, binding, context analysis, tests, debugger, profiler | Syntax features, the XMLA protocol, interaction rewriting |
 | [dax-interact](https://github.com/savoy9/dax-interact) | Rewriting visual queries for slicers and cross-filtering | General semantics, running queries |
@@ -69,7 +69,7 @@ Two assumptions in the first draft were wrong:
 
 ### How the repos fit together
 
-- `daxwright` pins release tags of `xmla-rs` and of `dax-core` from DaxParse-RS.
+- `daxwright` pins release tags of `xmla-rs` and of `dax-core` and `dax-analysis` from DaxParse-RS.
 - A driver change lands in `xmla-rs` first, gets a tag, and then `daxwright` updates its pin. For local work, a Cargo path override avoids waiting for a tag.
 
 **Optional .NET helper.** The [helper](../helper/) uses TOM to rewrite complete TMDL and manage Desktop and hosted fixture models. Rust keeps validation, query planning, execution, comparison and reporting. Offline checks and existing-model tests need no .NET. Planned uses include TMDL export, VertiPaq storage statistics through the MIT-licensed VertiPaq Analyzer library and a fallback if a service change breaks the Rust driver.
@@ -121,6 +121,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `diverge a b` | Which subexpression is the first to differ? |
 | `why_blank` | Where does the blank start? |
 | `profile` | How expensive is this query, and which scans cost the most? |
+| `match` | Which query shapes recur in saved queries or Performance Analyzer captures, and how do their timings differ? |
 | `cleanup` | Which abandoned traces did this local account remove, or which fixture model did it confirm absent? |
 | `fixture` | Which kept synthetic Import models are deployed, current or ready to remove? |
 | `find` (planned) | Which workspaces and models can I reach? |
@@ -285,6 +286,7 @@ The debugger builds on these steps:
 - The most expensive scans, with the columns they read. Query plans are summarised, never returned whole: one was 658,000 characters.
 - Direct warnings, starting with row-by-row callbacks, which were never answered from the cache
 - Comparison of two versions of a query, or a query with one measure removed
+- [Offline capture matching](commands.md#match-queries-offline) by the same versioned query IDs that `run` and `profile` report. Compare normalized text across models, not result equality.
 - Planned: `stats` and `export`, through the .NET helper
 
 The profiler must never report a lost measurement as a zero. `dscmd` did that in 15 of 110 runs. A run with missing events counts as failed.

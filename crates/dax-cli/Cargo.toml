@@ -15,6 +15,7 @@ name = "daxwright"
 path = "src/main.rs"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 ctrlc = "3.4"
 dax-debug = { path = "../dax-debug" }
 dax-test = { path = "../dax-test" }

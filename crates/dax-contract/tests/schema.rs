@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 enum Daxwright {
+    Match(Box<dax_contract::matching::MatchReport>),
     Result(Box<McpResult>),
     Diagnostic(Diagnostic),
     QueryCell(QueryCell),

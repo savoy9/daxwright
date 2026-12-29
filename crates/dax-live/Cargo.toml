@@ -12,6 +12,7 @@ live-tests = []
 
 [dependencies]
 command-group = "5.0.1"
+dax-analysis = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.4.0" }
 dax-contract = { path = "../dax-contract" }
 dax-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.4.0" }
 dax-model = { path = "../dax-model" }

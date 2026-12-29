@@ -418,6 +418,7 @@ fn compact_answers_keep_typed_rows_and_full_replays_are_opt_in() {
     let result: CommandResult = serde_json::from_value(json!({
         "status":"ok","truncated":false,"diagnostics":[],
         "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,
+        "fingerprints":{"meaning":"Text, not results.","input":dax_live::Dax::Query("EVALUATE {1}").fingerprint()},
         "queries":[{"dax":"EVALUATE {1}","resultSets":[{
             "columns":[{"name":"[Value]"}],"rows":[[{"kind":"integer","value":"1"}]]
         }]}]}
@@ -427,6 +428,14 @@ fn compact_answers_keep_typed_rows_and_full_replays_are_opt_in() {
     assert_eq!(full["structuredContent"], json!(result));
     let compact = content(result, false);
     let body = &compact["structuredContent"];
+    assert_eq!(
+        body["engine"]["fingerprints"]["input"]["sourceKind"],
+        "query"
+    );
+    assert_eq!(
+        body["engine"]["fingerprints"],
+        full["structuredContent"]["engine"]["fingerprints"]
+    );
     assert_eq!(
         body["engine"]["queries"][0]["resultSets"],
         full["structuredContent"]["engine"]["queries"][0]["resultSets"]
