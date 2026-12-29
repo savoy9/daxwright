@@ -6,7 +6,9 @@ use dax_contract::{
     Budget, CommandResult, Identity, Outcome, QueryResult, ScalarType, TestKind, TestReport,
     TestSource, TestVerdict, Usage, Value,
 };
-use dax_live::{Cancellation, Dax, Edits, Execution, LiveModel, Runner, Sessions, TypedResult};
+use dax_live::{
+    Cancellation, Dax, Edits, Execution, LiveModel, Parameters, Runner, Sessions, TypedResult,
+};
 use dax_model::Load;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -26,6 +28,8 @@ struct Recording {
     id: String,
     kind: TestKind,
     query: String,
+    #[serde(default, skip_serializing_if = "Parameters::is_empty")]
+    parameters: Parameters,
     types: Vec<ScalarType>,
     replay: QueryResult,
 }
@@ -58,7 +62,7 @@ struct Live<'a, 'b> {
 fn a_wrong_expected_value_fails_the_run_and_retains_the_case_id() {
     struct One(dax_contract::ResultSet);
     impl Provider for One {
-        fn query(&mut self, _: &str) -> Result<Reply<'_>, String> {
+        fn query(&mut self, _: &str, _: &Parameters) -> Result<Reply<'_>, String> {
             Ok(Reply::Rows(&self.0, vec![ScalarType::Integer]))
         }
     }
@@ -89,7 +93,8 @@ fn a_wrong_expected_value_fails_the_run_and_retains_the_case_id() {
 }
 
 impl Provider for Live<'_, '_> {
-    fn query(&mut self, dax: &str) -> Result<Reply<'_>, String> {
+    fn query(&mut self, dax: &str, parameters: &Parameters) -> Result<Reply<'_>, String> {
+        self.runner.set_parameters(parameters);
         let query = self.runner.prepare(Dax::Query(dax), &self.edits)?;
         Ok(match self.runner.execute_typed(self.sessions, query)? {
             TypedResult::Rows(set, types) => Reply::Rows(set, types),
@@ -166,6 +171,7 @@ impl Snapshot {
         };
         if found.next().is_some()
             || record.query != case.query
+            || record.parameters != case.parameters
             || record.kind != case.kind
             || columns
                 .iter()
@@ -177,7 +183,7 @@ impl Snapshot {
                 .ne(set.columns.iter().map(|c| &c.name))
         {
             return Err(format!(
-                "{}: duplicate or stale snapshot; check the query and schema.",
+                "{}: duplicate or stale snapshot; check the query, parameters and schema.",
                 case.id
             ));
         }
@@ -205,6 +211,7 @@ fn snapshot_keeps_exact_values_and_rejects_stale_or_malformed_inputs_offline() {
             id: case.id.clone(),
             kind: case.kind,
             query: case.query.clone(),
+            parameters: Parameters::default(),
             types: vec![ScalarType::Currency],
             replay: QueryResult {
                 dax: case.query.clone(),
@@ -227,6 +234,9 @@ fn snapshot_keeps_exact_values_and_rejects_stale_or_malformed_inputs_offline() {
     snapshot.cases[0].query.push(' ');
     assert!(snapshot.baseline(case).is_err());
     snapshot.cases[0].query.pop();
+    snapshot.cases[0].parameters = serde_json::from_str(r#"{"n":{"kind":"blank"}}"#).unwrap();
+    assert!(snapshot.baseline(case).is_err());
+    snapshot.cases[0].parameters = Parameters::default();
     snapshot.cases[0].replay.result_sets[0].rows[0].clear();
     assert!(snapshot.baseline(case).is_err());
 }
@@ -243,6 +253,19 @@ impl Suite {
         let catalog: Catalog = serde_json::from_str(text).map_err(|e| {
             format!("Invalid test suite at line {}, column {}. Supply a cases array in CLI suite format.", e.line(), e.column())
         })?;
+        catalog.run_existing(selected, target, edits, budget)
+    }
+}
+
+impl Catalog {
+    pub fn run_existing(
+        self,
+        selected: &[String],
+        target: Execution<'_>,
+        edits: Option<&Load>,
+        budget: Budget,
+    ) -> Result<CommandResult, String> {
+        let catalog = self;
         catalog.validate_ids(selected)?;
         let mut unsupported = false;
         let mut report = TestReport {
@@ -313,9 +336,11 @@ impl Suite {
                 },
             )
         };
-        Ok(Self::finish(runner, status, report))
+        Ok(Suite::finish(runner, status, report))
     }
+}
 
+impl Suite {
     pub fn needs_fixtures(&self) -> bool {
         self.cases.iter().any(|case| case.kind == TestKind::Fixture)
     }
@@ -455,6 +480,7 @@ impl Suite {
                     id: c.id.clone(),
                     kind: c.kind,
                     query: c.query.clone(),
+                    parameters: c.parameters.clone(),
                     types: r.types.clone(),
                     replay: engine.queries[r.query.unwrap()].clone(),
                 })
@@ -546,7 +572,7 @@ impl Suite {
             .enumerate()
         {
             let reply = provider
-                .query(&case.query)
+                .query(&case.query, &case.parameters)
                 .map_err(|e| format!("{}: {e}", case.id))?;
             let mut result = case.assess(reply, baselines.get(&i).copied())?;
             if result.verdict != TestVerdict::NotRun {

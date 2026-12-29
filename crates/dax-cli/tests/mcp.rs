@@ -152,6 +152,34 @@ fn check_reports_limited_assistance_in_both_mcp_encodings() {
 }
 
 #[test]
+fn parameter_errors_are_reported_before_live_execution() {
+    let values = json!({"p":{"kind":"integer","value":"42"}});
+    let replies = session(&[
+        request(
+            1,
+            "tools/call",
+            json!({"name":"check","arguments":{"query":"EVALUATE { @P }","parameters":values}}),
+        ),
+        request(
+            2,
+            "tools/call",
+            json!({"name":"run","arguments":{"target":{"desktop":1},"query":"EVALUATE { @q }","parameters":values}}),
+        ),
+        request(
+            3,
+            "tools/call",
+            json!({"name":"check","arguments":{"query":"EVALUATE { @p }","parameters":{"p":[1,2]}}}),
+        ),
+    ]);
+    assert_eq!(replies[0]["result"]["structuredContent"]["status"], "ok");
+    let result = &replies[1]["result"]["structuredContent"];
+    assert_eq!(result["status"], "refused");
+    assert_eq!(result["diagnostics"][0]["code"], "missing-parameter");
+    assert_eq!(result["diagnostics"][1]["code"], "unused-parameter");
+    assert_eq!(replies[2]["error"]["code"], -32602);
+}
+
+#[test]
 fn check_is_the_cli_result_in_both_mcp_encodings() {
     let deep = format!("{}1", "+".repeat(300));
     let cases = [
@@ -244,6 +272,10 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
             for field in ["maxRows", "edits"] {
                 assert_eq!(schema["properties"].get(field).is_some(), name != "check");
             }
+            assert_eq!(
+                schema["properties"].get("parameters").is_some(),
+                !matches!(name, "test" | "equiv" | "diverge")
+            );
             for field in ["roles", "asUser"] {
                 assert_eq!(
                     schema["properties"].get(field).is_some(),

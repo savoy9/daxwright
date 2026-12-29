@@ -1,7 +1,7 @@
 use dax_contract::{CommandResult, ObjectKind, Outcome};
-use dax_live::{Dax, Target};
+use dax_live::{Dax, Parameters, Target};
 use dax_model::{Load, load_tmdl};
-use dax_semantics::{Input, check};
+use dax_semantics::Input;
 use std::io::{self, Read};
 use std::path::Path;
 use std::process::ExitCode;
@@ -13,21 +13,21 @@ mod matching;
 mod mcp;
 mod profile;
 mod test;
-use live::{Limits, Operation};
+use live::{Check, Limits, Operation};
 
-const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|->]
-       daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->] [--timeout-ms <ms>]
+const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>]
+       daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--timeout-ms <ms>]
        daxwright lint <TMDL folder> [--config <file>] [--expression <DAX|-> | --query <DAX|-> | --rule <name> | --init]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright match <file|->... [--against <file|->...] [--format json|text]
-       daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright probe (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright explain (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright diverge (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <template|->] [--cell <JSON>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright profile (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> [--rank | --compare <DAX|-> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--details] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright profile (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--rank | --compare <DAX|-> | --compare-file <query.dax> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--details] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright cleanup (--desktop <port> | --service <workspace URL> <model>) [--id <trace ID>] [--timeout-ms <ms>]
        daxwright cleanup --fixture <run ID>
        daxwright fixture deploy <recipe.json> --workspace <workspace URL> [--rebuild]
@@ -193,6 +193,10 @@ fn refused(reason: String) -> CommandResult {
     }
 }
 
+fn parameters(value: &str) -> Result<Parameters, String> {
+    serde_json::from_str(value).map_err(|e| format!("Invalid --parameters: {e}"))
+}
+
 fn dax_input<'a>(
     dax: Option<(&str, &'a String)>,
     stdin: &'a mut String,
@@ -316,6 +320,8 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let mut tolerance = None;
     let mut queries = None;
     let mut dax = None;
+    let mut file = None;
+    let mut bindings = None;
     let mut folder = None;
     let mut rows = None;
     let mut row_limit = None;
@@ -361,6 +367,8 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
                 dax = Some((flag, value))
             }
             "--query" if dax.is_none() => dax = Some((flag, value)),
+            "--file" if !paired && file.is_none() => file = Some(Path::new(value)),
+            "--parameters" if !paired && bindings.is_none() => bindings = Some(parameters(value)?),
             "--edits" if command != "check" && folder.is_none() => folder = Some(Path::new(value)),
             "--max-rows" if command != "check" && rows.is_none() => rows = Some(positive()?),
             "--timeout-ms" if target.is_some() && timeout.is_none() => timeout = Some(positive()?),
@@ -377,12 +385,21 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         rest = tail;
     }
     if (paired && expressions.is_none())
-        || (command == "run" && (target.is_none() || dax.is_none()))
+        || (command == "run" && (target.is_none() || (dax.is_none() && file.is_none())))
+        || (file.is_some() && dax.is_some())
     {
         return Err(USAGE.into());
     }
     let mut stdin = String::new();
-    let input = dax_input(dax.map(|(flag, value)| (flag.as_str(), value)), &mut stdin)?;
+    let files;
+    let input = match file {
+        Some(path) if command != "check" => {
+            stdin = read_query(path)?;
+            Input::Query(&stdin)
+        }
+        _ => dax_input(dax.map(|(flag, value)| (flag.as_str(), value)), &mut stdin)?,
+    };
+    let bindings = bindings.unwrap_or_default();
     let cell = cell
         .map(|s| {
             serde_json::from_str(s)
@@ -391,7 +408,10 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         .transpose()?;
     let execute = |op: Operation<'_>| {
         op.execute(
-            target.ok_or(USAGE)?.view_as(roles, user),
+            target
+                .ok_or(USAGE)?
+                .view_as(roles, user)
+                .with_parameters(bindings.clone()),
             folder,
             Limits {
                 queries,
@@ -446,15 +466,26 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         };
         return execute(Operation::Run(input));
     }
+    let input = if let Some(path) = file {
+        files = query_files(path)?;
+        Check::Files(&files)
+    } else {
+        Check::One(input)
+    };
     match target {
-        None => Ok(check(&load(Path::new(source))?, input)),
-        Some(_) => execute(Operation::Check(input)),
+        None => Ok(live::check_input(
+            &load(Path::new(source))?,
+            input,
+            false,
+            &bindings,
+        )),
+        Some(_) => execute(Operation::Check(input, &bindings)),
     }
 }
 
 fn load(folder: &Path) -> Result<Load, String> {
     let mut files = Vec::new();
-    read_folder(folder, &mut files)
+    read_folder(folder, "tmdl", &mut files)
         .map_err(|e| format!("Cannot load {}: {e}", folder.display()))?;
     if files.is_empty() {
         return Err(format!("No TMDL files in {}.", folder.display()));
@@ -466,7 +497,42 @@ fn load(folder: &Path) -> Result<Load, String> {
     ))
 }
 
-fn read_folder(folder: &Path, files: &mut Vec<(String, String)>) -> io::Result<()> {
+fn read_query(path: &Path) -> Result<String, String> {
+    if !path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("dax"))
+    {
+        return Err(format!("Expected a .dax file: {}", path.display()));
+    }
+    read_text(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))
+}
+
+fn query_files(path: &Path) -> Result<Vec<(String, String)>, String> {
+    if !path.is_dir() {
+        return Ok(vec![(path.display().to_string(), read_query(path)?)]);
+    }
+    let mut files = Vec::new();
+    read_folder(path, "dax", &mut files)
+        .map_err(|e| format!("Cannot load {}: {e}", path.display()))?;
+    if files.is_empty() {
+        return Err(format!("No .dax files in {}.", path.display()));
+    }
+    Ok(files)
+}
+
+fn read_text(path: &Path) -> io::Result<String> {
+    let metadata = path.symlink_metadata()?;
+    if !metadata.is_file() || metadata.len() > u32::MAX.into() {
+        return Err(io::Error::other("Expected a regular file under 4 GiB"));
+    }
+    fs::read_to_string(path)
+}
+
+fn read_folder(
+    folder: &Path,
+    extension: &str,
+    files: &mut Vec<(String, String)>,
+) -> io::Result<()> {
     let mut entries = fs::read_dir(folder)?
         .map(|entry| {
             let entry = entry?;
@@ -483,22 +549,16 @@ fn read_folder(folder: &Path, files: &mut Vec<(String, String)>) -> io::Result<(
     entries.sort();
     for (directory, path) in entries {
         if directory {
-            read_folder(&path, files)?;
+            read_folder(&path, extension, files)?;
         } else if path
             .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl"))
+            .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
         {
             let name = path
                 .to_str()
-                .ok_or_else(|| io::Error::other("Non-UTF-8 TMDL path"))?;
-            let metadata = path.metadata()?;
-            if !metadata.is_file() || metadata.len() > u32::MAX.into() {
-                return Err(io::Error::other(format!(
-                    "Expected a regular TMDL file under 4 GiB: {name}"
-                )));
-            }
-            let text = fs::read_to_string(&path)
-                .map_err(|e| io::Error::new(e.kind(), format!("{name}: {e}")))?;
+                .ok_or_else(|| io::Error::other("Non-UTF-8 file path"))?;
+            let text =
+                read_text(&path).map_err(|e| io::Error::new(e.kind(), format!("{name}: {e}")))?;
             files.push((name.into(), text));
         }
     }

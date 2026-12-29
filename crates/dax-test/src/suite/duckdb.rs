@@ -337,26 +337,42 @@ impl DuckDb {
             } else {
                 &run.base.model
             };
+            let mut runnable = Vec::new();
+            for (i, case) in suite.cases.iter().enumerate() {
+                if case.parameters.is_empty() {
+                    runnable.push((i, case));
+                } else {
+                    report.cases[i] = case.result(
+                        TestVerdict::NotRun,
+                        "Typed query parameters require Power BI; DuckDB cannot bind them.",
+                    );
+                }
+            }
+            if runnable.is_empty() {
+                return Ok(());
+            }
             let functions = Edits::model_functions(model)?;
             report.injected_definitions = functions.definition_count();
-            let dax = suite
-                .cases
+            let dax = runnable
                 .iter()
-                .map(|case| {
+                .map(|(_, case)| {
                     Query::prepare(Dax::Query(&case.query), &functions)
                         .map(|q| q.dax().to_owned())
                         .map_err(|d| d.message)
                 })
                 .collect::<Result<Vec<_>, _>>()?;
-            let schemas: Vec<_> = suite.cases.iter().map(expected_types).collect();
+            let schemas: Vec<_> = runnable
+                .iter()
+                .map(|(_, case)| expected_types(case))
+                .collect();
             let time_refusals = time::refusals(model, run.fixtures, semantics, &dax);
             let request = json!({"model":compiler_model(model)?, "semantics":semantics, "queries":dax,
                 "schemas":schemas, "timeRefusals":time_refusals, "isolated":self.isolated,
                 "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows});
             let answers = self.exchange(request, &runner, dax.len())?;
-            for (i, (answer, dax)) in answers.into_iter().zip(dax).enumerate() {
+            for ((i, case), (answer, dax)) in runnable.into_iter().zip(answers.into_iter().zip(dax))
+            {
                 attempted += 1;
-                let case = &suite.cases[i];
                 let baseline = baselines.get(&i).copied();
                 let (mut result, result_sets) = match answer {
                     Answer::Data { set, types } => {

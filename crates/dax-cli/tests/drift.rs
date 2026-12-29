@@ -81,6 +81,7 @@ fn edited_profile_refuses_changed_measure() {
         dax_profile::profile_with_cache(
             target,
             dax_profile::Request {
+                parameters: &Default::default(),
                 query: QUERY,
                 edits,
                 comparison: dax_profile::Comparison::Single,
