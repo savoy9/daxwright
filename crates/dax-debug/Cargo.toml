@@ -12,7 +12,7 @@ live-tests = []
 
 [dependencies]
 dax-contract = { path = "../dax-contract" }
-dax-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.2.0" }
+dax-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.4.0" }
 dax-live = { path = "../dax-live" }
 dax-model = { path = "../dax-model" }
 dax-semantics = { path = "../dax-semantics" }

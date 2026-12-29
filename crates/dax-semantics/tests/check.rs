@@ -35,6 +35,29 @@ fn desktop_verdicts() {
 }
 
 #[test]
+fn invalid_define_targets_report_the_parser_error_at_the_name() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for (definition, name, code) in [
+        ("MEASURE [Bad] = 1", "[Bad]", "DAXP1207"),
+        ("COLUMN 'Bad' = 1", "'Bad'", "DAXP1207"),
+        ("TABLE [Bad] = {1}", "[Bad]", "DAXP1208"),
+        ("FUNCTION 'Bad' = () => 1", "'Bad'", "DAXP1209"),
+    ] {
+        let text = format!("DEFINE {definition} EVALUATE {{1}}");
+        let result = check(&load, Input::Query(&text));
+        assert!(
+            matches!(result.outcome, Outcome::Refused { .. }),
+            "{result:?}"
+        );
+        assert_eq!(result.diagnostics.len(), 1, "{result:?}");
+        let d = &result.diagnostics[0];
+        assert_eq!(d.code, code);
+        assert_eq!(d.severity, Severity::Error);
+        assert_eq!(&text[d.span.start as usize..d.span.end as usize], name);
+    }
+}
+
+#[test]
 fn accepted_desktop_context_controls_have_no_false_errors() {
     let load = load_tmdl([
         ("Dispatch.tmdl", DISPATCH),

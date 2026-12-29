@@ -422,42 +422,36 @@ impl Binder<'_> {
     }
 
     fn variable(&self, r: &Reference<'_>) -> Option<Target> {
-        if let Some(id) = r.declaration {
-            return Some(if self.kind(id) == N::Parameter {
+        let local = |id| {
+            if self.kind(id) == N::Parameter {
                 Target::Parameter(id)
             } else {
                 Target::Variable(id)
-            });
+            }
+        };
+        if r.kind == R::Variable {
+            // Duplicate DEFINE VARs have no unique declaration. Never fall back to a table.
+            return Some(r.declaration.map_or(Target::Ambiguous, local));
         }
-        // dax-core binds unquoted ASCII references. Desktop also accepts
-        // quoted VAR names and forward references between DEFINE declarations.
-        if self.kind(r.node) == N::QuotedName || !r.name.is_ascii() {
-            for scope in self.tree.ancestors(r.node) {
-                if !matches!(
-                    self.kind(scope),
-                    N::VariableExpression | N::LambdaExpression
-                ) {
-                    continue;
-                }
-                let list = if self.kind(scope) == N::LambdaExpression {
-                    self.tree.children(scope).iter().find_map(|c| c.node())?
-                } else {
-                    scope
-                };
-                for id in self.tree.declarations(list) {
-                    let token = self.tree.declaration(id)?.name.token()?;
-                    if self.tree.trimmed_span(id).end() <= self.tree.trimmed_span(r.node).start
-                        && same(
-                            self.tree.tokens[token.index()].span.text(self.text),
-                            &r.name,
-                        )
-                    {
-                        return Some(if self.kind(id) == N::Parameter {
-                            Target::Parameter(id)
-                        } else {
-                            Target::Variable(id)
-                        });
-                    }
+        // dax-core folds ASCII only. A quoted use can also match by Unicode lowercase.
+        if r.name.is_ascii() {
+            return None;
+        }
+        for scope in self.tree.ancestors(r.node) {
+            let list = match self.kind(scope) {
+                N::VariableExpression => scope,
+                N::LambdaExpression => self.tree.children(scope).iter().find_map(|c| c.node())?,
+                _ => continue,
+            };
+            for id in self.tree.declarations(list) {
+                let token = self.tree.declaration(id)?.name.token()?;
+                if self.tree.trimmed_span(id).end() <= self.tree.trimmed_span(r.node).start
+                    && same(
+                        self.tree.tokens[token.index()].span.text(self.text),
+                        &r.name,
+                    )
+                {
+                    return Some(local(id));
                 }
             }
         }
