@@ -74,6 +74,11 @@ fn offline_mode_limits_both_discovery_and_invocation() {
                 "tools/call",
                 json!({"name":"run","arguments":{"target":{"desktop":1},"expression":"1"}}),
             ),
+            request(
+                5,
+                "tools/call",
+                json!({"name":"test","arguments":{"target":{"duckdb":{"tables":[]}},"suite":"cases.json"}}),
+            ),
         ],
     );
     let tools = replies[0]["result"]["tools"].as_array().unwrap();
@@ -215,6 +220,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
                 .as_str()
                 .unwrap();
             assert!(target.contains("desktop") && target.contains("powerbi://"));
+            assert_eq!(target.contains("duckdb"), name == "test");
             if matches!(name, "equiv" | "diverge" | "profile") {
                 assert!(schema.to_string().contains("[__equiv]"));
             }

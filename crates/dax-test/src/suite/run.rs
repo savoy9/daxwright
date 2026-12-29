@@ -261,7 +261,7 @@ impl Suite {
                 .map(|s| {
                     let reason = if s.kind == TestKind::Fixture {
                         unsupported = true;
-                        "Fixture cases require the CLI."
+                        "Fixture cases need the DuckDB target or CLI fixture setup."
                     } else if matches!(s.expect, Expect::Snapshot(_)) {
                         unsupported = true;
                         "Snapshot cases require the CLI."
@@ -274,7 +274,7 @@ impl Suite {
         };
         let mut runner = Runner::new(budget);
         let status = if unsupported {
-            Err("Fixture and snapshot cases require the CLI. No cases ran; select only dev model assertions.".into())
+            Err("Use DuckDB for local fixtures or the CLI for Power BI fixtures and snapshots. No cases ran; select only dev model assertions.".into())
         } else {
             runner.with_model(
                 target,
@@ -320,14 +320,14 @@ impl Suite {
 
     /// Bind every selected baseline before a provider can authenticate.
     pub fn run(&self, request: Run<'_>) -> Result<(CommandResult, Option<Snapshot>), String> {
-        self.run_with(request, &mut super::DuckDb::default(), None)
+        self.run_with(request, &super::DuckDb::default(), None)
     }
 
-    /// Keep one in-memory database across successive synthetic fixture variants.
+    /// Reuse the worker across synthetic fixture variants.
     pub fn run_with(
         &self,
         request: Run<'_>,
-        db: &mut super::DuckDb,
+        db: &super::DuckDb,
         recipe: Option<&super::Recipe>,
     ) -> Result<(CommandResult, Option<Snapshot>), String> {
         use TestVerdict::*;

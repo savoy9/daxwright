@@ -73,6 +73,8 @@ pub struct CompactTestResult {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestSummary {
     pub source: TestSource,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub semantics: Option<Semantics>,
     pub injected_definitions: usize,
     pub ran: usize,
     pub passed: usize,

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 pub fn command(args: &[String]) -> ExitCode {
-    let mut db = DuckDb::default();
+    let db = DuckDb::default();
     let batch = args.iter().any(|s| s == "--next");
     let mut code = 0;
     let cancellation = dax_live::Cancellation::default();
@@ -23,7 +23,7 @@ pub fn command(args: &[String]) -> ExitCode {
             .windows(2)
             .find(|p| p[0] == "--format")
             .map_or("json", |p| p[1].as_str());
-        let result = run(part, &mut db, batch, cancellation.clone()).unwrap_or_else(refused);
+        let result = run(part, &db, batch, cancellation.clone()).unwrap_or_else(refused);
         code = code.max(output(&result, if batch { "json" } else { format }));
         if cancellation.is_cancelled() {
             break;
@@ -93,7 +93,7 @@ fn save(path: &Path, snapshot: &dax_test::suite::Snapshot) -> Result<(), String>
 
 fn run(
     mut args: &[String],
-    db: &mut DuckDb,
+    db: &DuckDb,
     batch: bool,
     cancellation: dax_live::Cancellation,
 ) -> Result<CommandResult, String> {

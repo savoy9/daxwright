@@ -1,4 +1,4 @@
-// One process per batch. Only packages are cached on disk; rows never leave memory.
+// One process per batch or MCP session. Only packages are cached on disk.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -49,7 +49,7 @@ function install() {
     return join(target, 'node_modules');
 }
 
-let db, createCompiler;
+let DuckDBInstance, createCompiler;
 async function start(timing) {
     timing.node = started;
     const modules = install();
@@ -59,12 +59,19 @@ async function start(timing) {
     ({ createCompiler } = await import(path('dax-sql', 'src', 'index.js')));
     const loaded = clock();
     timing.compiler = loaded - installed;
-    const { DuckDBInstance } = await import(path('@duckdb', 'node-api', 'lib', 'index.js'));
+    ({ DuckDBInstance } = await import(path('@duckdb', 'node-api', 'lib', 'index.js')));
     timing.library = clock() - loaded;
-    db = await (await DuckDBInstance.create(':memory:', {
+}
+
+async function database(timing) {
+    const begin = clock();
+    const instance = await DuckDBInstance.create(':memory:', {
         threads: '4', memory_limit: '2GB', enable_external_access: 'false',
         allow_unsigned_extensions: 'false', max_temp_directory_size: '0B',
-    })).connect();
+    });
+    const db = await instance.connect();
+    timing.database = clock() - begin;
+    return { instance, db, previous: new Map() };
 }
 
 const ident = x => `"${x.replaceAll('"', '""')}"`;
@@ -108,8 +115,7 @@ function generated(column, index, seed) {
     return `${expr} AS ${ident(column.name)}`;
 }
 
-const previous = new Map();
-async function load({ fixtures, recipe, model }) {
+async function load({ fixtures, recipe, model }, { db, previous }) {
     const inputs = recipe?.tables ?? fixtures.tables;
     const names = new Set(inputs.map(t => t.name));
     for (const t of model.tables) {
@@ -197,10 +203,23 @@ function guard(text) {
     if (/\b(DATE|TIME|DATETIME)\b/i.test(text) && /[+-]/.test(text)) refuse('Date arithmetic may use different clock ticks.');
 }
 
+let batch;
 async function run(input) {
     const timing = { compile: 0, query: 0 };
-    if (!db) await start(timing);
-    await load(input);
+    if (!DuckDBInstance) await start(timing);
+    const state = input.isolated ? await database(timing) : (batch ??= await database(timing));
+    try {
+        await load(input, state);
+        return await query(input, state.db, timing);
+    } finally {
+        if (input.isolated) {
+            state.db.disconnectSync();
+            state.instance.closeSync();
+        }
+    }
+}
+
+async function query(input, db, timing) {
     const { model, semantics } = input;
     const compiler = createCompiler(model, { semantics, columnNames: 'dax', castOutput: false });
     const bodies = model.tables.flatMap(t => [t.dax, ...t.measures.map(m => m.dax), ...t.columns.map(c => c.dax),
@@ -264,7 +283,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     try { console.log(JSON.stringify(await run(JSON.parse(line)))); }
     catch (e) {
         console.log(JSON.stringify({ error: e instanceof Refusal ? e.message :
-            db ? 'Cannot load the synthetic DuckDB model.' : 'Cannot start DuckDB. Check Node, npm, Git and the package cache.' }));
+            DuckDBInstance ? 'Cannot load the synthetic DuckDB model.' : 'Cannot start DuckDB. Check Node, npm, Git and the package cache.' }));
         break;
     }
 }

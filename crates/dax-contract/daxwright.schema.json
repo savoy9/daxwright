@@ -2473,6 +2473,16 @@
           "format": "uint",
           "minimum": 0
         },
+        "semantics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Semantics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "source": {
           "$ref": "#/$defs/TestSource"
         }

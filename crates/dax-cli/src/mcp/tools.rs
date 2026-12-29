@@ -3,6 +3,7 @@ use crate::{input_error, load, refused};
 use dax_contract::{Cell, CommandResult, NodeId, ObjectKind, profile::Cache};
 use dax_live::{Cancellation, Dax, Execution, Target};
 use dax_semantics::{Input, check, lookup_model};
+use dax_test::suite::{Config, DuckDb, Fixtures, Location, Mode, Run, Suite};
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -192,7 +193,7 @@ struct Live {
     target: Model,
     #[serde(default)]
     full: bool,
-    /// Preview TMDL edits
+    /// TMDL preview
     #[serde(default)]
     edits: bool,
     #[serde(default)]
@@ -220,7 +221,7 @@ struct Empty {}
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct Test {
-    suite: SuiteInput,
+    suite: JsonInput,
     #[serde(default)]
     select: Vec<String>,
     max_queries: Option<NonZeroU32>,
@@ -228,33 +229,98 @@ struct Test {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
-enum SuiteInput {
+enum JsonInput {
     File(String),
     Inline(Object),
 }
 
-impl SuiteInput {
+impl JsonInput {
     fn read(self, folder: Option<&Path>) -> Result<String, String> {
         let name = match self {
-            Self::Inline(suite) => return serde_json::to_string(&suite).map_err(|e| e.to_string()),
+            Self::Inline(data) => return serde_json::to_string(&data).map_err(|e| e.to_string()),
             Self::File(name) => name,
         };
-        let folder = folder.ok_or(
-            "Pass the suite inline or start mcp with the folder containing the .json file.",
-        )?;
+        let folder = folder
+            .ok_or("Pass JSON inline or start mcp with the folder containing the .json file.")?;
         if name.contains(['/', '\\', ':', '\0']) || !name.ends_with(".json") {
             return Err(
-                "MCP accepts only a .json file directly in the startup folder (e.g. cases.json, not tests/cases.json). Pass the suite inline for other locations.".into(),
+                "MCP accepts only a .json file directly in the startup folder (e.g. cases.json, not tests/cases.json). Pass JSON inline for other locations.".into(),
             );
         }
         let path = folder.join(name);
         let metadata = path
             .symlink_metadata()
-            .map_err(|e| format!("Cannot open suite in the MCP startup folder. Pass it inline or place the file directly there: {e}"))?;
+            .map_err(|e| format!("Cannot open JSON in the MCP startup folder. Pass it inline or place the file directly there: {e}"))?;
         if !metadata.is_file() || metadata.is_symlink() {
-            return Err("Expected a regular suite file, not a link.".into());
+            return Err("Expected a regular JSON file, not a link.".into());
         }
-        std::fs::read_to_string(path).map_err(|e| format!("Cannot read suite: {e}"))
+        std::fs::read_to_string(path).map_err(|e| format!("Cannot read JSON: {e}"))
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LocalTarget {
+    duckdb: JsonInput,
+    semantics: Option<dax_contract::Semantics>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct LocalTest {
+    target: LocalTarget,
+    #[serde(flatten)]
+    input: Test,
+    #[serde(default)]
+    full: bool,
+    max_rows: Option<NonZeroU32>,
+    timeout_ms: Option<NonZeroU32>,
+}
+
+impl LocalTest {
+    fn run(
+        self,
+        folder: &Path,
+        db: &DuckDb,
+        cancellation: Cancellation,
+    ) -> Result<CommandResult, String> {
+        let suite = self.input.suite.read(Some(folder))?;
+        let fixtures = self.target.duckdb.read(Some(folder))?;
+        let base = load(folder)?;
+        let fixtures = Fixtures::parse(&fixtures, &base)?;
+        let suite = Suite::parse(&suite, &base, &self.input.select)?;
+        let config = Config {
+            target: Some(Location::DuckDb),
+            semantics: self.target.semantics,
+            ..Config::default()
+        };
+        let defaults = dax_test::DEFAULT_BUDGET;
+        let (result, _) = suite.run_with(
+            Run {
+                config: &config,
+                folder,
+                base: &base,
+                cancellation,
+                fixtures: Some(&fixtures),
+                edits: None,
+                identity: dax_contract::Identity {
+                    roles: vec![],
+                    user: None,
+                },
+                budget: dax_contract::Budget {
+                    queries: self
+                        .input
+                        .max_queries
+                        .map_or(defaults.queries, NonZeroU32::get),
+                    rows: self.max_rows.map_or(defaults.rows, NonZeroU32::get),
+                    time_ms: self.timeout_ms.map_or(120_000, NonZeroU32::get),
+                },
+                mode: Mode::Test,
+            },
+            db,
+            None,
+        )?;
+        Ok(result)
     }
 }
 
@@ -347,6 +413,7 @@ fn schema<T: JsonSchema>() -> Value {
         .with(|s| s.inline_subschemas = true)
         .into_generator();
     let mut schema = json!(T::json_schema(&mut generator));
+    let test = schema["properties"].get("suite").is_some();
     for (name, field) in schema["properties"].as_object_mut().unwrap() {
         let field = field.as_object_mut().unwrap();
         field.remove("format");
@@ -356,7 +423,14 @@ fn schema<T: JsonSchema>() -> Value {
         let example = match name.as_str() {
             "target" => {
                 field.insert("type".into(), json!("object"));
-                json!(r#"{desktop:12345} or {workspace:"powerbi://...",model:"name"}"#)
+                let live = r#"{desktop:12345} or {workspace:"powerbi://...",model:"name"}"#;
+                if test {
+                    json!(format!(
+                        r#"{live} or {{duckdb:"data.json"}} or {{duckdb:{{tables:[]}},semantics:"import"}}"#
+                    ))
+                } else {
+                    json!(live)
+                }
             }
             "cell" => json!(format!("Run labels: {CELL}. row:{{}} for one row.")),
             _ => continue,
@@ -398,13 +472,13 @@ pub(super) fn list(offline: bool) -> Value {
         tool("check","Check expression, query or whole model without running DAX. Omit target for TMDL.",schema::<CheckArgs>(),true),
         lookup,
         tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
-        tool("test",r#"Verify expected results on a live model. suite: startup .json filename or {cases:[{id:"a",kind:"dev model",input:{measure:{name:"[M]"}},expect:{value:{kind:"blank"}}}]}. Fixtures and snapshots need CLI."#,schema::<Call<Test>>(),true),
+        tool("test",r#"suite: startup .json or {cases:[{id:"a",kind:"dev model",input:{measure:{name:"[M]"}},expect:{value:{kind:"blank"}}}]}. For kind:"fixture" use duckdb, current TMDL, optional import/directlake. First use installs via npm/Git (~17s)."#,schema::<Call<Test>>(),true),
         tool("equiv","Compare scalars. Only ok means no sampled difference; see skipped.",schema::<Call<Comparison,Equiv>>(),true),
         tool("probe","List steps with node:\"list\", then pass one engine.nodes path for its value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a visual cell's calculation tree or subtree.",schema::<Call<Visual,Explain>>(),true),
         tool("diverge","Trace the first equiv difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),
         tool("why_blank","Trace the origin of a blank visual cell.",schema::<Call<Visual>>(),true),
-        tool("profile","Time DAX (trace permission; warm by default). Slow report? Use rank:true to rank output costs in one call. Or choose compare, without or equiv.",schema::<Profile>(),true)
+        tool("profile","Time DAX (trace permission; warm by default). Use rank:true for output costs, or compare, without or equiv.",schema::<Profile>(),true)
     ]})
 }
 
@@ -537,6 +611,7 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
 pub(super) fn call(
     folder: Option<&Path>,
     cache: &dax_live::ServiceCache,
+    db: &DuckDb,
     params: Value,
     cancellation: Cancellation,
 ) -> Result<(CommandResult, bool), String> {
@@ -594,6 +669,18 @@ pub(super) fn call(
                     })
                     .unwrap_or_else(refused),
                 true,
+            ));
+        }
+        "test" if args["target"].get("duckdb").is_some() => {
+            let local = LocalTest::deserialize(args).map_err(|_| {
+                r#"Supply suite and target:{duckdb:"data.json"} with optional target.semantics (import or directlake), select, full and positive budgets. Omit edits, roles and asUser."#
+            })?;
+            let full = local.full;
+            return Ok((
+                local
+                    .run(folder.ok_or(FOLDER)?, db, cancellation)
+                    .unwrap_or_else(refused),
+                full,
             ));
         }
         "run" | "test" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" | "profile" => {}

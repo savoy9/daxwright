@@ -16,7 +16,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Check a model, expression or query](#check-dax) | `check` | Yes |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
-| [Test expected values or snapshots](#run-a-test-suite) | `test` | Expected results on an existing model only |
+| [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
 | [Compare two versions](#compare-a-rewrite) | `equiv` | Yes |
 | [Debug a visual cell](#explain-a-visual-cell) | `probe`, `explain`, `diverge`, `why_blank` | Yes |
@@ -279,16 +279,38 @@ without a folder, pass the JSON object inline:
 Use `{"target":{"desktop":12345},"suite":"cases.json","select":["units"]}`
 to run one saved case. Omit `select` to run all. The server binds against
 live metadata unless `edits: true` previews the startup TMDL. It needs
-metadata and query access, not .NET. It writes nothing. A selected fixture
-or snapshot refuses the **entire selection** before connecting. Use the CLI
-for those cases, including snapshot comparison, recording and fixture setup.
+metadata and query access, not .NET. It writes nothing to the model. On a
+live target, a selected fixture or snapshot refuses the **entire selection**
+before connecting. Use the CLI for snapshots and Power BI fixture setup.
+
+For **local synthetic fixtures**, start `daxwright mcp definition` and call
+`test` with the following arguments. Use `kind: "fixture"` in the suite.
+Both files follow the same startup-folder rule; either can be an inline
+JSON object instead. For an entirely calculated model, use
+`"target":{"duckdb":{"tables":[]}}`.
+
+```json
+{"target":{"duckdb":"data.json","semantics":"import"},"suite":"cases.json","select":["total"]}
+```
+
+Save a measure change and repeat the call. The server rereads the TMDL,
+suite and inputs each time. Omit `edits`, `roles` and `asUser`. Check
+`tests.source` (`localDuckDb`) and `tests.semantics` (`import` or `directlake`).
+Omit `target.semantics` to infer it from the model. Unsupported cases are
+`notRun` with a reason; confirm local answers in Power BI.
+
+No sign-in is needed. [First use](../crates/dax-test/#duckdb-fixtures)
+can take about 17 seconds to install packages with npm and Git, so
+`--offline` doesn't expose `test`. Local calls share one Node worker until
+the server exits, but each gets a fresh in-memory database. If the worker
+fails or a running request times out or is cancelled, retry in the same session.
 
 Check `tests.source` and `tests.injectedDefinitions` first, then `tests.ran`,
 `passed`, `failed`, `notRun` and `issues` (failures first).
 Only `ok` means all selected assertions passed. `degraded` means an assertion
 failed; `refused` means the run was incomplete or couldn't start. `full: true`
 returns `tests.cases` and, on completed runs, replay queries and actual rows.
-Defaults: 16 queries, 1,000 rows total, 30 seconds.
+Defaults: 16 queries, 1,000 rows total, 30 seconds live or 120 seconds locally.
 
 ### Run a synthetic fixture
 
@@ -473,7 +495,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 | `check` | `{}`, `{"expression":"[Billed]"}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL. A target reads live metadata instead, never executes DAX. Omit expression and query for the whole model. |
 | `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | [Matching definitions](#find-definitions) with DAX and source spans where available. Page with `offset`. |
 | `run` | `{"target":{"desktop":12345},"expression":"[Billed]"}` | Get typed rows. For debugging, run the original `query` and note the exact output labels. |
-| `test` | `{"target":{"desktop":12345},"suite":"cases.json"}` | [Run saved or inline assertions](#run-expected-results-over-mcp) on an existing model. |
+| `test` | `{"target":{"desktop":12345},"suite":"cases.json"}` or `{"target":{"duckdb":"data.json"},"suite":"cases.json"}` | [Run saved or inline assertions](#run-expected-results-over-mcp) on a live model or synthetic fixtures. |
 | `equiv` | `{"target":{"desktop":12345},"left":"[Billed]","edits":true}` | Compare with local edits or supply `right` instead. Inspect `engine.comparison`. |
 | `diverge` | `{"target":{"desktop":12345},"left":"[Billed]","right":"[Billed]+1"}` | Follow a difference to a checked step. Optionally select a `cell`. |
 | `probe` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"v\", [Billed])","cell":{"resultSet":0,"row":{},"column":"[v]"},"node":"list"}` | Discover paths, then replace `"list"` with an `engine.nodes` path array to inspect one occurrence. |
