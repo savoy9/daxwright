@@ -2,9 +2,12 @@ use super::{Config, Fixtures, Location};
 use dax_contract::{Budget, CommandResult, KeptFixture, Outcome, Value};
 use dax_live::{Dax, Edits, Runner, Target, TypedResult};
 use serde::{Deserialize, Serialize};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{ChildStdin, ChildStdout, Command, Stdio};
+
+#[cfg(test)]
+mod tests;
 
 const INSTALL: &str =
     "Install .NET and publish Daxwright.Helper.dll beside daxwright or set DAXWRIGHT_HELPER.";
@@ -59,8 +62,12 @@ pub fn recipe_schema(path: &Path) -> Result<dax_model::Load, String> {
         .arg(path)
         .output()
         .map_err(|e| format!("{INSTALL} {e}"))?;
-    match event(&String::from_utf8_lossy(&output.stdout))? {
-        Event::Schema(text) if output.status.success() => {
+    schema_reply(&output.stdout, output.status.success())
+}
+
+fn schema_reply(stdout: &[u8], success: bool) -> Result<dax_model::Load, String> {
+    match event(&String::from_utf8_lossy(stdout))? {
+        Event::Schema(text) if success => {
             Ok(dax_model::load_tmdl([("recipe.tmdl", text.as_str())]))
         }
         _ => Err("Invalid recipe schema reply.".into()),
@@ -104,66 +111,14 @@ fn verify(
 }
 
 pub fn kept(action: &str, workspace: &str, argument: &str) -> Result<CommandResult, String> {
-    let mut runner = Runner::new(Budget {
+    let runner = Runner::new(Budget {
         queries: 32,
         rows: 32,
         time_ms: 1_200_000,
     });
-    let mut child = helper()?
-        .args(["kept", action, workspace, argument])
-        .stdin(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("{INSTALL} {e}"))?;
-    let mut pipe = child.stdin.take().unwrap();
-    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-    let mut next = || {
-        let line = lines.next().transpose().map_err(|e| e.to_string())?;
-        event(line.as_deref().unwrap_or_default())
-    };
-    let first = next();
-    let mut verified = Ok(());
-    let reply = match first {
-        Ok(Event::Verify {
-            model,
-            marker,
-            checks,
-        }) => {
-            verified = verify(&mut runner, workspace, &model, &marker, checks)
-                .and_then(|()| pipe.write_all(b"verified\n").map_err(|e| e.to_string()));
-            drop(pipe);
-            next()
-        }
-        other => {
-            drop(pipe);
-            other
-        }
-    };
-    let exit = child
-        .wait()
-        .map_err(|e| format!("Unknown deployment outcome: {e}"))?;
-    let models = match reply {
-        Ok(Event::Models(models)) if exit.success() => Ok(models),
-        Err(reason) => Err(reason),
-        _ => Err("Unexpected kept fixture reply.".into()),
-    };
-    let status = match (verified, &models) {
-        (Err(check), Err(reason)) => Err(format!("{check} {reason}")),
-        (Err(check), _) => Err(check),
-        (_, Err(reason)) => Err(reason.clone()),
-        _ => Ok(()),
-    };
-    let mut result = runner.finish(status);
-    if let Outcome::Ok {
-        engine: Some(report),
-    }
-    | Outcome::Degraded {
-        engine: Some(report),
-        ..
-    } = &mut result.outcome
-    {
-        report.fixtures = Some(models?);
-    }
-    Ok(result)
+    spawn(&["kept", action, workspace, argument])?.kept(runner, |runner, model, marker, checks| {
+        verify(runner, workspace, model, marker, checks)
+    })
 }
 
 fn event(line: &str) -> Result<Event, String> {
@@ -176,6 +131,20 @@ fn event(line: &str) -> Result<Event, String> {
     }
 }
 
+fn next(replies: &mut impl BufRead) -> Result<Event, String> {
+    let mut line = String::new();
+    replies.read_line(&mut line).map_err(|e| e.to_string())?;
+    event(&line)
+}
+
+fn combine<T>(work: Result<(), String>, confirmation: Result<T, String>) -> Result<T, String> {
+    match (work, confirmation) {
+        (Err(reason), Err(failure)) => Err(format!("{reason} {failure}")),
+        (Err(reason), _) => Err(reason),
+        (Ok(()), reply) => reply,
+    }
+}
+
 pub fn cleanup(run: &str) -> Result<(), String> {
     if run.len() != 32 || !run.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("Expected a fixture run ID (32 hexadecimal digits).".into());
@@ -185,8 +154,12 @@ pub fn cleanup(run: &str) -> Result<(), String> {
         .stderr(Stdio::inherit())
         .output()
         .map_err(|e| format!("{INSTALL} {e}"))?;
-    match event(&String::from_utf8_lossy(&output.stdout))? {
-        Event::Done(true) if output.status.success() => Ok(()),
+    cleanup_reply(&output.stdout, output.status.success())
+}
+
+fn cleanup_reply(stdout: &[u8], success: bool) -> Result<(), String> {
+    match event(&String::from_utf8_lossy(stdout))? {
+        Event::Done(true) if success => Ok(()),
         _ => Err("Fixture cleanup not confirmed.".into()),
     }
 }
@@ -234,54 +207,139 @@ pub(super) fn run(
     })
     .map_err(|e| e.to_string())?;
     request.push(b'\n');
+    spawn(&["fixture"])?.temporary(workspace, config.reuse_desktop, &request, work)
+}
+
+struct Exchange<W, R, F> {
+    pipe: W,
+    replies: R,
+    wait: F,
+}
+
+type Process<F> = Exchange<ChildStdin, BufReader<ChildStdout>, F>;
+
+fn spawn(args: &[&str]) -> Result<Process<impl FnOnce() -> io::Result<bool>>, String> {
     let mut child = helper()?
-        .arg("fixture")
+        .args(args)
         .stdin(Stdio::piped())
         .spawn()
         .map_err(|e| format!("{INSTALL} {e}"))?;
-    let mut pipe = child.stdin.take().unwrap();
-    let mut replies = BufReader::new(child.stdout.take().unwrap());
-    let mut line = String::new();
-    let ready = pipe
-        .write_all(&request)
-        .and_then(|_| replies.read_line(&mut line))
-        .map_err(|e| e.to_string())
-        .and_then(|_| event(&line));
-    let leased = matches!(ready, Ok(Event::Ready { .. } | Event::Desktop { .. }));
-    let mut status = match (workspace, ready) {
-        (
-            Some(workspace),
-            Ok(Event::Ready {
-                ref model,
-                ref marker,
-            }),
-        ) if model.strip_prefix("Daxwright_").is_some_and(|suffix| {
-            suffix.len() == 32 && suffix.bytes().all(|b| b.is_ascii_hexdigit())
-        }) =>
+    Ok(Exchange {
+        pipe: child.stdin.take().unwrap(),
+        replies: BufReader::new(child.stdout.take().unwrap()),
+        wait: move || child.wait().map(|exit| exit.success()),
+    })
+}
+
+impl<W: Write, R: BufRead, F: FnOnce() -> io::Result<bool>> Exchange<W, R, F> {
+    fn kept(
+        self,
+        mut runner: Runner,
+        verify: impl FnOnce(&mut Runner, &str, &str, Vec<Readback>) -> Result<(), String>,
+    ) -> Result<CommandResult, String> {
+        let Self {
+            mut pipe,
+            mut replies,
+            wait,
+        } = self;
+        let mut verified = Ok(());
+        let reply = match next(&mut replies) {
+            Ok(Event::Verify {
+                model,
+                marker,
+                checks,
+            }) => {
+                verified = verify(&mut runner, &model, &marker, checks)
+                    .and_then(|()| pipe.write_all(b"verified\n").map_err(|e| e.to_string()));
+                drop(pipe);
+                next(&mut replies)
+            }
+            other => {
+                drop(pipe);
+                other
+            }
+        };
+        let exit = match wait() {
+            Ok(exit) => exit,
+            Err(e) => return combine(verified, Err(format!("Unknown deployment outcome: {e}"))),
+        };
+        let models = match reply {
+            Ok(Event::Models(models)) if exit => Ok(models),
+            Err(reason) => Err(reason),
+            _ => Err("Unexpected kept fixture reply.".into()),
+        };
+        let models = match combine(verified, models) {
+            Ok(models) => models,
+            Err(reason) => return Ok(runner.finish(Err(reason))),
+        };
+        let mut result = runner.finish(Ok(()));
+        if let Outcome::Ok {
+            engine: Some(report),
+        }
+        | Outcome::Degraded {
+            engine: Some(report),
+            ..
+        } = &mut result.outcome
         {
-            work(Target::Service { workspace, model }, marker)
+            report.fixtures = Some(models);
         }
-        (None, Ok(Event::Desktop { port, marker })) => work(Target::Desktop(port.get()), &marker),
-        (_, Ok(_)) => Err("Fixture setup cancelled or invalid helper reply.".into()),
-        (_, Err(reason)) => Err(reason),
-    };
-    // A timeout or a killed parent must not look like a request to keep Desktop.
-    if workspace.is_none() && config.reuse_desktop && status.is_ok() {
-        status = pipe
-            .write_all(b"keep\n")
-            .map_err(|e| format!("Cannot retain Desktop: {e}"));
+        Ok(result)
     }
-    // Keep the lease until all query sessions have closed, even after failure.
-    drop(pipe);
-    let exit = child
-        .wait()
-        .map_err(|e| format!("Fixture cleanup unknown: {e}"))?;
-    if leased {
-        line.clear();
-        replies.read_line(&mut line).map_err(|e| e.to_string())?;
-        if !matches!(event(&line)?, Event::Done(true)) || !exit.success() {
-            return Err("Fixture cleanup not confirmed. Check the model ledger.".into());
+
+    fn temporary(
+        self,
+        workspace: Option<&str>,
+        reuse_desktop: bool,
+        request: &[u8],
+        work: impl FnOnce(Target<'_>, &str) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let Self {
+            mut pipe,
+            mut replies,
+            wait,
+        } = self;
+        let ready = pipe
+            .write_all(request)
+            .map_err(|e| e.to_string())
+            .and_then(|_| next(&mut replies));
+        let leased = matches!(ready, Ok(Event::Ready { .. } | Event::Desktop { .. }));
+        let mut status = match (workspace, ready) {
+            (
+                Some(workspace),
+                Ok(Event::Ready {
+                    ref model,
+                    ref marker,
+                }),
+            ) if model.strip_prefix("Daxwright_").is_some_and(|suffix| {
+                suffix.len() == 32 && suffix.bytes().all(|b| b.is_ascii_hexdigit())
+            }) =>
+            {
+                work(Target::Service { workspace, model }, marker)
+            }
+            (None, Ok(Event::Desktop { port, marker })) => {
+                work(Target::Desktop(port.get()), &marker)
+            }
+            (_, Ok(_)) => Err("Fixture setup cancelled or invalid helper reply.".into()),
+            (_, Err(reason)) => Err(reason),
+        };
+        // A timeout or a killed parent must not look like a request to keep Desktop.
+        if workspace.is_none() && reuse_desktop && status.is_ok() {
+            status = pipe
+                .write_all(b"keep\n")
+                .map_err(|e| format!("Cannot retain Desktop: {e}"));
         }
+        // Keep the lease until all query sessions have closed, even after failure.
+        drop(pipe);
+        let reply = leased.then(|| next(&mut replies));
+        let cleanup = match wait() {
+            Err(e) => Err(format!("Fixture cleanup unknown: {e}")),
+            Ok(exit) => match reply {
+                None => Ok(()),
+                Some(Ok(Event::Done(true))) if exit => Ok(()),
+                Some(Err(reason)) => Err(reason),
+                _ => Err("Fixture cleanup not confirmed. Check the model ledger.".into()),
+            },
+        };
+        combine(status, cleanup)
     }
-    status
 }
