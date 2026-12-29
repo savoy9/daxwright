@@ -3,6 +3,9 @@
   "title": "Daxwright",
   "anyOf": [
     {
+      "$ref": "#/$defs/ImpactReport"
+    },
+    {
       "$ref": "#/$defs/MatchReport"
     },
     {
@@ -16,6 +19,28 @@
     }
   ],
   "$defs": {
+    "Analysis": {
+      "type": "object",
+      "properties": {
+        "dependents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Dependent"
+          }
+        },
+        "notAnalysed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Gap"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "dependents",
+        "notAnalysed"
+      ]
+    },
     "BlankCause": {
       "type": "string",
       "enum": [
@@ -128,6 +153,30 @@
         "resultSet",
         "row",
         "column"
+      ]
+    },
+    "Change": {
+      "type": "object",
+      "properties": {
+        "change": {
+          "$ref": "#/$defs/ChangeKind"
+        },
+        "object": {
+          "$ref": "#/$defs/Object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "object",
+        "change"
+      ]
+    },
+    "ChangeKind": {
+      "type": "string",
+      "enum": [
+        "added",
+        "modified",
+        "removed"
       ]
     },
     "Cleanup": {
@@ -779,6 +828,29 @@
         "tolerated"
       ]
     },
+    "Dependent": {
+      "type": "object",
+      "properties": {
+        "direct": {
+          "type": "boolean"
+        },
+        "object": {
+          "$ref": "#/$defs/Object"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "object",
+        "direct",
+        "references"
+      ]
+    },
     "Diagnostic": {
       "type": "object",
       "properties": {
@@ -963,6 +1035,15 @@
         "queries"
       ]
     },
+    "Evidence": {
+      "type": "string",
+      "enum": [
+        "binding",
+        "endpoint",
+        "wholeTable",
+        "possibleFilter"
+      ]
+    },
     "Finding": {
       "description": "The selected occurrence(s) are in engine.nodes, left before right.\nA gap makes this a verified boundary, not a claim about the origin.",
       "type": "object",
@@ -1112,6 +1193,30 @@
         "removed"
       ]
     },
+    "Gap": {
+      "type": "object",
+      "properties": {
+        "object": {
+          "$ref": "#/$defs/Object"
+        },
+        "property": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "object",
+        "property",
+        "span",
+        "reason"
+      ]
+    },
     "Identity": {
       "description": "Explicit, engine-confirmed settings needed to replay the queries.",
       "type": "object",
@@ -1133,6 +1238,144 @@
       "required": [
         "roles"
       ]
+    },
+    "ImpactReport": {
+      "description": "Only engine commands include `engine`. A refusal never carries values.",
+      "type": "object",
+      "properties": {
+        "before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Analysis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Change"
+          }
+        },
+        "current": {
+          "$ref": "#/$defs/Analysis"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "queryFiles": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "scope": {
+          "type": "string"
+        },
+        "selected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "diagnostics",
+        "truncated",
+        "scope",
+        "queryFiles",
+        "changes",
+        "current"
+      ],
+      "unevaluatedProperties": false
     },
     "InputFingerprint": {
       "anyOf": [
@@ -1459,6 +1702,29 @@
     "NodeId": {
       "description": "Opaque handle for a subexpression in one exact DAX source.",
       "type": "string"
+    },
+    "Object": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "description": "For a query, the file path.",
+          "type": "string"
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name"
+      ]
     },
     "ObjectKind": {
       "type": "string",
@@ -1873,6 +2139,30 @@
         "complete",
         "note",
         "columns"
+      ]
+    },
+    "Reference": {
+      "type": "object",
+      "properties": {
+        "property": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "target": {
+          "$ref": "#/$defs/Object"
+        },
+        "via": {
+          "$ref": "#/$defs/Evidence"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "property",
+        "span",
+        "via"
       ]
     },
     "ReplayText": {

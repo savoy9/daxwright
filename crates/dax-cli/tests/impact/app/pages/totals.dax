@@ -1,0 +1,5 @@
+EVALUATE
+FILTER(
+    SUMMARIZECOLUMNS(Products[Label], "net", [Twice]),
+    [net] > @minimum
+)

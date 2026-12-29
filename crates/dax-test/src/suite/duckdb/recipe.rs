@@ -202,6 +202,8 @@ impl Recipe {
             model.relationships.push(Relationship {
                 name: format!("Link{i}"),
                 source: None,
+                from_source: None,
+                to_source: None,
                 from: Some(ColumnRef {
                     table: r.from_table.clone(),
                     column: r.from_column.clone(),

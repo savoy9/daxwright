@@ -7,6 +7,13 @@ partitions (not M), calculation items, format strings, KPI expressions, role
 filters and function bodies. It parses one body at a time. Check the loader's
 diagnostics first: a partial model can be missing declarations.
 
+For reverse references use `impact::ReferenceIndex::new(&model)`. Add
+standalone query texts with `add_query`, then call `dependents` for one
+or more objects without rebinding. `impact::select` resolves an exact
+selector and `impact::changes` compares two loaded models. Traverse each
+version separately; see the [impact command](../../docs/commands.md#trace-change-impact)
+for evidence kinds and coverage limits.
+
 ```rust
 for body in dax_semantics::bind_model(&model) {
     if let Some(measure) = &body.measure {

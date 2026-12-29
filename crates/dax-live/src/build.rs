@@ -202,6 +202,8 @@ impl rows::Rows {
             model.relationships.push(Relationship {
                 name: required(r.name, "relationship name")?,
                 source: None,
+                from_source: None,
+                to_source: None,
                 from: Some(columns.endpoint(&tables, r.from_table_id, r.from_column_id)?),
                 to: Some(columns.endpoint(&tables, r.to_table_id, r.to_column_id)?),
                 from_cardinality: decode(r.from_cardinality, "from cardinality")?,

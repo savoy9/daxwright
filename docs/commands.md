@@ -16,6 +16,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Check a model, expression or query](#check-dax) | `check` | Yes |
 | [Lint DAX and relationships offline](#lint-dax) | `lint` | Folder `check` with `lint: true` |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
+| [Trace change impact](#trace-change-impact) | `impact` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
@@ -316,6 +317,65 @@ An empty `objects` list means no matches on this page. When `truncated` is
 true, add the number returned to `--offset` (initially 0) for the next page
 of up to 100. Physical columns can have a `sourceColumn` and `dataType`
 instead of DAX. Lookup does not return M or SQL partition expressions.
+
+## Trace change impact
+
+[Build from source](../README.md#build-from-source) for this CLI-only command.
+No sign-in, model connection or app configuration is needed.
+
+```powershell
+$model = 'benchmarks/agent-eval/DispatchLab.SemanticModel/definition'
+daxwright impact $model '[Billed]'
+daxwright impact $model 'Dispatch[Units]' --queries .\app --queries .\shared
+daxwright impact $model --against .\previous\definition
+daxwright impact $model --git HEAD --queries .\app
+```
+
+Select one object by exact name (case insensitive), `[Measure]` or
+`'Table Name'[Column]`. Qualify an ambiguous name with the table or a
+`measure:`, `column:`, `table:`, `function:` or `relationship:` prefix.
+For example, `relationship:ProductKey` selects a relationship by its TMDL
+name, not by a column shared by several relationships.
+
+`current.dependents` lists each caller once. `direct` means it references
+the selected object or a changed object itself; otherwise follow
+`references[].target` back through other callers. References identify the
+property and its half-open UTF-8 byte span in the original file. For
+`kind: query`, the object name is the `.dax` file path. `--queries` searches
+each folder recursively for UTF-8 `.dax` files. It binds entire queries,
+including `DEFINE` and all result sets, without supplying values for
+`@parameters`. Power BI reports are never searched. Check `scope` and
+`queryFiles` before interpreting an empty list.
+
+The index covers measure values, KPIs, detail rows, dynamic format strings,
+calculated columns and tables, partition coverage, calculation items and
+selection expressions, functions and role filters. `via: binding` is a
+resolved reference, including matching `USERELATIONSHIP` and `CROSSFILTER`
+by both endpoints. `endpoint` points into the relationship definition.
+`wholeTable` includes table reads that may expose a column without naming
+it. `possibleFilter` marks candidates, not explicit references: an active
+relationship or role can affect reads along filter paths. Calculation
+group settings can affect measure references even without an explicit
+group filter, so those references also count as candidates. This is static
+evidence, not a simulation of row or filter context, calculation group
+selection or a guarantee that results differ.
+
+For a comparison, the **first folder is current**. `--against` supplies
+the earlier folder; `--git` reads the committed blobs for the same subtree
+at a local revision without checking it out, fetching or touching the index.
+`changes` lists added, removed and modified objects by loaded model
+properties, not file locations. A rename is removal plus addition.
+Partitions and calculation group settings count toward their table.
+This is not a diff of every TOM property, external data or refresh state.
+`before` and `current` trace the other objects separately, binding the same
+query files to each version. Check both: after a removal only `before`
+may identify the original caller. Git spans use `commit:relative/path`.
+
+`degraded` (exit 1) means some DAX could not be parsed or bound. Inspect
+each side's `notAnalysed` for locations and reasons. Known references in a
+partially bound body still count. An unreadable folder or incomplete TMDL
+refuses the analysis (exit 2); no missing match means "unaffected" in
+either case.
 
 ## Run DAX
 

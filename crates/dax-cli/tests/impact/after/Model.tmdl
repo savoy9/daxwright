@@ -1,0 +1,5 @@
+table Orders
+	measure Total = 2
+	measure Twice = [Total] * 2
+	measure New = 3
+	measure Caller = [Old]

@@ -189,24 +189,12 @@ impl Run<'_> {
 
     fn activation(&mut self, body: &Body<'_>, id: NodeId) {
         let tree = &body.bindings.syntax;
-        let mut args = tree
-            .arguments(id)
-            .map(|arg| body.bindings.target(unwrap(tree, arg)));
-        let (
-            Some(Some(Target::Column { table: a, name: x })),
-            Some(Some(Target::Column { table: b, name: y })),
-        ) = (args.next(), args.next())
-        else {
+        let Some(columns) = body.bindings.relationship_columns(id) else {
             self.unknown_activation = true;
             return;
         };
         for (i, rel) in self.model.relationships.iter().enumerate() {
-            let (Some(from), Some(to)) = (&rel.from, &rel.to) else {
-                continue;
-            };
-            if (endpoint(from, a, x) && endpoint(to, b, y))
-                || (endpoint(to, a, x) && endpoint(from, b, y))
-            {
+            if rel.connects(&columns) {
                 self.activated.insert(i);
             }
         }
@@ -217,10 +205,14 @@ impl Run<'_> {
             .flat_map(|role| &role.tables)
             .any(|permission| {
                 permission.filter.is_some()
-                    && [Some(a.as_str()), Some(b.as_str()), body.table]
-                        .into_iter()
-                        .flatten()
-                        .any(|t| t == permission.table)
+                    && [
+                        Some(columns[0].table.as_str()),
+                        Some(columns[1].table.as_str()),
+                        body.table,
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .any(|t| t == permission.table)
             })
         {
             self.emit(
@@ -277,10 +269,6 @@ impl Run<'_> {
             }
         }
     }
-}
-
-fn endpoint(column: &ColumnRef, table: &str, name: &str) -> bool {
-    column.table == table && column.column == name
 }
 
 impl Body<'_> {

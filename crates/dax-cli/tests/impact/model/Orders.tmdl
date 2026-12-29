@@ -1,0 +1,38 @@
+table Orders
+	column Key
+		dataType: int64
+	column Amount
+		dataType: double
+	column Adjusted = [Amount] + 1
+	column Label = UPPER(RELATED(Products[Label]))
+	measure Total =
+			SUM(Orders[Amount])
+	measure Twice =
+			[Total] +
+			orders[total]
+	measure Fee = Pricing.Add(1)
+	measure Display = 0
+		formatStringDefinition = IF([Total] > 0, "0", "0.0")
+		detailRowsDefinition = FILTER(Orders, [Total] > 0)
+		kpi
+			targetExpression = [Total]
+	measure ViaKey = CALCULATE([Total], USERELATIONSHIP(Products[Key], Orders[Key]))
+	measure OtherKey = CALCULATE(1, CROSSFILTER(Orders[Key], Products[Key], BOTH))
+	measure Decoy = VAR Orders = 7 RETURN Orders + LEN("[Total]") // [Total]
+	measure DistinctRows = COUNTROWS(DISTINCT(Orders))
+	measure RowCount = COUNTROWS(Orders)
+
+table Products
+	column Key
+		dataType: int64
+	column Label
+		dataType: string
+	column Amount
+		dataType: double
+	measure Other = SUM(Products[Amount])
+
+relationship ProductKey
+	fromColumn: Orders.Key
+	toColumn: Products.Key
+
+function 'Pricing.Add' = (x : SCALAR) => x + [Total]

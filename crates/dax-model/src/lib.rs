@@ -243,6 +243,8 @@ pub enum SecurityFiltering {
 pub struct Relationship {
     pub name: String,
     pub source: Option<Source>,
+    pub from_source: Option<Source>,
+    pub to_source: Option<Source>,
     pub from: Option<ColumnRef>,
     pub to: Option<ColumnRef>,
     pub from_cardinality: Cardinality,
@@ -251,6 +253,13 @@ pub struct Relationship {
     pub cross_filtering: CrossFiltering,
     pub security_filtering: SecurityFiltering,
     pub date_only: bool,
+}
+
+impl Relationship {
+    pub fn connects(&self, [a, b]: &[ColumnRef; 2]) -> bool {
+        matches!((&self.from, &self.to), (Some(x), Some(y))
+            if (x == a && y == b) || (x == b && y == a))
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

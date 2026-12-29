@@ -1,0 +1,1 @@
+EVALUATE ROW("ok", [Total], "unknown", [Misspelled])

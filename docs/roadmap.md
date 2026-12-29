@@ -117,6 +117,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `check` | What errors can be found without running this DAX? |
 | `lint` | Which DAX or relationships merit review under the team's rules? |
 | `lookup` | Where is this table, column or measure defined in TMDL? |
+| [`impact`](commands.md#trace-change-impact) | Which model objects and `.dax` queries depend on this object or changed between model versions? |
 | `run` | What does this query return? |
 | `test` | Do these measures still give the expected values? |
 | `equiv a b` | Do two measures agree across a set of filter contexts? |
@@ -309,7 +310,11 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 Kept fixtures on Desktop, incremental refresh and live Direct Lake fixtures.
 Local Direct Lake semantics do not provision a lake or measure its performance.
 
-Language server, applying mechanical lint fixes, model-wide safe rename, model-level semantic diff and TMDL export without .NET.
+Language server, applying mechanical lint fixes, model-wide safe rename, full model-level semantic diff and TMDL export without .NET.
+The first offline [impact index](commands.md#trace-change-impact) compares
+binding-model properties and traces references. [Remaining impact work](https://github.com/savoy9/daxwright/issues/81)
+includes test suggestions, VPAX sizes and CI limits, changed query output
+columns, report files and MCP.
 
 ### Not planned
 

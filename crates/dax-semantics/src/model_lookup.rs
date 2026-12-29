@@ -3,7 +3,7 @@ use dax_contract::{CommandResult, ModelObject, ObjectKind, Outcome};
 use dax_core::{ParseOptions, parse};
 use dax_model::{DataType, Expression, Load, PartitionKind, Source};
 
-fn member(text: &str) -> Option<(Option<String>, String)> {
+pub(crate) fn member(text: &str) -> Option<(Option<String>, String)> {
     let text = text.trim();
     if !text.ends_with(']') {
         return None;
