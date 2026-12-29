@@ -2,15 +2,22 @@ use super::{Config, Fixtures, Location};
 use dax_contract::{Budget, CommandResult, KeptFixture, Outcome, Value};
 use dax_live::{Dax, Edits, Runner, Target, TypedResult};
 use serde::{Deserialize, Serialize};
-use std::io::{self, BufRead, BufReader, Write};
+use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Command, Stdio};
+use std::time::Duration;
 
+mod process;
+use process::spawn;
 #[cfg(test)]
 mod tests;
 
 const INSTALL: &str =
     "Install .NET and publish Daxwright.Helper.dll beside daxwright or set DAXWRIGHT_HELPER.";
+const REPLY: Duration = Duration::from_secs(10 * 60);
+// The helper allows 15 minutes each for a kept-model create and import.
+const KEPT_REPLY: Duration = Duration::from_secs(30 * 60);
+const KEPT_RECOVERY: &str = "A kept fixture model may remain. Check `daxwright fixture list --workspace <workspace URL>` before using `daxwright fixture remove <key> --workspace <workspace URL>`.";
 
 fn helper() -> Result<Command, String> {
     let dll = match std::env::var_os("DAXWRIGHT_HELPER") {
@@ -57,19 +64,15 @@ struct Readback {
 }
 
 pub fn recipe_schema(path: &Path) -> Result<dax_model::Load, String> {
-    let output = helper()?
-        .args(["kept", "schema", "-"])
-        .arg(path)
-        .output()
-        .map_err(|e| format!("{INSTALL} {e}"))?;
-    schema_reply(&output.stdout, output.status.success())
+    schema_reply(spawn(
+        helper()?.args(["kept", "schema", "-"]).arg(path),
+        REPLY,
+    )?)
 }
 
-fn schema_reply(stdout: &[u8], success: bool) -> Result<dax_model::Load, String> {
-    match event(&String::from_utf8_lossy(stdout))? {
-        Event::Schema(text) if success => {
-            Ok(dax_model::load_tmdl([("recipe.tmdl", text.as_str())]))
-        }
+fn schema_reply(helper: impl Exchange) -> Result<dax_model::Load, String> {
+    match helper.one_shot()? {
+        Event::Schema(text) => Ok(dax_model::load_tmdl([("recipe.tmdl", text.as_str())])),
         _ => Err("Invalid recipe schema reply.".into()),
     }
 }
@@ -116,25 +119,35 @@ pub fn kept(action: &str, workspace: &str, argument: &str) -> Result<CommandResu
         rows: 32,
         time_ms: 1_200_000,
     });
-    spawn(&["kept", action, workspace, argument])?.kept(runner, |runner, model, marker, checks| {
+    spawn(
+        helper()?.args(["kept", action, workspace, argument]),
+        KEPT_REPLY,
+    )?
+    .kept(runner, |runner, model, marker, checks| {
         verify(runner, workspace, model, marker, checks)
     })
 }
 
 fn event(line: &str) -> Result<Event, String> {
-    match serde_json::from_str(line) {
-        Ok(Event::Error(reason)) => Err(reason),
-        Ok(event) => Ok(event),
-        Err(_) => Err(format!(
-            "No valid fixture helper reply. {INSTALL} Check the model ledger."
-        )),
+    if line.is_empty() {
+        return Err(format!(
+            "Fixture helper closed stdout without a reply. {INSTALL}"
+        ));
     }
+    serde_json::from_str(line)
+        .map_err(|_| format!("No valid fixture helper reply. {INSTALL} Check the model ledger."))
 }
 
-fn next(replies: &mut impl BufRead) -> Result<Event, String> {
-    let mut line = String::new();
-    replies.read_line(&mut line).map_err(|e| e.to_string())?;
-    event(&line)
+fn valid_run(run: &str) -> bool {
+    run.len() == 32 && run.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn recovery(reason: String, run: &str) -> String {
+    let command = format!("daxwright cleanup --fixture {run}");
+    if reason.contains(&command) {
+        return reason;
+    }
+    format!("{reason} A fixture model may remain. Run {command}.")
 }
 
 fn combine<T, U>(first: Result<T, String>, second: Result<U, String>) -> Result<U, String> {
@@ -146,22 +159,20 @@ fn combine<T, U>(first: Result<T, String>, second: Result<U, String>) -> Result<
 }
 
 pub fn cleanup(run: &str) -> Result<(), String> {
-    if run.len() != 32 || !run.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if !valid_run(run) {
         return Err("Expected a fixture run ID (32 hexadecimal digits).".into());
     }
-    let output = helper()?
-        .args(["cleanup", run])
-        .stderr(Stdio::inherit())
-        .output()
-        .map_err(|e| format!("{INSTALL} {e}"))?;
-    cleanup_reply(&output.stdout, output.status.success())
+    cleanup_reply(spawn(helper()?.args(["cleanup", run]), REPLY)?, run)
 }
 
-fn cleanup_reply(stdout: &[u8], success: bool) -> Result<(), String> {
-    match event(&String::from_utf8_lossy(stdout))? {
-        Event::Done(true) if success => Ok(()),
-        _ => Err("Fixture cleanup not confirmed.".into()),
-    }
+fn cleanup_reply(helper: impl Exchange, run: &str) -> Result<(), String> {
+    helper
+        .one_shot()
+        .and_then(|reply| match reply {
+            Event::Done(true) => Ok(()),
+            _ => Err("Fixture cleanup not confirmed.".into()),
+        })
+        .map_err(|reason| recovery(reason, run))
 }
 
 #[derive(Serialize)]
@@ -207,69 +218,78 @@ pub(super) fn run(
     })
     .map_err(|e| e.to_string())?;
     request.push(b'\n');
-    spawn(&["fixture"])?.temporary(workspace, config.reuse_desktop, &request, work)
+    spawn(helper()?.arg("fixture"), REPLY)?.temporary(
+        workspace,
+        config.reuse_desktop,
+        &request,
+        work,
+    )
 }
 
-struct Exchange<W, R, F> {
-    pipe: W,
-    replies: R,
-    wait: F,
-}
+trait Exchange: Sized {
+    fn send(&mut self, bytes: &[u8]) -> io::Result<()>;
+    fn release(&mut self);
+    fn next(&mut self) -> Result<Event, String>;
+    fn wait(&mut self) -> io::Result<bool>;
+    fn run_id(&self) -> Option<String>;
 
-type Process<F> = Exchange<ChildStdin, BufReader<ChildStdout>, F>;
+    fn reply(&mut self) -> Result<Event, String> {
+        match self.next()? {
+            Event::Error(reason) => Err(reason),
+            event => Ok(event),
+        }
+    }
 
-fn spawn(args: &[&str]) -> Result<Process<impl FnOnce() -> io::Result<bool>>, String> {
-    let mut child = helper()?
-        .args(args)
-        .stdin(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("{INSTALL} {e}"))?;
-    Ok(Exchange {
-        pipe: child.stdin.take().unwrap(),
-        replies: BufReader::new(child.stdout.take().unwrap()),
-        wait: move || child.wait().map(|exit| exit.success()),
-    })
-}
+    fn one_shot(mut self) -> Result<Event, String> {
+        self.release();
+        let reply = self.reply();
+        match self.wait() {
+            Ok(true) => reply,
+            Ok(false) => reply.and(Err("Fixture helper exited unsuccessfully.".into())),
+            Err(e) => combine(reply, Err(format!("Unknown fixture helper outcome: {e}"))),
+        }
+    }
 
-impl<W: Write, R: BufRead, F: FnOnce() -> io::Result<bool>> Exchange<W, R, F> {
     fn kept(
-        self,
+        mut self,
         mut runner: Runner,
         verify: impl FnOnce(&mut Runner, &str, &str, Vec<Readback>) -> Result<(), String>,
     ) -> Result<CommandResult, String> {
-        let Self {
-            mut pipe,
-            mut replies,
-            wait,
-        } = self;
         let mut verified = Ok(());
-        let reply = match next(&mut replies) {
+        let reply = match self.next() {
             Ok(Event::Verify {
                 model,
                 marker,
                 checks,
             }) => {
                 verified = verify(&mut runner, &model, &marker, checks)
-                    .and_then(|()| pipe.write_all(b"verified\n").map_err(|e| e.to_string()));
-                drop(pipe);
-                next(&mut replies)
+                    .and_then(|()| self.send(b"verified\n").map_err(|e| e.to_string()));
+                self.release();
+                self.next()
             }
             other => {
-                drop(pipe);
+                self.release();
                 other
             }
         };
-        let exit = match wait() {
-            Ok(exit) => exit,
+        let models = match self.wait() {
+            Ok(exit) => match reply {
+                Ok(Event::Models(models)) if exit => Ok(models),
+                Ok(Event::Error(reason)) => Err(reason),
+                Err(reason) => Err(format!("{reason} {KEPT_RECOVERY}")),
+                _ => Err(format!("Unexpected kept fixture reply. {KEPT_RECOVERY}")),
+            },
             Err(e) => {
-                let status = combine(verified, reply);
-                return combine(status, Err(format!("Unknown deployment outcome: {e}")));
+                let detail = match reply {
+                    Ok(Event::Error(reason)) | Err(reason) => Err(reason),
+                    _ => Ok(()),
+                };
+                let status = combine(verified, detail);
+                return combine(
+                    status,
+                    Err(format!("Unknown deployment outcome: {e} {KEPT_RECOVERY}")),
+                );
             }
-        };
-        let models = match reply {
-            Ok(Event::Models(models)) if exit => Ok(models),
-            Err(reason) => Err(reason),
-            _ => Err("Unexpected kept fixture reply.".into()),
         };
         let models = match combine(verified, models) {
             Ok(models) => models,
@@ -290,22 +310,24 @@ impl<W: Write, R: BufRead, F: FnOnce() -> io::Result<bool>> Exchange<W, R, F> {
     }
 
     fn temporary(
-        self,
+        mut self,
         workspace: Option<&str>,
         reuse_desktop: bool,
         request: &[u8],
         work: impl FnOnce(Target<'_>, &str) -> Result<(), String>,
     ) -> Result<(), String> {
-        let Self {
-            mut pipe,
-            mut replies,
-            wait,
-        } = self;
-        let ready = pipe
-            .write_all(request)
+        let ready = self
+            .send(request)
             .map_err(|e| e.to_string())
-            .and_then(|_| next(&mut replies));
+            .and_then(|_| self.reply());
         let leased = matches!(ready, Ok(Event::Ready { .. } | Event::Desktop { .. }));
+        let run = match &ready {
+            Ok(Event::Ready { model, .. }) => model
+                .strip_prefix("Daxwright_")
+                .filter(|s| valid_run(s))
+                .map(str::to_owned),
+            _ => None,
+        };
         let mut status = match (workspace, ready) {
             (
                 Some(workspace),
@@ -313,12 +335,7 @@ impl<W: Write, R: BufRead, F: FnOnce() -> io::Result<bool>> Exchange<W, R, F> {
                     ref model,
                     ref marker,
                 }),
-            ) if model.strip_prefix("Daxwright_").is_some_and(|suffix| {
-                suffix.len() == 32 && suffix.bytes().all(|b| b.is_ascii_hexdigit())
-            }) =>
-            {
-                work(Target::Service { workspace, model }, marker)
-            }
+            ) if run.is_some() => work(Target::Service { workspace, model }, marker),
             (None, Ok(Event::Desktop { port, marker })) => {
                 work(Target::Desktop(port.get()), &marker)
             }
@@ -327,14 +344,14 @@ impl<W: Write, R: BufRead, F: FnOnce() -> io::Result<bool>> Exchange<W, R, F> {
         };
         // A timeout or a killed parent must not look like a request to keep Desktop.
         if workspace.is_none() && reuse_desktop && status.is_ok() {
-            status = pipe
-                .write_all(b"keep\n")
+            status = self
+                .send(b"keep\n")
                 .map_err(|e| format!("Cannot retain Desktop: {e}"));
         }
         // Keep the lease until all query sessions have closed, even after failure.
-        drop(pipe);
-        let reply = leased.then(|| next(&mut replies)).transpose();
-        let cleanup = match wait() {
+        self.release();
+        let reply = leased.then(|| self.reply()).transpose();
+        let cleanup = match self.wait() {
             Err(e) => combine(reply, Err(format!("Fixture cleanup unknown: {e}"))),
             Ok(exit) => match reply {
                 Ok(None) => Ok(()),
@@ -343,6 +360,12 @@ impl<W: Write, R: BufRead, F: FnOnce() -> io::Result<bool>> Exchange<W, R, F> {
                 _ => Err("Fixture cleanup not confirmed. Check the model ledger.".into()),
             },
         };
-        combine(status, cleanup)
+        let confirmed = leased && cleanup.is_ok();
+        combine(status, cleanup).map_err(|reason| {
+            if !confirmed && let Some(run) = self.run_id().or(run) {
+                return recovery(reason, &run);
+            }
+            reason
+        })
     }
 }
