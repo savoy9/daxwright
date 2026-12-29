@@ -283,8 +283,15 @@ the exact random name with the marker and service ID. An unknown outcome or
 identity mismatch keeps the record and exits 2. Investigate rather than
 pruning by name. No token or fixture data is in the ledger.
 
-Run `dotnet run --project helper/tests -c Release` offline. With a dedicated
-workspace and the helper configured, `uv run --no-project python crates/dax-test/tests/hosted.py --workspace <XMLA-URL>`
+Run `cargo test -p dax-test --lib suite::helper` and
+`dotnet run --project helper/tests -c Release` offline. The Rust tests
+script the helper replies and exit status, including failures during
+readback and cleanup. If both the work and cleanup fail, the work error
+comes first, followed by the cleanup error and any recovery instructions.
+Only the live exercise checks removal after interrupting the helper.
+
+With a dedicated workspace and the helper configured,
+`uv run --no-project python crates/dax-test/tests/hosted.py --workspace <XMLA-URL>`
 runs the opt-in service controls. Correct and Direct Lake shaped inputs
 returned one red and two total orders. An inactive relationship gave two
 red; counting lines instead of distinct orders gave three total. The
