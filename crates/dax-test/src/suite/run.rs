@@ -264,7 +264,7 @@ impl Suite {
                         "Fixture cases need the DuckDB target or CLI fixture setup."
                     } else if matches!(s.expect, Expect::Snapshot(_)) {
                         unsupported = true;
-                        "Snapshot cases require the CLI."
+                        "Snapshot cases require the CLI with --model."
                     } else {
                         "Not run."
                     };
@@ -274,16 +274,17 @@ impl Suite {
         };
         let mut runner = Runner::new(budget);
         let status = if unsupported {
-            Err("Use DuckDB for local fixtures or the CLI for Power BI fixtures and snapshots. No cases ran; select only dev model assertions.".into())
+            Err("Use DuckDB for local fixtures or the CLI with --model for Power BI fixtures and snapshots. No cases ran; select only dev model assertions.".into())
         } else {
             runner.with_model(
                 target,
                 edits.is_some(),
                 CHANGED,
                 |runner, sessions, live, _| {
+                    let visible_only = live.visible_only();
                     let (suite, edits) = match edits {
                         Some(folder) => (
-                            catalog.bind(folder, selected)?,
+                            catalog.bind(folder, selected, false)?,
                             Edits::between(&live, folder)?,
                         ),
                         None => (
@@ -293,6 +294,7 @@ impl Suite {
                                     diagnostics: vec![],
                                 },
                                 selected,
+                                visible_only,
                             )?,
                             Edits::default(),
                         ),

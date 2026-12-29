@@ -236,7 +236,7 @@ Five experiments settled the questions in "What the experiments decided". See "S
 
 ### Phase 2: `check`
 
-Available offline on TMDL files or against live metadata without running DAX.
+Available offline on TMDL files or against live metadata without running the supplied DAX.
 Live checks default to [30 seconds](commands.md#check-dax). For some syntax
 errors, `check` suggests a verified insertion but doesn't edit the source.
 See [coverage and known gaps](../crates/dax-semantics/#checking).
@@ -319,7 +319,7 @@ Our own DAX engine, a full IDE, authoring or deploying users' own models, and a 
 
 | Question | Evidence still needed |
 |---|---|
-| What works with Build permission alone? | Check queries and metadata reads separately. A successful query doesn't imply access to definitions. |
+| Does a separate Read and Build account see the same metadata? | A [synthetic service read role](../crates/dax-live/README.md#read-and-build) could query measures and a function, read `INFO.VIEW` names and check the schema timestamp, but not read definitions. Repeat without workspace admin rights. |
 | Who can run hosted fixtures? | Verify creation, calculation, readback and deletion under a service principal and a less privileged user. The live checks used a workspace admin. |
 | How can we observe a transition that replaces only part of a grouped filter tuple? | Even a keyed table log can lose a nonwinning row while every visual result still matches. |
 | What is the minimum permission for traces? | Repeat the service tests without workspace admin rights. |

@@ -205,6 +205,9 @@ pub fn debug_pair(live: &LiveModel, request: &Request<'_>) -> Result<[String; 2]
 }
 
 fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, String> {
+    if live.visible_only() {
+        return Err("Choosing comparison contexts requires measure expressions and relationship definitions. Check Write permission.".into());
+    }
     let model = &live.model;
     let mut deps = Dependencies::default();
     if let Some(note) = dax_live::availability_note(&live.unavailable) {

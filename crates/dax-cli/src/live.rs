@@ -155,11 +155,15 @@ fn check_loaded(runner: Runner, live: dax_live::LiveModel, input: Input<'_>) -> 
     if let Err(reason) = runner.remaining() {
         return runner.finish(Err(reason));
     }
+    let visible_only = live.visible_only();
+    if visible_only && matches!(input, Input::Model) {
+        return runner.finish(Err("Checking the deployed model requires Write permission to read measure expressions and other definitions.".into()));
+    }
     let loaded = dax_model::Load {
         model: live.model,
         diagnostics: Vec::new(),
     };
-    let mut result = dax_semantics::check(&loaded, input);
+    let mut result = dax_semantics::check_with_visibility(&loaded, input, visible_only);
     if let Err(reason) = runner.remaining() {
         return runner.finish(Err(reason));
     }
@@ -202,6 +206,49 @@ fn add_check_note(result: &mut CommandResult, note: String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn visible_names_are_evidence_but_missing_names_are_not_errors() {
+        let check = |input| {
+            let mut model = dax_model::load_tmdl([("T.tmdl", "table T\n\tmeasure M = 1\n")]).model;
+            model.tables[0].measures[0].expression = None;
+            check_loaded(
+                Runner::new(dax_live::DEFAULT_BUDGET),
+                dax_live::LiveModel {
+                    model,
+                    unavailable: vec!["TMSCHEMA_MODEL"],
+                },
+                input,
+            )
+        };
+        let known = check(Input::Query("EVALUATE { [M] }"));
+        assert!(
+            matches!(known.outcome, Outcome::Degraded { reason, .. } if reason.contains("measure expressions"))
+        );
+        assert!(known.diagnostics.is_empty());
+        for text in [
+            "EVALUATE { [Hidden] }",
+            "EVALUATE 'Missing'",
+            "EVALUATE { Lab.Twice(2) }",
+        ] {
+            let result = check(Input::Query(text));
+            assert!(matches!(result.outcome, Outcome::Degraded { .. }));
+            assert!(
+                result
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.severity == dax_contract::Severity::Warning
+                        && d.message.contains("hidden")
+                        && d.fix.is_none())
+            );
+        }
+        let wrong = check(Input::Query("EVALUATE [M]"));
+        assert!(matches!(wrong.outcome, Outcome::Refused { .. }));
+        assert_eq!(wrong.diagnostics[0].code, "evaluate-table");
+        assert!(
+            matches!(check(Input::Model).outcome, Outcome::Refused { reason, .. } if reason.contains("Write"))
+        );
+    }
 
     #[test]
     fn expired_metadata_budget_refuses_instead_of_checking_dax() {

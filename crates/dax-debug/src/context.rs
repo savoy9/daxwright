@@ -266,7 +266,12 @@ impl Collector<'_> {
                     .find(|t| t.name == id.table)
                     .and_then(|t| t.measures.iter().find(|m| m.name == id.name))
                     .ok_or_else(missing)?;
-                let e = measure.expression.as_ref().ok_or_else(missing)?;
+                let e = measure.expression.as_ref().ok_or_else(|| {
+                    caller.unknown(
+                        reference,
+                        "Measure expression unavailable. Reading deployed definitions requires Write permission.",
+                    )
+                })?;
                 model_body = Body {
                     text: e.text(),
                     bindings: bind(self.model, e.text(), SourceKind::Measure, Some(&id.table)),

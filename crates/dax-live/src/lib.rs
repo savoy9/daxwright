@@ -14,6 +14,7 @@ mod preview;
 mod query;
 mod rows;
 mod run;
+mod visible;
 
 pub use cache::ServiceCache;
 pub use edits::Edits;
@@ -23,12 +24,18 @@ pub use run::{Cancellation, DEFAULT_BUDGET, Replays, Runner, Sessions, TypedResu
 #[cfg(test)]
 mod tests;
 
-/// Fail closed on incomplete metadata. Only a compatibility/edition refusal for
-/// a versioned feature can be carried forward to the caller as a limitation.
+/// Check `unavailable` before using the absence of an object or definition.
 #[derive(Clone)]
 pub struct LiveModel {
     pub model: dax_model::Model,
     pub unavailable: Vec<&'static str>,
+}
+
+impl LiveModel {
+    /// Only the names visible to the caller are known, not model definitions.
+    pub fn visible_only(&self) -> bool {
+        self.unavailable.contains(&visible::DENIED)
+    }
 }
 
 pub fn load(connection: &mut Connection) -> Result<LiveModel, String> {
@@ -43,12 +50,11 @@ fn load_catalog(
     edits: bool,
 ) -> Result<LiveModel, String> {
     let catalog = Catalog::read(connection, expected)?;
-    let before = run::Snapshot::read(connection, || Ok(()))?;
-    let (rows, unavailable) =
-        rows::Rows::read_checked(connection, edits.then_some(catalog.level), || Ok(()))?;
-    before.verify(run::Snapshot::read(connection, || Ok(()))?, LOAD_CHANGED)?;
+    let before = run::Version::read(connection, edits, || Ok(()))?;
+    let live = before.load(connection, &catalog, edits, || Ok(()))?;
+    before.verify(connection, LOAD_CHANGED, || Ok(()))?;
     catalog.verify(&Catalog::read(connection, expected)?)?;
-    catalog.assemble(rows, unavailable)
+    Ok(live)
 }
 
 fn assemble(rows: rows::Rows, unavailable: Vec<&'static str>) -> Result<LiveModel, String> {
@@ -63,6 +69,9 @@ fn assemble(rows: rows::Rows, unavailable: Vec<&'static str>) -> Result<LiveMode
 }
 
 pub fn availability_note(unavailable: &[&str]) -> Option<String> {
+    if unavailable.contains(&visible::DENIED) {
+        return Some(visible::NOTE.into());
+    }
     (!unavailable.is_empty()).then(|| {
         format!(
             "Unavailable at this compatibility level or edition: {}.",

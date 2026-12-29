@@ -36,12 +36,26 @@ pub(super) fn setup<'a>(
 }
 
 pub(super) fn preview<'a>(live: &LiveModel, folder: Option<&'a Load>) -> Result<Edits<'a>> {
-    check_model(&live.model)?;
-    if !live.unavailable.is_empty() {
-        return Err(error(
-            "probe-metadata",
-            "Required security or model metadata is unavailable.",
-        ));
+    if live.visible_only() {
+        if live
+            .model
+            .tables
+            .iter()
+            .any(|t| t.calculation_group.is_some())
+        {
+            return Err(error(
+                "probe-metadata",
+                "Cannot verify calculation item and selection definitions without Write permission.",
+            ));
+        }
+    } else {
+        check_model(&live.model)?;
+        if !live.unavailable.is_empty() {
+            return Err(error(
+                "probe-metadata",
+                "Required security or model metadata is unavailable.",
+            ));
+        }
     }
     let edits = folder
         .map(|f| Edits::between(live, f))
@@ -69,6 +83,7 @@ pub fn probe<'a>(
     let mut code = "probe-metadata";
     let changed = "The model changed during the probe. Run the probe again.";
     let result = runner.with_model(target, folder.is_some(), changed, |r, c, live, _| {
+        r.note_metadata(&live);
         let mut fail = |d: Box<Diagnostic>| {
             let reason = d.message.clone();
             refusal = Some(*d);

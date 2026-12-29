@@ -234,6 +234,7 @@ fn with_session<'a, T>(
             let mut loaded = false;
             r.on_model(c, catalog, edits, changed, |r, c, live, replays| {
                 loaded = true;
+                r.note_metadata(&live);
                 let mut session = Session {
                     runner: r,
                     limits,

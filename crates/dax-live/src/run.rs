@@ -1,5 +1,5 @@
 use crate::query::{dax_span, diagnostic};
-use crate::{Catalog, Dax, Edits, Execution, LiveModel, Query, failure};
+use crate::{Catalog, Dax, Edits, Execution, LiveModel, Query, failure, visible};
 use dax_contract::{
     Budget, Column, CommandResult, Diagnostic, EngineReport, Outcome, QueryResult, ResultSet,
     ScalarType, Severity, Usage, Value,
@@ -156,11 +156,11 @@ fn same_model(a: &mut Model, b: &mut Model) -> bool {
 }
 
 impl Snapshot {
-    pub(super) fn read(
+    fn read(
         c: &mut Connection,
+        model: Model,
         check: impl Fn() -> Result<(), String>,
     ) -> Result<Self, String> {
-        let model = read_model(c)?;
         check()?;
         let mut partitions = c
             .metadata::<Partition>()
@@ -207,37 +207,103 @@ impl Snapshot {
         }
         self.partitions != after.partitions || self.measures != after.measures
     }
+}
 
-    pub(super) fn verify(self, after: Self, changed: &str) -> Result<(), String> {
-        if self.model_changed(after) {
-            Err(changed.into())
-        } else {
-            Ok(())
+#[derive(Clone)]
+pub(super) enum Version {
+    Full(Box<Snapshot>),
+    Visible(Cell),
+}
+
+impl Version {
+    pub(super) fn read(
+        c: &mut Connection,
+        edits: bool,
+        check: impl Fn() -> Result<(), String>,
+    ) -> Result<Self, String> {
+        match c.metadata::<Model>() {
+            Err(Error::Server(e)) if visible::denied(e.messages.iter().map(|m| m.code)) => {
+                if edits {
+                    return Err(visible::EDITS.into());
+                }
+                check()?;
+                visible::stamp(c).map(Self::Visible)
+            }
+            rows => Ok(Self::Full(Box::new(Snapshot::read(
+                c,
+                one_model(rows)?,
+                check,
+            )?))),
         }
+    }
+
+    pub(super) fn load(
+        &self,
+        c: &mut Connection,
+        catalog: &Catalog,
+        edits: bool,
+        check: impl Fn() -> Result<(), String>,
+    ) -> Result<LiveModel, String> {
+        match self {
+            Self::Visible(_) => {
+                check()?;
+                visible::load(c)
+            }
+            Self::Full(_) => {
+                let (rows, unavailable) =
+                    crate::rows::Rows::read_checked(c, edits.then_some(catalog.level), check)?;
+                catalog.assemble(rows, unavailable)
+            }
+        }
+    }
+
+    pub(super) fn verify(
+        self,
+        c: &mut Connection,
+        changed: &str,
+        check: impl Fn() -> Result<(), String>,
+    ) -> Result<(), String> {
+        let drift = match self {
+            Self::Visible(before) => before != visible::stamp(c)?,
+            Self::Full(before) => {
+                let model = read_model(c)?;
+                before.model_changed(Snapshot::read(c, model, check)?)
+            }
+        };
+        if drift { Err(changed.into()) } else { Ok(()) }
+    }
+
+    fn recheck(self, runner: &Runner, c: &mut Sessions, changed: &str) -> Result<(), String> {
+        runner
+            .cancellation
+            .timed(c.metadata(), runner.remaining()?, |c| {
+                self.verify(c, changed, || runner.remaining().map(|_| ()))
+            })
     }
 }
 
 /// A full replay check also covers publication until the next query.
 pub struct Replays {
-    before: Snapshot,
+    before: Version,
     checked_queries: Option<u32>,
     changed: &'static str,
 }
 
 impl Replays {
     pub fn check(&mut self, runner: &Runner, c: &mut Sessions) -> Result<(), String> {
-        if c.binding.is_some() && self.before.model.version.is_some() {
+        if let Version::Full(before) = &self.before
+            && c.binding.is_some()
+            && before.model.version.is_some()
+        {
             let mut after =
                 runner
                     .cancellation
                     .timed(c.metadata(), runner.remaining()?, read_model)?;
-            if !same_model(&mut self.before.model.clone(), &mut after) {
+            if !same_model(&mut before.model.clone(), &mut after) {
                 return Err(self.changed.into());
             }
         } else {
-            self.before
-                .clone()
-                .verify(runner.snapshot(c)?, self.changed)?;
+            self.before.clone().recheck(runner, c, self.changed)?;
             self.checked_queries = Some(runner.report.used.queries);
         }
         Ok(())
@@ -245,7 +311,7 @@ impl Replays {
 
     fn finish(self, runner: &Runner, c: &mut Sessions) -> Result<(), String> {
         if self.checked_queries != Some(runner.report.used.queries) {
-            self.before.verify(runner.snapshot(c)?, self.changed)?;
+            self.before.recheck(runner, c, self.changed)?;
         }
         Ok(())
     }
@@ -550,6 +616,13 @@ impl Runner {
 
     pub fn report(&self) -> &EngineReport {
         &self.report
+    }
+
+    /// A partial explanation must disclose the limits of the binding model.
+    pub fn note_metadata(&mut self, live: &LiveModel) {
+        if let Some(note) = crate::availability_note(&live.unavailable) {
+            self.warnings.push(note);
+        }
     }
 
     /// ExecutionMetrics has no session ID. Isolate it by application name.
@@ -904,7 +977,7 @@ impl Runner {
         self.with_model(target, false, crate::LOAD_CHANGED, |_, _, live, _| Ok(live))
     }
 
-    /// Only release model-dependent results after checking the full snapshot
+    /// Only release model-dependent results after checking the schema version
     /// and catalog on the same metadata session, including under View As.
     pub fn with_model<'a, T>(
         &mut self,
@@ -939,22 +1012,6 @@ impl Runner {
         Ok(value)
     }
 
-    fn load_for(
-        &self,
-        connection: &mut Sessions,
-        catalog: &Catalog,
-        edits: bool,
-    ) -> Result<LiveModel, String> {
-        self.cancellation
-            .timed(connection.metadata(), self.remaining()?, |c| {
-                let (rows, unavailable) =
-                    crate::rows::Rows::read_checked(c, edits.then_some(catalog.level), || {
-                        self.remaining().map(|_| ())
-                    })?;
-                catalog.assemble(rows, unavailable)
-            })
-    }
-
     /// The binding projection lives only as long as its exclusive service session.
     /// Require a fresh, complete match, never the weaker missing-field drift rule.
     fn snapshot_and_load(
@@ -962,29 +1019,33 @@ impl Runner {
         c: &mut Sessions,
         catalog: &Catalog,
         edits: bool,
-    ) -> Result<(Snapshot, LiveModel), String> {
-        let before = self.snapshot(c)?;
-        if !c.reusable || before.model.version.is_none() {
-            c.binding = None;
-            return Ok((before, self.load_for(c, catalog, edits)?));
-        }
-        if let Some((previous, snapshot, live)) = c.binding.as_deref()
+    ) -> Result<(Version, LiveModel), String> {
+        let check = || self.remaining().map(|_| ());
+        let before = self
+            .cancellation
+            .timed(c.metadata(), self.remaining()?, |c| {
+                Version::read(c, edits, check)
+            })?;
+        let cacheable = match &before {
+            Version::Full(s) if c.reusable && s.model.version.is_some() => Some(s.as_ref()),
+            _ => None,
+        };
+        if let Some(current) = cacheable
+            && let Some((previous, snapshot, live)) = c.binding.as_deref()
             && previous == catalog
-            && snapshot == &before
+            && snapshot == current
             && (!edits || live.model.preview.is_some())
         {
             return Ok((before, live.clone()));
         }
-        let live = self.load_for(c, catalog, edits)?;
-        c.binding = Some(Box::new((catalog.clone(), before.clone(), live.clone())));
+        c.binding = None;
+        let live = self
+            .cancellation
+            .timed(c.metadata(), self.remaining()?, |c| {
+                before.load(c, catalog, edits, check)
+            })?;
+        c.binding = cacheable.map(|s| Box::new((catalog.clone(), s.clone(), live.clone())));
         Ok((before, live))
-    }
-
-    fn snapshot(&self, connection: &mut Sessions) -> Result<Snapshot, String> {
-        self.cancellation
-            .timed(connection.metadata(), self.remaining()?, |c| {
-                Snapshot::read(c, || self.remaining().map(|_| ()))
-            })
     }
 
     pub fn with_connection<'a, T>(
@@ -1023,8 +1084,11 @@ impl Runner {
 }
 
 fn read_model(c: &mut Connection) -> Result<Model, String> {
-    let [model] = c
-        .metadata::<Model>()
+    one_model(c.metadata::<Model>())
+}
+
+fn one_model(rows: xmla_rs::Result<Vec<Model>>) -> Result<Model, String> {
+    let [model] = rows
         .map_err(|e| failure("Read model version", e))?
         .try_into()
         .map_err(|_| "Expected one TMSCHEMA_MODEL row.")?;
@@ -1137,6 +1201,39 @@ mod tests {
     use crate::Target;
     use serde_json::json;
 
+    #[cfg(feature = "live-tests")]
+    #[test]
+    #[ignore = "requires a disposable synthetic service fixture with the Reader role"]
+    fn reader_can_query_but_not_preview_edits() {
+        const DAX: &str =
+            r#"EVALUATE ROW("n", [Total Units], "rows", COUNTROWS(Dispatch), "fn", Lab.Twice(2))"#;
+        let target = crate::Target::Service {
+            workspace: &std::env::var("DAX_WORKSPACE").unwrap(),
+            model: &std::env::var("DAX_MODEL").unwrap(),
+        };
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        // Unlike ordinary View As, exercise Discover as the reader too.
+        let result = runner.with_connection(target.view_as(vec!["Reader".into()], None), |r, c| {
+            r.on_catalog(c, target, |r, c, catalog| {
+                r.on_model(c, catalog, false, "Schema changed", |r, c, live, replays| {
+                    assert!(live.visible_only());
+                    let table = live.model.tables.iter().find(|t| t.name == "Dispatch").unwrap();
+                    assert!(!table.columns.iter().any(|col| col.name == "Fee"));
+                    assert!(table.measures.iter().any(|m| m.name == "Total Units" && m.expression.is_none()));
+                    assert!(live.model.tables.iter().any(|t| t.calculation_group.is_some()));
+                    let query = r.prepare(Dax::Query(DAX), &Edits::default())?;
+                    r.execute(c, query)?;
+                    assert_eq!(r.report.queries[0].result_sets[0].rows[0], [Value::Integer(21),Value::Integer(7),Value::Integer(4)]);
+                    replays.check(r, c)
+                })?;
+                assert!(c.binding.is_none());
+                assert!(matches!(r.snapshot_and_load(c, catalog, true), Err(reason) if reason.contains("Write")));
+                Ok(())
+            })
+        });
+        result.unwrap();
+    }
+
     #[test]
     fn client_cancel_interrupts_blocked_io_and_prevents_the_next_replay() {
         let handle = Cancellation::default();
@@ -1224,7 +1321,9 @@ mod tests {
         let mut runner = Runner::new(DEFAULT_BUDGET);
         let execution = target.view_as(vec![], None).reuse_service(&cache);
         let result = runner.with_catalog(execution, |r, c, catalog| {
-            let (mut before, live) = r.snapshot_and_load(c, catalog, false)?;
+            let (Version::Full(mut before), live) = r.snapshot_and_load(c, catalog, false)? else {
+                panic!("Expected full metadata")
+            };
             assert!(!live.model.tables.is_empty());
             assert!(live.model.preview.is_none());
             let (_, editable) = r.snapshot_and_load(c, catalog, true)?;
@@ -1232,10 +1331,10 @@ mod tests {
             // Simulate an older binding without writing anything to the model.
             before.model.version = Some(before.model.version.unwrap().wrapping_sub(1));
             let (_, stamp, stale) = c.binding.as_deref_mut().unwrap();
-            *stamp = before.clone();
+            *stamp = (*before).clone();
             stale.model.tables.clear();
             let mut replays = Replays {
-                before,
+                before: Version::Full(before),
                 checked_queries: None,
                 changed: "changed",
             };
@@ -1256,7 +1355,11 @@ mod tests {
         let mut runner = Runner::new(DEFAULT_BUDGET);
         runner
             .with_connection(target, |r, c| {
-                let mut before = r.snapshot(c)?;
+                let mut snapshot = || {
+                    let model = read_model(c.metadata())?;
+                    Snapshot::read(c.metadata(), model, || r.remaining().map(|_| ()))
+                };
+                let mut before = snapshot()?;
                 before.partitions[0].refresh_bookmark = Some("first load".into());
                 let mut after = before.clone();
                 after.partitions[0].refresh_bookmark = Some("new load".into());
@@ -1265,8 +1368,8 @@ mod tests {
                 after.measures.pop();
                 assert!(before.model_changed(after));
                 for changed in [false, true] {
-                    let mut before = r.snapshot(c)?;
-                    let mut after = r.snapshot(c)?;
+                    let mut before = snapshot()?;
+                    let mut after = snapshot()?;
                     before.model.modified_time = None;
                     after.partitions[0].refreshed_time = None;
                     if changed {

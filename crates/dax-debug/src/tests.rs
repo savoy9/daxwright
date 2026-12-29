@@ -70,6 +70,43 @@ fn refused(m: &Model, q: &str, code: &str) {
     let d = analyze(m, q, &cell(0)).err().expect("unexpected admission");
     assert_eq!(d.code, code, "{d:?}");
 }
+
+#[test]
+fn visible_schema_can_explain_inline_dax_but_not_unreadable_bodies() {
+    let mut live = dax_live::LiveModel {
+        model: fixture(),
+        unavailable: vec!["TMSCHEMA_MODEL"],
+    };
+    for table in &mut live.model.tables {
+        table.partitions.clear();
+        for column in &mut table.columns {
+            column.data_type = None;
+        }
+        for measure in &mut table.measures {
+            measure.expression = None;
+        }
+    }
+    let inline = "EVALUATE ROW(\"v\", SUM(Dispatch[Units]) + 1)";
+    assert!(execute::setup(&live, inline, &cell(0), None).is_ok());
+    let missing = execute::setup(&live, "EVALUATE ROW(\"v\", [Total Units])", &cell(0), None)
+        .err()
+        .unwrap();
+    assert!(missing.message.contains("Measure expression unavailable"));
+    let partial = execute::setup(&live, &card("[Total Units]+1"), &cell(0), None).unwrap();
+    assert!(
+        node(&partial.analysis, "[Total Units]")
+            .refusal
+            .as_ref()
+            .unwrap()
+            .message
+            .contains("Write")
+    );
+    assert!(node(&partial.analysis, "1").refusal.is_none());
+    live.model.tables[1].calculation_group = Some(Default::default());
+    let group = execute::setup(&live, inline, &cell(0), None).err().unwrap();
+    assert!(group.message.contains("calculation item"));
+}
+
 fn node<'a>(a: &'a Analysis, expression: &str) -> &'a ProbeNode {
     a.nodes()
         .iter()

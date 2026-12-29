@@ -56,14 +56,29 @@ daxwright check $model --query 'EVALUATE { [Billed] }'
 'Dispatch[Units] * Dispatch[Rate]' | daxwright check $model --expression -
 ```
 
-With no flag, check the model's DAX bodies and measure dependencies. Either flag checks **only** that input against the loaded model. Use `-` to read UTF-8 from stdin. A standalone expression has no home table or current row; use `DEFINE MEASURE` or `DEFINE COLUMN` in a query to supply that context. No query runs. `dax-interact check` answers a different question: whether a query supports interactions.
+With no flag, check the model's DAX bodies and measure dependencies. Either flag checks **only** that input against the loaded model. Use `-` to read UTF-8 from stdin. A standalone expression has no home table or current row; use `DEFINE MEASURE` or `DEFINE COLUMN` in a query to supply that context. `dax-interact check` answers a different question: whether a query supports interactions.
 
-Replace the folder with one live source. Use the local Desktop instance's port and your Windows sign-in, or a full XMLA workspace URL and model name with your existing `az login`. The service needs XMLA capacity and permission to read model definitions. `check` only reads metadata; it never executes the supplied DAX, changes or refreshes the model.
+Replace the folder with one live source. Use the local Desktop instance's port and your Windows sign-in, or a full XMLA workspace URL and model name with your existing `az login`. The service needs XMLA capacity. `check` only reads metadata; it never executes the supplied DAX, changes or refreshes the model.
 
 ```powershell
 daxwright check --desktop 12345 --expression 'SUM(Dispatch[Units])'
 daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --query 'EVALUATE { [Billed] }' --timeout-ms 60000
 ```
+
+With **Read and Build**, `run` can execute DAX without reading definitions.
+If the engine requires administrator access for model metadata, `check`
+uses a fixed `INFO.VIEW` metadata query. It returns `degraded` (1) for a
+visible-names-only check. An unverified name is a warning, not proof of a
+typo. Definite errors still refuse the check. We [tested these metadata
+reads](../crates/dax-live/README.md#read-and-build) as an admin restricted
+to a read role on a synthetic service model, not as a Build-only account.
+
+Checking the whole deployed model, previewing edits with their dependents
+and choosing comparison contexts need full definitions (Write). The
+debugger can inspect inline DAX with visible names, but reports reduced
+coverage and cannot expand inaccessible measures or verify calculation
+items. `profile` needs trace permission and cold runs also need permission
+to clear the model cache.
 
 Live checks have one 30-second budget for sign-in, metadata reads and checking
 DAX. Set `--timeout-ms` (MCP: `timeoutMs`) to a positive integer to change it.
@@ -359,7 +374,11 @@ daxwright test tests/cases.json --model definition --fixtures tests/data.json --
 daxwright test tests/cases.json --model definition --desktop 12345 --case units --format summary
 ```
 
-The second command queries a running dev model. Use `--edits` instead of
+The second command queries a running dev model. Omit `--model` to bind
+**dev model** assertions to live names instead, for example
+`daxwright test tests/cases.json --service <workspace-URL> <model> --case units`.
+The engine resolves unverified names in whole queries. Offline checks,
+fixtures and snapshots still need a local model. Use `--edits` instead of
 `--model` to test a candidate folder against it without deploying.
 The summary starts with `deployed`, `edited`, `offline` or `local DuckDB` and the number of
 definitions injected. In CLI and MCP JSON, read `tests.source` and
@@ -603,7 +622,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 
 | Tool | Example arguments | Result |
 |---|---|---|
-| `check` | `{}`, `{"expression":"[Billed]"}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL; add `lint: true` for [lint instead](#lint-dax). A target reads live metadata instead, never executes DAX. Omit expression and query for the whole model. |
+| `check` | `{}`, `{"expression":"[Billed]"}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL; add `lint: true` for [lint instead](#lint-dax). A target reads live metadata instead, never executes the supplied DAX. Omit expression and query for the whole model. |
 | `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | [Matching definitions](#find-definitions) with DAX and source spans where available. Page with `offset`. |
 | `run` | `{"target":{"desktop":12345},"expression":"[Billed]"}` | Get typed rows. For debugging, run the original `query` and note the exact output labels. |
 | `test` | `{"target":{"desktop":12345},"suite":"cases.json"}` or `{"target":{"duckdb":"data.json"},"suite":"cases.json"}` | [Run saved or inline assertions](#run-expected-results-over-mcp) on a live model or synthetic fixtures. |

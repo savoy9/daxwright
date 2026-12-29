@@ -16,7 +16,13 @@ daxwright test tests/cases.json --model definition --desktop 12345 --case units 
 daxwright test tests/cases.json --edits definition --config tests/targets.json --target hosted --case units --format junit
 ```
 
-For **dev model** cases `--model` binds the tests to local TMDL, then queries the **deployed**
+For **dev model** assertions, omit `--model` to bind to live metadata just
+like MCP. With [visible names only](../dax-live/README.md#read-and-build),
+whole queries leave unverified names to the engine. A `measure` input
+requires a visible measure. Offline checks, snapshots and fixtures still
+need a local model.
+
+`--model` binds the tests to local TMDL, then queries the **deployed**
 definitions. `--edits` binds to the candidate folder and injects its changed
 measures, functions and all dependent measures with the same
 [safety checks as run](../dax-live/README.md#previewing-edits). Use a complete
