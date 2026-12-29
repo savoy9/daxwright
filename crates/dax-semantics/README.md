@@ -95,6 +95,11 @@ closers at the same byte remain separate. A [verified insertion](../../docs/comm
 sets `fix.replacement` and moves the span to the insertion point in the
 original source. A spelling suggestion is not a safe `fix`.
 
+Explanation and correction can reparse a prefix or the whole body. To keep
+that work linear in source size, only the first 32 raw diagnostics per body
+get editor assistance. If more remain, `truncated` is true and the rest
+keep their original codes, messages and spans without grouping or fixes.
+
 In a query `DEFINE` section, [dax-core v0.4.0](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.4.0)
 reports invalid declaration names at the target:
 

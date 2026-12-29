@@ -108,6 +108,12 @@ verified that insertion, not the whole expression. `check` never writes
 changes. If `fix` is absent, don't turn a hint or spelling suggestion into
 an automatic edit.
 
+`check` explains and tries fixes for the first 32 syntax diagnostics in each
+query, expression or model body, counted before grouping. Beyond that it sets
+`truncated: true` and returns the remaining parser diagnostics in order,
+without grouping, extra hints or fixes. This limit cuts off assistance, not
+diagnostics. The separate [MCP](#register-the-mcp-server) reply size limit still applies.
+
 ## Find definitions
 
 ```powershell

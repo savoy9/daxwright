@@ -99,7 +99,7 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
     CommandResult {
         outcome,
         diagnostics: report.diagnostics,
-        truncated: false,
+        truncated: report.assistance_truncated,
         objects: None,
         tests: None,
     }
@@ -115,6 +115,7 @@ enum Measure {
 struct Report {
     diagnostics: Vec<Diagnostic>,
     incomplete: bool,
+    assistance_truncated: bool,
     edges: HashMap<Measure, Vec<(Measure, SourceSpan)>>,
     order: Vec<Measure>,
 }
@@ -313,6 +314,9 @@ impl Report {
         raw: &[dax_core::Diagnostic],
         span: impl Fn(TextSpan) -> SourceSpan,
     ) {
+        // Explanations parse a prefix and verifying a correction can reparse
+        // the entire body. Bound both by raw ordinal, before grouping.
+        const MAX_ASSISTED: usize = 32;
         let limit = |d: &dax_core::Diagnostic| {
             matches!(
                 d.code,
@@ -323,6 +327,7 @@ impl Report {
         };
         let limited = raw.iter().any(limit);
         self.incomplete |= limited;
+        self.assistance_truncated |= !limited && raw.len() > MAX_ASSISTED;
         // Only reparse damaged bodies for the editor, never an incomplete tree.
         let mut assistance = (!limited).then(|| {
             let doc = Document::parse(text.into(), bind::parse_options(kind))
@@ -333,13 +338,26 @@ impl Report {
         let mut rows = Vec::with_capacity(raw.len());
         for (i, d) in raw.iter().enumerate() {
             let mut at = d.span;
-            let mut hint = d.code.default_message();
+            let message;
             let mut fix = None;
-            if let Some((editor, doc)) = &mut assistance {
+            if i < MAX_ASSISTED
+                && let Some((editor, doc)) = &mut assistance
+            {
                 let explanation = editor.explain(doc, i, true).expect("current diagnostic");
-                grouped.extend(explanation.grouped);
+                grouped.extend(
+                    explanation
+                        .grouped
+                        .into_iter()
+                        .filter(|&j| j < MAX_ASSISTED),
+                );
                 at = explanation.observed;
-                hint = explanation.hint;
+                let hint = explanation.hint;
+                message = match d.code {
+                    DiagCode::CloseParenExpected | DiagCode::CloseBraceExpected => {
+                        format!("{} {hint}", d.code.default_message())
+                    }
+                    _ => hint.into(),
+                };
                 if let Ok(Decision::Proposed(proposal)) = editor.correction(doc, i)
                     && let [change] = proposal.changes()
                     && change.span.length == 0
@@ -350,6 +368,8 @@ impl Report {
                         replacement: change.replacement.clone(),
                     });
                 }
+            } else {
+                message = d.code.default_message().into();
             }
             rows.push(Diagnostic {
                 code: d.code.as_str().into(),
@@ -359,12 +379,7 @@ impl Report {
                     Severity::Warning
                 },
                 span: span(at),
-                message: match d.code {
-                    DiagCode::CloseParenExpected | DiagCode::CloseBraceExpected if !limited => {
-                        format!("{} {hint}", d.code.default_message())
-                    }
-                    _ => hint.into(),
-                },
+                message,
                 fix,
             });
         }
