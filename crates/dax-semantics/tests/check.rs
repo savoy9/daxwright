@@ -7,6 +7,27 @@ const DISPATCH: &str = include_str!(
 );
 
 #[test]
+fn service_builtins_missing_from_discover() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for text in [
+        "EVALUATE {HASH(1), HASH(2, TRUE(), \"tag\")}",
+        "EVALUATE GROUPCROSSAPPLY(\"Fee\", 1, \"Tax\", 2)",
+        "EVALUATE GROUPCROSSAPPLY(Dispatch[Units], Dispatch, \"Fee\", 1)",
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert!(
+            result.diagnostics.is_empty(),
+            "{text}: {:?}",
+            result.diagnostics
+        );
+    }
+    for text in ["EVALUATE {HASH()}", "EVALUATE GROUPCROSSAPPLY()"] {
+        let result = check(&load, Input::Query(text));
+        assert_eq!(result.diagnostics[0].code, "argument-count");
+    }
+}
+
+#[test]
 fn desktop_verdicts() {
     let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
     let mut differences = Vec::new();

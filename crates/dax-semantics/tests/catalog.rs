@@ -4,6 +4,33 @@ use dax_semantics::{
 use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
+fn service_calls_supply_the_two_non_discover_signatures() {
+    let hash = lookup("hash").unwrap();
+    assert_eq!(hash.returns, Return::Scalar);
+    assert_eq!(hash.argument(64, 65).unwrap().kind, Kind::Scalar);
+    let group = lookup("groupcrossapply").unwrap();
+    assert_eq!(group.returns, Return::Table);
+    assert_eq!(
+        group
+            .arguments
+            .iter()
+            .map(|a| (a.kind, a.repeat_group))
+            .collect::<Vec<_>>(),
+        [
+            (Kind::GroupBy, Some(1)),
+            (Kind::Table, Some(2)),
+            (Kind::Name, Some(3)),
+            (Kind::Scalar, Some(3))
+        ]
+    );
+    for f in [hash, group] {
+        assert_eq!((f.min_args(), f.max_args()), (1, None));
+        assert_eq!(f.iteration(), Iteration::Unknown);
+        assert_eq!(f.volatility(), Volatility::Unknown);
+    }
+}
+
+#[test]
 fn signatures_round_trip_discover_including_repeat_groups_and_skips() {
     let mut dax = BTreeSet::new();
     let mut mdx = BTreeSet::new();
@@ -77,6 +104,8 @@ fn signatures_round_trip_discover_including_repeat_groups_and_skips() {
             assert_eq!(arg.kind, expected, "{name} {raw}");
         }
     }
+    // Service calls establish these two signatures outside Discover.
+    dax.extend(["HASH", "GROUPCROSSAPPLY"]);
     assert!(functions().iter().map(|f| f.name).eq(dax.iter().copied()));
     for name in mdx.difference(&dax) {
         assert!(lookup(name).is_none(), "{name}");

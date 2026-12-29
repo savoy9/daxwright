@@ -26,6 +26,10 @@ pub struct MeasureId {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
     Table(String),
+    Calendar {
+        table: String,
+        name: String,
+    },
     Column {
         table: String,
         name: String,
@@ -124,6 +128,7 @@ pub fn bind(model: &Model, text: &str, kind: SourceKind, table: Option<&str>) ->
         tree: &syntax,
         refs: references.iter().map(|r| (r.node, r)).collect(),
         definitions: Vec::new(),
+        visual: None,
         rows: HashMap::new(),
         homes: HashMap::new(),
         roles: HashMap::new(),
@@ -156,12 +161,18 @@ struct Definition {
     target: Target,
 }
 
+struct Visual {
+    table: NodeId,
+    densify: Option<NodeId>,
+}
+
 struct Binder<'a> {
     model: &'a Model,
     text: &'a str,
     tree: &'a ParseArena,
     refs: HashMap<NodeId, &'a Reference<'a>>,
     definitions: Vec<Definition>,
+    visual: Option<Visual>,
     rows: HashMap<NodeId, Shape>,
     homes: HashMap<NodeId, String>,
     roles: HashMap<NodeId, Kind>,
@@ -264,6 +275,19 @@ impl Binder<'_> {
                     target,
                 });
             }
+            // In dax-core the shape is a sibling of DEFINE, not part of the initializer.
+            if let Some(clause) = children(root).find(|&n| self.kind(n) == N::VisualShapeClause)
+                && let Some(table) = tree.declarations(section).last()
+                && self.kind(table) == N::TableDefinition
+            {
+                let densify = children(clause)
+                    .find(|&n| self.kind(n) == N::VisualDensifyClause)
+                    .and_then(|n| children(n).next());
+                self.visual = Some(Visual { table, densify });
+                let mut input = self.initializer(table, SHAPE_BUDGET);
+                input.visual_scope = true;
+                self.rows.insert(clause, input);
+            }
         }
         if let Some(table) = table {
             self.homes.insert(root, table.into());
@@ -282,12 +306,17 @@ impl Binder<'_> {
             if let Some(table) = def.table.clone() {
                 let id = def.id;
                 self.homes.insert(id, table.clone());
-                if self.kind(id) == N::ColumnDefinition {
-                    self.rows.insert(id, self.table_shape(&table, SHAPE_BUDGET));
-                }
                 let name = tree.declaration(id).unwrap().name.node().unwrap();
                 let (q, _) = tree.qualified_name(name).unwrap();
                 let target = self.resolve_table(q, &table);
+                if self.kind(id) == N::ColumnDefinition {
+                    let mut row = self.table_shape(&table, SHAPE_BUDGET);
+                    row.visual_scope = self
+                        .visual
+                        .as_ref()
+                        .is_some_and(|v| target == Target::QueryTable(v.table));
+                    self.rows.insert(id, row);
+                }
                 self.record(q, target);
             }
         }
@@ -358,10 +387,21 @@ impl Binder<'_> {
                 "SELECTCOLUMNS" if index > 0 && self.kind(arg) != N::LiteralExpression => Some(2),
                 _ => formal(f, index, args.len()),
             });
-            let role = slot
+            let mut role = slot
                 .zip(f)
                 .map_or(Kind::Unknown, |(i, f)| f.arguments[i].kind);
-            self.roles.insert(arg, role);
+            let visual_word = self.visual.is_some()
+                && self.kind(arg) == N::IdentifierName
+                && f.is_some_and(|f| visual_keyword(f, index, &self.value(arg)));
+            if visual_word {
+                role = Kind::Keyword;
+            }
+            let operand = if matches!(role, Kind::DateSet | Kind::Calendar | Kind::Reference) {
+                self.unwrapped(arg)
+            } else {
+                arg
+            };
+            self.roles.insert(operand, role);
             if slot == Some(1)
                 && f.is_some_and(|f| f.name == "LOOKUPVALUE")
                 && let Some(result) = args[0]
@@ -404,7 +444,8 @@ impl Binder<'_> {
                     if possible_input && !f.is_some_and(|f| f.name == "GROUPBY") {
                         self.rows.insert(arg, Shape::unknown());
                     }
-                    possible_input |= self.may_be_table(arg);
+                    // Axis and ordering keywords do not introduce an implicit relation.
+                    possible_input |= !visual_word && self.may_be_table(arg);
                 }
                 _ => {}
             }
@@ -567,16 +608,24 @@ impl Binder<'_> {
                 if let Some(target) = self.table(name) {
                     return self.diagnose(id, name, target, "unknown-table", None);
                 }
+                let calendar =
+                    matches!(role, Some(Kind::Calendar | Kind::DateSet | Kind::Reference));
+                if calendar
+                    && let Some(target) = unique(self.model.tables.iter().flat_map(|t| {
+                        t.calendars.iter().filter(|c| same(name, &c.name)).map(|c| {
+                            Target::Calendar {
+                                table: t.name.clone(),
+                                name: c.name.clone(),
+                            }
+                        })
+                    }))
+                {
+                    return self.diagnose(id, name, target, "unknown-table", None);
+                }
                 if self.kind(id) == N::IdentifierName
                     && matches!(
                         role,
-                        Some(
-                            Kind::ScalarOrKeyword
-                                | Kind::Unknown
-                                | Kind::DateSet
-                                | Kind::Calendar
-                                | Kind::TableOrAxis
-                        )
+                        Some(Kind::ScalarOrKeyword | Kind::Unknown | Kind::TableOrAxis)
                     )
                 {
                     return Target::Unresolved;
@@ -584,6 +633,14 @@ impl Binder<'_> {
                 let table = self.kind(id) == N::QuotedName
                     || matches!(role, Some(Kind::Table | Kind::TableRef));
                 let mut candidates = self.table_names();
+                if calendar {
+                    candidates.extend(
+                        self.model
+                            .tables
+                            .iter()
+                            .flat_map(|t| t.calendars.iter().map(|c| c.name.as_str())),
+                    );
+                }
                 if !table {
                     for scope in self.tree.ancestors(id) {
                         for d in self.tree.declarations(scope) {
@@ -608,6 +665,31 @@ impl Binder<'_> {
             R::Column | R::Measure => self.member(r),
         }
     }
+}
+
+// Visual calls can omit optional slots without writing empty arguments.
+fn visual_keyword(f: &Function, index: usize, name: &str) -> bool {
+    let Some(rest) = f.arguments.get(index..) else {
+        return false;
+    };
+    if !f
+        .arguments
+        .iter()
+        .any(|a| matches!(a.kind, Kind::Axis | Kind::TableOrAxis))
+    {
+        return false;
+    }
+    rest.iter()
+        .take_while(|a| a.skippable)
+        .any(|a| match a.name {
+            "Ties" => same(name, "DENSE") || same(name, "SKIP"),
+            "Axis" | "Relation" => same(name, "ROWS") || same(name, "COLUMNS"),
+            "Blanks" => same(name, "DEFAULT") || same(name, "FIRST") || same(name, "LAST"),
+            "Reset" => {
+                same(name, "HIGHESTPARENT") || same(name, "LOWESTPARENT") || same(name, "NONE")
+            }
+            _ => false,
+        })
 }
 
 // Fold repeated slots only for a single trailing group. A signature with
