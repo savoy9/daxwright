@@ -62,6 +62,18 @@ def fixture(root):
         return [suite, "--model", root / model, "--fixtures", inputs]
 
     typed = write(root, "typed.json", {"cases": [
+            hosted.case("quotient", 'EVALUATE ROW("v",QUOTIENT(9007199254740993,1))', 9007199254740992),
+            hosted.case("convert", 'EVALUATE ROW("v",CONVERT("9007199254740993",INTEGER))', 9007199254740993),
+            {"id": "alias", "kind": "fixture",
+             "input": {"query": 'DEFINE TABLE T = DATATABLE("X",INTEGER,{{1}}) EVALUATE SELECTCOLUMNS(T,"Y",T[X])'},
+             "expect": {"table": {"columns": [{"name": "[Y]", "type": "integer"}],
+                                   "rows": [[hosted.cell("integer", "1")]]}}},
+            {"id": "overflow", "kind": "fixture",
+             "input": {"query": 'EVALUATE ROW("v",CURRENCY(922337203685477)+CURRENCY(1))'},
+             "expect": {"value": hosted.cell("currency", "-9223372036854771616")}},
+            {"id": "ticks", "kind": "fixture",
+             "input": {"query": 'EVALUATE ROW("v",DATE(2024,1,1)+0.000001 == DATE(2024,1,1)+26/25920000)'},
+             "expect": {"value": hosted.cell("boolean", True)}},
             {"id": "blank", "kind": "fixture", "input": {"query": 'EVALUATE ROW("b",BLANK(),"s","")'},
              "expect": {"table": {"columns": [{"name": "[b]", "type": "integer"}, {"name": "[s]", "type": "string"}],
                                    "rows": [[{"kind": "blank"}, hosted.cell("string", "")]]}}},
@@ -86,20 +98,20 @@ def fixture(root):
                   [*args(cases(2, 10, 3)), "--edits", root / "edit"], args(typed, "typed"))
     assert [r["tests"]["semantics"] for r in replies] == [
         "import", "import", "import", "directlake", "directlake", "import", "import", "import"]
-    assert [r["tests"]["comparisons"] for r in replies] == [4] * 7 + [3]
+    assert [r["tests"]["comparisons"] for r in replies] == [4] * 7 + [8]
     print("Clean, orphan, repaired, Direct Lake, both overrides, edited measure, exact types")
 
     unsafe = write(root, "unsupported.json", {"cases": [
         {"id": str(i), "kind": "fixture", "input": {"query": f'EVALUATE ROW("v",{expr})'},
          "expect": {"error": ".+"}} for i, expr in enumerate([
-             "QUOTIENT(9007199254740993,1)", 'CONVERT("9007199254740993",INTEGER)',
-             "CURRENCY(922337203685477)+CURRENCY(1)", "DATE(2024,1,1)+0.000001",
+             "(CURRENCY(900719925474099)+CURRENCY(0.1234))/2",
+             "MIN(/* physical */ 'Samples'[Stamp])+0.000001 == MIN(Samples[Stamp])+26/25920000",
              "FIRSTDATE(Samples[Stamp])"])]})
-    refused, = run(args(unsafe), code=2)
-    assert refused["status"] == "refused" and refused["tests"]["comparisons"] == 0
-    for case in refused["tests"]["cases"]:
-        assert case["verdict"] == "notRun"
-        print("REFUSED:", case["message"])
+    for refused in run(args(unsafe), args(unsafe, "lake"), code=2):
+        assert refused["status"] == "refused" and refused["tests"]["comparisons"] == 0
+        for case, reason in zip(refused["tests"]["cases"], ["precision", "physical MIN", "time intelligence"], strict=True):
+            assert case["verdict"] == "notRun" and reason in case["message"], case
+            print("REFUSED:", case["message"])
     mistyped = write(root, "mistyped.json", {"cases": [
         {**hosted.case("wrongType", 'EVALUATE ROW("v", [Orders])', 2),
          "expect": {"value": hosted.cell("double", "2")}, "compare": {"double": "1"}}]})

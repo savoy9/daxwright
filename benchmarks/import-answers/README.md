@@ -19,7 +19,7 @@ they can disclose a live catalog or identity. The recorder skips both.
 ## Replay without Power BI
 
 From this directory, with Git, Node 22 and Python 3.11+ (standard library),
-fetch the inputs once. The second checkout is the [tested Import compiler](https://github.com/savoy9/dax-sql/commit/090b137325255de77941cf6daadfec1f65ab727f).
+fetch the inputs once. The second checkout is the [tested Import compiler](https://github.com/djouallah/dax-sql/commit/9c94465b8ecb5adab73c126cf1857ff2f1f709e3).
 The commands below use a fresh scratch directory outside the repository.
 
 ```sh
@@ -27,7 +27,7 @@ work=$(mktemp -d)
 git init -q "$work/corpus"
 git -C "$work/corpus" fetch --depth=1 https://github.com/djouallah/dax-sql.git 5a1a3d8e57f27f9770c0a54642ebe1e8609f4398
 git -C "$work/corpus" checkout -q --detach FETCH_HEAD
-git -C "$work/corpus" fetch --depth=1 https://github.com/savoy9/dax-sql.git 090b137325255de77941cf6daadfec1f65ab727f
+git -C "$work/corpus" fetch --depth=1 https://github.com/djouallah/dax-sql.git 9c94465b8ecb5adab73c126cf1857ff2f1f709e3
 git -C "$work/corpus" worktree add --detach "$work/compiler" FETCH_HEAD
 npm install --prefix "$work/compiler" --no-save --package-lock=false --ignore-scripts @duckdb/node-api@2.0.1-r.2
 ```
@@ -69,9 +69,10 @@ python3 -B -m unittest
 Compiling 4,258 requests in both modes yielded 2,636 with different SQL,
 1,450 with identical SQL, 18 that compiled only in Import, and 154 Import
 rejections. One identical-SQL result and one rejection were excluded above.
-On the pinned compiler, both replay comparisons (typed casts and `sameRows`)
-give these counts. Matches include 208 expected corpus errors and three
-intentional control errors.
+Replaying the same corpus with upstream `9c94465`, both comparisons (typed
+casts and `sameRows`) matched **4,241 of 4,256** requests and **18 of 18**
+controls. The same 11 wrong answers and four refusals remain. Matches
+include 208 expected corpus errors and three intentional control errors.
 
 | Published group | Match | Wrong | Refused |
 | --- | ---: | ---: | ---: |
