@@ -47,6 +47,11 @@ pub(crate) fn load_diagnostics(load: &Load) -> Vec<Diagnostic> {
 /// Check a model load or just the supplied DAX against it. A partial load
 /// cannot establish that a declaration is missing.
 pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
+    check_with_visibility(load, input, false)
+}
+
+/// A name absent from the caller's projection may be hidden by permissions.
+pub fn check_with_visibility(load: &Load, input: Input<'_>, visible_only: bool) -> CommandResult {
     let mut report = Report {
         diagnostics: load_diagnostics(load),
         ..Default::default()
@@ -74,6 +79,20 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
         }
         report.cycles();
     }
+    if visible_only {
+        for d in &mut report.diagnostics {
+            if matches!(
+                d.code.as_str(),
+                "unknown-member" | "unknown-table" | "unknown-name" | "unknown-function"
+            ) {
+                d.severity = Severity::Warning;
+                d.message =
+                    "Cannot verify this name. It may be hidden or absent from the visible schema."
+                        .into();
+                d.fix = None;
+            }
+        }
+    }
     let outcome = if load.has_errors() {
         Outcome::Refused {
             engine: None,
@@ -92,6 +111,11 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
         Outcome::Degraded {
             engine: None,
             reason: "Parser limitation: skipped semantic checks for affected DAX.".into(),
+        }
+    } else if visible_only {
+        Outcome::Degraded {
+            engine: None,
+            reason: "Checked against visible names only.".into(),
         }
     } else {
         Outcome::Ok { engine: None }

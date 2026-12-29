@@ -12,6 +12,16 @@ fn offline_fixture_checks_never_execute_against_the_supplied_dev_target() {
     .unwrap();
     fs::write(root.join("cases.json"), r#"{"cases":[{"id":"A & B","kind":"fixture","input":{"measure":{"name":"[N]"}},"expect":{"value":{"kind":"integer","value":"1"}}}]}"#).unwrap();
     fs::write(root.join("data.json"), r#"{"tables":[{"name":"T","columns":[{"name":"K","type":"integer"}],"rows":[[{"kind":"integer","value":"9007199254740993"}]]}]}"#).unwrap();
+    let live = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .current_dir(&root)
+        .args(["test", "cases.json", "--service", "invalid", "lab"])
+        .output()
+        .unwrap();
+    let refused: CommandResult = serde_json::from_slice(&live.stdout).unwrap();
+    assert!(
+        matches!(refused.outcome, Outcome::Refused { engine: Some(e), .. } if e.used.queries == 0)
+    );
+    assert_eq!(refused.tests.unwrap().cases[0].verdict, TestVerdict::NotRun);
     let run = |options: &[&str], code| {
         let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
             .current_dir(&root)

@@ -66,7 +66,7 @@ The boundary is the [binding model](../dax-model/src/lib.rs), not a backup:
   information or refresh ranges. KPI target, status and trend expressions
   are included, not graphics. There are no file locations.
 
-Missing required values, broken links, unknown enum values, permissions errors
+Missing required values, broken links, unknown enum values, unexpected permissions errors
 and other failed reads refuse the load. A versioned rowset explicitly reported
 unavailable by the engine is listed in `LiveModel.unavailable`; references into
 it still fail. Two exceptions apply only to the compatibility/edition error:
@@ -76,10 +76,38 @@ below 1702 cannot exist. `DBSCHEMA_CATALOGS` must identify one stable catalog
 and compatibility level before and after the operation. Service targets restrict
 the request to the named model; Desktop must expose just one catalog.
 The CLI reports this even if another diagnostic already refused the check.
-Use an identity with full metadata access: XMLA cannot distinguish an object
-silently hidden from that identity from one that does not exist. Build-only
-access is not verified. Separate requests are not a transaction; compare a
-stable model.
+Separate requests are not a transaction; compare a stable model.
+
+## Read and Build
+
+[Read and Build](https://learn.microsoft.com/en-us/power-bi/connect-data/service-datasets-permissions)
+include XMLA query access. They need not expose definitions. On a synthetic
+service model we connected as a workspace admin **restricted to a read role
+for every request**, including metadata. Unlike the CLI's `--role`, this
+tested what the engine let a reader discover. It did **not** test sign-in,
+workspace discovery or trace rights for a separate account with only Read
+and Build.
+
+| Read under the role | Observed |
+|---|---|
+| `DBSCHEMA_CATALOGS`, `MDSCHEMA_CUBES` | Catalog, compatibility level and schema timestamp available. |
+| `TMSCHEMA_MODEL` and the other tested `TMSCHEMA_*` rowsets | Administrator required (`0xC1180076`). |
+| `INFO.VIEW.TABLES`, `COLUMNS`, `MEASURES`, `RELATIONSHIPS` | Visible names, calculation group precedence and relationship endpoints available. Object security hid a column and its dependent measure. Ordinary hidden columns were still listed. |
+| `INFO.VIEW.MEASURES`, `MDSCHEMA_MEASURES` | No readable measure expressions, even for measures that ran. |
+| `INFO.MODEL`, `INFO.MEASURES`, `INFO.USERDEFINEDFUNCTIONS`, `INFO.CALENDARS`, `INFO.CALCULATIONGROUPS`, `INFO.CALCULATIONITEMS`, `INFO.ROLES` | Denied. `INFO.FUNCTIONS` listed built-ins, not the deployed function we could call. |
+
+Only the administrator-required error on `TMSCHEMA_MODEL` switches the
+loader to [visible names](src/visible.rs). One XMLA DAX request projects
+tables, group precedence, columns and measures. No definitions are inferred
+from missing rows or blank fields. `LiveModel::visible_only()` distinguishes
+this projection from a full load. Don't use it to infer dependencies,
+relationships, security rules, calendars, functions or calculation items.
+The restricted projection isn't cached. Full loads add no metadata requests.
+
+The restricted path checks `MDSCHEMA_CUBES.LAST_SCHEMA_UPDATE` around
+model-dependent work. A full data refresh left it unchanged; editing and
+then restoring a measure changed it twice. A missing, ambiguous or changed
+stamp refuses the result. This is a drift check, not a transaction.
 
 ## Query identity
 
@@ -219,8 +247,9 @@ catalog and snapshot still match.
 
 `Runner` shares a budget across prepared queries. `with_model` brackets
 discovery and execution on the same session. It returns the result only
-after comparing model, partition and measure metadata and verifying the
-catalog. This covers probes (including listing), explanations, findings,
+after verifying the catalog and comparing model, partition and measure
+metadata (or the [reader's schema timestamp](#read-and-build)).
+This covers probes (including listing), explanations, findings,
 comparisons, tests that load a live model, and edited runs and profiles.
 Live `check` uses `Runner::load` in both the CLI and MCP. It checks the
 same fields with [one deadline](../../docs/commands.md#check-dax) across

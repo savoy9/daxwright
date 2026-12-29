@@ -7,7 +7,10 @@ for agentic development in Power BI.
 change. [Install the Windows x64 ZIP or build from source](#install-and-try-it-offline),
 then [connect your agent to your model](#register-the-mcp-server).
 Only Power BI Desktop on Windows or the Power BI service can supply values.
-We've tested the service only as workspace admins, not with Build permission alone.
+With Read and Build, use XMLA to run queries and test their results. When
+definitions are unavailable, `check --query` checks visible names only.
+We [tested a read role](crates/dax-live/README.md#read-and-build) on a
+synthetic service model, not a separate Build-only account.
 
 **[Upgrading from 0.1.x](#upgrade-from-01x)?** You can now match saved
 queries across models without connecting to Power BI. `check` also

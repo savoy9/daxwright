@@ -8,7 +8,7 @@ use xmla_rs::{
     trace::{Trace, TraceInfo},
 };
 
-const ACCESS: &str = "Cannot manage engine traces. Tracing may need more permissions than querying and is unavailable under View As.";
+const ACCESS: &str = "Cannot manage engine traces. Check trace permissions; Read and Build alone may not be enough. Tracing is unavailable under View As.";
 const STATE: &str = "Cannot access the local trace ownership record in ~/.daxwright/traces.";
 
 fn directory() -> Result<PathBuf, String> {

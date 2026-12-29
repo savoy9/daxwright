@@ -206,9 +206,6 @@ fn run(
     {
         return Err("Choose one of --check, --record or --snapshot.".into());
     }
-    let path = folder.or(edits).ok_or(USAGE)?;
-    let recipe =
-        folder.is_some() && path.is_file() && path.extension().is_some_and(|e| e == "json");
     let mut config: Config = match config_file {
         Some(path) => serde_json::from_str(&read(path)?).map_err(|e| format!("{path}: {e}"))?,
         None => Config::default(),
@@ -219,6 +216,34 @@ fn run(
     if !duck && (batch || config.semantics.is_some()) {
         return Err("--semantics and --next require --target duckdb.".into());
     }
+    config.local_port = port.or(config.local_port);
+    if let Some((workspace, model)) = service {
+        config.workspace = Some(workspace.clone());
+        config.model = Some(model.clone());
+    }
+    let Some(path) = folder.or(edits) else {
+        if duck
+            || fixtures_file.is_some()
+            || seen.contains("--check")
+            || record.is_some()
+            || snapshot.is_some()
+        {
+            return Err("Offline checks, fixtures and snapshots require --model.".into());
+        }
+        let execution = config
+            .dev_model()?
+            .view_as(identity.roles, identity.user)
+            .cancellable(cancellation);
+        return Suite::run_existing(
+            &read(suite.ok_or(USAGE)?)?,
+            &selected,
+            execution,
+            None,
+            budget,
+        );
+    };
+    let recipe =
+        folder.is_some() && path.is_file() && path.extension().is_some_and(|e| e == "json");
     let generated = (recipe && duck).then(|| Recipe::read(path)).transpose()?;
     let base = if let Some(spec) = &generated {
         spec.schema()?
@@ -229,11 +254,6 @@ fn run(
     };
     let candidate = edits.filter(|_| folder.is_some()).map(load).transpose()?;
     let load = candidate.as_ref().unwrap_or(&base);
-    config.local_port = port.or(config.local_port);
-    if let Some((workspace, model)) = service {
-        config.workspace = Some(workspace.clone());
-        config.model = Some(model.clone());
-    }
     let fixtures = fixtures_file
         .map(|path| Fixtures::parse(&read(path)?, &base).map_err(|e| format!("{path}: {e}")))
         .transpose()?;

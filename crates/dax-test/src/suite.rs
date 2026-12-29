@@ -6,7 +6,7 @@ use dax_contract::{
 };
 use dax_live::{Dax, Edits, Query};
 use dax_model::Load;
-use dax_semantics::{Input, Target, check};
+use dax_semantics::{Input, Target, check_with_visibility};
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -177,12 +177,17 @@ fn validate_rows(columns: &[Column], rows: &[Vec<Value>]) -> Result<(), String> 
 }
 
 impl Statement {
-    fn prepare(self, load: &Load) -> Result<String, String> {
+    fn prepare(self, load: &Load, visible_only: bool) -> Result<String, String> {
         let query = match self {
             Self::Query(query) => query,
             Self::Measure { name, filters } => {
                 if !matches!(reference(&load.model, &name)?, Target::Measure(_)) {
-                    return Err("Expected a measure reference.".into());
+                    return Err(if visible_only {
+                        "Cannot verify the measure reference. It may be hidden from this caller."
+                    } else {
+                        "Expected a measure reference."
+                    }
+                    .into());
                 }
                 let mut expr = name;
                 if !filters.is_empty() {
@@ -201,7 +206,7 @@ impl Statement {
         if plain.evaluations() != 1 {
             return Err("Each case needs exactly one EVALUATE.".into());
         }
-        let checked = check(load, Input::Query(&query));
+        let checked = check_with_visibility(load, Input::Query(&query), visible_only);
         if let Some(d) = checked
             .diagnostics
             .iter()
@@ -214,8 +219,8 @@ impl Statement {
 }
 
 impl Spec {
-    fn prepare(self, load: &Load) -> Result<Case, String> {
-        let query = self.input.prepare(load)?;
+    fn prepare(self, load: &Load, visible_only: bool) -> Result<Case, String> {
+        let query = self.input.prepare(load, visible_only)?;
         let mut error = None;
         let columns: &[Column] = match &self.expect {
             Expect::Value(value) => {
@@ -300,7 +305,7 @@ impl Suite {
     pub fn parse(text: &str, load: &Load, selected: &[String]) -> Result<Self, String> {
         let catalog: Catalog = serde_json::from_str(text).map_err(input_error)?;
         catalog.validate_ids(selected)?;
-        catalog.bind(load, selected)
+        catalog.bind(load, selected, false)
     }
 
     pub fn checked(&self) -> TestReport {
@@ -343,14 +348,16 @@ impl Catalog {
         Ok(())
     }
 
-    fn bind(self, load: &Load, selected: &[String]) -> Result<Suite, String> {
+    fn bind(self, load: &Load, selected: &[String], visible_only: bool) -> Result<Suite, String> {
         if load.has_errors() {
             return Err("Cannot bind cases to incomplete TMDL. Run check first.".into());
         }
         let mut cases = Vec::new();
         for spec in self.cases {
             let id = spec.id.clone();
-            let case = spec.prepare(load).map_err(|e| format!("{id}: {e}"))?;
+            let case = spec
+                .prepare(load, visible_only)
+                .map_err(|e| format!("{id}: {e}"))?;
             if selected.is_empty() || selected.contains(&id) {
                 cases.push(case);
             }
@@ -523,6 +530,21 @@ mod tests {
     }
 
     #[test]
+    fn visible_binding_leaves_unverified_query_names_to_the_engine() {
+        let mut model = load();
+        model.model.tables[0].measures[0].expression = None;
+        let text = "EVALUATE { [M] + [Unverified] }";
+        let query = || Statement::Query(text.into());
+        assert!(query().prepare(&model, false).is_err());
+        assert_eq!(query().prepare(&model, true).unwrap(), text);
+        assert!(
+            Statement::Query("EVALUATE [M]".into())
+                .prepare(&model, true)
+                .is_err()
+        );
+    }
+
+    #[test]
     fn validate_the_whole_catalog_before_selection() {
         let good = json!({"id":"ok","kind":"dev model","input":{"measure":{"name":"[M]","filters":["T[K] = 5"]}},"expect":{"value":{"kind":"integer","value":"5"}}});
         let parse =
@@ -556,7 +578,7 @@ mod tests {
     fn shape_and_query_errors_are_not_row_mismatches() {
         let case = |expect| {
             let spec: Spec = serde_json::from_value(json!({"id":"x","kind":"dev model","input":{"query":"EVALUATE ROW(\"n\",1)"},"expect":expect})).unwrap();
-            spec.prepare(&load()).unwrap()
+            spec.prepare(&load(), false).unwrap()
         };
         let mut set = ResultSet {
             columns: vec![dax_contract::Column {
