@@ -20,6 +20,7 @@ output, [check what changed](docs/releases/v0.2.0.md#changes-for-callers).
 | Tool | What you can do | [CLI](docs/commands.md) / [MCP](#register-the-mcp-server) |
 |---|---|---|
 | [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in the model's text files (TMDL). | Both |
+| [`impact`](docs/commands.md#trace-change-impact) | Find model and `.dax` query callers, or compare TMDL with another folder or Git revision offline. | CLI only, build from source |
 | [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. | Both |
 | [`lint`](docs/commands.md#lint-dax) | Flag risky DAX and model relationships offline, using built-in rules or your team's YAML patterns. | CLI and MCP `check` with `lint: true` |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |

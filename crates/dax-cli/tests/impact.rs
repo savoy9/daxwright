@@ -1,0 +1,234 @@
+use dax_contract::Source;
+use dax_contract::impact::{Analysis, ChangeKind, Dependent, Evidence, ImpactReport};
+use std::{fs, path::Path, process::Command};
+
+const MODEL: &str = "tests/impact/model";
+
+fn run(args: &[&str], exit: i32) -> ImpactReport {
+    let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .arg("impact")
+        .args(args)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(exit),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+fn find<'a>(analysis: &'a Analysis, name: &str) -> &'a Dependent {
+    analysis
+        .dependents
+        .iter()
+        .find(|d| Path::new(&d.object.name).ends_with(name))
+        .unwrap_or_else(|| panic!("Missing {name}: {analysis:?}"))
+}
+
+fn slices(d: &Dependent) -> Vec<String> {
+    d.references
+        .iter()
+        .map(|r| {
+            let path = match &r.span.source {
+                Source::Tmdl { path } => path,
+                Source::Dax => &d.object.name,
+                _ => panic!("Expected a file location"),
+            };
+            fs::read_to_string(path).unwrap()[r.span.start as usize..r.span.end as usize].into()
+        })
+        .collect()
+}
+
+#[test]
+fn bound_occurrences_across_properties_and_query_scopes() {
+    let report = run(
+        &[
+            MODEL,
+            "[total]",
+            "--queries",
+            "tests/impact/app",
+            "--queries",
+            "tests/impact/other",
+        ],
+        0,
+    );
+    assert!(report.scope.contains("Power BI reports were not searched"));
+    assert_eq!(report.query_files, 5);
+    let a = &report.current;
+    let twice = find(a, "Twice");
+    assert!(twice.direct);
+    assert_eq!(slices(twice), ["[Total]", "orders[total]"]);
+    assert_eq!(slices(find(a, "Scale")), ["[Total]", "[Total]"]);
+    assert_eq!(slices(find(a, "Summary")), ["[Total]"]);
+    assert_eq!(
+        slices(find(a, "Display")),
+        ["[Total]", "[Total]", "[Total]"]
+    );
+    assert_eq!(slices(find(a, "Pricing.Add")), ["[Total]"]);
+    assert!(!find(a, "Fee").direct);
+    assert_eq!(slices(find(a, "Fee")), ["Pricing.Add"]);
+    assert_eq!(slices(find(a, "direct.dax")), ["[Total]"]);
+    assert!(!find(a, "totals.dax").direct);
+    assert_eq!(slices(find(a, "totals.dax")), ["[Twice]"]);
+    assert!(
+        !a.dependents
+            .iter()
+            .any(|d| d.object.name.ends_with("override.dax") || d.object.name == "Decoy")
+    );
+    assert!(find(&run(&[MODEL, "function:pricing.add"], 0).current, "Fee").direct);
+}
+
+#[test]
+fn distinct_columns_shadowing_roles_and_relationship_evidence() {
+    let report = run(
+        &[MODEL, "Orders[Amount]", "--queries", "tests/impact/other"],
+        0,
+    );
+    let a = &report.current;
+    assert_eq!(slices(find(a, "Adjusted")), ["[Amount]"]);
+    assert!(
+        !a.dependents
+            .iter()
+            .any(|d| matches!(d.object.name.as_str(), "Other" | "Reader"))
+    );
+    assert_eq!(find(a, "all.dax").references[0].via, Evidence::WholeTable);
+    assert!(
+        !a.dependents
+            .iter()
+            .any(|d| d.object.name.ends_with("keys.dax"))
+    );
+    let products = run(&[MODEL, "Products[Amount]"], 0);
+    assert_eq!(slices(find(&products.current, "Reader")), ["[Amount]"]);
+    let orders = run(&[MODEL, "table:Orders", "--queries", "tests/impact/app"], 0);
+    assert_eq!(slices(find(&orders.current, "override.dax")), ["Orders"]);
+    assert!(products.scope.contains("App queries were not searched"));
+    assert!(
+        !orders
+            .current
+            .dependents
+            .iter()
+            .any(|d| d.object.name == "Decoy")
+    );
+    let key = run(&[MODEL, "Orders[Key]"], 0);
+    assert_eq!(slices(find(&key.current, "ProductKey")), ["Orders.Key"]);
+    let rel = run(&[MODEL, "relationship:ProductKey"], 0);
+    for name in ["ViaKey", "OtherKey", "Label"] {
+        assert!(find(&rel.current, name).direct);
+    }
+    let total = find(&rel.current, "Total");
+    assert!(!total.direct);
+    assert_eq!(total.references[0].via, Evidence::PossibleFilter);
+}
+
+#[test]
+fn parse_and_binding_gaps_dont_erase_other_evidence() {
+    let report = run(&[MODEL, "[Total]", "--queries", "tests/impact/broken"], 1);
+    assert_eq!(report.current.not_analysed.len(), 2);
+    assert_eq!(slices(find(&report.current, "unknown.dax")), ["[Total]"]);
+}
+
+#[test]
+fn compares_both_graphs_including_callers_of_removed_names() {
+    let report = run(
+        &[
+            "tests/impact/after",
+            "--against",
+            "tests/impact/before",
+            "--queries",
+            "tests/impact/consumers",
+        ],
+        1,
+    );
+    assert_eq!(report.changes.len(), 3);
+    assert!(
+        report
+            .changes
+            .iter()
+            .any(|c| matches!(c.change, ChangeKind::Modified) && c.object.name == "Total")
+    );
+    assert!(
+        report
+            .changes
+            .iter()
+            .any(|c| matches!(c.change, ChangeKind::Removed) && c.object.name == "Old")
+    );
+    assert!(
+        report
+            .changes
+            .iter()
+            .any(|c| matches!(c.change, ChangeKind::Added) && c.object.name == "New")
+    );
+    let old = report.before.unwrap();
+    assert!(old.not_analysed.is_empty());
+    assert!(find(&old, "Caller").direct);
+    assert!(find(&old, "old.dax").direct);
+    assert!(find(&report.current, "Twice").direct);
+    assert_eq!(report.current.not_analysed.len(), 2);
+}
+
+#[test]
+fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
+    let dir = std::env::temp_dir().join(format!("impact-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .current_dir(&dir)
+            .args(["--git-dir", ".git", "--work-tree", "."])
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .env_remove("GIT_OBJECT_DIRECTORY")
+            .env_remove("GIT_PREFIX")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        out.stdout
+    };
+    git(&["init", "-q"]);
+    assert!(dir.join(".git/HEAD").is_file());
+    let folder = dir.join("a model");
+    fs::create_dir(&folder).unwrap();
+    let path = folder.join("orders.tmdl");
+    fs::copy("tests/impact/before/Model.tmdl", &path).unwrap();
+    fs::write(dir.join("other.tmdl"), "table Unrelated").unwrap();
+    git(&["add", "."]);
+    git(&[
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-qm",
+        "model",
+    ]);
+    fs::write(&path, "table Staged").unwrap();
+    git(&["add", "."]);
+    fs::copy("tests/impact/after/Model.tmdl", &path).unwrap();
+    let snapshot = || {
+        (
+            git(&["rev-parse", "HEAD"]),
+            fs::read(dir.join(".git/index")).unwrap(),
+            fs::read(&path).unwrap(),
+        )
+    };
+    let initial = snapshot();
+    let report = run(&[folder.to_str().unwrap(), "--git", "HEAD"], 1);
+    assert_eq!(initial, snapshot());
+    assert_eq!(report.changes.len(), 3);
+    let old = report.before.unwrap();
+    let Source::Tmdl { path } = &find(&old, "Caller").references[0].span.source else {
+        panic!()
+    };
+    assert!(path.ends_with(":orders.tmdl"));
+    fs::remove_dir_all(dir).unwrap();
+}

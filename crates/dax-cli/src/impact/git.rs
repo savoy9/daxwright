@@ -1,0 +1,130 @@
+//! Read committed blob bytes without a checkout, filters, index updates or lazy fetches.
+
+use dax_model::{Load, load_tmdl};
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+fn git(folder: &Path) -> Command {
+    let mut cmd = Command::new("git");
+    // A Git alias or hook may pass its own repository to child processes.
+    // The revision must belong to the folder the caller actually supplied.
+    for key in [
+        "GIT_DIR",
+        "GIT_COMMON_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_PREFIX",
+    ] {
+        cmd.env_remove(key);
+    }
+    cmd.current_dir(folder).args([
+        "--no-optional-locks",
+        "--no-lazy-fetch",
+        "--no-replace-objects",
+    ]);
+    cmd
+}
+
+fn output(folder: &Path, args: &[&str]) -> Result<String, String> {
+    let result = git(folder)
+        .args(args)
+        .output()
+        .map_err(|e| format!("git: {e}"))?;
+    if !result.status.success() {
+        return Err(format!(
+            "git {}: {}",
+            args[0],
+            String::from_utf8_lossy(&result.stderr).trim()
+        ));
+    }
+    String::from_utf8(result.stdout).map_err(|_| "Non-UTF-8 Git path.".into())
+}
+
+pub(super) fn load(folder: &Path, revision: &str) -> Result<Load, String> {
+    let commit = output(
+        folder,
+        &[
+            "rev-parse",
+            "--verify",
+            "--end-of-options",
+            &format!("{revision}^{{commit}}"),
+        ],
+    )?;
+    let commit = commit.trim();
+    let tree = output(folder, &["ls-tree", "-rz", commit, "--", "."])?;
+    let mut blobs = Vec::new();
+    for entry in tree.split_terminator('\0') {
+        let (header, path) = entry
+            .split_once('\t')
+            .ok_or("Unexpected git ls-tree output.")?;
+        let (mode, oid) = header.rsplit_once(' ').ok_or("Missing blob ID.")?;
+        if !matches!(mode, "100644 blob" | "100755 blob") {
+            return Err(format!("Expected a regular file: {commit}:{path}"));
+        }
+        if Path::new(path)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl"))
+        {
+            // Match read_folder: files before subdirectories at every depth.
+            let mut order: Vec<_> = path.split('/').map(|part| (true, part)).collect();
+            order.last_mut().unwrap().0 = false;
+            blobs.push((order, oid, path));
+        }
+    }
+    if blobs.is_empty() {
+        return Err(format!(
+            "No TMDL files under {} at {revision}.",
+            folder.display()
+        ));
+    }
+    blobs.sort();
+    let mut child = git(folder)
+        .args(["cat-file", "--batch"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("git cat-file: {e}"))?;
+    let mut input = child.stdin.take().unwrap();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    let mut files = Vec::new();
+    let read = blobs.into_iter().try_for_each(|(_, oid, path)| {
+        let text =
+            read_blob(&mut input, &mut output, oid).map_err(|e| format!("{commit}:{path}: {e}"))?;
+        files.push((format!("{commit}:{path}"), text));
+        Ok::<_, String>(())
+    });
+    drop(input);
+    drop(output);
+    let status = child.wait().map_err(|e| format!("git cat-file: {e}"))?;
+    read?;
+    if !status.success() {
+        return Err(format!("git cat-file failed: {status}"));
+    }
+    Ok(load_tmdl(
+        files
+            .iter()
+            .map(|(path, text)| (path.as_str(), text.as_str())),
+    ))
+}
+
+fn read_blob(input: &mut impl Write, output: &mut impl BufRead, oid: &str) -> io::Result<String> {
+    writeln!(input, "{oid}")?;
+    let mut header = String::new();
+    output.read_line(&mut header)?;
+    let size = header
+        .trim_end()
+        .strip_prefix(&format!("{oid} blob "))
+        .and_then(|n| n.parse::<u32>().ok())
+        .ok_or_else(|| io::Error::other("Expected a locally available blob under 4 GiB."))?;
+    let mut text = String::new();
+    output.take(u64::from(size)).read_to_string(&mut text)?;
+    let mut end = [0];
+    output.read_exact(&mut end)?;
+    if end[0] != b'\n' {
+        return Err(io::Error::other("Invalid git cat-file response."));
+    }
+    Ok(text)
+}

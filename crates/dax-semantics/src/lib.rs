@@ -12,6 +12,7 @@
 mod bind;
 mod catalog;
 mod check;
+pub mod impact;
 mod model_lookup;
 
 pub use bind::*;

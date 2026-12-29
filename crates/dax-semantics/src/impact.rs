@@ -1,0 +1,469 @@
+//! Reverse references for a single model version. Keep the two graphs separate:
+//! joining their edges can invent a path that never existed in either version.
+
+use crate::{Bindings, Target, bind_model, bind_query, file_span, model_lookup::member};
+use dax_contract::impact::{Analysis, Dependent, Evidence, Gap, Object, Reference};
+use dax_contract::{Source, SourceSpan};
+use dax_core::{NodeKind, ReferenceKind, TextSpan};
+use dax_model::{CrossFiltering, Expression, Model};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+mod changes;
+pub use changes::changes;
+
+fn object(kind: &str, table: Option<&str>, name: &str) -> Object {
+    Object {
+        kind: kind.into(),
+        table: table.map(Into::into),
+        name: name.into(),
+    }
+}
+
+fn table(name: &str) -> Object {
+    object("table", None, name)
+}
+
+/// Accept DAX member references and exact names, never substring matches.
+pub fn select(model: &Model, selector: &str) -> Result<Object, String> {
+    let (kind, text) = match selector.split_once(':') {
+        Some((kind @ ("column" | "measure" | "table" | "function" | "relationship"), text)) => {
+            (Some(kind), text)
+        }
+        _ => (None, selector),
+    };
+    let reference = member(text);
+    let needle = text.to_lowercase();
+    let mut matches = Vec::new();
+    let mut consider = |candidate: Object| {
+        if kind.is_some_and(|k| k != candidate.kind) {
+            return;
+        }
+        let found = match &reference {
+            Some((home, name)) => {
+                candidate
+                    .table
+                    .as_ref()
+                    .is_some_and(|t| home.as_ref().is_none_or(|h| *h == t.to_lowercase()))
+                    && *name == candidate.name.to_lowercase()
+            }
+            None => needle == candidate.name.to_lowercase(),
+        };
+        if found {
+            matches.push(candidate);
+        }
+    };
+    for t in &model.tables {
+        consider(table(&t.name));
+        for c in &t.columns {
+            consider(object("column", Some(&t.name), &c.name));
+        }
+        for m in &t.measures {
+            consider(object("measure", Some(&t.name), &m.name));
+        }
+    }
+    for f in &model.functions {
+        consider(object("function", None, &f.name));
+    }
+    for r in &model.relationships {
+        consider(object("relationship", None, &r.name));
+    }
+    match matches.len() {
+        1 => Ok(matches.pop().unwrap()),
+        0 => Err(format!("No model object matches {selector}.")),
+        _ => Err(format!(
+            "Ambiguous object {selector}. Qualify the table or use a kind: prefix."
+        )),
+    }
+}
+
+struct Site {
+    owner: Object,
+    property: String,
+    span: SourceSpan,
+    via: Evidence,
+    reads_rows: bool,
+}
+
+struct Body<'a> {
+    owner: Object,
+    property: &'a str,
+    expression: Option<&'a Expression>,
+}
+
+impl Body<'_> {
+    fn span(&self, at: TextSpan) -> SourceSpan {
+        if let Some(expression) = self.expression
+            && let Some(source) = expression.file_span(at.start as usize..at.end() as usize)
+        {
+            return file_span(&source);
+        }
+        SourceSpan {
+            source: if self.expression.is_none() {
+                Source::Dax
+            } else {
+                Source::Model {
+                    table: self.owner.table.clone(),
+                    object: self.owner.name.clone(),
+                    property: self.property.into(),
+                }
+            },
+            start: at.start,
+            end: at.end(),
+        }
+    }
+
+    fn gap(&self, at: TextSpan, reason: &str) -> Gap {
+        Gap {
+            object: self.owner.clone(),
+            property: self.property.into(),
+            span: self.span(at),
+            reason: reason.into(),
+        }
+    }
+
+    fn site(&self, at: TextSpan, via: Evidence) -> Site {
+        Site {
+            owner: self.owner.clone(),
+            property: self.property.into(),
+            span: self.span(at),
+            via,
+            reads_rows: true,
+        }
+    }
+
+    fn qualifier(&self, at: TextSpan) -> Site {
+        Site {
+            reads_rows: false,
+            ..self.site(at, Evidence::Binding)
+        }
+    }
+}
+
+pub struct ReferenceIndex<'a> {
+    model: &'a Model,
+    uses: BTreeMap<Object, Vec<Site>>,
+    gaps: Vec<Gap>,
+}
+
+impl<'a> ReferenceIndex<'a> {
+    pub fn new(model: &'a Model) -> Self {
+        let mut index = Self {
+            model,
+            uses: BTreeMap::new(),
+            gaps: Vec::new(),
+        };
+        for b in bind_model(model) {
+            let kind = b.property.split_once('.').unwrap().0;
+            let owner = match kind {
+                "table" | "partition" | "calculationGroup" => table(b.table.unwrap()),
+                _ => object(kind, b.table, b.object),
+            };
+            let body = Body {
+                owner,
+                property: b.property,
+                expression: Some(b.expression),
+            };
+            index.bind(body, b.expression.text(), &b.bindings);
+        }
+        for r in &model.relationships {
+            let owner = object("relationship", None, &r.name);
+            for (endpoint, source, property) in [
+                (&r.from, &r.from_source, "relationship.fromColumn"),
+                (&r.to, &r.to_source, "relationship.toColumn"),
+            ] {
+                let Some(column) = endpoint else {
+                    if let Some(source) = source.as_ref().or(r.source.as_ref()) {
+                        index.gaps.push(Gap {
+                            object: owner.clone(),
+                            property: property.into(),
+                            span: file_span(source),
+                            reason: "Missing or unresolved relationship endpoint.".into(),
+                        });
+                    }
+                    continue;
+                };
+                let Some(source) = source else { continue };
+                for target in [
+                    table(&column.table),
+                    object("column", Some(&column.table), &column.column),
+                ] {
+                    index.uses.entry(target).or_default().push(Site {
+                        owner: owner.clone(),
+                        property: property.into(),
+                        span: file_span(source),
+                        via: Evidence::Endpoint,
+                        reads_rows: false,
+                    });
+                }
+            }
+        }
+        index
+    }
+
+    pub fn add_query(&mut self, path: &str, text: &str) {
+        let body = Body {
+            owner: object("query", None, path),
+            property: "query",
+            expression: None,
+        };
+        self.bind(body, text, &bind_query(self.model, text));
+    }
+
+    fn bind(&mut self, body: Body<'_>, text: &str, bindings: &Bindings) {
+        let tree = &bindings.syntax;
+        if let Some(d) = tree.diagnostics.first() {
+            self.gaps.push(body.gap(d.span, d.code.default_message()));
+            return;
+        }
+        for d in &bindings.diagnostics {
+            self.gaps.push(body.gap(
+                TextSpan {
+                    start: d.span.start as u32,
+                    length: d.span.len() as u32,
+                },
+                &d.message,
+            ));
+        }
+        // DEFINE MEASURE/COLUMN names are declarations, not references.
+        // Their qualifier still binds to an existing table.
+        if body.expression.is_none()
+            && let Some(root) = tree.root()
+        {
+            for id in tree.descendant_nodes(root, false) {
+                if matches!(
+                    tree.nodes[id.index()].kind,
+                    NodeKind::MeasureDefinition | NodeKind::ColumnDefinition
+                ) && let Some(name) = tree.declaration(id).and_then(|d| d.name.node())
+                    && let Some((q, _)) = tree.qualified_name(name)
+                    && let Some(Target::Table(home)) = bindings.target(q)
+                {
+                    self.uses
+                        .entry(table(home))
+                        .or_default()
+                        .push(body.qualifier(tree.trimmed_span(q)));
+                }
+            }
+        }
+        for r in tree.references(text) {
+            let at = tree.trimmed_span(r.node);
+            let target = match bindings.target(r.node) {
+                Some(Target::Column { table: home, name }) => {
+                    let qualifier = tree
+                        .qualified_name(r.node)
+                        .map_or(at, |(q, _)| tree.trimmed_span(q));
+                    self.uses
+                        .entry(table(home))
+                        .or_default()
+                        .push(body.site(qualifier, Evidence::Binding));
+                    object("column", Some(home), name)
+                }
+                Some(Target::Measure(m) | Target::KpiGoal(m)) => {
+                    if let Some((q, _)) = tree.qualified_name(r.node) {
+                        self.uses
+                            .entry(table(&m.table))
+                            .or_default()
+                            .push(body.qualifier(tree.trimmed_span(q)));
+                    }
+                    object("measure", Some(&m.table), &m.name)
+                }
+                Some(Target::Table(name)) => {
+                    let via = if tree.ancestors(r.node).any(|parent| {
+                        matches!(
+                            bindings.target(parent),
+                            Some(Target::Builtin(
+                                "SELECTCOLUMNS" | "SUMMARIZE" | "GROUPBY" | "COUNTROWS" | "ISEMPTY"
+                            ))
+                        )
+                    }) {
+                        Evidence::Binding
+                    } else {
+                        Evidence::WholeTable
+                    };
+                    self.uses
+                        .entry(table(name))
+                        .or_default()
+                        .push(body.site(at, via));
+                    continue;
+                }
+                Some(Target::Builtin("RELATED")) => {
+                    let call = tree.nodes[r.node.index()].parent.unwrap();
+                    let span = tree.trimmed_span(call);
+                    let Some(Target::Column { table, .. }) = tree
+                        .arguments(call)
+                        .next()
+                        .and_then(|arg| bindings.target(arg))
+                    else {
+                        self.gaps
+                            .push(body.gap(span, "Cannot identify the RELATED column."));
+                        continue;
+                    };
+                    // A calculated column or role supplies the row unless an
+                    // enclosing call introduces another one.
+                    let home = body.owner.table.as_deref().filter(|_| {
+                        matches!(body.owner.kind.as_str(), "column" | "role")
+                            && !tree
+                                .ancestors(call)
+                                .any(|p| tree.nodes[p.index()].kind == NodeKind::CallExpression)
+                    });
+                    let candidates: Vec<_> = self
+                        .model
+                        .relationships
+                        .iter()
+                        .filter(|rel| {
+                            rel.is_active
+                                && rel.to.as_ref().is_some_and(|c| c.table == *table)
+                                && home
+                                    .is_none_or(|t| rel.from.as_ref().is_some_and(|c| c.table == t))
+                        })
+                        .collect();
+                    let via = if home.is_some() && candidates.len() == 1 {
+                        Evidence::Binding
+                    } else {
+                        self.gaps
+                            .push(body.gap(span, "Cannot establish a unique direct RELATED path."));
+                        Evidence::PossibleFilter
+                    };
+                    for rel in candidates {
+                        self.uses
+                            .entry(object("relationship", None, &rel.name))
+                            .or_default()
+                            .push(body.site(span, via));
+                    }
+                    continue;
+                }
+                Some(Target::Calendar { table, name }) => object("calendar", Some(table), name),
+                Some(Target::Function(name)) => object("function", None, name),
+                Some(Target::Builtin("USERELATIONSHIP" | "CROSSFILTER")) => {
+                    let call = tree.nodes[r.node.index()].parent.unwrap();
+                    let columns = bindings.relationship_columns(call);
+                    let mut found = self
+                        .model
+                        .relationships
+                        .iter()
+                        .filter(|rel| columns.as_ref().is_some_and(|c| rel.connects(c)));
+                    let span = tree.trimmed_span(call);
+                    if let (Some(rel), None) = (found.next(), found.next()) {
+                        self.uses
+                            .entry(object("relationship", None, &rel.name))
+                            .or_default()
+                            .push(body.site(span, Evidence::Binding));
+                    } else {
+                        self.gaps
+                            .push(body.gap(span, "No unique relationship for these endpoints."));
+                    }
+                    continue;
+                }
+                Some(Target::Unresolved)
+                    if r.kind == ReferenceKind::Parameter && body.expression.is_none() =>
+                {
+                    continue;
+                }
+                None | Some(Target::Unknown | Target::Ambiguous | Target::Unresolved) => {
+                    if !bindings.diagnostics.iter().any(|d| {
+                        d.span.start >= at.start as usize && d.span.end <= at.end() as usize
+                    }) {
+                        self.gaps
+                            .push(body.gap(at, &format!("Cannot bind {} uniquely.", r.name)));
+                    }
+                    continue;
+                }
+                _ => continue,
+            };
+            self.uses
+                .entry(target)
+                .or_default()
+                .push(body.site(at, Evidence::Binding));
+        }
+    }
+
+    /// Retain all occurrences, including alternate paths. Visit each target at
+    /// most once, even with cycles or multiple changed roots.
+    pub fn dependents(&self, roots: &[Object]) -> Analysis {
+        let mut pending = VecDeque::from(roots.to_vec());
+        let roots: BTreeSet<_> = roots.iter().collect();
+        let mut visited = BTreeSet::new();
+        let mut found = BTreeMap::new();
+        while let Some(target) = pending.pop_front() {
+            if !visited.insert(target.clone()) {
+                continue;
+            }
+            let direct = roots.contains(&target);
+            let mut record = |site: &Site, via| {
+                if roots.contains(&site.owner) || site.owner == target {
+                    return;
+                }
+                let dependent = found.entry(site.owner.clone()).or_insert_with(|| {
+                    pending.push_back(site.owner.clone());
+                    Dependent {
+                        object: site.owner.clone(),
+                        direct: false,
+                        references: Vec::new(),
+                    }
+                });
+                dependent.direct |= direct && via != Evidence::PossibleFilter;
+                dependent.references.push(Reference {
+                    target: target.clone(),
+                    property: site.property.clone(),
+                    span: site.span.clone(),
+                    via,
+                });
+            };
+            for site in self.uses.get(&target).into_iter().flatten() {
+                record(site, site.via);
+            }
+            if target.kind == "column"
+                && let Some(home) = &target.table
+            {
+                for site in self.uses.get(&table(home)).into_iter().flatten() {
+                    if site.via == Evidence::WholeTable
+                        && matches!(site.owner.kind.as_str(), "query" | "table")
+                    {
+                        record(site, Evidence::WholeTable);
+                    }
+                }
+            }
+            for affected in self.filter_tables(&target) {
+                for site in self.uses.get(&table(affected)).into_iter().flatten() {
+                    if site.reads_rows {
+                        record(site, Evidence::PossibleFilter);
+                    }
+                }
+            }
+        }
+        Analysis {
+            dependents: found.into_values().collect(),
+            not_analysed: self.gaps.clone(),
+        }
+    }
+
+    // An active relationship can change reads downstream even when DAX
+    // doesn't mention either key. These sites are candidates, not bindings.
+    fn filter_tables<'b>(&'b self, target: &'b Object) -> BTreeSet<&'b str> {
+        let mut affected = BTreeSet::new();
+        match target.kind.as_str() {
+            "role" | "calculationItem" => affected.extend(target.table.as_deref()),
+            "relationship" => (),
+            _ => return affected,
+        }
+        loop {
+            let count = affected.len();
+            for r in self.model.relationships.iter().filter(|r| r.is_active) {
+                let (Some(from), Some(to)) = (&r.from, &r.to) else {
+                    continue;
+                };
+                let selected = target.kind == "relationship" && r.name == target.name;
+                if selected || affected.contains(to.table.as_str()) {
+                    affected.insert(&from.table);
+                }
+                if r.cross_filtering != CrossFiltering::OneDirection
+                    && (selected || affected.contains(from.table.as_str()))
+                {
+                    affected.insert(&to.table);
+                }
+            }
+            if affected.len() == count {
+                return affected;
+            }
+        }
+    }
+}

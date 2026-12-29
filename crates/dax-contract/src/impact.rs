@@ -1,0 +1,90 @@
+//! Offline reference evidence. A location belongs to one version, never a merged graph.
+
+use crate::{Diagnostic, Outcome, SourceSpan};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+#[schemars(extend("unevaluatedProperties" = false))]
+pub struct ImpactReport {
+    #[serde(flatten)]
+    pub outcome: Outcome,
+    pub diagnostics: Vec<Diagnostic>,
+    pub truncated: bool,
+    pub scope: String,
+    pub query_files: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selected: Option<Object>,
+    pub changes: Vec<Change>,
+    pub current: Analysis,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before: Option<Analysis>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Object {
+    pub kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub table: Option<String>,
+    /// For a query, the file path.
+    pub name: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Change {
+    pub object: Object,
+    pub change: ChangeKind,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum ChangeKind {
+    Added,
+    Modified,
+    Removed,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Analysis {
+    pub dependents: Vec<Dependent>,
+    pub not_analysed: Vec<Gap>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Dependent {
+    pub object: Object,
+    pub direct: bool,
+    pub references: Vec<Reference>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Reference {
+    pub target: Object,
+    pub property: String,
+    pub span: SourceSpan,
+    pub via: Evidence,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Evidence {
+    Binding,
+    Endpoint,
+    WholeTable,
+    PossibleFilter,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Gap {
+    pub object: Object,
+    pub property: String,
+    pub span: SourceSpan,
+    pub reason: String,
+}

@@ -74,6 +74,25 @@ pub struct Bindings {
 }
 
 impl Bindings {
+    /// Bound endpoints of USERELATIONSHIP or CROSSFILTER, in argument order.
+    pub fn relationship_columns(&self, call: NodeId) -> Option<[dax_model::ColumnRef; 2]> {
+        let mut args = self.syntax.arguments(call);
+        let mut next = || {
+            let mut id = args.next()?;
+            while self.syntax.nodes[id.index()].kind == N::ParenthesizedExpression {
+                id = self.syntax.expression(id)?;
+            }
+            let Target::Column { table, name } = self.target(id)? else {
+                return None;
+            };
+            Some(dax_model::ColumnRef {
+                table: table.clone(),
+                column: name.clone(),
+            })
+        };
+        Some([next()?, next()?])
+    }
+
     /// Accepts a reference, either part of a qualified name, or a call.
     pub fn target(&self, node: NodeId) -> Option<&Target> {
         self.targets.get(&node)

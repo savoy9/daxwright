@@ -1,0 +1,18 @@
+table Summary
+	column Value
+		sourceColumn: [Value]
+	partition Summary = calculated
+		source = { [Total] }
+
+table Scales
+	calculationGroup
+		precedence: 1
+		calculationItem Scale = SELECTEDMEASURE() * [Total]
+			formatStringDefinition = IF([Total] > 0, "0", "0.0")
+	column Choice
+		dataType: string
+		sourceColumn: Name
+
+role Reader
+	modelPermission: read
+	tablePermission Products = [Amount] > 0

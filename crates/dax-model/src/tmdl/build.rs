@@ -152,6 +152,8 @@ impl Loader {
         Relationship {
             name: r.name.clone(),
             source: r.source.clone(),
+            from_source: r.fields.get("fromcolumn").map(|f| f.at.clone()),
+            to_source: r.fields.get("tocolumn").map(|f| f.at.clone()),
             from: self.endpoint(root, r, "fromcolumn"),
             to: self.endpoint(root, r, "tocolumn"),
             from_cardinality: r.decoded("fromcardinality").unwrap_or(Cardinality::Many),

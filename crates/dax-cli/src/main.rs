@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, fs};
 
+mod impact;
 mod lint;
 mod live;
 mod matching;
@@ -19,6 +20,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->] [--timeout-ms <ms>]
        daxwright lint <TMDL folder> [--config <file>] [--expression <DAX|-> | --query <DAX|-> | --rule <name> | --init]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
+       daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder>]...
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
@@ -85,6 +87,9 @@ fn help(args: &[String]) -> bool {
             "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition."
         ),
         "match" => println!("\n{MATCH}"),
+        "impact" => println!(
+            "\nOffline references to [Measure], Table[Column], a table, function or relationship. Use a kind: prefix for ambiguous names. Compare the first folder to an older model with --against or --git. Repeat --queries for folders of .dax files."
+        ),
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
         "fixture" => println!("\n{FIXTURE}"),
@@ -112,6 +117,11 @@ fn main() -> ExitCode {
         std::panic::set_hook(Box::new(|_| {
             eprintln!("Internal error. Check ownership records before retrying cleanup.")
         }));
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "impact"
+    {
+        return impact::command(rest);
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "match"
@@ -454,7 +464,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
 
 fn load(folder: &Path) -> Result<Load, String> {
     let mut files = Vec::new();
-    read_folder(folder, &mut files)
+    read_folder(folder, "tmdl", &mut files)
         .map_err(|e| format!("Cannot load {}: {e}", folder.display()))?;
     if files.is_empty() {
         return Err(format!("No TMDL files in {}.", folder.display()));
@@ -466,7 +476,11 @@ fn load(folder: &Path) -> Result<Load, String> {
     ))
 }
 
-fn read_folder(folder: &Path, files: &mut Vec<(String, String)>) -> io::Result<()> {
+fn read_folder(
+    folder: &Path,
+    extension: &str,
+    files: &mut Vec<(String, String)>,
+) -> io::Result<()> {
     let mut entries = fs::read_dir(folder)?
         .map(|entry| {
             let entry = entry?;
@@ -483,18 +497,18 @@ fn read_folder(folder: &Path, files: &mut Vec<(String, String)>) -> io::Result<(
     entries.sort();
     for (directory, path) in entries {
         if directory {
-            read_folder(&path, files)?;
+            read_folder(&path, extension, files)?;
         } else if path
             .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl"))
+            .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
         {
             let name = path
                 .to_str()
-                .ok_or_else(|| io::Error::other("Non-UTF-8 TMDL path"))?;
+                .ok_or_else(|| io::Error::other(format!("Non-UTF-8 {extension} path")))?;
             let metadata = path.metadata()?;
             if !metadata.is_file() || metadata.len() > u32::MAX.into() {
                 return Err(io::Error::other(format!(
-                    "Expected a regular TMDL file under 4 GiB: {name}"
+                    "Expected a regular .{extension} file under 4 GiB: {name}"
                 )));
             }
             let text = fs::read_to_string(&path)
