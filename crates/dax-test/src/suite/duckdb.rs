@@ -16,6 +16,7 @@ use std::sync::{Mutex, TryLockError};
 use std::time::Duration;
 
 mod recipe;
+mod time;
 pub use recipe::Recipe;
 
 #[derive(Default)]
@@ -145,9 +146,6 @@ fn expected_types(case: &Case) -> Json {
 fn compiler_model(model: &Model) -> Result<Json, String> {
     let mut tables = Vec::new();
     for table in &model.tables {
-        if !table.calendars.is_empty() {
-            return Err("Calendar-based time intelligence requires Power BI.".into());
-        }
         let group = table.calculation_group.as_ref().map(|g| json!({
             "precedence":g.precedence,
             "items":g.items.iter().enumerate().map(|(ordinal,item)| json!({"name":item.name,"ordinal":ordinal,"dax":body(&item.expression),
@@ -351,8 +349,9 @@ impl DuckDb {
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             let schemas: Vec<_> = suite.cases.iter().map(expected_types).collect();
+            let time_refusals = time::refusals(model, run.fixtures, semantics, &dax);
             let request = json!({"model":compiler_model(model)?, "semantics":semantics, "queries":dax,
-                "schemas":schemas, "isolated":self.isolated,
+                "schemas":schemas, "timeRefusals":time_refusals, "isolated":self.isolated,
                 "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows});
             let answers = self.exchange(request, &runner, dax.len())?;
             for (i, (answer, dax)) in answers.into_iter().zip(dax).enumerate() {
