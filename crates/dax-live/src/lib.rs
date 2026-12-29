@@ -1,12 +1,13 @@
 //! Read-only XMLA metadata and bounded DAX execution.
 
 use dax_contract::Identity;
-use std::{process::Command, time::Duration};
+use std::time::Duration;
 use xmla_rs::{AccessToken, ConnectOptions, Connection, Encoding, Error};
 
 mod build;
 mod cache;
 mod edits;
+mod login;
 mod query;
 mod rows;
 mod run;
@@ -70,7 +71,8 @@ fn failure(step: &str, error: Error) -> String {
         Error::Server(e) if e.is_unavailable() => {
             "unsupported engine edition or model compatibility level".into()
         }
-        Error::Token(_) => "cannot get a Power BI token; install Azure CLI and run az login".into(),
+        Error::Token(e) => e.downcast_ref::<login::SignInError>()
+            .map_or_else(|| login::FAILED.into(), ToString::to_string),
         Error::WorkspaceNotFound(_) => "workspace not found; check the XMLA URL in workspace settings and the account used by az login".into(),
         Error::Http {
             status: 401 | 403, ..
@@ -118,9 +120,12 @@ impl<'a> Execution<'a> {
         self
     }
 
-    fn connect(&self, timeout: Duration) -> Result<Connection, String> {
+    fn connect(&self, timeout: Duration, sign_in: login::SignIn) -> Result<Connection, String> {
         self.target
-            .connect_with_timeout(timeout, self.identity.as_ref())
+            .connect_options(
+                self.target.options(timeout, self.identity.as_ref()),
+                sign_in,
+            )
             .map_err(|error| {
                 if self.identity.is_none() {
                     return failure("XMLA connection", error);
@@ -143,37 +148,6 @@ impl<'a> Execution<'a> {
                 failure("XMLA impersonation", error)
             })
     }
-}
-
-fn token() -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
-    login().map(|(token, _)| token)
-}
-
-fn login()
--> Result<(String, Option<std::time::SystemTime>), Box<dyn std::error::Error + Send + Sync>> {
-    let output = Command::new(if cfg!(windows) { "az.cmd" } else { "az" })
-        .args([
-            "account",
-            "get-access-token",
-            "--resource",
-            "https://analysis.windows.net/powerbi/api",
-            "--query",
-            "[accessToken,expires_on]",
-            "-o",
-            "tsv",
-        ])
-        .output()?;
-    let text = std::str::from_utf8(&output.stdout)?.trim();
-    if !output.status.success() || text.is_empty() {
-        return Err("Azure CLI did not return an access token".into());
-    }
-    let mut fields = text.lines();
-    let token = fields.next().unwrap();
-    let expires = fields
-        .next()
-        .and_then(|s| s.parse().ok())
-        .and_then(|seconds| std::time::UNIX_EPOCH.checked_add(Duration::from_secs(seconds)));
-    Ok((token.to_owned(), expires))
 }
 
 impl<'a> Target<'a> {
@@ -201,7 +175,7 @@ impl<'a> Target<'a> {
     }
 
     pub fn connect(self) -> Result<Connection, Error> {
-        self.connect_with_timeout(Duration::from_secs(30), None)
+        self.connect_with_timeout(Duration::from_secs(30), &Cancellation::default())
     }
 
     fn encoding(self, disable_binary: bool) -> Encoding {
@@ -241,16 +215,31 @@ impl<'a> Target<'a> {
     fn connect_with_timeout(
         self,
         timeout: Duration,
-        identity: Option<&Identity>,
+        cancellation: &Cancellation,
     ) -> Result<Connection, Error> {
-        self.connect_options(self.options(timeout, identity))
+        self.connect_options(
+            self.options(timeout, None),
+            login::SignIn::new(timeout, cancellation),
+        )
     }
 
-    fn connect_options(self, options: ConnectOptions) -> Result<Connection, Error> {
+    fn connect_options(
+        self,
+        options: ConnectOptions,
+        sign_in: login::SignIn,
+    ) -> Result<Connection, Error> {
         match self {
-            Self::Service { workspace, model } => {
-                Connection::service(workspace, model, || token().map(AccessToken::new), &options)
-            }
+            Self::Service { workspace, model } => Connection::service(
+                workspace,
+                model,
+                move || {
+                    sign_in
+                        .login()
+                        .map(|(token, _)| AccessToken::new(token))
+                        .map_err(login::SignInError)
+                },
+                &options,
+            ),
             #[cfg(windows)]
             Self::Desktop(port) => Connection::desktop(port, &options),
             #[cfg(not(windows))]

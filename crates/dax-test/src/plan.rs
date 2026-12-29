@@ -201,7 +201,7 @@ pub fn debug_pair(live: &LiveModel, request: &Request<'_>) -> Result<[String; 2]
     }
     let plan = contexts(live, request)?;
     let (left, right) = &plan.subjects[0];
-    Ok([left, right].map(|s| generate(&plan.columns, &request.filters, s).0))
+    Ok([left, right].map(|s| generate(&plan.columns, &request.filters, s, false).0))
 }
 
 fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, String> {
@@ -210,7 +210,7 @@ fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, Str
     if let Some(note) = dax_live::availability_note(&live.unavailable) {
         deps.cautions.insert(note);
     }
-    let mut skipped = vec!["Sampling excludes values beyond the first three nonblanks per column, blank combinations and groups wider than two columns.".into()];
+    let mut skipped = vec!["No blank combinations or groups wider than two columns.".into()];
     let (edits, subjects, other) = match request.candidate {
         Candidate::Expression(right) => (
             Edits::default(),
@@ -265,6 +265,18 @@ fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, Str
         let mut found = deps.choose(model);
         if found.len() > 3 {
             skipped.push(format!("{} lower-ranked columns omitted.", found.len() - 3));
+            let omitted: Vec<_> = found[3..]
+                .iter()
+                .filter(|c| deps.columns.contains(*c))
+                .take(3)
+                .map(String::as_str)
+                .collect();
+            if !omitted.is_empty() {
+                skipped.push(format!(
+                    "Not grouped: {}. Use --column to override.",
+                    omitted.join(", ")
+                ));
+            }
             found.truncate(3);
         }
         found
@@ -337,6 +349,7 @@ pub(crate) fn generate(
     columns: &[String],
     filters: &[&str],
     expression: &str,
+    count_values: bool,
 ) -> (String, Vec<String>) {
     let mut dax = String::new();
     let mut contexts = Vec::new();
@@ -352,8 +365,16 @@ pub(crate) fn generate(
         contexts.push(label);
         dax.push_str(&format!("EVALUATE {table}{order}\n"));
     };
-    let row = format!("ROW(\"value\",\n{expression}\n)");
-    emit("total".into(), row.clone(), "");
+    let row = format!("ROW(\"value\",\n{expression}\n");
+    // Count in the filtered total, before TOPN or the explicit blank filters.
+    let mut total = row.clone();
+    if count_values {
+        for (i, column) in columns.iter().enumerate() {
+            total.push_str(&format!(", \"__n{i}\", DISTINCTCOUNTNOBLANK({column})"));
+        }
+    }
+    emit("total".into(), format!("{total})"), "");
+    let row = format!("{row})");
     for c in columns {
         emit(
             format!("blank {c}"),

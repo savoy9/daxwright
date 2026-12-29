@@ -112,10 +112,10 @@ fn run(
                         vec!["custom".into()],
                     )
                 } else {
-                    let (x, contexts) = generate(&report.columns, &request.filters, a);
+                    let (x, contexts) = generate(&report.columns, &request.filters, a, left == 0);
                     (
                         x,
-                        generate(&report.columns, &request.filters, b).0,
+                        generate(&report.columns, &request.filters, b, left == 0).0,
                         contexts,
                     )
                 };
@@ -134,6 +134,11 @@ fn run(
                     continue;
                 }
                 let pair = compare::compare(subject, left, queries, &contexts, request.tolerance)?;
+                if left == 0 && !pair.coverage.is_empty() {
+                    report
+                        .skipped
+                        .extend(sample_limits(&report.columns, &pair, queries)?);
+                }
                 if pair.coverage.is_empty() {
                     let side = match (
                         queries[left].result_sets.is_empty(),
@@ -184,6 +189,43 @@ fn run(
         )?;
         Ok((report, cut))
     })
+}
+
+fn sample_limits(
+    columns: &[String],
+    pair: &dax_contract::QueryPair,
+    queries: &[dax_contract::QueryResult],
+) -> Result<Option<String>, String> {
+    let mut limits = Vec::new();
+    for (i, column) in columns.iter().enumerate() {
+        let count = |side: usize| {
+            let total = &queries[side].result_sets[0];
+            match total.rows.first().and_then(|row| row.get(i + 1)) {
+                Some(dax_contract::Value::Integer(n)) => usize::try_from(*n).ok(),
+                Some(dax_contract::Value::Blank) => Some(0),
+                _ => None,
+            }
+            .ok_or("Missing grouping column count.")
+        };
+        let (a, b) = (count(pair.left)?, count(pair.right)?);
+        let matched = pair.coverage[1 + columns.len() + i].matched;
+        if a != b {
+            limits.push(format!(
+                "{column}: {matched} matched of {a} left, {b} right"
+            ));
+        } else if matched < a {
+            limits.push(format!(
+                "{column}: {matched}/{a} sampled, {} skipped",
+                a - matched
+            ));
+        }
+    }
+    Ok((!limits.is_empty()).then(|| {
+        format!(
+            "Nonblanks (first 3): {}. Target other values with --filter (MCP: filters).",
+            limits.join("; ")
+        )
+    }))
 }
 
 fn summarize(report: &mut Comparison, cautions: &[String], changed: bool) -> Result<(), String> {

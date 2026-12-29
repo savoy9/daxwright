@@ -35,6 +35,10 @@ One case has one `EVALUATE`, even for a negative test. A measure takes one
 reference and optional DAX filter expressions intersected with `KEEPFILTERS`;
 it returns `[value]`. Use a full query for other contexts or projections.
 
+The CLI accepts paths such as `tests/cases.json`. Over MCP use a bare
+filename such as `cases.json` only for a regular file directly in the
+startup folder. To keep the suite in `tests/`, [pass the JSON inline](../../docs/commands.md#run-expected-results-over-mcp).
+
 Example `tests/cases.json` for a model with `[Units]` and `Lines[Qty]`:
 
 ```json
@@ -488,7 +492,10 @@ Both sides and all subjects use the same column list:
    with a blank measure. This does not cover all values, blank combinations,
    larger groups or arbitrary subtotals. Repeated `--filter` arguments
    intersect the generated contexts via `KEEPFILTERS` in `CALCULATETABLE`.
-   The total is relative to those filters.
+   The total is relative to those filters. The first generated pair counts
+   distinct nonblanks in that total, without another query or extra rows.
+   `engine.comparison.skipped` reports how many matched and how many were
+   omitted when the sample was partial. Counts are not comparison keys.
 
 `--query` adds a separate pair per subject, **not** a replacement for the
 generated contexts. Use `-` for UTF-8 stdin. Supply one `EVALUATE`, optionally

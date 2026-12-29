@@ -1,5 +1,20 @@
 -- DispatchLab. Expected diagnostic (or ok / gap), then one complete query.
 ok EVALUATE { [Billed] + SUM(Dispatch[Units]) }
+evaluate-table EVALUATE [Billed]
+evaluate-table EVALUATE ([Billed])
+evaluate-table EVALUATE VAR x = 1 RETURN [Billed]
+ok EVALUATE { [Billed] }
+ok EVALUATE VAR t = VALUES(Dispatch[Rate]) RETURN t
+ok DEFINE FUNCTION f = () => VALUES(Dispatch[Rate]) EVALUATE f()
+ok EVALUATE CALCULATETABLE(Dispatch, Dispatch[Rate] > 1)
+measure-filter EVALUATE { CALCULATE([Billed], [Total Units] > 1) }
+measure-filter EVALUATE CALCULATETABLE(Dispatch, [Total Units] > 1)
+measure-filter EVALUATE { CALCULATE([Billed], Dispatch[Units] < [Total Units]) }
+measure-filter EVALUATE { CALCULATE([Billed], KEEPFILTERS([Total Units] > 1)) }
+measure-filter EVALUATE { CALCULATE([Billed], [Total Units]) }
+measure-filter EVALUATE { CALCULATE([Billed], [Total Units] IN {1,2}) }
+ok EVALUATE { CALCULATE([Billed], FILTER(Dispatch, [Total Units] > 1)) }
+ok EVALUATE { VAR t = [Total Units] RETURN CALCULATE([Billed], Dispatch[Units] < t) }
 unknown-member EVALUATE { SUM(Dispatch[Unit]) }
 unknown-table EVALUATE { SUM(Dispatc[Units]) }
 unknown-name EVALUATE { missing }

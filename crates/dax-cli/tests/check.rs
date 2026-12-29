@@ -3,6 +3,36 @@ use std::process::Command;
 
 const LAB: &str = "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition";
 
+#[test]
+fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
+    for name in [
+        "check",
+        "lookup",
+        "run",
+        "test",
+        "equiv",
+        "probe",
+        "explain",
+        "diverge",
+        "why_blank",
+        "profile",
+        "cleanup",
+        "fixture",
+        "mcp",
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .args([name, "--help"])
+            .output()
+            .unwrap();
+        assert!(out.status.success() && out.stderr.is_empty(), "{name}");
+        let help = String::from_utf8(out.stdout).unwrap();
+        assert!(help.starts_with(&format!("Usage: daxwright {name} ")));
+        for line in help.lines().filter(|line| line.contains("daxwright ")) {
+            assert!(line.contains(&format!("daxwright {name} ")), "{line}");
+        }
+    }
+}
+
 fn check(args: &[&str]) -> CommandResult {
     command("check", args)
 }

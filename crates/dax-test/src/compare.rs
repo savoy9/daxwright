@@ -188,7 +188,10 @@ pub(crate) fn rows(
     Ok(diff)
 }
 
-fn index(set: &ResultSet) -> Result<(usize, BTreeMap<String, usize>), String> {
+fn index(
+    set: &ResultSet,
+    generated_total: bool,
+) -> Result<(usize, BTreeMap<String, usize>), String> {
     let mut columns = BTreeMap::new();
     for (i, column) in set.columns.iter().enumerate() {
         if columns.insert(column.name.as_str(), i).is_some() {
@@ -198,6 +201,10 @@ fn index(set: &ResultSet) -> Result<(usize, BTreeMap<String, usize>), String> {
     let value = columns
         .remove("[value]")
         .ok_or("Expected an output named [value]; every other column is a row key.")?;
+    if generated_total {
+        // The single total has no keys. Its other outputs describe sampling.
+        columns.clear();
+    }
     let mut rows = BTreeMap::new();
     for (i, row) in set.rows.iter().enumerate() {
         if row.len() != set.columns.len() {
@@ -232,8 +239,8 @@ pub fn first_cell(
     let mut matched = 0;
     let mut missing = false;
     for (ordinal, (x, y)) in a.iter().zip(b).enumerate() {
-        let (i, left) = index(x)?;
-        let (j, right) = index(y)?;
+        let (i, left) = index(x, false)?;
+        let (j, right) = index(y, false)?;
         missing |= left.keys().ne(right.keys());
         for (key, row) in left {
             let Some(&other) = right.get(&key) else {
@@ -312,8 +319,8 @@ pub(crate) fn compare(
     }
     for (result_set, context) in contexts.iter().enumerate() {
         let (a, b) = (&a[result_set], &b[result_set]);
-        let (ai, ar) = index(a)?;
-        let (bi, br) = index(b)?;
+        let (ai, ar) = index(a, context == "total")?;
+        let (bi, br) = index(b, context == "total")?;
         let names = |set: &ResultSet| {
             set.columns
                 .iter()

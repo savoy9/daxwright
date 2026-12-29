@@ -441,6 +441,16 @@ fn lookup_filters_definitions_and_recovers_after_invalid_calls() {
             "tools/call",
             json!({"name":"lookup","arguments":{"kind":"measure","table":"dispatch","name":"i","offset":1}}),
         ),
+        request(
+            6,
+            "tools/call",
+            json!({"name":"lookup","arguments":{"name":"[Billed]"}}),
+        ),
+        request(
+            7,
+            "tools/call",
+            json!({"name":"lookup","arguments":{"name":"'Dispatch'[Rate]"}}),
+        ),
     ]);
     for reply in &replies[..2] {
         assert_eq!(reply["error"]["code"], -32602);
@@ -468,12 +478,20 @@ fn lookup_filters_definitions_and_recovers_after_invalid_calls() {
             .unwrap()
             .starts_with("DATATABLE")
     );
+    for (reply, expected) in replies[5..].iter().zip(["Billed", "Rate"]) {
+        assert_eq!(
+            reply["result"]["structuredContent"]["objects"][0]["name"],
+            expected
+        );
+    }
     for (reply, flags) in replies[2..].iter().zip([
         vec!["--table", "dispatch", "--name", "UNI"],
         vec!["--kind", "table"],
         vec![
             "--kind", "measure", "--table", "dispatch", "--name", "i", "--offset", "1",
         ],
+        vec!["--name", "[Billed]"],
+        vec!["--name", "'Dispatch'[Rate]"],
     ]) {
         let cli = Command::new(env!("CARGO_BIN_EXE_daxwright"))
             .args(["lookup", LAB])

@@ -1,8 +1,8 @@
 # CLI and MCP reference
 
 [Install Daxwright 0.1.1](../README.md#install-and-try-it-offline) for the
-CLI and all ten MCP tools. Run `daxwright --help` for
-all flags. These PowerShell examples use the synthetic DispatchLab model;
+CLI and all ten MCP tools. Run `daxwright --help` for all commands or
+`daxwright <command> --help` for its flags. These PowerShell examples use the synthetic DispatchLab model;
 replace the sample port or workspace and model with your own target.
 
 **[Upgrading from 0.1.0](../README.md#upgrade-from-010)?** Update the
@@ -82,10 +82,14 @@ Branch on `code`, not message text. Spans are half-open UTF-8 byte ranges in the
 
 ```powershell
 daxwright lookup $model --kind measure --table Dispatch --name units --offset 0
+daxwright lookup $model --name '[Billed]'
+daxwright lookup $model --name 'Dispatch[Rate]'
 ```
 
 All filters are optional. `--kind` is `table`, `column` or `measure`;
 `--table` matches a whole name and `--name` a substring, both case insensitive.
+A DAX reference in `--name` (MCP: `name`) matches the exact member and
+any specified table. Use DAX escaping, e.g. `'O''Brien Co'[A]]B]`.
 An empty `objects` list means no matches on this page. When `truncated` is
 true, add the number returned to `--offset` (initially 0) for the next page
 of up to 100. Physical columns can have a `sourceColumn` and `dataType`
@@ -133,9 +137,11 @@ The second command queries a running dev model. Use `--edits` instead of
 
 ### Run expected results over MCP
 
-Pass `test` the same suite JSON as the CLI, either inline or as the name of
-a regular `.json` file directly in the startup folder (no links or paths).
-Without a folder use the inline form:
+The CLI accepts `tests/cases.json`; MCP does **not** accept paths.
+With `daxwright mcp definition`, `"suite":"cases.json"` reads only
+`definition/cases.json`, a regular file directly in the startup folder
+(no links or subfolders). To keep the suite in `tests/` or start MCP
+without a folder, pass the JSON object inline:
 
 ```json
 {
@@ -234,7 +240,10 @@ daxwright equiv --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'Dispat
 ```
 
 Only `ok` (0) means **no difference found in the reported contexts**.
-That is evidence, not proof. On `degraded` (1), inspect
+That is evidence, not proof. `--column 'Dispatch[Rate]'` samples the first
+three nonblank rates. Check `engine.comparison.skipped` for omissions;
+use `--filter 'Dispatch[Rate]=12'` (MCP: `"filters":["Dispatch[Rate]=12"]`)
+to target a specific rate. On `degraded` (1), inspect
 `engine.comparison.verdict`: `different` reports a counterexample,
 `inconclusive` means insufficient evidence, and a warning can qualify a
 `noDifferenceFound` result. A refusal (2) has no values. Never log stdout:
