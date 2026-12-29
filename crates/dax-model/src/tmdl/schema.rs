@@ -119,6 +119,7 @@ pub(super) fn kind(parent: &str, key: &str, named: bool) -> Kind {
         | (
             "column",
             "sourcecolumn"
+            | "columnorigin"
             | "sortbycolumn"
             | "isunique"
             | "iskey"

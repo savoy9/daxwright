@@ -33,6 +33,11 @@ that tree, not another parse. A `DEFINE` measure overrides the model measure
 in the query, not in the separately bound model bodies. Query targets carry
 declaration IDs and are not model edges.
 
+An unqualified `LOOKUPVALUE` search column binds to the result column's
+table, even if the current row has a column of the same name. This applies
+to each search pair, not to the search values or the optional alternate
+result. Those expressions keep their surrounding scope.
+
 In `'Table'[Column].[Name]`, only `'Table'[Column]` is a reference. It
 must bind to a column. `dax-model` does not retain column variations, so
 the binder neither checks `[Name]` nor treats it as a measure dependency.

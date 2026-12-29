@@ -163,6 +163,15 @@ impl Binder<'_> {
         let id = r.node;
         let qualified = self.tree.qualified_name(id);
         let member = qualified.map_or(id, |(_, m)| m);
+        // LOOKUPVALUE binds a bare search column only in the result column's
+        // table, even when an outer row has a column with the same name.
+        if table.is_none()
+            && let Some(result) = self.lookup_results.get(&id)
+            && let Some(Target::Column { table, .. }) = self.targets.get(result)
+        {
+            let target = self.column(table, name).unwrap_or(Target::Unknown);
+            return self.diagnose(member, name, target, "unknown-member", None);
+        }
         // Only the base is a reference, and it must be a column, not a measure.
         let variation = self.tree.nodes[id.index()]
             .parent

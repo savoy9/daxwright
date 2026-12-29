@@ -71,6 +71,57 @@ fn desktop_witnesses() {
 }
 
 #[test]
+fn lookupvalue_search_columns_belong_to_the_result_table() {
+    let load = load_tmdl([(
+        "tables",
+        "table Kiosk\n\tcolumn Badge\n\tcolumn Shelf\n\tcolumn Zone\n\
+         table Island\n\tcolumn Tag\n\
+         table Twin\n\tcolumn Tag\n\tcolumn Badge\n\tcolumn Zone\n",
+    )]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    for host in ["Island", "Twin"] {
+        for kind in [
+            SourceKind::CalculatedColumn,
+            SourceKind::RowLevelSecurity,
+            SourceKind::Measure,
+        ] {
+            let text = "LOOKUPVALUE(Kiosk[Shelf], [Badge], 1, [Zone], 4)";
+            let b = bind(&load.model, text, kind, Some(host));
+            clean(&b, text);
+            for name in ["Badge", "Zone"] {
+                assert_eq!(
+                    refs(&b, text, &format!("[{name}]")),
+                    [&Target::Column {
+                        table: "Kiosk".into(),
+                        name: name.into()
+                    }]
+                );
+            }
+            let bad = "LOOKUPVALUE(Kiosk[Shelf], [Tag], 1)";
+            let b = bind(&load.model, bad, kind, Some(host));
+            assert_eq!(b.diagnostics.len(), 1);
+            assert_eq!(b.diagnostics[0].code, "unknown-member");
+            assert_eq!(&bad[b.diagnostics[0].span.clone()], "[Tag]");
+        }
+    }
+    let text = "EVALUATE { LOOKUPVALUE((Kiosk[Shelf]), ([Badge]), 1) }";
+    clean(&bind_query(&load.model, text), text);
+    for kind in [SourceKind::RowLevelSecurity, SourceKind::CalculatedColumn] {
+        let text = "LOOKUPVALUE(Kiosk[Shelf], [Badge], [Tag], [Tag]) + SUM([Tag])";
+        clean(&bind(&load.model, text, kind, Some("Island")), text);
+    }
+    let bad = "EVALUATE { LOOKUPVALUE(Kiosk[Shelf], [Badge], [Badge], [Zone]) + SUM([Badge]) }";
+    let b = bind_query(&load.model, bad);
+    assert_eq!(
+        b.diagnostics
+            .iter()
+            .map(|d| &bad[d.span.clone()])
+            .collect::<Vec<_>>(),
+        ["[Badge]", "[Zone]", "[Badge]"]
+    );
+}
+
+#[test]
 fn window_clauses_and_results_keep_the_explicit_relation() {
     let text = "EVALUATE VAR t = ADDCOLUMNS(Dispatch,\"@n\",[Units]+1) RETURN SELECTCOLUMNS(OFFSET(1,t,ORDERBY([Rate])),[@n])";
     let b = bind_query(&model(), text);

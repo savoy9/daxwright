@@ -127,6 +127,7 @@ pub fn bind(model: &Model, text: &str, kind: SourceKind, table: Option<&str>) ->
         rows: HashMap::new(),
         homes: HashMap::new(),
         roles: HashMap::new(),
+        lookup_results: HashMap::new(),
         targets: HashMap::new(),
         diagnostics: Vec::new(),
     };
@@ -164,6 +165,7 @@ struct Binder<'a> {
     rows: HashMap<NodeId, Shape>,
     homes: HashMap<NodeId, String>,
     roles: HashMap<NodeId, Kind>,
+    lookup_results: HashMap<NodeId, NodeId>,
     targets: HashMap<NodeId, Target>,
     diagnostics: Vec<Diagnostic>,
 }
@@ -326,6 +328,16 @@ impl Binder<'_> {
         }
     }
 
+    fn unwrapped(&self, mut id: NodeId) -> NodeId {
+        while self.kind(id) == N::ParenthesizedExpression {
+            let Some(inner) = self.tree.expression(id) else {
+                break;
+            };
+            id = inner;
+        }
+        id
+    }
+
     fn call_scopes(&mut self, call: NodeId) {
         let Some(callee) = self.tree.callee(call) else {
             return;
@@ -350,6 +362,13 @@ impl Binder<'_> {
                 .zip(f)
                 .map_or(Kind::Unknown, |(i, f)| f.arguments[i].kind);
             self.roles.insert(arg, role);
+            if slot == Some(1)
+                && f.is_some_and(|f| f.name == "LOOKUPVALUE")
+                && let Some(result) = args[0]
+            {
+                self.lookup_results
+                    .insert(self.unwrapped(arg), self.unwrapped(result));
+            }
             if index > 0 && (grouping || f.is_some_and(|f| f.name == "CONTAINS") && index % 2 == 1)
             {
                 if let Some(input) = args[0] {
