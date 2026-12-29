@@ -13,7 +13,8 @@ mod profile;
 mod test;
 use live::{Limits, Operation};
 
-const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
+const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|->]
+       daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->] [--timeout-ms <ms>]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> (--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -314,9 +315,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             "--query" if dax.is_none() => dax = Some((flag, value)),
             "--edits" if command != "check" && folder.is_none() => folder = Some(Path::new(value)),
             "--max-rows" if command != "check" && rows.is_none() => rows = Some(positive()?),
-            "--timeout-ms" if command != "check" && timeout.is_none() => {
-                timeout = Some(positive()?)
-            }
+            "--timeout-ms" if target.is_some() && timeout.is_none() => timeout = Some(positive()?),
             "--max-queries" if (debug || command == "equiv") && queries.is_none() => {
                 queries = Some(positive()?)
             }
@@ -417,34 +416,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     }
     match target {
         None => Ok(check(&load(Path::new(source))?, input)),
-        Some(target) => Ok(check_live(target.load()?, input)),
-    }
-}
-
-fn check_live(live: dax_live::LiveModel, input: Input<'_>) -> CommandResult {
-    let loaded = Load {
-        model: live.model,
-        diagnostics: Vec::new(),
-    };
-    let mut result = check(&loaded, input);
-    if let Some(note) = dax_live::availability_note(&live.unavailable) {
-        add_check_note(&mut result, note);
-    }
-    result
-}
-
-fn add_check_note(result: &mut CommandResult, note: String) {
-    match &mut result.outcome {
-        Outcome::Ok { .. } => {
-            result.outcome = Outcome::Degraded {
-                reason: note,
-                engine: None,
-            }
-        }
-        Outcome::Degraded { reason, .. } | Outcome::Refused { reason, .. } => {
-            reason.push(' ');
-            reason.push_str(&note);
-        }
+        Some(_) => execute(Operation::Check(input)),
     }
 }
 

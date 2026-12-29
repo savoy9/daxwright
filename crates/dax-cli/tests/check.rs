@@ -297,6 +297,44 @@ fn run_requires_one_live_target_one_dax_and_positive_budgets() {
 }
 
 #[test]
+fn live_check_reports_the_deadline_and_zero_dax_usage_even_on_connection_failure() {
+    let target = ["--service", "unreachable", "sample"];
+    for (options, timeout) in [
+        (&[][..], 30_000),
+        (&["--expression", "1", "--timeout-ms", "4281"], 4281),
+    ] {
+        let result = check(&[&target[..], options].concat());
+        let dax_contract::Outcome::Refused {
+            engine: Some(usage),
+            reason,
+        } = result.outcome
+        else {
+            panic!("expected a refusal with live usage")
+        };
+        assert!(reason.starts_with("XMLA connection:"), "{reason}");
+        assert_eq!(usage.budget.time_ms, timeout);
+        assert_eq!((usage.used.queries, usage.used.rows), (0, 0));
+        assert!(result.diagnostics.is_empty());
+    }
+}
+
+#[test]
+fn check_only_accepts_a_single_positive_timeout_for_live_targets() {
+    for args in [
+        &[LAB, "--timeout-ms", "100"][..],
+        &["--desktop", "1", "--timeout-ms", "0"],
+        &["--desktop", "1", "--timeout-ms", "5", "--timeout-ms", "7"],
+        &["--desktop", "1", "--max-rows", "1"],
+        &["--desktop", "1", "--max-queries", "1"],
+    ] {
+        assert!(matches!(
+            check(args).outcome,
+            dax_contract::Outcome::Refused { engine: None, .. }
+        ));
+    }
+}
+
+#[test]
 fn live_source_errors_are_json_and_precede_connection() {
     for args in [
         &["--desktop", "0"][..],
