@@ -48,6 +48,15 @@ impl Expression {
         }
     }
 
+    /// Encode a single-line replacement for the source returned by [`Self::file_span`].
+    pub fn source_replacement(&self, text: String) -> String {
+        if matches!(self.0, Body::Value(_, _, true)) {
+            text.replace('"', "\"\"")
+        } else {
+            text
+        }
+    }
+
     /// UTF-8 byte offset in the original file, if any. Past the end maps to the end.
     pub fn file_offset(&self, offset: usize) -> Option<usize> {
         match &self.0 {

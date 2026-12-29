@@ -48,6 +48,10 @@ impl Body<'_> {
         if remaining.next().is_some() {
             return None;
         }
+        let replacement = match self.expression {
+            Some(expr) => expr.source_replacement(replacement),
+            None => replacement,
+        };
         Some(Fix { replacement })
     }
 }

@@ -6,7 +6,7 @@ use dax_core::{
     is_valid_bare_identifier, quote_table_name,
 };
 use dax_model::{ColumnRef, DataType};
-use dax_semantics::{Target, file_span};
+use dax_semantics::{FilterEffect, Iteration, Target, file_span, lookup};
 use std::collections::{HashSet, hash_map::Entry};
 
 fn unwrap(tree: &ParseArena, mut id: NodeId) -> NodeId {
@@ -318,17 +318,19 @@ impl Body<'_> {
         if nonzero(value) {
             return true;
         }
-        let args: Vec<_> = tree.arguments(value).collect();
-        match (b.target(value), args.as_slice()) {
-            (Some(Target::Builtin("MAX")), [a, b])
+        let args: Option<Vec<_>> = tree.argument_slots(value).collect();
+        match (b.target(value), args.as_deref()) {
+            (Some(Target::Builtin("MAX")), Some([a, b]))
                 if [a, b]
                     .iter()
                     .any(|&&n| self.number(n).is_some_and(|v| v > 0.0)) =>
             {
                 return true;
             }
-            (Some(Target::Builtin("IF")), [_, a, b]) if nonzero(*a) && nonzero(*b) => return true,
-            (Some(Target::Builtin("SWITCH")), [_, cases @ .., fallback])
+            (Some(Target::Builtin("IF")), Some([_, a, b])) if nonzero(*a) && nonzero(*b) => {
+                return true;
+            }
+            (Some(Target::Builtin("SWITCH")), Some([_, cases @ .., fallback]))
                 if let (pairs, []) = cases.as_chunks::<2>()
                     && nonzero(*fallback)
                     && pairs.iter().all(|[_, result]| nonzero(*result)) =>
@@ -345,7 +347,15 @@ impl Body<'_> {
             let Some(call) = tree.ancestors(branch).nth(1) else {
                 continue;
             };
-            if !matches!(b.target(call), Some(Target::Builtin("IF"))) {
+            let target = b.target(call);
+            if !matches!(target, Some(Target::Builtin("IF"))) {
+                // Only variables retain their value across a context transition.
+                if !matches!(b.target(divisor), Some(Target::Variable(_)))
+                    && !matches!(target, Some(Target::Builtin(name)) if lookup(name).is_some_and(|f|
+                        f.iteration() == Iteration::None && f.filter_effect() == FilterEffect::Unchanged))
+                {
+                    break;
+                }
                 continue;
             }
             let mut slots = tree.argument_slots(call);
@@ -400,7 +410,7 @@ impl Body<'_> {
             return None;
         };
         // Filtering an expanded table can intentionally reach a related table.
-        if tree.descendant_nodes(calculation, true).any(|n| {
+        if std::iter::once(calculation).chain(tree.descendant_nodes(calculation, false)).any(|n| {
             matches!(b.target(n), Some(Target::Table(t) | Target::Column { table: t, .. }) if t != table)
         }) {
             return None;

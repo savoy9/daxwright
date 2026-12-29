@@ -50,6 +50,7 @@ fn bpa_counterexamples_are_syntactic() {
     );
     assert!(codes("CALCULATE([Revenue], FILTER(ALL(Sales), Sales[K] = 1))").is_empty());
     assert!(codes("CALCULATE(COUNTROWS('Año'), FILTER(Sales, Sales[K] = 1))").is_empty());
+    assert!(codes("CALCULATETABLE('Año', FILTER(Sales, Sales[K] = 1))").is_empty());
 }
 
 #[test]
@@ -62,12 +63,20 @@ fn obvious_nonzero_bounds_and_guards_are_not_division_warnings() {
         "IF([Revenue] <> 0, 100 / [Revenue])",
         "IF([Revenue] = 0, 1, 100 / [Revenue])",
         "VAR n=[Revenue] RETURN IF(n>0, ROUND(100/n, 2))",
+        "VAR n=[Revenue] RETURN IF(n>0, CALCULATE(100/n, Sales[K]=0))",
     ] {
         assert!(codes(dax).is_empty(), "{dax}");
     }
     assert_eq!(codes("IF([Revenue] > 0, 1, 100/[Revenue])"), ["divide"]);
     assert_eq!(codes("VAR n=0 RETURN 1/n"), ["divide"]);
     assert_eq!(codes("1 / SWITCH([Revenue], 0, 6, 1, 2)"), ["divide"]);
+    assert_eq!(codes("100 / SWITCH([Revenue], 1, , 2, 1)"), ["divide"]);
+    for inner in [
+        "CALCULATE(100 / [Revenue], Sales[K] = 0)",
+        "SUMX(Sales, 100 / [Revenue])",
+    ] {
+        assert_eq!(codes(&format!("IF([Revenue] <> 0, {inner})")), ["divide"]);
+    }
     assert_eq!(
         run(MODEL, Input::Expression("1/2"), "rules: {divide: always}")[0].code,
         "divide"
@@ -142,6 +151,28 @@ fn lookup_search_and_values_use_their_own_tables_in_every_context() {
             "EVALUATE {LOOKUPVALUE(Access[Region], [User], 1)}"
         )),
         ["Access[User]"]
+    );
+}
+
+#[test]
+fn qualification_round_trips_a_quoted_property() {
+    let mut model =
+        "table 'A\"B'\n\tcolumn Amount\n\tmeasure M\n\t\texpression: \"SUM([Amount])\"\n"
+            .to_owned();
+    let finding = run(&model, Input::Model, "rules: {}").remove(0);
+    model.replace_range(
+        finding.span.start as usize..finding.span.end as usize,
+        &finding.fix.unwrap().replacement,
+    );
+    let load = load_tmdl([("model.tmdl", model.as_str())]);
+    assert!(check(&load, Input::Model).diagnostics.is_empty());
+    assert_eq!(
+        load.model.tables[0].measures[0]
+            .expression
+            .as_ref()
+            .unwrap()
+            .text(),
+        "SUM('A\"B'[Amount])"
     );
 }
 
