@@ -115,6 +115,19 @@ pub struct Prepared<'a> {
     pub columns: Vec<ColumnCost>,
 }
 
+pub fn expand_equiv(request: &Request<'_>) -> Result<Option<[String; 2]>, String> {
+    let Comparison::Equiv { left, right } = request.comparison else {
+        return Ok(None);
+    };
+    if right.is_some() == request.edits.is_some() {
+        return Err("Supply either a right expression or --edits with --equiv.".into());
+    }
+    Ok(Some([
+        dax_test::substitute(request.query, left)?,
+        dax_test::substitute(request.query, right.unwrap_or(left))?,
+    ]))
+}
+
 pub fn prepare<'a>(
     request: &Request<'a>,
     live: Option<&LiveModel>,
@@ -159,15 +172,7 @@ pub fn prepare<'a>(
             let baseline = prepare(query, &edits)?;
             vec![baseline, prepare(&without(query, alias)?, &edits)?]
         }
-        Comparison::Equiv { left, right } => {
-            if right.is_some() == request.edits.is_some() {
-                return Err("Supply either a right expression or --edits with --equiv.".into());
-            }
-            vec![
-                prepare(&dax_test::substitute(query, left)?, &plain)?,
-                prepare(&dax_test::substitute(query, right.unwrap_or(left))?, &edits)?,
-            ]
-        }
+        Comparison::Equiv { .. } => unreachable!("expanded before parameter validation"),
     };
     Ok(Prepared {
         versions: queries.into_iter().enumerate().collect(),

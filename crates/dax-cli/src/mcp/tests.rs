@@ -216,7 +216,11 @@ fn profile_checks_modes_and_budgets_before_connecting() {
     let cache = dax_live::ServiceCache::default();
     let call = |mut args: Value| {
         args["target"] = json!({"desktop":1});
-        args["query"] = json!("EVALUATE {1}");
+        args["query"] = if args.get("equiv").is_some() {
+            json!(r#"EVALUATE ROW("value", [__equiv])"#)
+        } else {
+            json!("EVALUATE {1}")
+        };
         let cancel = Cancellation::default();
         cancel.cancel();
         tools::call(
