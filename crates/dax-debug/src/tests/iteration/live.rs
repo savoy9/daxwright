@@ -191,6 +191,36 @@ fn iterator_lab_exact_types() {
 }
 
 #[test]
+#[ignore = "requires the synthetic DispatchLab on DAX_PORT"]
+fn desktop_iterator_proof_rejects_a_wrong_nonwinning_row() {
+    let q = card("MAXX(VALUES(Dispatch[Rate]),IF(Dispatch[Rate]>5,[Total Units],0))");
+    lab(|r, c, model| {
+        let mut a = analyze(model, &q, &cell(0)).unwrap();
+        let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+        let base = run(r, c, &q);
+        assert_eq!(base[0].rows[0][0], Integer(4));
+        for damaged in [false, true] {
+            if damaged {
+                // Rate 15 contributes 2, not 1. Rate 12 still wins with 4.
+                a.nodes[at].expression = "IF(Dispatch[Rate]=15,1,[Total Units])".into();
+            }
+            let plan = a.build(&[at], false, 100).unwrap();
+            let proof = a.proof(model, at, &cell(0)).unwrap().unwrap();
+            let independent = run(r, c, &proof.plan.dax);
+            let packet = proof.evidence(&base, &independent, 0).unwrap();
+            let actual = run(r, c, &plan.dax);
+            plan.verified(&base, &actual).unwrap();
+            let result = plan.compare_with(&base, &actual, &cell(0), 0, Some(packet));
+            if damaged {
+                assert_eq!(result.err().unwrap().code, "probe-row-proof");
+            } else {
+                result.unwrap().pop().unwrap().value.unwrap();
+            }
+        }
+    });
+}
+
+#[test]
 #[ignore = "requires the synthetic iterator lab on DAX_PORT"]
 fn iterator_lab_damaged_replays() {
     let nested = "SUMX(VALUES(Outlet[Shop]),MAXX(VALUES(Ink[Item]),[Units]))";

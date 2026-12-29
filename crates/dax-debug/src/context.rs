@@ -3,6 +3,7 @@ use dax_semantics::{FilterEffect, Iteration, Kind, Return};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
+use support::{Grouped, Guard};
 
 #[derive(Clone, PartialEq)]
 pub(super) enum Operation {
@@ -106,15 +107,22 @@ impl Collector<'_> {
     // Check the *consumer* even when probing its table argument. A plain
     // COUNTROWS consumes that table directly. For an X iterator, changing
     // the grouped filter anywhere in the body can change the input bag.
-    fn preserves_pair(&self, b: &Body<'_>, id: Id, pair: &[Target; 2]) -> bool {
-        if b.call(id) == "COUNTROWS" {
-            return true;
+    fn preserves_pair(
+        &self,
+        b: &Body<'_>,
+        grouped: Option<Grouped>,
+        args: &[Id],
+        pair: &[Target; 2],
+    ) -> bool {
+        match grouped {
+            Some(Grouped::Direct) => return true,
+            Some(Grouped::CheckBody) => (),
+            None => return false,
         }
-        let [input, body] = b.args(id)[..] else {
+        let [input, body] = args[..] else {
             return false;
         };
-        matches!(b.call(id), "SUMX" | "MINX" | "MAXX" | "AVERAGEX")
-            && rows::Source::table(self.model, b, input).is_some_and(|s| s.preserves_pair(pair))
+        rows::Source::table(self.model, b, input).is_some_and(|s| s.preserves_pair(pair))
             && b.preorder(body).all(|n| match b.target(n) {
                 Some(Target::Measure(m)) => {
                     let Some(e) = self
@@ -360,6 +368,7 @@ impl Collector<'_> {
         let name = b.call(id);
         let args = b.args(id);
         let function = lookup(name);
+        let row_support = support::rows(name, args.len());
         let mut table = false;
         let mut children = vec![];
         let mut reference = false;
@@ -439,10 +448,8 @@ impl Collector<'_> {
             } else {
                 match b.kind(id) {
                     N::CallExpression
-                        if matches!(
-                            name,
-                            "SUM" | "AVERAGE" | "MAX" | "MIN" | "RELATED" | "SELECTEDVALUE"
-                        ) && let [arg] = args.as_slice()
+                        if support::column(name).track
+                            && let [arg] = args.as_slice()
                             && let Some(Target::Column {
                                 table,
                                 name: column,
@@ -481,7 +488,7 @@ impl Collector<'_> {
             if let Some(source) = source {
                 frames.push(Frame::Rows(Rc::new(source)));
             }
-            if path.iterator && matches!(name, "SUMX" | "MAXX" | "MINX" | "MEDIANX" | "AVERAGEX") {
+            if path.iterator && row_support.check_nested {
                 frames.push(Frame::CheckRows);
             }
             let levels: Vec<_> = frames
@@ -626,6 +633,7 @@ impl Collector<'_> {
         } else {
             HashMap::new()
         };
+        let supported = function.is_some_and(|f| support::supports_arguments(f, args.len()));
         for (i, &child) in children.iter().enumerate() {
             let (iterator, unsupported, len) = (path.iterator, path.unsupported, path.frames.len());
             let table_input = path.table_input;
@@ -648,7 +656,7 @@ impl Collector<'_> {
             let effect = function.map(|f| f.filter_effect());
             if b.kind(id) == N::CallExpression {
                 path.inline_scalar &= role == Some(Kind::Scalar);
-                path.unsupported |= function.is_none_or(|f| !supported(f, args.len()));
+                path.unsupported |= !supported;
                 if matches!(name, "CALCULATE" | "CALCULATETABLE")
                     && (i == 0 || b.call(child) == "KEEPFILTERS")
                     && let Some(groups) = &out.visual.grouping
@@ -676,25 +684,10 @@ impl Collector<'_> {
             if path.keep_filter.is_some() {
                 path.volatile |= args[1..].iter().any(|&arg| self.volatile(b, arg, 0));
             }
-            path.table_input = matches!(
-                (name, i),
-                (
-                    "SUMX"
-                        | "AVERAGEX"
-                        | "MAXX"
-                        | "MINX"
-                        | "MEDIANX"
-                        | "FILTER"
-                        | "COUNTROWS"
-                        | "CALCULATETABLE",
-                    0
-                )
-            ) || (filter
-                && (matches!(
-                    b.call(child),
-                    "FILTER" | "VALUES" | "DISTINCT" | "SUMMARIZE" | "CALCULATETABLE"
-                ) || matches!(b.target(child), Some(Target::Table(_)))
-                    || (keep_filter.is_some() && b.call(child) == "ALL")));
+            path.table_input = (i == 0 && row_support.table_input)
+                || (filter
+                    && (support::filter_table(b.call(child), keep_filter.is_some())
+                        || matches!(b.target(child), Some(Target::Table(_)))));
             let predicate = filter && scalar(b, child, true, 0);
             let iterator_body = matches!(
                 function.map(|f| f.iteration()),
@@ -703,7 +696,8 @@ impl Collector<'_> {
             if (predicate || iterator_body || path.table_input || path.keep_filter.is_some())
                 && let Some(visual::Partial::Split(pair)) = &out.visual.partial
             {
-                path.partial |= iterator || !self.preserves_pair(b, id, pair);
+                path.partial |=
+                    iterator || !self.preserves_pair(b, row_support.grouped, &args, pair);
             }
             if predicate || iterator_body {
                 path.iterator = true;
@@ -713,7 +707,9 @@ impl Collector<'_> {
                 let source = if predicate {
                     rows::Source::predicate(self.model, b, child)
                 } else {
-                    rows::Source::iterator(self.model, b, id)
+                    row_support
+                        .capture
+                        .and_then(|kind| rows::Source::iterator(self.model, b, id, kind))
                 };
                 if let Some(source) = source {
                     path.frames.push(Frame::Rows(Rc::new(source)));
@@ -835,19 +831,7 @@ fn simple_scalar(b: &Body<'_>, id: Id) -> bool {
     !matches!(
         b.target(id),
         Some(Target::Unknown | Target::Unresolved | Target::Ambiguous)
-    ) && (b.kind(id) != N::CallExpression
-        || matches!(
-            b.call(id),
-            "SUM"
-                | "MIN"
-                | "MAX"
-                | "AVERAGE"
-                | "COUNTROWS"
-                | "IF"
-                | "ISBLANK"
-                | "BLANK"
-                | "COALESCE"
-        ))
+    ) && (b.kind(id) != N::CallExpression || support::grouped_scalar(b.call(id)))
 }
 
 pub(super) fn scalar(b: &Body<'_>, id: Id, iterator: bool, depth: usize) -> bool {
@@ -901,22 +885,22 @@ fn branch(b: &Body<'_>, id: Id, args: &[Id], i: usize) -> Option<(Frame, Vec<Id>
     };
     let first = b.raw(args[0]);
     let mut tests = vec![args[0]];
-    let guard = match (name, i) {
-        ("IF" | "AND", 1) => first.to_owned(),
-        ("IF", 2) | ("OR", 1) => {
+    let guard = match (support::guard(name)?, i) {
+        (Guard::If | Guard::And, 1) => first.to_owned(),
+        (Guard::If, 2) | (Guard::Or, 1) => {
             return Some((
                 Frame::Surround(format!("IF({first},BLANK(),"), ")".into()),
                 tests,
             ));
         }
-        ("IFERROR", 1) => format!("ISERROR({first})"),
-        ("DIVIDE", 2) => {
+        (Guard::IfError, 1) => format!("ISERROR({first})"),
+        (Guard::Divide, 2) => {
             tests[0] = args[1];
             format!("({})=0", b.raw(args[1]))
         }
-        ("SELECTEDVALUE", 1) => format!("NOT HASONEVALUE({first})"),
-        ("CONTAINSROW", 1) => format!("NOT ISEMPTY({first})"),
-        ("COALESCE", _) => {
+        (Guard::SelectedValue, 1) => format!("NOT HASONEVALUE({first})"),
+        (Guard::ContainsRow, 1) => format!("NOT ISEMPTY({first})"),
+        (Guard::Coalesce, _) => {
             tests = args[..i].to_vec();
             let prior = tests
                 .iter()
@@ -925,7 +909,7 @@ fn branch(b: &Body<'_>, id: Id, args: &[Id], i: usize) -> Option<(Frame, Vec<Id>
                 .join(",");
             format!("ISBLANK(COALESCE({prior},BLANK()))")
         }
-        ("SWITCH", 2..) => {
+        (Guard::Switch, 2..) => {
             // A later test is the default after all earlier pairs have missed.
             let mut prefix = format!("SWITCH({first},");
             for j in (1..i).step_by(2) {
@@ -1009,7 +993,7 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
                     if !function.is_some_and(|f| {
                         f.returns == Return::Scalar
                             && f.iteration() == Iteration::None
-                            && supported(f, args.len())
+                            && support::supports_arguments(f, args.len())
                     }) {
                         continue;
                     }
@@ -1057,28 +1041,4 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
         }
     }
     demand
-}
-
-fn supported(f: &dax_semantics::Function, count: usize) -> bool {
-    use FilterEffect::*;
-    match f.iteration() {
-        Iteration::None => match f.filter_effect() {
-            Unchanged => match f.name {
-                "NAMEOF" => false,
-                // Later tuple comparisons may not run if earlier columns miss.
-                "CONTAINSROW" => count == 2,
-                "VALUES" => true,
-                _ => f.returns == Return::Scalar,
-            },
-            Calculate | Intersect | Remove | RemoveExcept | RemoveCrossFilters
-            | ActivateRelationship | ChangeDirection | RestoreSelection | Rebind | Lookup
-            | DateSet | Period => true,
-            _ => false,
-        },
-        Iteration::Rows { .. } => {
-            matches!(f.name, "AVERAGEX" | "FILTER" | "MAXX" | "SUMX")
-                || (matches!(f.name, "MINX" | "MEDIANX") && count == 2)
-        }
-        _ => false,
-    }
 }

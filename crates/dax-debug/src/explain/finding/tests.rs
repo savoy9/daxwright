@@ -105,6 +105,39 @@ fn keepfilters_needs_an_isolated_edit_and_complete_different_keys() {
 }
 
 #[test]
+fn empty_iterator_needs_a_verified_blank_rule() {
+    for function in ["SUMX", "AVERAGEX", "MAXX", "MINX", "MEDIANX"] {
+        let body = format!("{function}(Dispatch,Dispatch[Units])");
+        let mut tree = observed(&body, &[Some(Blank), Some(Blank), None]);
+        tree.steps[1].sample = Some((
+            slot(1),
+            "input".into(),
+            Answer::Rows(
+                ResultSet {
+                    columns: vec![],
+                    rows: vec![],
+                },
+                ProbeRows {
+                    row_count: 0,
+                    limit: 10,
+                    truncated: false,
+                    skipped: vec![],
+                    children: None,
+                },
+                None,
+            ),
+        ));
+        let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
+        blank::locate(&fixture(), &tree.steps, &mut f);
+        assert_eq!(
+            f.cause,
+            (function != "MEDIANX").then_some(BlankCause::NoRows)
+        );
+        assert_eq!(f.gap.is_some(), function == "MEDIANX");
+    }
+}
+
+#[test]
 fn only_follow_verified_blank_propagation() {
     let diagnose = |tree: Tree| {
         let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
