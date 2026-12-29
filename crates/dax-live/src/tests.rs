@@ -133,6 +133,35 @@ fn preview_uses_deployed_sources_even_if_the_folder_points_elsewhere() {
 }
 
 #[test]
+fn preview_queries_deployed_partitions_without_weakening_fixture_checks() {
+    let base = "model Model\n\tdefaultMode: import\ntable T\n\tcolumn K\n\t\tdataType: int64\n\t\tsourceColumn: K\n\tmeasure Base = SUM(T[K])\n";
+    let import = format!("{base}\tpartition P = m\n\t\tmode: import\n\t\tsource = 1\n");
+    let lake = base.replace("import", "directLake").replace(
+        "sourceColumn: K",
+        "sourceColumn: id\n\t\tsourceProviderType: bigint",
+    );
+    for other in [
+        import.replace("mode: import", "mode: directQuery"),
+        format!(
+            "{lake}\tpartition P = entity\n\t\tmode: directLake\n\t\tsource\n\t\t\tentityName: Rows\n\t\t\tschemaName: dbo\n\t\t\texpressionSource: Lake\nexpression Lake = 1\n"
+        ),
+        format!("{base}\tpartition First = policyRange\n\tpartition Second = policyRange\n"),
+        format!(
+            "{base}\tpartition P = query\n\t\tmode: directQuery\n\t\tdataCoverageDefinition = [Base] > 0\n"
+        ),
+    ] {
+        let strict = differences(&folder(&import).model, &folder(&other).model);
+        assert!(strict.iter().any(|key| key.starts_with("partition|T|")));
+        for (deployed, candidate) in [(&import, &other), (&other, &import)] {
+            let changed = folder(&candidate.replace("SUM(T[K])", "SUM(T[K]) + 1"));
+            let edits = crate::Edits::between(&live(deployed), &changed).unwrap();
+            assert_eq!(edits.definition_count(), 1);
+            assert!(edits.warning.is_none());
+        }
+    }
+}
+
+#[test]
 fn preview_rejects_query_semantic_drift_in_either_direction() {
     let measures = "table T\n\tmeasure Base = 4\n\tmeasure Caller = [Base]+1\n";
     for (settings, before, after, object) in [
@@ -143,10 +172,16 @@ fn preview_rejects_query_semantic_drift_in_either_direction() {
             "column|T|Key.dataType",
         ),
         (
-            "\tpartition P = entity\n\t\tmode: directLake\n\t\tsource\n\t\t\tentityName: Rows\n\t\t\tschemaName: dbo\n\t\t\texpressionSource: 'Lake Source'\nexpression 'Lake Source' = 1\n",
-            "directLake",
-            "import",
-            "partition|T|P.mode",
+            "\tpartition P = calculated\n\t\tsource = {1}\n",
+            "calculated",
+            "m",
+            "partition|T|P",
+        ),
+        (
+            "\tcolumn K\n\t\tsourceColumn: [Value]\n\tpartition P = calculated\n\t\tsource = {1}\n",
+            "[Value]",
+            "[Other]",
+            "column|T|K.sourceColumn",
         ),
         (
             "\tcolumn Day\n\t\tdataType: dateTime\n\t\tvariation Variation\n\t\t\tisDefault\n\t\t\trelationship: R\n\t\t\tdefaultHierarchy: Dates.'Date Hierarchy'\n",
@@ -432,6 +467,8 @@ fn incomplete_metadata_does_not_reach_the_binder() {
     let mut rows = replay();
     rows.partitions[0].type_ = Some(99);
     assert!(rows.build().unwrap_err().contains("partition kind"));
+    let unknown = load_tmdl([("T.tmdl", "table T\n\tpartition P = futureSource\n")]);
+    assert!(crate::Edits::between(&live("table T\n"), &unknown).is_err());
     let mut rows = replay();
     rows.formats.clear();
     let Err(reason) = super::assemble(rows, vec!["TMSCHEMA_FORMAT_STRING_DEFINITIONS"]) else {
