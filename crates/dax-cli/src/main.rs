@@ -14,14 +14,14 @@ mod test;
 use live::{Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->]
-       daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring>] [--offset <count>]
+       daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> (--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>) [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted | --desktop <port> | --service <workspace URL> <model>] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright diverge (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <template|->] [--cell <JSON>] [explain limits]
-       daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--edits <TMDL folder>] [explain limits]
+       daxwright diverge (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <template|->] [--cell <JSON>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> --cell <JSON> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright profile (--desktop <port> | --service <workspace URL> <model>) --query <DAX|-> [--rank | --compare <DAX|-> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--details] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright cleanup (--desktop <port> | --service <workspace URL> <model>) [--id <trace ID>] [--timeout-ms <ms>]
        daxwright cleanup --fixture <run ID>
@@ -30,22 +30,64 @@ const USAGE: &str = "Usage: daxwright check (<TMDL folder> | --desktop <port> | 
        daxwright fixture remove <key> --workspace <workspace URL>
        daxwright mcp [folder]
        daxwright mcp --offline <TMDL folder>
-       daxwright --version
+       daxwright --version";
 
-Profile defaults to 5 warm runs after one discarded warm-up per version.
+const PROFILE: &str = "Profile defaults to 5 warm runs after one discarded warm-up per version.
 --details includes storage queries and top physical plan operators. Treat as business data.
 --clear-cache makes each run cold: drops cached results for EVERYONE using the model,
 not columns already in memory. Traces may need more permissions than queries.
 Profile and cleanup do not support View As (--role or --as-user).
---equiv uses a [__equiv] placeholder and an output named value.
-Cleanup only removes inactive, locally owned traces or a verified temporary fixture model.
-Fixture deploy keeps a synthetic Import model. --rebuild deletes a stale owned model first.
-
-For other query commands, append [--role <name>]... [--as-user <UPN>].
+--equiv uses a [__equiv] placeholder and an output named value.";
+const CLEANUP: &str =
+    "Cleanup only removes inactive, locally owned traces or a verified temporary fixture model.";
+const FIXTURE: &str =
+    "Fixture deploy keeps a synthetic Import model. --rebuild deletes a stale owned model first.";
+const VIEW_AS: &str = "For query execution, append [--role <name>]... [--as-user <UPN>].
 Desktop requires at least one role with --as-user.";
+
+fn help(args: &[String]) -> bool {
+    let [args @ .., flag] = args else {
+        return false;
+    };
+    if !matches!(flag.as_str(), "--help" | "-h") {
+        return false;
+    }
+    if args.is_empty() {
+        println!("{USAGE}\n\n{PROFILE}\n{CLEANUP}\n{FIXTURE}\n\n{VIEW_AS}");
+        return true;
+    }
+    let [command] = args else { return false };
+    let mut forms = USAGE
+        .trim_start_matches("Usage: ")
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| {
+            line.split_whitespace().nth(1) == Some(command) && !command.starts_with('-')
+        });
+    let Some(first) = forms.next() else {
+        return false;
+    };
+    println!("Usage: {first}");
+    for form in forms {
+        println!("       {form}");
+    }
+    match command.as_str() {
+        "profile" => println!("\n{PROFILE}"),
+        "cleanup" => println!("\n{CLEANUP}"),
+        "fixture" => println!("\n{FIXTURE}"),
+        "run" | "test" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" => {
+            println!("\n{VIEW_AS}");
+        }
+        _ => {}
+    }
+    true
+}
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if help(&args) {
+        return ExitCode::SUCCESS;
+    }
     if matches!(args.as_slice(), [flag] if flag == "--version" || flag == "-V") {
         println!("daxwright {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
@@ -86,12 +128,6 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         };
-    }
-    if matches!(args.as_slice(), [flag] if flag == "--help" || flag == "-h")
-        || matches!(args.as_slice(), [command, flag] if matches!(command.as_str(), "lookup" | "profile" | "cleanup" | "fixture") && matches!(flag.as_str(), "--help" | "-h"))
-    {
-        println!("{USAGE}");
-        return ExitCode::SUCCESS;
     }
     let result =
         run(&args).unwrap_or_else(|reason| input_error(args.first().map(String::as_str), reason));

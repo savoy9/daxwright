@@ -76,7 +76,7 @@ fn live_check(
 struct Lookup {
     kind: Option<ObjectKind>,
     table: Option<String>,
-    /// Name substring
+    /// Substring or DAX reference
     name: Option<String>,
     #[serde(default)]
     offset: usize,
@@ -271,16 +271,18 @@ impl SuiteInput {
             Self::Inline(suite) => return serde_json::to_string(&suite).map_err(|e| e.to_string()),
             Self::File(name) => name,
         };
-        let folder = folder.ok_or("Supply the suite inline or start mcp with its folder.")?;
+        let folder = folder.ok_or(
+            "Pass the suite inline or start mcp with the folder containing the .json file.",
+        )?;
         if name.contains(['/', '\\', ':', '\0']) || !name.ends_with(".json") {
             return Err(
-                "Supply a .json filename directly in the startup folder, not a path.".into(),
+                "MCP accepts only a .json file directly in the startup folder (e.g. cases.json, not tests/cases.json). Pass the suite inline for other locations.".into(),
             );
         }
         let path = folder.join(name);
         let metadata = path
             .symlink_metadata()
-            .map_err(|e| format!("Cannot open suite: {e}"))?;
+            .map_err(|e| format!("Cannot open suite in the MCP startup folder. Pass it inline or place the file directly there: {e}"))?;
         if !metadata.is_file() || metadata.is_symlink() {
             return Err("Expected a regular suite file, not a link.".into());
         }
@@ -414,7 +416,7 @@ pub(super) fn list(offline: bool) -> Value {
     };
     let lookup = tool(
         "lookup",
-        "Find TMDL definitions offline. Page with offset.",
+        "Find TMDL definitions. Page with offset.",
         schema::<Lookup>(),
         false,
     );
@@ -427,9 +429,9 @@ pub(super) fn list(offline: bool) -> Value {
     json!({"tools":[
         tool("check","Check expression, query or whole model without running DAX. Omit target for TMDL.",schema::<CheckArgs>(),true),
         lookup,
-        tool("run","Evaluate one DAX expression or query. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
+        tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
         tool("test",r#"Verify expected results on a live model. suite: startup .json filename or {cases:[{id:"a",kind:"dev model",input:{measure:{name:"[M]"}},expect:{value:{kind:"blank"}}}]}. Fixtures and snapshots need CLI."#,schema::<Call<Test>>(),true),
-        tool("equiv","Compare scalars across sampled contexts. Only ok means no difference found.",schema::<Call<Comparison,Equiv>>(),true),
+        tool("equiv","Compare scalars. Only ok means no sampled difference; see skipped.",schema::<Call<Comparison,Equiv>>(),true),
         tool("probe","List steps with node:\"list\", then pass one engine.nodes path for its value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a visual cell's calculation tree or subtree.",schema::<Call<Visual,Explain>>(),true),
         tool("diverge","Trace the first equiv difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),

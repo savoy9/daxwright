@@ -184,6 +184,28 @@ impl Report {
         let mut skip_rows = HashSet::new();
         let mut skip_edges = HashSet::new();
         for (i, node) in tree.nodes.iter().enumerate() {
+            if node.kind == N::EvaluateStatement {
+                let statement = NodeId::new(i as u32).unwrap();
+                let mut expr = tree.expression(statement);
+                while let Some(id) = expr {
+                    if matches!(
+                        b.target(id),
+                        Some(Target::Measure(_) | Target::QueryMeasure(_))
+                    ) {
+                        self.error(
+                            "evaluate-table",
+                            span(tree.trimmed_span(id)),
+                            "EVALUATE needs a table. Wrap the measure in { } for a single value."
+                                .into(),
+                        );
+                    }
+                    expr = match tree.nodes[id.index()].kind {
+                        N::ParenthesizedExpression => tree.expression(id),
+                        N::VariableExpression => tree.return_expression(id),
+                        _ => None,
+                    };
+                }
+            }
             if node.kind != N::CallExpression {
                 continue;
             }
@@ -208,6 +230,16 @@ impl Report {
                 }
                 if matches!(role, Some(Kind::Reference | Kind::Measure)) {
                     skip_edges.insert(arg);
+                }
+                if i > 0
+                    && matches!(f.name, "CALCULATE" | "CALCULATETABLE")
+                    && let Some(id) = filter_measure(b, arg)
+                {
+                    self.error(
+                        "measure-filter",
+                        span(tree.trimmed_span(id)),
+                        format!("A Boolean filter in {} cannot use a measure directly. Use FILTER or calculate the value in a variable first.", f.name),
+                    );
                 }
                 if let Some(expected) = wrong_type(b, f, i, arg) {
                     self.error(
@@ -335,6 +367,33 @@ impl Report {
             }
         }
     }
+}
+
+// Follow only direct operands. Other calls may introduce a row context
+// (FILTER), take a reference (NAMEOF), or supply a table rather than a predicate.
+fn filter_measure(b: &Bindings, arg: NodeId) -> Option<NodeId> {
+    let tree = &b.syntax;
+    let mut pending = vec![arg];
+    while let Some(id) = pending.pop() {
+        match b.target(id) {
+            Some(Target::Measure(_) | Target::QueryMeasure(_)) => return Some(id),
+            Some(Target::Builtin("KEEPFILTERS")) => {
+                pending.extend(tree.argument_slots(id).flatten())
+            }
+            _ if matches!(
+                tree.nodes[id.index()].kind,
+                N::ParenthesizedExpression
+                    | N::BinaryExpression
+                    | N::PrefixUnaryExpression
+                    | N::MembershipExpression
+            ) =>
+            {
+                pending.extend(tree.children(id).iter().rev().filter_map(|c| c.node()))
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 fn bad_count(f: &Function, count: usize) -> Option<String> {

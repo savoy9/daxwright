@@ -787,7 +787,7 @@ impl Runner {
             if r.report.identity.is_some() {
                 c.metadata = Some(
                     source
-                        .connect_with_timeout(r.remaining()?, None)
+                        .connect_with_timeout(r.remaining()?, &r.cancellation)
                         .map_err(|e| failure("Metadata connection", e))?,
                 );
             }

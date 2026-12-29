@@ -20,7 +20,10 @@ workspace URL, model and timeout. Desktop, requests over two minutes and
 role or user overrides always get dedicated connections. After cancellation,
 row truncation or a connection failure the session is discarded, not retried.
 
-Eligible calls share one Azure CLI token acquisition. Reuse lasts less than
+Eligible calls share one Azure CLI token acquisition. Each waiter can cancel
+or time out independently. If the caller running `az` stops, Daxwright
+terminates its process group (a Windows job on Windows) and another caller
+can refresh. Reuse lasts less than
 a minute and requires over two minutes until `expires_on`. Each call checks
 the CLI account selection (`azureProfile.json` path, modification time and
 contents). A changed or unreadable profile or missing expiry means asking

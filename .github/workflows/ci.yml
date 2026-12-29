@@ -24,6 +24,22 @@ jobs:
           dotnet-version: '8.0.x'
       - run: dotnet run --project helper/tests -c Release
 
+  windows-offline:
+    runs-on: windows-2025
+    env:
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore Rust builds
+        uses: jdx/mr-boxington-action@fa2438baea736deb5fc7c78eb80d1d1625f34bed # v1.10.2
+        with:
+          version: '2.6.0'
+          save-on-pull-request: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+      - name: Build and run offline tests
+        run: mbx test --workspace --locked
+
   rust:
     runs-on: ubuntu-latest
     steps:
@@ -52,6 +68,9 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: mbx clippy --workspace --all-targets --locked -- -D warnings
+      # live-tests is compile-only. The corpus run below includes ignored tests.
+      - name: Compile all features including live tests
+        run: mbx check --workspace --all-targets --all-features --locked
       - name: Check generated DAX signatures
         run: |
           python3 tools/function-catalog/generate.py

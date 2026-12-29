@@ -95,6 +95,10 @@ type errors or dependency edges. A spelling suggestion is not a safe `fix`.
   pairs. It does not try to match every optional, skipped or repeating slot.
 - `argument-type` covers clear first-argument shape mismatches in selected
   column aggregations and table functions. It does not predict scalar conversions.
+- `evaluate-table` catches a measure returned directly by `EVALUATE`.
+- `measure-filter` catches a measure used directly in a Boolean filter of
+  `CALCULATE` or `CALCULATETABLE`, including inside `KEEPFILTERS`. A measure
+  in the row predicate of `FILTER` is valid.
 - `no-row-context` covers a bound model column used as a value or an
   `EARLIER`/`EARLIEST` call in a definitely rowless context. A possible row
   suppresses this check; it does not prove there are enough outer rows.
@@ -110,19 +114,17 @@ limits on nesting, element count and token length still produce warnings.
 
 ### Desktop comparison
 
-[65 independent queries](tests/check.dax) were run on a clean local
+[80 independent queries](tests/check.dax) were run on a clean local
 [DispatchLab](../../benchmarks/agent-eval/) in Power BI Desktop. `ok` means
-accepted (22, zero false errors); all others were rejected (43). The code
-names the expected checker diagnostic, not an engine code. **39 caught, four
+accepted (28, zero false errors); all others were rejected (52). The code
+names the expected checker diagnostic, not an engine code. **48 caught, four
 missed** (`gap`): a column inside `CALCULATE`
 under `SUMX` after context transition, a nonnumeric string in arithmetic,
 `COUNTROWS()` without a home table, and `DEFINE MEASURE bad = 1 EVALUATE {1}`
 (the parser still accepts a measure declaration without a table name).
 Unknown functions are warnings.
 
-The only new diagnostic is `no-row-context` for top-level `EARLIER`.
-All 22 valid queries still
-report `ok`, up from 18. The four with `VAR` after `+`, `&&`, `^` or `=`
+The four queries with `VAR` after `+`, `&&`, `^` or `=`
 previously reported `degraded` and skipped semantic checks. They now
 parse and bind without diagnostics.
 

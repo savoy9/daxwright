@@ -225,6 +225,43 @@ fn storage_mode_does_not_make_a_comparison_inconclusive() {
 }
 
 #[test]
+fn sampling_counts_are_not_keys_and_custom_outputs_still_are() {
+    let side = |count| {
+        let mut q = rows(vec![(count, Integer(197))]);
+        q.result_sets[0].columns[0].name = "[__n0]".into();
+        q
+    };
+    let queries = [side(7), side(6)];
+    let total = compare("test", 0, &queries, &["total".into()], 0.).unwrap();
+    assert_eq!(total.differences, 0);
+    let custom = compare("test", 0, &queries, &["custom".into()], 0.).unwrap();
+    assert_eq!(custom.differences, 2);
+}
+
+#[test]
+fn sampled_match_reports_omissions_but_three_values_can_be_exhaustive() {
+    let side = |count| {
+        let mut total = rows(vec![(197, Integer(count))]);
+        total.result_sets[0].columns[0].name = "[value]".into();
+        total.result_sets[0].columns[1].name = "[__n0]".into();
+        total.result_sets.extend(rows(vec![(0, Blank)]).result_sets);
+        total
+            .result_sets
+            .extend(rows(vec![(5, Integer(35)), (6, Integer(3)), (8, Integer(36))]).result_sets);
+        total
+    };
+    let limits = |count| {
+        let queries = [side(count), side(count)];
+        let contexts = ["total", "blank T[K]", "T[K]"].map(str::to_owned);
+        let pair = compare("test", 0, &queries, &contexts, 0.).unwrap();
+        sample_limits(&["T[K]".into()], &pair, &queries).unwrap()
+    };
+    let note = limits(7).unwrap();
+    assert!(note.contains("T[K]: 3/7") && note.contains("4 skipped") && note.contains("--filter"));
+    assert!(limits(3).is_none());
+}
+
+#[test]
 fn generation_follows_active_relationships_and_keeps_blank_groups() {
     let mut live = model();
     let inputs = request();
@@ -234,7 +271,7 @@ fn generation_follows_active_relationships_and_keeps_blank_groups() {
     assert!(p.columns[0].contains("[Area]"));
     live.model.relationships[0].is_active = false;
     assert_eq!(plan(&live, &inputs).unwrap().columns.len(), 1);
-    let (dax, contexts) = generate(&p.columns, &["Sales[K] > 1"], "[N] -- comment");
+    let (dax, contexts) = generate(&p.columns, &["Sales[K] > 1"], "[N] -- comment", true);
     assert_eq!(contexts.len(), 6);
     assert_eq!(dax.matches("TREATAS({BLANK()}").count(), 2);
     assert_eq!(dax.matches("\"__keep\"").count(), 3);

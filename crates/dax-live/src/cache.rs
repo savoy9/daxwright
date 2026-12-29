@@ -1,4 +1,4 @@
-use crate::{Execution, Sessions, Target, failure, login};
+use crate::{Execution, Sessions, Target, failure, login::SignIn};
 use std::path::PathBuf;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -11,7 +11,8 @@ const MAX_IDLE: usize = 8;
 #[derive(Default)]
 pub struct ServiceCache {
     idle: Mutex<Vec<(Key, Instant, Sessions)>>,
-    login: Mutex<Option<Login<Profile>>>,
+    login: Mutex<LoginState>,
+    refreshed: Condvar,
     profiles: Mutex<Vec<(String, String)>>,
     available: Condvar,
 }
@@ -38,6 +39,12 @@ struct Login<P> {
     token: String,
     since: Instant,
     expires: SystemTime,
+}
+
+#[derive(Default)]
+struct LoginState {
+    cached: Option<Login<Profile>>,
+    refreshing: bool,
 }
 
 // Compare the CLI's account selection, not just its path or a coarse timestamp.
@@ -127,6 +134,7 @@ impl Execution<'_> {
         timeout_ms: u32,
         trace: bool,
     ) -> Result<(Sessions, Option<Key>), String> {
+        let sign_in = SignIn::new(timeout, &self.cancellation);
         let options = |timeout| {
             let options = self.target.options(timeout, None);
             if trace {
@@ -147,26 +155,16 @@ impl Execution<'_> {
             if trace {
                 let connection = self
                     .target
-                    .connect_options(options(timeout))
+                    .connect_options(options(timeout), sign_in)
                     .map_err(trace_error)?;
                 return Ok((Sessions::new(connection, false), None));
             }
             return self
-                .connect(timeout)
+                .connect(timeout, sign_in)
                 .map(|c| (Sessions::new(c, false), None));
         };
         let start = Instant::now();
-        let (token, login) = {
-            let mut cached = cache.login.lock().unwrap();
-            self.cancellation.check()?;
-            if start.elapsed() >= timeout {
-                return Err(crate::run::TIMEOUT.into());
-            }
-            let token = cached_token(&mut cached, profile, || {
-                login().map_err(|e| failure("XMLA connection", Error::Token(e)))
-            })?;
-            (token, cached.as_ref().map(|l| l.since))
-        };
+        let (token, login) = cache.token(&sign_in, profile, || sign_in.login())?;
         let key = Key {
             workspace: workspace.into(),
             model: model.into(),
@@ -175,10 +173,7 @@ impl Execution<'_> {
             login: login.unwrap_or(start),
             trace,
         };
-        self.cancellation.check()?;
-        if start.elapsed() >= timeout {
-            return Err(crate::run::TIMEOUT.into());
-        }
+        let remaining = sign_in.remaining()?;
         if login.is_some()
             && let Some(connection) = checkout(&mut cache.idle.lock().unwrap(), &key)
         {
@@ -189,7 +184,7 @@ impl Execution<'_> {
         let network_timeout = if trace {
             Duration::from_millis(timeout_ms.into())
         } else {
-            timeout
+            remaining
         };
         let connection = Connection::service(
             workspace,
@@ -219,6 +214,30 @@ fn trace_error(e: Error) -> String {
 }
 
 impl ServiceCache {
+    fn token(
+        &self,
+        sign_in: &SignIn,
+        profile: impl Fn() -> Option<Profile>,
+        fetch: impl FnOnce() -> Result<(String, Option<SystemTime>), String>,
+    ) -> Result<(String, Option<Instant>), String> {
+        let mut state = self.login.lock().unwrap();
+        while state.refreshing {
+            let wait = sign_in.remaining()?.min(Duration::from_millis(25));
+            state = self.refreshed.wait_timeout(state, wait).unwrap().0;
+        }
+        sign_in.remaining()?;
+        state.refreshing = true;
+        let mut cached = state.cached.take();
+        drop(state);
+
+        let result = cached_token(&mut cached, profile, fetch);
+        let mut state = self.login.lock().unwrap();
+        state.cached = cached;
+        state.refreshing = false;
+        self.refreshed.notify_all();
+        Ok((result?, state.cached.as_ref().map(|l| l.since)))
+    }
+
     pub fn profile_slot(
         &self,
         target: Target<'_>,
@@ -261,6 +280,41 @@ impl ServiceCache {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sign_in_waiters_can_stop_independently_and_share_one_refresh() {
+        use crate::Cancellation;
+        use std::sync::mpsc;
+        let cache = ServiceCache::default();
+        let normal = SignIn::new(Duration::from_secs(5), &Cancellation::default());
+        let profile = || Some(Profile(PathBuf::new(), SystemTime::UNIX_EPOCH, vec![1]));
+        let (started, ready) = mpsc::channel();
+        let (release, wait) = mpsc::channel();
+        let get = |limit: &SignIn| cache.token(limit, profile, || panic!("duplicate login"));
+        let cancel = Cancellation::default();
+        std::thread::scope(|s| {
+            let owner = s.spawn(|| {
+                cache.token(&normal, profile, move || {
+                    started.send(()).unwrap();
+                    wait.recv_timeout(Duration::from_secs(3)).unwrap();
+                    Ok((
+                        "synthetic".into(),
+                        Some(SystemTime::now() + Duration::from_secs(600)),
+                    ))
+                })
+            });
+            ready.recv().unwrap();
+            let waiter = s.spawn(|| get(&SignIn::new(Duration::from_secs(5), &cancel)));
+            let other = s.spawn(|| get(&normal));
+            let short = SignIn::new(Duration::from_millis(50), &Cancellation::default());
+            assert!(matches!(get(&short), Err(e) if e == crate::run::TIMEOUT));
+            cancel.cancel();
+            assert!(matches!(waiter.join().unwrap(), Err(e) if e.contains("cancelled")));
+            release.send(()).unwrap();
+            assert!(owner.join().unwrap().is_ok());
+            assert!(other.join().unwrap().is_ok());
+        });
+    }
 
     #[test]
     fn profiling_waits_only_for_the_same_model_and_respects_the_deadline() {

@@ -1,6 +1,19 @@
 use crate::check::{file_span, load_diagnostics};
 use dax_contract::{CommandResult, ModelObject, ObjectKind, Outcome};
+use dax_core::{ParseOptions, parse};
 use dax_model::{DataType, Expression, Load, PartitionKind, Source};
+
+fn member(text: &str) -> Option<(Option<String>, String)> {
+    let text = text.trim();
+    if !text.ends_with(']') {
+        return None;
+    }
+    let tree = parse(text, ParseOptions::default());
+    let r = tree.references(text).next()?;
+    let span = tree.trimmed_span(r.node);
+    (tree.diagnostics.is_empty() && span.start == 0 && span.end() as usize == text.len())
+        .then(|| (r.qualifier.map(|q| q.to_lowercase()), r.name.to_lowercase()))
+}
 
 /// Page through matching definitions in model order. Never traverse or
 /// expose non-DAX partition expressions.
@@ -25,9 +38,15 @@ pub fn lookup_model(
     }
     let mut objects = Vec::new();
     let mut truncated = false;
-    let needle = name.unwrap_or_default().to_lowercase();
+    let name = name.unwrap_or_default();
+    let reference = member(name);
+    let needle = name.to_lowercase();
+    let table = table.map(str::to_lowercase);
     for t in &load.model.tables {
-        if table.is_some_and(|q| q.to_lowercase() != t.name.to_lowercase()) {
+        let key = t.name.to_lowercase();
+        if table.as_ref().is_some_and(|q| *q != key)
+            || matches!(&reference, Some((Some(q), _)) if *q != key)
+        {
             continue;
         }
         let mut add = |k,
@@ -36,7 +55,11 @@ pub fn lookup_model(
                        data_type: Option<DataType>,
                        source: Option<&String>,
                        dax: Option<&Expression>| {
-            if kind.is_some_and(|wanted| k != wanted) || !n.to_lowercase().contains(&needle) {
+            let matches = match &reference {
+                Some((_, member)) => k != ObjectKind::Table && n.to_lowercase() == *member,
+                None => n.to_lowercase().contains(&needle),
+            };
+            if kind.is_some_and(|wanted| k != wanted) || !matches {
                 return;
             }
             if offset > 0 {
