@@ -121,13 +121,7 @@ const DIRECT: &str = r#"EVALUATE SUMMARIZECOLUMNS("v",IGNORE([Wrapped]))"#;
 #[test]
 fn consumed_item_checks_outer_and_inner_iterators() {
     let m = model();
-    for (function, allowed) in [
-        ("SUMX", true),
-        ("AVERAGEX", true),
-        ("MAXX", true),
-        ("MINX", false),
-        ("MEDIANX", false),
-    ] {
+    for function in ["SUMX", "AVERAGEX", "MAXX", "MINX", "MEDIANX"] {
         let inner = format!("{function}(VALUES(Dispatch[Rate]),[Total Units])");
         for body in [
             inner.clone(),
@@ -136,11 +130,7 @@ fn consumed_item_checks_outer_and_inner_iterators() {
             let mut a = analyze_query(&m, &card(&body), &cell(0)).unwrap();
             a.apply_items(&m, &[(0, vec!["Triple"])], false);
             let step = node(&a, "[Total Units]");
-            assert_eq!(
-                step.refusal.as_ref().map(|d| d.code.as_str()),
-                (!allowed).then_some("probe-calculation-context"),
-                "{body}"
-            );
+            assert!(step.refusal.is_none(), "{body}: {:?}", step.refusal);
         }
     }
 }

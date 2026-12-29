@@ -28,9 +28,8 @@ pub(super) struct Rows {
 }
 
 pub(super) fn rows(name: &'static str, arity: usize) -> Rows {
-    // Input recognition and nested checks historically apply even when
-    // the body cannot be projected. In particular MAXX admits its variant
-    // argument on the path to the input; MINX does not.
+    // MINX and MAXX can replay the table with the variant flag intact.
+    // Body capture rebuilds a two-argument call and would lose that flag.
     let pair = arity == 2;
     let aggregate = Rows {
         iterator_path: true,
@@ -46,15 +45,13 @@ pub(super) fn rows(name: &'static str, arity: usize) -> Rows {
     match name {
         "SUMX" | "AVERAGEX" | "MAXX" => aggregate,
         "MINX" => Rows {
-            iterator_path: pair,
-            item: false,
+            iterator_path: pair || arity == 3,
             ..aggregate
         },
+        // MEDIANX keeps blanks and duplicates. Reconstruct with MEDIANX
+        // over the full bag; a blank median alone does not imply all blank.
         "MEDIANX" => Rows {
             iterator_path: pair,
-            grouped: None,
-            blank: false,
-            item: false,
             ..aggregate
         },
         "FILTER" => Rows {

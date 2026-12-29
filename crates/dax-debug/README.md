@@ -105,7 +105,10 @@ name/expression pairs. A direct rename and a computed field can filter very
 differently: the probe reads the materialized aliases from the original
 table, never replacing them with like-named model columns. Look for
 them in `COUNTROWS`, two-argument `SUMX`, `AVERAGEX`, `MINX`, `MAXX`, `MEDIANX` or `FILTER`,
-or a direct `FILTER` or `VALUES` filter of `CALCULATE` or `CALCULATETABLE`. The `FILTER` predicate
+or a direct `FILTER` or `VALUES` filter of `CALCULATE` or `CALCULATETABLE`.
+Three-argument `MINX` and `MAXX` also allow a probe of the **table input**.
+The replay keeps the variant flag; the two-argument body reconstruction
+would lose it, so per-row body probes still refuse. The `FILTER` predicate
 shows all input rows; the `FILTER` table shows only survivors.
 
 For an `IF` arm, `replay.rows.skipped` contains the input fields of each
@@ -197,7 +200,7 @@ two different cases:
   retaining the original filter, and check the root and complete bag.
   If both columns or neither are grouped, the split at another grain
   does not disqualify the cell. If just one is grouped, allow a direct
-  `COUNTROWS` input or one `SUMX`, `MINX`, `MAXX` or `AVERAGEX` whose
+  `COUNTROWS` input or one two-argument `SUMX`, `MINX`, `MAXX`, `MEDIANX` or `AVERAGEX` whose
   same-table keys include **both columns or neither** and whose scalar body
   cannot change filters except through that row transition. Simple
   aggregate measures qualify; explicit body filters, nested iterators and
@@ -347,8 +350,12 @@ blank-propagating operands. `cause` distinguishes `explicitBlank`, `branch`,
 `missingMatch`. A skipped arm has **no** value. `evidence` points to the
 denominator or to an extra `ISEMPTY` check in the same scalar frames as
 a blank `SUM`, `AVERAGE`, `MIN` or `MAX`. `COUNTROWS` and complete iterator
-inputs also identify empty tables. A nonempty all-blank iterator body is
-not an empty table. For a blank one-argument `SELECTEDVALUE`, `evidence`
+inputs also identify empty tables. For `SUMX`, `AVERAGEX`, `MINX`, `MAXX`
+and `MEDIANX` with two arguments, a nonempty, complete set of blank body
+values gives `blankOperand`, not `noRows`. `MEDIANX` can return blank
+even with a number among the blanks. That mixed case stays `degraded`:
+the result proves neither an empty input nor an all-blank body.
+For a blank one-argument `SELECTEDVALUE`, `evidence`
 gives the checked count of visible values, including blank. Zero yields
 `noValues`, one `blankOperand`, and more than one `multipleValues`.
 Only a blank `RELATED` **key** with nonblank foreign
@@ -449,7 +456,8 @@ is 129: only `[Wrapped]` is tripled, on each SKU. With `Offset[Add]`
 inside `[Total Units]` still sees 10. The item does not apply again to
 the nested reference.
 
-- For a projected measure whose body is `SUMX`, `MAXX` or `AVERAGEX`,
+- For a projected measure whose body is a two-argument `SUMX`, `MINX`,
+  `MAXX`, `MEDIANX` or `AVERAGEX`,
   expand all model calls under `CALCULATE` before collecting row contexts,
   including those in variable initializers. Match the ordered expression
   tree back to the original occurrences. Apply arithmetic only to the
@@ -706,7 +714,8 @@ values and children keyed by parent. A blank isn't empty text; signed
 zeros compare equal. A failed comparison prints the seed and zero-based
 case; set `DAX_CASES` to that index plus one to replay through the failure.
 
-On Desktop, the same selections before and after iterator item replay gave:
+The original generator, before adding `MINX` and `MEDIANX`, gave these
+Desktop results before and after iterator item replay:
 
 | Seed | Trials | Unique | Item refusals | Matches | Rows after | Scalar skips |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -721,6 +730,32 @@ each seed, not across seeds.
 Four damaged controls exposed a lost filter hidden by a zero multiplier,
 a missing duplicate, a changed numeric type and a blank replaced by zero.
 These are synthetic comparisons, not logged observations or service results.
+
+### MINX and MEDIANX controls
+
+The generator now includes both functions in nested, calculation-item,
+matrix and conditional probes. A damaged `DISTINCT(Sample)` control loses
+a duplicate but keeps the median at integer 1. Only the row comparison
+detects the loss. Run the [focused comparisons](tests/iterators.py) on the
+seeded model above and a separate eight-row copy **without** calculation
+groups for split filters:
+
+```powershell
+python crates/dax-debug/tests/iterators.py $env:DAX_PORT
+python crates/dax-debug/tests/iterators.py $plainPort --plain
+```
+
+On Desktop, the same 465 unique probes (seed 4107, 480 trials) and 32
+focused commands gave:
+
+| Support | `ok` | `degraded` | Refused | Wrong values |
+| --- | ---: | ---: | ---: | ---: |
+| Before | 399 | 9 | 89 | 0 |
+| After | 454 | 1 | 42 | 0 |
+
+All 42 remaining refusals were independently confirmed unreached scalars.
+The mixed blank median was the only gap. Counts exclude oracle queries,
+node listings and deliberately damaged controls.
 
 ### Composed queries against Desktop logs
 

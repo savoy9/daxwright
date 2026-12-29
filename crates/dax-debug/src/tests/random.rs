@@ -35,6 +35,7 @@ struct Trial {
 }
 
 fn generate(seed: &mut Seed, family: u64) -> Trial {
+    const AGGREGATES: &[&str] = &["SUMX", "MAXX", "AVERAGEX", "MINX", "MEDIANX"];
     let depot = seed.pick(&["East", "North", "West", "Absent"]);
     let k = seed.next(19);
     let mut selected = cell(0);
@@ -105,9 +106,10 @@ fn generate(seed: &mut Seed, family: u64) -> Trial {
             };
             filters.push_str(&format!(r#"TREATAS({{"{item}"}},Scenario[Choice]),"#));
             let bound = seed.next(6);
+            let inner = seed.pick(&["MAXX", "MINX", "MEDIANX"]);
             let step = format!("SUM(Dispatch[Units])+{k}");
             let body = format!(
-                "SUMX({outer},MAXX(VALUES(Dispatch[Sku]),CALCULATE({step})+Sample[Token]))"
+                "SUMX({outer},{inner}(VALUES(Dispatch[Sku]),CALCULATE({step})+Sample[Token]))"
             );
             let oracle_filter = if item == "Overall" {
                 Text::new()
@@ -125,7 +127,7 @@ fn generate(seed: &mut Seed, family: u64) -> Trial {
             );
             let oracle = format!(
                 r#"DEFINE VAR BySku=SUMMARIZECOLUMNS(Dispatch[Sku],{oracle_filter}"qty",[Total Units]+{k})
-                EVALUATE SELECTCOLUMNS({keys},"t",Sample[Token],"best",IF(NOT(ISEMPTY(BySku)),MAXX(BySku,[qty])+Sample[Token]))
+                EVALUATE SELECTCOLUMNS({keys},"t",Sample[Token],"best",IF(NOT(ISEMPTY(BySku)),{inner}(BySku,[qty])+Sample[Token]))
                 EVALUATE CROSSJOIN({keys},BySku)"#
             );
             (body, step, oracle, Shape::Nested)
@@ -141,7 +143,7 @@ fn generate(seed: &mut Seed, family: u64) -> Trial {
             selected.row.insert("[s]".into(), Boolean(flag));
             selected.row.insert("Dispatch[Depot]".into(), Blank);
             selected.row.insert("[d]".into(), Boolean(true));
-            let function = seed.pick(&["MAXX", "SUMX", "AVERAGEX"]);
+            let function = seed.pick(AGGREGATES);
             let query = format!(
                 r#"DEFINE MEASURE Dispatch[Look]={function}(VALUES(Dispatch[Depot]),{step})
                 VAR CoreRows=SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Dispatch[Depot],"d"),ROLLUPADDISSUBTOTAL(Dispatch[Sku],"s"),"v",[Look])
@@ -167,7 +169,7 @@ fn generate(seed: &mut Seed, family: u64) -> Trial {
             };
         }
         9 => {
-            let op = seed.pick(&["SUMX", "MAXX", "AVERAGEX"]);
+            let op = seed.pick(AGGREGATES);
             let body = format!(
                 r#"{op}(VALUES(Dispatch[Sku]),CALCULATE(IF(SUM(Dispatch[Units])>{k},[Total Units],0),REMOVEFILTERS(Dispatch[Depot])))"#
             );
@@ -204,7 +206,7 @@ fn generate(seed: &mut Seed, family: u64) -> Trial {
         _ => {
             let item = seed.pick(&["Plus", "Triple", "Same"]);
             filters.push_str(&format!(r#"TREATAS({{"{item}"}},Scenario[Choice]),"#));
-            let op = seed.pick(&["SUMX", "MAXX", "AVERAGEX"]);
+            let op = seed.pick(AGGREGATES);
             let body = format!(
                 r#"{op}(VALUES(Dispatch[Sku]),VAR x={step} RETURN IF(Dispatch[Sku]=="Box",x,0))"#
             );
@@ -387,6 +389,22 @@ fn negative_controls() {
         };
         assert_eq!(matches_oracle(&report, &expected, Shape::Wide), correct);
     }
+
+    // DISTINCT drops a duplicate without changing the median. Neither
+    // the original scalar nor a successful reconstruction proves the bag.
+    let medians = independent(
+        r#"EVALUATE ROW("full",MEDIANX(Sample,Sample[Weight]),
+                         "short",MEDIANX(DISTINCT(Sample),Sample[Weight]))"#,
+    );
+    assert_eq!(medians[0].rows[0], [Integer(1), Integer(1)]);
+    let damaged = card("MEDIANX(DISTINCT(Sample),Sample[Weight])");
+    let Outcome::Ok {
+        engine: Some(report),
+    } = select(&damaged, &cell(0), "Sample[Weight]").outcome
+    else {
+        panic!("short median control did not replay")
+    };
+    assert!(!matches_oracle(&report, &expected, Shape::Wide));
 }
 
 #[test]
@@ -446,13 +464,7 @@ fn seeded_probes() {
                     );
                     skips += 1;
                 } else {
-                    assert!(
-                        matches!(
-                            (i % 12, code),
-                            (4 | 6, "probe-calculation-context") | (4, "probe-row-proof")
-                        ),
-                        "unexpected refusal {code} at {initial}:{i}"
-                    );
+                    panic!("unexpected refusal {code} at {initial}:{i}");
                 }
                 code
             }
