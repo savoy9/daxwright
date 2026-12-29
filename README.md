@@ -3,15 +3,15 @@
 Daxwright is a collection of high-quality, advanced DAX authoring tools
 for agentic development in Power BI.
 
-**[0.1.1 alpha](docs/releases/v0.1.1.md).** Commands and JSON formats may
+**[0.1.2 alpha](docs/releases/v0.1.2.md).** Commands and JSON formats may
 change. [Install the Windows x64 ZIP or build from source](#install-and-try-it-offline),
 then [connect your agent to your model](#register-the-mcp-server).
 Only Power BI Desktop on Windows or the Power BI service can supply values.
 We've tested the service only as workspace admins, not with Build permission alone.
 
-**[Upgrading from 0.1.0](#upgrade-from-010)?** `check` can now read a live
-model over MCP. To stay offline, use `mcp --offline` even if your client
-allows only `check` and `lookup`.
+**[Upgrading from 0.1.0 or 0.1.1](#upgrade-from-010-or-011)?** `test` now
+reports which definitions ran. To stay offline, use `mcp --offline` even
+if your client allows only `check` and `lookup`.
 
 | Tool | What you can do | [CLI](docs/commands.md) / [MCP](#register-the-mcp-server) |
 |---|---|---|
@@ -29,7 +29,7 @@ allows only `check` and `lookup`.
 
 ### Windows x64
 
-The [release](https://github.com/savoy9/daxwright/releases/tag/v0.1.1)
+The [release](https://github.com/savoy9/daxwright/releases/tag/v0.1.2)
 includes the CLI, all ten MCP tools and the synthetic DispatchLab project. No checkout,
 Rust or compiler needed. The executable is **unsigned**. Windows or company
 policy may warn or block it. Follow your policy; [build from source](#build-from-source)
@@ -41,13 +41,13 @@ before extracting it to a new folder under your user profile:
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $base = 'https://github.com/savoy9/daxwright/releases/download/v0.1.1'
-    $zip = 'daxwright-0.1.1-windows-x64.zip'
+    $base = 'https://github.com/savoy9/daxwright/releases/download/v0.1.2'
+    $zip = 'daxwright-0.1.2-windows-x64.zip'
     Invoke-WebRequest -UseBasicParsing "$base/$zip" -OutFile $zip
     Invoke-WebRequest -UseBasicParsing "$base/$zip.sha256" -OutFile "$zip.sha256"
     $expected = (Get-Content "$zip.sha256" -Raw).Split(' ')[0]
     if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-    $install = Join-Path $env:LOCALAPPDATA 'Daxwright\0.1.1'
+    $install = Join-Path $env:LOCALAPPDATA 'Daxwright\0.1.2'
     if (Test-Path $install) { throw "Already exists: $install" }
     Expand-Archive $zip -DestinationPath $install
     Set-Location $install
@@ -56,26 +56,28 @@ before extracting it to a new folder under your user profile:
 }
 ```
 
-Expect `daxwright 0.1.1`. In this window, [register the MCP server for your
+Expect `daxwright 0.1.2`. In this window, [register the MCP server for your
 project](#register-the-mcp-server) or [try the sample](#check-the-sample).
 For future shells, add the install folder (`Get-Location` now) to your user
 `Path` in Windows Environment Variables, then restart the terminal.
 
-### Upgrade from 0.1.0
+### Upgrade from 0.1.0 or 0.1.1
 
 1. Stop your MCP client. Run the [Windows install block](#windows-x64) in
-   an empty folder. It leaves `%LOCALAPPDATA%\Daxwright\0.1.0` in place.
-   In your user `Path`, **replace** the old folder with the `0.1.1` folder.
+   an empty folder. It leaves the previous installation in place.
+   In your user `Path`, **replace** the old folder with
+   `%LOCALAPPDATA%\Daxwright\0.1.2`.
 2. In each project's `.mcp.json`, change `mcpServers.daxwright.command`
-   from `...\\Daxwright\\0.1.0\\daxwright.exe` to
-   `...\\Daxwright\\0.1.1\\daxwright.exe`, keeping the full path.
+   to the full path ending in `\\Daxwright\\0.1.2\\daxwright.exe`.
    Changing `Path` alone won't update it. Keep your project's TMDL folder
-   in `args`. If you use the bundled sample, update its path to `0.1.1` too.
-   For all ten tools, add `"test"` to `tools`.
-   **For offline use**, keep `tools: ["check", "lookup"]` and insert
-   `"--offline"` immediately after `"mcp"` in `args`, before the folder.
-   Without it, `check` can read live metadata.
-3. Restart the terminal and client. Check `daxwright --version` and
+   in `args`. If you use the bundled sample, update its path to `0.1.2` too.
+3. **For offline use**, keep `tools: ["check", "lookup"]` and make sure
+   `"--offline"` follows `"mcp"` in `args`, before the folder. Since 0.1.1,
+   `check` can read live metadata without that flag. For all ten tools,
+   add `"test"` to the nine from 0.1.0. The 0.1.1 tool list is unchanged.
+4. If you parse `test` JSON, accept `tests.source` and
+   `tests.injectedDefinitions` (see [test results](docs/commands.md#run-a-test-suite)).
+   Restart the terminal and client. Check `daxwright --version` and
    [inspect the connected tools](#configure-github-copilot-cli) before
    removing the old folder.
 
@@ -85,17 +87,17 @@ Install [Git](https://git-scm.com/downloads) and [stable Rust](https://rustup.rs
 On Windows, accept the prompt for C++ build tools. In a new PowerShell window:
 
 ```powershell
-git clone --branch v0.1.1 https://github.com/savoy9/daxwright.git
+git clone --branch v0.1.2 https://github.com/savoy9/daxwright.git
 cd daxwright
 cargo install --locked --path crates/dax-cli
 ```
 
 The first build can take several minutes. To install without the examples:
-`cargo install --locked --git https://github.com/savoy9/daxwright --tag v0.1.1 dax-cli`.
+`cargo install --locked --git https://github.com/savoy9/daxwright --tag v0.1.2 dax-cli`.
 
 Neither install includes the optional .NET helper. For `test` with synthetic
 rows or kept fixtures, [build the helper from source](crates/dax-test/#local-fixtures)
-with the .NET 8 SDK or newer. Use the `v0.1.1` source tag with the ZIP.
+with the .NET 8 SDK or newer. Use the `v0.1.2` source tag with the ZIP.
 
 ### Check the sample
 

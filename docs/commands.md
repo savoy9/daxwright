@@ -1,11 +1,11 @@
 # CLI and MCP reference
 
-[Install Daxwright 0.1.1](../README.md#install-and-try-it-offline) for the
+[Install Daxwright 0.1.2](../README.md#install-and-try-it-offline) for the
 CLI and all ten MCP tools. Run `daxwright --help` for all commands or
 `daxwright <command> --help` for its flags. These PowerShell examples use the synthetic DispatchLab model;
 replace the sample port or workspace and model with your own target.
 
-**[Upgrading from 0.1.0](../README.md#upgrade-from-010)?** Update the
+**[Upgrading from 0.1.0 or 0.1.1](../README.md#upgrade-from-010-or-011)?** Update the
 executable path in `.mcp.json`. For offline use, start the server with
 `daxwright mcp --offline <TMDL folder>`. Allowing only `check` and `lookup`
 in your client no longer prevents `check` from reading live metadata.
@@ -137,7 +137,10 @@ daxwright test tests/cases.json --model definition --desktop 12345 --case units 
 The second command queries a running dev model. Use `--edits` instead of
 `--model` to test a candidate folder against it without deploying.
 The summary starts with `deployed`, `edited` or `offline` and the number of
-definitions injected. For failure details, run `--case <id> --format json`
+definitions injected. In CLI and MCP JSON, read `tests.source` and
+`tests.injectedDefinitions`. The count includes dependent callers once per
+target, not once per case. A successful `edited` run with zero injections
+found no definitions to replace. For failure details, run `--case <id> --format json`
 privately: the output can include actual rows.
 
 ### Run expected results over MCP
