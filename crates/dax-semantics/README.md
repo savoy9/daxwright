@@ -89,7 +89,11 @@ projected aliases downstream. An implicit relation still has an open shape.
 from model definitions. `Input::Expression(text)` checks a standalone expression.
 All three return the same `dax_contract::CommandResult` without I/O.
 Parser codes pass through; recovered bodies do not produce binding errors,
-type errors or dependency edges. A spelling suggestion is not a safe `fix`.
+type errors or dependency edges. `check` uses `dax-editor` to explain syntax
+errors and group only diagnostics linked by parser recovery. Two missing
+closers at the same byte remain separate. A [verified insertion](../../docs/commands.md#check-dax)
+sets `fix.replacement` and moves the span to the insertion point in the
+original source. A spelling suggestion is not a safe `fix`.
 
 In a query `DEFINE` section, [dax-core v0.4.0](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.4.0)
 reports invalid declaration names at the target:

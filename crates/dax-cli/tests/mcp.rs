@@ -127,6 +127,11 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
             "refused",
         ),
         (
+            json!({"expression":"VAR x=1 ABS(x)"}),
+            vec!["--expression", "VAR x=1 ABS(x)"],
+            "refused",
+        ),
+        (
             json!({"expression":"Dispatch[Rate]"}),
             vec!["--expression", "Dispatch[Rate]"],
             "refused",
@@ -219,11 +224,18 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
     for (reply, (_, args, status)) in replies[1..].iter().zip(cases) {
         let cli = Command::new(env!("CARGO_BIN_EXE_daxwright"))
             .args(["check", LAB])
-            .args(args)
+            .args(&args)
             .output()
             .unwrap();
         let result = &reply["result"];
         assert_eq!(result["structuredContent"]["status"], status);
+        if args == ["--expression", "VAR x=1 ABS(x)"] {
+            let diagnostics = result["structuredContent"]["diagnostics"]
+                .as_array()
+                .unwrap();
+            assert_eq!(diagnostics.len(), 1);
+            assert_eq!(diagnostics[0]["fix"]["replacement"], "RETURN ");
+        }
         assert_eq!(result["isError"], status == "refused");
         assert_eq!(
             result["content"][0]["text"],
