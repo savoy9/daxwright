@@ -13,7 +13,7 @@ class Refusal extends Error {}
 function refuse(reason) { throw new Refusal(reason); }
 
 function install() {
-    const revision = '090b137325255de77941cf6daadfec1f65ab727f';
+    const revision = '9c94465b8ecb5adab73c126cf1857ff2f1f709e3';
     const home = process.env.DAXWRIGHT_DUCKDB_HOME || join(homedir(), '.daxwright', 'duckdb');
     const target = join(home, `dax-sql-${revision}-duckdb-2.0.1-r.2-${process.platform}-${process.arch}`);
     if (!existsSync(target)) {
@@ -32,7 +32,8 @@ function install() {
             mkdirSync(compiler);
             for (const command of [
                 ['init', '--quiet'],
-                ['fetch', '--quiet', '--no-tags', '--depth=1', 'https://github.com/savoy9/dax-sql.git', revision],
+                ['-c', 'fetch.fsckObjects=true', 'fetch', '--quiet', '--no-tags', '--depth=1',
+                    'https://github.com/djouallah/dax-sql.git', revision],
                 ['checkout', '--quiet', revision, '--', 'src', 'package.json', 'LICENSE'],
             ]) {
                 const git = spawnSync('git', command, { cwd: compiler, timeout: 60000,
@@ -191,16 +192,27 @@ function typed(x, source, kind) {
     }
 }
 
-function guard(text) {
-    text = text.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|\[(?:[^\]]|\]\])*\]|\/\*[\s\S]*?\*\/|(?:\/\/|--)[^\n]*/g, ' ');
-    if (/\bQUOTIENT\s*\(/i.test(text)) refuse('QUOTIENT precision differs from Power BI.');
-    if (/\bCONVERT\s*\([^]*?,\s*(INTEGER|INT64)\b/i.test(text)) refuse('Integer conversion may lose precision.');
+function guard(expressions, physicalDates) {
+    let readsDate = false;
+    const text = expressions.map(expr => {
+        const code = expr.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|\[(?:[^\]]|\]\])*\]|\/\*[\s\S]*?\*\/|(?:\/\/|--)[^\n]*/g, token => {
+            if (!token.startsWith('[')) return ' ';
+            if (physicalDates.has(token.slice(1, -1).replaceAll(']]', ']').toLowerCase())) readsDate = true;
+            return '[]';
+        });
+        // The tick fix covers folded DATE expressions, not per-row offsets.
+        const dynamicDate = /\bDATE\b/i.test(code) && code.includes('[]');
+        if (/[+-]/.test(code) && (dynamicDate || /\b(TIME|DATETIME)\b/i.test(code)))
+            refuse('Date arithmetic may use different clock ticks.');
+        return code;
+    }).join('\n');
     if (/\b(USERNAME|USERPRINCIPALNAME|USEROBJECTID|NOW|TODAY|UTCNOW|UTCTODAY|RAND|RANDBETWEEN|COLUMNSTATISTICS|INFO\.[\w.]+)\s*\(/i.test(text))
         refuse('Identity, clock, random and metadata queries require Power BI.');
     if (/\b(DATESINPERIOD|FIRSTDATE|TOPNSKIP|TOTALYTD|TOTALQTD|TOTALMTD)\s*\(/i.test(text))
         refuse('This time intelligence or paging function requires Power BI.');
-    if (/\bCURRENCY\s*\(/i.test(text) && /[+-]/.test(text)) refuse('Currency arithmetic may overflow differently.');
-    if (/\b(DATE|TIME|DATETIME)\b/i.test(text) && /[+-]/.test(text)) refuse('Date arithmetic may use different clock ticks.');
+    // MIN and the offset may be in different definitions, or hidden by a comparison.
+    if (readsDate && /\bMIN\s*\(/i.test(text) && /[+-]/.test(text))
+        refuse('Date arithmetic on a physical MIN may use different clock ticks.');
 }
 
 let batch;
@@ -222,6 +234,8 @@ async function run(input) {
 async function query(input, db, timing) {
     const { model, semantics } = input;
     const compiler = createCompiler(model, { semantics, columnNames: 'dax', castOutput: false });
+    const physicalDates = new Set(model.tables.filter(t => !t.dax).flatMap(t => t.columns
+        .filter(c => !c.dax && c.type === 'datetime').map(c => c.name.toLowerCase())));
     const bodies = model.tables.flatMap(t => [t.dax, ...t.measures.map(m => m.dax), ...t.columns.map(c => c.dax),
         ...t.calculationGroup?.items.map(i => i.dax) ?? [], t.calculationGroup?.noSelection, t.calculationGroup?.multipleOrEmpty]).filter(Boolean);
     const answers = [];
@@ -229,8 +243,7 @@ async function query(input, db, timing) {
     for (const [index, dax] of input.queries.entries()) {
         let phase = 'compile';
         try {
-            if (/\bSELECTCOLUMNS\s*\(/i.test(dax)) refuse('SELECTCOLUMNS may return incorrect column names.');
-            for (const text of [...bodies, dax]) guard(text);
+            guard([...bodies, dax], physicalDates);
             const begin = clock();
             const part = compiler.compile(dax);
             const compiled = clock();
@@ -262,8 +275,12 @@ async function query(input, db, timing) {
                     if (numbers.includes(source) && numbers.includes(target)) return target;
                     return source;
                 });
-                const rows = r.getRows().map(row => row.map((v, i) =>
-                    typed(v, sources[i], types[i] === 'variant' ? sources[i] : types[i])));
+                const rows = r.getRows().map(row => row.map((v, i) => {
+                    // Currency division can produce a lossy DOUBLE even without a typed expectation.
+                    if (v !== null && sources[i] === 'double' && part.columns[i].type === 'decimal' && types[i] !== 'currency')
+                        numeric(v, 'double', 'currency');
+                    return typed(v, sources[i], types[i] === 'variant' ? sources[i] : types[i]);
+                }));
                 answers.push({ data: { set: { columns, rows }, types } });
             } finally { r.closeSync(); }
         } catch (e) {
