@@ -176,8 +176,10 @@ query** each (normally three requests for `probe`, two per such step after
 the shared baseline in `explain`). The [independent check](src/rows/proof.rs)
 rebinds the source path and span, walks out through the original calls,
 guards and transitions, and projects tagged rows with `CONCATENATEX` rather
-than the companion's `ADDCOLUMNS`/`TOCSV`. Both complete bags count against
-the row budget, including every child, before the display limit. The bags
+than the companion's `ADDCOLUMNS`/`TOCSV`. Both commands use the same
+[verification step](src/verify.rs) to reserve both queries, charge the
+independent rows and check room for the companion. Both complete bags count
+against the row budget, including every child, before the display limit. The bags
 must agree on fields, typed values, reachability and duplicate counts within
 each parent. A missing check or a mismatch refuses the step.
 
@@ -620,7 +622,7 @@ to that disposable copy. Use `items` as the test filter:
 - `Dispatch[Stamp] = DATE(2025,1,1+Dispatch[Units])` related many-to-one to
   the date/time key `Dates[Date]` of `CALENDAR(DATE(2024,1,1),DATE(2026,12,31))`.
   Mark `Dates` as a date table.
-- `[Total Units]` format `#,0`; `[Wrapped] = [Total Units]*2` with dynamic
+- `[Total Units]` format `#,0`; `[Wrapped] = [Total Units] * 2` with dynamic
   format `IF(SELECTEDVALUE(Dispatch[Depot])="East","0.00","0.000")`.
   Add `[Masked] = VAR a=[Total Units] RETURN IF(ISBLANK(a),BLANK(),a-a+5)`
   and `[Shift] = CALCULATE([Total Units],Scenario[Choice]="Plus")`.

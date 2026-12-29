@@ -156,6 +156,111 @@ const TOPS: &str = r#"SUMMARIZECOLUMNS(Outlet[Shop],"best",MAX(Flow[Qty]))"#;
 
 #[test]
 #[ignore = "requires the synthetic iterator lab on DAX_PORT"]
+fn iterator_lab_verification_limits() {
+    let q = query("SUMX(DISTINCT(Outlet[Shop]),1)");
+    let Outcome::Ok { engine: Some(list) } =
+        probe(desktop(), &q, &cell(0), None, None, DEFAULT_BUDGET).outcome
+    else {
+        panic!()
+    };
+    let nodes = list.nodes.unwrap();
+    let path = &nodes.iter().find(|n| n.expression == "1").unwrap().path;
+    for explain_step in [false, true] {
+        let run = |queries, rows| {
+            let budget = Budget {
+                queries,
+                rows,
+                ..DEFAULT_BUDGET
+            };
+            if explain_step {
+                explain(desktop(), &q, &cell(0), Some(path), None, budget)
+            } else {
+                probe(desktop(), &q, &cell(0), Some(path), None, budget)
+            }
+        };
+        let result = run(3, 11);
+        let Outcome::Ok {
+            engine: Some(report),
+        } = result.outcome
+        else {
+            panic!("{:?}", result.diagnostics);
+        };
+        assert_eq!((report.used.queries, report.used.rows), (3, 11));
+        let replay = report.nodes.as_ref().unwrap()[0].replay.as_ref().unwrap();
+        assert_eq!(replay.query, 2);
+        for (queries, rows, used, probe_code, message) in [
+            (
+                2,
+                11,
+                (1, 1),
+                "probe-budget",
+                "Need two queries to verify iterator rows.",
+            ),
+            (
+                3,
+                3,
+                (1, 1),
+                "probe-row-limit",
+                "Not enough rows left for a complete replay.",
+            ),
+            (
+                3,
+                10,
+                (2, 6),
+                "probe-budget",
+                "Not enough rows left for a complete replay.",
+            ),
+        ] {
+            let result = run(queries, rows);
+            let Outcome::Refused {
+                engine: Some(usage),
+                ..
+            } = result.outcome
+            else {
+                panic!("published unverified rows");
+            };
+            assert_eq!((usage.used.queries, usage.used.rows), used);
+            assert_eq!(usage.queries.unwrap().len(), used.0 as usize);
+            assert_eq!(result.truncated, explain_step);
+            let d = result.diagnostics.last().unwrap();
+            if explain_step {
+                assert_eq!(d.code, "explain-budget");
+                assert_eq!(d.message, message);
+                assert!(usage.nodes.unwrap()[0].replay.is_none());
+            } else {
+                assert_eq!(d.code, probe_code);
+                assert_eq!(
+                    d.message,
+                    match rows {
+                        3 => "Row probes need a limit from 1 to 1000 and room in the row budget.",
+                        10 => "Insufficient budget for complete iterator rows.",
+                        _ => message,
+                    }
+                );
+            }
+        }
+    }
+    let short = Budget {
+        queries: 3,
+        ..DEFAULT_BUDGET
+    };
+    let result = explain(desktop(), &q, &cell(0), None, None, short);
+    let Outcome::Degraded {
+        engine: Some(report),
+        ..
+    } = result.outcome
+    else {
+        panic!("expected a partial explanation")
+    };
+    let nodes = report.nodes.unwrap();
+    assert!(nodes[0].replay.is_some());
+    let missing = nodes.iter().find(|n| &n.path == path).unwrap();
+    assert!(missing.replay.is_none());
+    assert_eq!(missing.refusal.as_ref().unwrap().code, "explain-budget");
+}
+
+#[test]
+#[ignore = "requires the synthetic iterator lab on DAX_PORT"]
 fn iterator_lab_exact_types() {
     lab(|r, c, model| {
         for (body, step, control) in [

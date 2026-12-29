@@ -154,15 +154,9 @@ pub fn why_blank<'a>(
 ) -> CommandResult {
     let edits = folder.is_some();
     diagnose(target, limits.into(), edits, |session, live| {
-        let (analysis, edits) = execute::setup(live, query, cell, folder)?;
-        let model = folder.map_or(&live.model, |f| &f.model);
-        let base = session.baseline(query, &edits)?;
-        let mut subject = Subject {
-            analysis,
-            edits,
-            model,
-            edited: folder.is_some(),
-        };
+        let mut subject = execute::setup(live, query, cell, folder)?;
+        let model = subject.model;
+        let base = session.baseline(query, &subject.edits)?;
         let mut tree = Explanation::default();
         session.observe(&mut tree, &mut subject, cell, None, Some(&base))?;
         let a = &subject.analysis;
@@ -197,7 +191,7 @@ pub fn why_blank<'a>(
                 format!("ISEMPTY({table})")
             };
             let rows = base.iter().map(|s| s.rows.len() as u32).sum();
-            if let Some(d) = allowance(session.runner.report(), session.limits.budget, rows) {
+            if let Some(d) = allowance(session.runner, session.limits.budget, rows) {
                 report.truncated = true;
                 report.finding.gap = Some(*d);
             } else if let Some((plan, label)) = a.blank_check(at, witness) {
