@@ -1,15 +1,17 @@
 # Daxwright roadmap
 
-**Alpha.** You can check DAX offline, test edits against Power BI, investigate a
-visual cell and profile a query. The [command reference](commands.md) covers
+**0.2.0 alpha.** You can check DAX offline, test edits against Power BI, investigate a
+visual cell, profile a query and match saved queries across models offline.
+The [command reference](commands.md) covers
 what you can run now. The [phases](#phases) below describe the order of work,
 the exit tests and the evidence so far. A command can be available before
 every test in its phase has passed.
 
 **Still open:** [permission and performance checks](#still-unknown), workspace
-discovery, storage statistics and TMDL export. The [agent pilot](../benchmarks/agent-eval/pilot.md)
-tested the grader without Daxwright. It doesn't show whether agents write
-better DAX with the tools.
+discovery, storage statistics and TMDL export. The [linter](https://github.com/savoy9/daxwright/issues/74)
+and [formatter](https://github.com/savoy9/daxwright/issues/75) are planned, not included.
+The [agent pilot](../benchmarks/agent-eval/pilot.md) tested the grader without
+Daxwright. It doesn't establish gains in agent speed, cost or accuracy.
 
 ## Goal
 
@@ -96,7 +98,7 @@ On synthetic Desktop visuals, separate typed columns matched single probes in 38
 
 ## Command contract
 
-Commands return compact JSON. The CLI and MCP server share one schema.
+Commands return JSON by default. The CLI and MCP server share one schema.
 `profile` keeps only a local trace ownership record for crash recovery.
 
 The [stdio MCP server](commands.md#register-the-mcp-server) exposes offline
@@ -133,8 +135,8 @@ Shared rules:
 - **Outcomes:** `ok`, `degraded` or `refused`, matching `dax-interact`. Exit codes are 0, 1 and 2.
 - **Diagnostics:** a stable code, a source span, a message, and a fix where one is safe.
 - **Node IDs:** stable for the same source text, so an agent can call `explain` and then `probe` one node.
-- **Budgets:** every engine command has limits on queries, rows and time, and reports what it used. Truncated output says so.
-- **Replay:** engine result values come with the exact DAX query and any verified role or user overrides. Profiling returns measurements, never DAX, cells or raw events.
+- **Budgets:** the CLI and full MCP replies report limits and usage for engine calls. Most compact MCP replies omit them. Truncated output says so.
+- **Replay:** the CLI and full MCP replies include replay DAX with engine values and any verified role or user overrides. Compact MCP replies omit replay DAX. Profiling returns measurements, not replay DAX, cells or raw events. `--details` can include storage queries.
 
 ### How edited measures are tested
 
@@ -232,7 +234,10 @@ Five experiments settled the questions in "What the experiments decided". See "S
 
 ### Phase 2: `check`
 
-Available without engine access on TMDL files. See [coverage and known gaps](../crates/dax-semantics/#checking).
+Available offline on TMDL files or against live metadata without running DAX.
+Live checks default to [30 seconds](commands.md#check-dax). For some syntax
+errors, `check` suggests a verified insertion but doesn't edit the source.
+See [coverage and known gaps](../crates/dax-semantics/#checking).
 
 - Unknown or ambiguous names, with suggestions
 - Wrong argument counts and clear type errors

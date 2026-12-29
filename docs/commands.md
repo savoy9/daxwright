@@ -1,12 +1,13 @@
 # CLI and MCP reference
 
-[Install Daxwright 0.1.3](../README.md#install-and-try-it-offline) for the
+[Install Daxwright 0.2.0](../README.md#install-and-try-it-offline) for the
 CLI and all ten MCP tools. Run `daxwright --help` for all commands or
 `daxwright <command> --help` for its flags. These PowerShell examples use the synthetic DispatchLab model;
 replace the sample port or workspace and model with your own target.
 
-**[Upgrading from 0.1.0, 0.1.1 or 0.1.2](../README.md#upgrade-from-010-011-or-012)?** Update the
-executable path in `.mcp.json`. For offline use, start the server with
+**[Upgrading from 0.1.x](../README.md#upgrade-from-01x)?** Update the
+executable path in `.mcp.json` and [check your JSON readers](releases/v0.2.0.md#changes-for-callers).
+For offline use, start the server with
 `daxwright mcp --offline <TMDL folder>`. Allowing only `check` and `lookup`
 in your client no longer prevents `check` from reading live metadata.
 
@@ -87,6 +88,11 @@ Stdout is one compact [CommandResult](../crates/dax-contract/daxwright.schema.js
 
 Branch on `code`, not message text. Spans are zero-based, half-open UTF-8 byte ranges in the original file (including BOM and CRLF) or supplied DAX. See [coverage and missed errors](../crates/dax-semantics/README.md#checking).
 
+In a query's `DEFINE` section, qualify `MEASURE` and `COLUMN` names with a
+table, e.g. `MEASURE Dispatch[Eligible Units] = 1` (`DAXP1207`). Use a bare
+or single-quoted name for `TABLE` (`DAXP1208`) and an identifier or dotted
+name for `FUNCTION` (`DAXP1209`).
+
 For example, `daxwright check $model --expression 'VAR x=1 ABS(x)'` used
 to report both `DAXP1080` (missing `RETURN`) and `DAXP1005` (skipped
 tokens). The CLI and MCP now return one diagnostic:
@@ -156,7 +162,7 @@ and a reason. `refused` (2) has no values, even after a late engine error.
 
 ### Query IDs
 
-On `main` (not in 0.1.3), `run` and `profile` include `engine.fingerprints.input`
+`run` and `profile` include `engine.fingerprints.input`
 in CLI and MCP replies, including compact replies. `profile --compare` also
 reports `engine.fingerprints.compare`. These identify **what you supplied**,
 before wrapping a scalar, injecting edited definitions or generating profiling
@@ -185,7 +191,7 @@ replaces that pair. This doesn't change execution or bypass existing safety chec
 
 ## Match queries offline
 
-Use the CLI from `main`. Each side takes one or more UTF-8 files: Performance
+This command is CLI only. Each side takes one or more UTF-8 files: Performance
 Analyzer JSON exports or saved DAX queries (one whole query per file, including
 all its `EVALUATE` statements). Use `-` once for stdin. No model or sign-in needed.
 
@@ -203,7 +209,9 @@ v1 shape 4f60a79306cadebacbca38584533fb0f
     exact 1c8f7c5475ba36ab6d77686ae84a8fc6 at 0
 ```
 
-JSON (default) returns a [MatchReport](../crates/dax-contract/daxwright.schema.json).
+JSON (default) returns a [MatchReport](../crates/dax-contract/daxwright.schema.json)
+on `ok` or `degraded`. On `refused`, read `reason` from the standard
+`CommandResult` instead of looking for groups.
 Each `groups` entry has a `version`, `shape` and a summary for each present
 side. With `--against`, `paired` is true; a null `left` or `right` means the
 shape was found only on the other side. `variants` maps each [exact ID](#query-ids)
@@ -288,7 +296,9 @@ On Windows, switch to `--target local` for a [disposable Desktop project](../cra
 No open model, port or workspace is needed. Both targets use the optional
 .NET helper for fixture setup and cleanup. Add `--check` for an offline
 check without the helper, sign-in or writes. Fixtures test answers, not performance.
-For an interrupted run, use `daxwright cleanup --fixture <run-id>` from the same account.
+If the [helper stops responding](../crates/dax-test/#if-the-fixture-helper-stops-responding),
+the CLI limits the wait and reports any unconfirmed cleanup. For an interrupted
+temporary run, use `daxwright cleanup --fixture <run-id>` from the same account.
 
 For repeated performance measurements, use
 `daxwright fixture deploy recipe.json --workspace <workspace URL>` instead.
