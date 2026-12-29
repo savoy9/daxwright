@@ -168,6 +168,21 @@ and read metadata for edits. They check fixtures before login, run only
 `units` on an existing hosted dev model and publish JUnit. Both are examples,
 not run on those CI services. Never run untrusted changes with model access.
 
+### If the fixture helper stops responding
+
+The CLI waits up to 10 minutes without a reply or phase timing from the
+helper (30 minutes for kept-model operations). Phase timings restart that
+clock, up to three times the original limit per reply. Time spent running
+queries does not count against the next reply. Writing a request and exiting
+after a reply each have a 30-second limit.
+
+On a timeout the CLI closes the helper's input and allows up to five more
+minutes for cleanup before stopping the helper. A missing final reply or
+an unsuccessful exit is not confirmation of cleanup. If a temporary model
+may remain, run the `daxwright cleanup --fixture <run-id>` command from the
+error on the same account. For [kept models](#reuse-and-removal), check
+`fixture list` and use `fixture remove` instead.
+
 ### Local fixtures
 
 Use an interactive Windows session with Power BI Desktop, PBIP support,
@@ -285,8 +300,8 @@ pruning by name. No token or fixture data is in the ledger.
 
 Run `cargo test -p dax-test --lib suite::helper` and
 `dotnet run --project helper/tests -c Release` offline. The Rust tests
-script the helper replies and exit status, including failures during
-readback and cleanup. If both the work and cleanup fail, the work error
+script helper replies and run a local stand-in that stalls during input,
+setup, cleanup or exit. If both the work and cleanup fail, the work error
 comes first, followed by the cleanup error and any recovery instructions.
 Only the live exercise checks removal after interrupting the helper.
 

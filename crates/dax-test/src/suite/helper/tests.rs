@@ -1,5 +1,7 @@
 use super::*;
 use std::cell::{Cell, RefCell};
+use std::io::{BufRead, BufReader};
+use std::time::{Duration, Instant};
 
 const READY: &str = r#"{"ready":{"model":"Daxwright_0123456789abcdef0123456789abcdef","marker":"owner"}}
 "#;
@@ -7,44 +9,224 @@ const DESKTOP: &str = "{\"desktop\":{\"port\":1234,\"marker\":\"owner\"}}\n";
 const DONE: &str = "{\"done\":true}\n";
 const REQUEST: &[u8] = b"{}\n";
 
+#[test]
+fn helper_child() {
+    let Ok(mode) = std::env::var("DAXWRIGHT_TEST_CHILD") else {
+        return;
+    };
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(2));
+        std::process::exit(3);
+    });
+    println!("started");
+    let mut line = String::new();
+    if mode == "write" {
+        loop {
+            std::thread::park();
+        }
+    }
+    if mode != "kept" && mode != "cleanup" {
+        io::stdin().read_line(&mut line).unwrap();
+    }
+    if mode == "healthy" {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(220) {
+            std::thread::sleep(Duration::from_millis(40));
+            eprintln!("fixture create: 40 ms");
+        }
+    }
+    match mode.as_str() {
+        "setup" | "desktop" => {
+            eprintln!("fixture run: 0123456789abcdef0123456789abcdef");
+            if mode == "desktop" {
+                print!("{DESKTOP}");
+            }
+        }
+        "kept" => print!("{VERIFY}"),
+        "cleanup" => (),
+        _ => print!("{READY}"),
+    }
+    assert_eq!(io::stdin().read_line(&mut line).unwrap(), 0);
+    if mode == "setup" || mode == "healthy" {
+        print!("{DONE}");
+        std::process::exit(0);
+    }
+    if mode == "exit" {
+        print!("{DONE}");
+    }
+    if mode == "eof" {
+        std::process::exit(0);
+    }
+    loop {
+        std::thread::park();
+    }
+}
+
+#[test]
+fn stalled_cleanup_is_stopped_on_both_targets() {
+    for mode in ["reply", "desktop"] {
+        let reason = check_child(mode);
+        assert!(reason.contains("Stopped the helper"), "{reason}");
+    }
+}
+
+#[test]
+fn stalled_exit_is_bounded() {
+    let reason = check_child("exit");
+    assert!(reason.contains("Stopped the helper"), "{reason}");
+    assert!(
+        !reason.contains("waiting for a fixture helper reply"),
+        "{reason}"
+    );
+}
+
+#[test]
+fn early_exit_reports_recovery() {
+    let reason = check_child("eof");
+    assert!(reason.contains("without a reply"), "{reason}");
+}
+
+#[test]
+fn stalled_setup_gets_eof_and_time_to_clean_up_before_forced_stop() {
+    let reason = check_child("setup");
+    assert!(
+        reason.contains("waiting for a fixture helper reply"),
+        "{reason}"
+    );
+    assert!(!reason.contains("Stopped the helper"), "{reason}");
+}
+
+#[test]
+fn progress_extends_setup_and_queries_do_not_consume_the_cleanup_deadline() {
+    child("healthy")
+        .temporary(Some("test"), false, REQUEST, |_, _| {
+            std::thread::sleep(Duration::from_millis(200));
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
+fn blocked_request_write_is_bounded() {
+    let reason = child("write")
+        .temporary(
+            Some("test"),
+            false,
+            &vec![0; 4 * 1024 * 1024],
+            |_, _| panic!(),
+        )
+        .unwrap_err();
+    assert!(reason.contains("did not accept input in time"), "{reason}");
+    assert!(reason.contains("Stopped the helper"), "{reason}");
+}
+
+#[test]
+fn stalled_kept_and_one_shot_helpers_are_stopped() {
+    let reason = child("kept")
+        .kept(runner(), |_, _, _, _| Err("Readback failed.".into()))
+        .unwrap_err();
+    assert!(reason.starts_with("Readback failed."), "{reason}");
+    assert!(reason.contains("Stopped the helper"), "{reason}");
+    assert!(reason.contains("daxwright fixture remove"), "{reason}");
+    assert!(!reason.contains("cleanup --fixture"), "{reason}");
+    let reason = cleanup_reply(child("cleanup"), "0123456789abcdef0123456789abcdef").unwrap_err();
+    assert!(reason.contains("Stopped the helper"), "{reason}");
+    assert!(
+        reason.contains("daxwright cleanup --fixture 0123456789abcdef0123456789abcdef"),
+        "{reason}"
+    );
+}
+
+fn child(mode: &str) -> process::Process {
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "suite::helper::tests::helper_child",
+            "--nocapture",
+        ])
+        .env("DAXWRIGHT_TEST_CHILD", mode)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    assert!(
+        BufReader::with_capacity(1, child.stdout.as_mut().unwrap())
+            .lines()
+            .any(|s| s.unwrap() == "started")
+    );
+    process::Process::new(
+        child,
+        process::Limits {
+            reply: Duration::from_millis(150),
+            grace: Duration::from_millis(150),
+            exit: Duration::from_millis(150),
+        },
+    )
+}
+
+fn check_child(mode: &str) -> String {
+    let exchange = child(mode);
+    let start = Instant::now();
+    let workspace = (mode != "desktop").then_some("test");
+    let reason = exchange
+        .temporary(workspace, false, REQUEST, |_, _| Ok(()))
+        .unwrap_err();
+    assert!(start.elapsed() < Duration::from_secs(1), "{mode}: {reason}");
+    assert!(reason.contains("may remain"), "{reason}");
+    assert!(
+        reason.contains("daxwright cleanup --fixture 0123456789abcdef0123456789abcdef"),
+        "{reason}"
+    );
+    reason
+}
+
 #[derive(Default)]
 struct Script {
     sent: RefCell<Vec<u8>>,
     closed: Cell<bool>,
 }
 
-struct Pipe<'a>(&'a Script);
-
-impl Write for Pipe<'_> {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.0.sent.borrow_mut().extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
+struct Transcript<'a> {
+    script: &'a Script,
+    replies: &'a [u8],
+    exit: Option<io::Result<bool>>,
 }
 
-impl Drop for Pipe<'_> {
-    fn drop(&mut self) {
-        self.0.closed.set(true);
+impl Exchange for Transcript<'_> {
+    fn send(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.script.sent.borrow_mut().extend_from_slice(bytes);
+        Ok(())
+    }
+
+    fn release(&mut self) {
+        self.script.closed.set(true);
+    }
+
+    fn next(&mut self) -> Result<Event, String> {
+        let mut line = String::new();
+        self.replies
+            .read_line(&mut line)
+            .map_err(|e| e.to_string())?;
+        event(&line)
+    }
+
+    fn wait(&mut self) -> io::Result<bool> {
+        assert!(self.script.closed.get(), "waiting with stdin open");
+        self.exit.take().unwrap()
+    }
+
+    fn run_id(&self) -> Option<String> {
+        None
     }
 }
 
 impl Script {
-    fn exchange<'a>(
-        &'a self,
-        replies: &'a [u8],
-        exit: io::Result<bool>,
-    ) -> Exchange<Pipe<'a>, &'a [u8], impl FnOnce() -> io::Result<bool>> {
-        Exchange {
-            pipe: Pipe(self),
+    fn exchange<'a>(&'a self, replies: &'a [u8], exit: io::Result<bool>) -> Transcript<'a> {
+        Transcript {
+            script: self,
             replies,
-            wait: || {
-                assert!(self.closed.get(), "waiting with stdin open");
-                exit
-            },
+            exit: Some(exit),
         }
     }
 }
@@ -150,7 +332,7 @@ fn work_failure_survives_wait_error() {
     assert_eq!(
         failed_work(b"", Err(io::Error::other("wait failed"))),
         format!(
-            "Query failed. No valid fixture helper reply. {INSTALL} Check the model ledger. Fixture cleanup unknown: wait failed"
+            "Query failed. Fixture helper closed stdout without a reply. {INSTALL} Fixture cleanup unknown: wait failed"
         )
     );
     assert_eq!(
@@ -184,7 +366,7 @@ fn failed_readback_survives_wait_error() {
     for (reply, detail) in [
         (
             "",
-            format!("No valid fixture helper reply. {INSTALL} Check the model ledger."),
+            format!("Fixture helper closed stdout without a reply. {INSTALL}"),
         ),
         (
             r#"{"error":"Use fixture remove example."}"#,
@@ -198,7 +380,9 @@ fn failed_readback_survives_wait_error() {
             .unwrap_err();
         assert_eq!(
             reason,
-            format!("Readback differed. {detail} Unknown deployment outcome: wait failed")
+            format!(
+                "Readback differed. {detail} Unknown deployment outcome: wait failed {KEPT_RECOVERY}"
+            )
         );
     }
 }
@@ -272,14 +456,20 @@ fn kept_can_return_models_without_readback() {
 #[test]
 fn one_shot_replies_require_the_expected_event_and_successful_exit() {
     let schema = br#"{"schema":"table Items\n"}"#;
+    let script = Script::default();
+    let run = "0123456789abcdef0123456789abcdef";
     assert_eq!(
-        schema_reply(schema, true).unwrap().model.tables[0].name,
+        schema_reply(script.exchange(schema, Ok(true)))
+            .unwrap()
+            .model
+            .tables[0]
+            .name,
         "Items"
     );
-    assert!(schema_reply(schema, false).is_err());
-    assert!(schema_reply(DONE.as_bytes(), true).is_err());
-    cleanup_reply(DONE.as_bytes(), true).unwrap();
-    assert!(cleanup_reply(DONE.as_bytes(), false).is_err());
-    assert!(cleanup_reply(schema, true).is_err());
-    assert!(cleanup_reply(b"{\"done\":false}", true).is_err());
+    assert!(schema_reply(script.exchange(schema, Ok(false))).is_err());
+    assert!(schema_reply(script.exchange(DONE.as_bytes(), Ok(true))).is_err());
+    cleanup_reply(script.exchange(DONE.as_bytes(), Ok(true)), run).unwrap();
+    assert!(cleanup_reply(script.exchange(DONE.as_bytes(), Ok(false)), run).is_err());
+    assert!(cleanup_reply(script.exchange(schema, Ok(true)), run).is_err());
+    assert!(cleanup_reply(script.exchange(b"{\"done\":false}", Ok(true)), run).is_err());
 }
