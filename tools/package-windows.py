@@ -30,7 +30,7 @@ def notices(archive, packages):
             continue
         root = Path(package["manifest_path"]).parent
         name = package["name"]
-        if name == "dax-core":
+        if name in ("dax-analysis", "dax-core", "dax-editor"):
             # DaxParse-RS licenses the workspace at the repository root.
             root = root.parent.parent
             files = [root / "LICENSE"]
@@ -59,6 +59,9 @@ def smoke_test(archive, version):
             raise RuntimeError("Executable version does not match dax-cli")
         if json.loads(run("check", SAMPLE))["status"] != "ok":
             raise RuntimeError("Offline check failed")
+        report = json.loads(run("match", "-", stdin="EVALUATE {1}"))
+        if report["status"] != "ok" or len(report["groups"]) != 1 or report["groups"][0]["left"]["count"] != 1:
+            raise RuntimeError("Offline query matching failed")
         requests = [
             {"id": 1, "method": "initialize", "params": {
                 "protocolVersion": "2025-06-18", "capabilities": {},
