@@ -59,8 +59,16 @@ Replace the folder with one live source. Use the local Desktop instance's port a
 
 ```powershell
 daxwright check --desktop 12345 --expression 'SUM(Dispatch[Units])'
-daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --query 'EVALUATE { [Billed] }'
+daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --query 'EVALUATE { [Billed] }' --timeout-ms 60000
 ```
+
+Live checks have one 30-second budget for sign-in, metadata reads and checking
+DAX. Set `--timeout-ms` (MCP: `timeoutMs`) to a positive integer to change it.
+On timeout, `check` returns `refused` (2) without retrying. The CLI reports
+`engine.budget` and `engine.used` even on a live refusal. Metadata costs time,
+not DAX queries or rows, so both counts stay zero. Elapsed time can exceed the
+limit while a connection, local check, cancellation or cleanup finishes.
+Folder checks take no timeout and return no `engine` report.
 
 Desktop and the service request compressed binary XML (`SxXpress`) for queries
 and metadata. Set `$env:DAXWRIGHT_NO_BINARY_XML = '1'` before running a

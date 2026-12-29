@@ -1,8 +1,9 @@
 //! Both front ends decode their inputs before crossing this boundary. In
 //! particular, MCP strings can never select CLI flags, paths or stdin.
 use crate::load;
-use dax_contract::{Budget, Cell, CommandResult, NodeId};
-use dax_live::{Dax, Execution};
+use dax_contract::{Budget, Cell, CommandResult, NodeId, Outcome};
+use dax_live::{Dax, Execution, Runner};
+use dax_semantics::Input;
 use std::path::Path;
 
 #[derive(Default)]
@@ -61,6 +62,7 @@ impl<'a> Pair<'a> {
 }
 
 pub enum Operation<'a> {
+    Check(Input<'a>),
     Run(Dax<'a>),
     Test {
         suite: &'a str,
@@ -98,7 +100,7 @@ impl Operation<'_> {
         limits: Limits,
     ) -> Result<CommandResult, String> {
         let limits = limits.apply(match self {
-            Self::Run(_) => dax_live::DEFAULT_BUDGET,
+            Self::Check(_) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
             Self::Equiv { .. } | Self::Test { .. } => dax_test::DEFAULT_BUDGET,
             Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
             _ => dax_debug::EXPLAIN_BUDGET,
@@ -116,6 +118,7 @@ impl Operation<'_> {
         let edits = folder.map(load).transpose()?;
         let edits = edits.as_ref();
         Ok(match self {
+            Self::Check(input) => check(target, input, limits.budget),
             Self::Run(input) => dax_live::run(target, input, edits, limits.budget),
             Self::Test { suite, selected } => {
                 dax_test::suite::Suite::run_existing(suite, selected, target, edits, limits.budget)?
@@ -136,5 +139,110 @@ impl Operation<'_> {
                 dax_debug::why_blank(target, query, &cell, edits, limits)
             }
         })
+    }
+}
+
+fn check(target: Execution<'_>, input: Input<'_>, budget: Budget) -> CommandResult {
+    let mut runner = Runner::new(budget);
+    match runner.load(target) {
+        Ok(live) => check_loaded(runner, live, input),
+        Err(reason) => runner.finish(Err(reason)),
+    }
+}
+
+fn check_loaded(runner: Runner, live: dax_live::LiveModel, input: Input<'_>) -> CommandResult {
+    // Closing the session and checking local DAX can each outlast the deadline.
+    if let Err(reason) = runner.remaining() {
+        return runner.finish(Err(reason));
+    }
+    let loaded = dax_model::Load {
+        model: live.model,
+        diagnostics: Vec::new(),
+    };
+    let mut result = dax_semantics::check(&loaded, input);
+    if let Err(reason) = runner.remaining() {
+        return runner.finish(Err(reason));
+    }
+    if let Some(note) = dax_live::availability_note(&live.unavailable) {
+        add_check_note(&mut result, note);
+    }
+    let status = match &result.outcome {
+        Outcome::Refused { reason, .. } => Err(reason.clone()),
+        _ => Ok(()),
+    };
+    let metadata = runner.finish(status);
+    if let Outcome::Degraded { reason, .. } = &metadata.outcome {
+        add_check_note(&mut result, reason.clone());
+    }
+    match (&mut result.outcome, metadata.outcome) {
+        (
+            Outcome::Ok { engine } | Outcome::Degraded { engine, .. },
+            Outcome::Ok { engine: usage } | Outcome::Degraded { engine: usage, .. },
+        ) => *engine = usage,
+        (_, outcome) => result.outcome = outcome,
+    }
+    result
+}
+
+fn add_check_note(result: &mut CommandResult, note: String) {
+    match &mut result.outcome {
+        Outcome::Ok { .. } => {
+            result.outcome = Outcome::Degraded {
+                reason: note,
+                engine: None,
+            }
+        }
+        Outcome::Degraded { reason, .. } | Outcome::Refused { reason, .. } => {
+            reason.push(' ');
+            reason.push_str(&note);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expired_metadata_budget_refuses_instead_of_checking_dax() {
+        let runner = Runner::new(Budget {
+            time_ms: 0,
+            ..dax_live::DEFAULT_BUDGET
+        });
+        let live = dax_live::LiveModel {
+            model: Default::default(),
+            unavailable: vec![],
+        };
+        let result = check_loaded(runner, live, Input::Expression("[Missing]"));
+        assert!(
+            matches!(result.outcome, Outcome::Refused { reason, engine: Some(usage) }
+                        if reason.contains("time budget exhausted") && usage.used.queries == 0)
+        );
+        assert!(result.diagnostics.is_empty());
+    }
+
+    #[test]
+    fn live_usage_preserves_metadata_notes_and_dax_errors() {
+        let check = |text| {
+            let live = dax_live::LiveModel {
+                model: Default::default(),
+                unavailable: vec!["TMSCHEMA_FUNCTIONS"],
+            };
+            check_loaded(
+                Runner::new(dax_live::DEFAULT_BUDGET),
+                live,
+                Input::Expression(text),
+            )
+        };
+        assert!(
+            matches!(check("1").outcome, Outcome::Degraded { reason, engine: Some(report) }
+                        if reason.contains("TMSCHEMA_FUNCTIONS") && report.queries.is_empty())
+        );
+        let result = check("[Missing]");
+        assert!(
+            matches!(result.outcome, Outcome::Refused { reason, engine: Some(_) }
+                        if reason.contains("TMSCHEMA_FUNCTIONS"))
+        );
+        assert_eq!(result.diagnostics[0].code, "unknown-member");
     }
 }

@@ -222,7 +222,9 @@ discovery and execution on the same session. It returns the result only
 after comparing model, partition and measure metadata and verifying the
 catalog. This covers probes (including listing), explanations, findings,
 comparisons, tests that load a live model, and edited runs and profiles.
-Metadata-only loads check the same fields. A detected change prevents an
+Live `check` uses `Runner::load` in both the CLI and MCP. It checks the
+same fields with [one deadline](../../docs/commands.md#check-dax) across
+all metadata requests. A detected change prevents an
 answer; missing version fields and changes to partition refresh times or
 bookmarks alone do not. This is not isolation from changes to the data.
 Debugging also checks the original visual results on each replay.

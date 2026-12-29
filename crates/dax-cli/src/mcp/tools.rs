@@ -1,7 +1,7 @@
 use crate::live::{Limits, Operation, Pair};
 use crate::{input_error, load, refused};
-use dax_contract::{Cell, CommandResult, NodeId, ObjectKind, Outcome, profile::Cache};
-use dax_live::{Cancellation, Dax, Execution, Runner, Target};
+use dax_contract::{Cell, CommandResult, NodeId, ObjectKind, profile::Cache};
+use dax_live::{Cancellation, Dax, Execution, Target};
 use dax_semantics::{Input, check, lookup_model};
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -37,38 +37,6 @@ struct CheckArgs {
     timeout_ms: Option<NonZeroU32>,
     #[serde(default)]
     full: bool,
-}
-
-fn live_check(
-    target: Execution<'_>,
-    input: Input<'_>,
-    timeout: Option<NonZeroU32>,
-) -> CommandResult {
-    let mut runner = Runner::new(dax_contract::Budget {
-        time_ms: timeout.map_or(dax_live::DEFAULT_BUDGET.time_ms, NonZeroU32::get),
-        ..dax_live::DEFAULT_BUDGET
-    });
-    let live = match runner.load(target) {
-        Ok(live) => live,
-        Err(reason) => return runner.finish(Err(reason)),
-    };
-    let mut result = crate::check_live(live, input);
-    let status = match &result.outcome {
-        Outcome::Refused { reason, .. } => Err(reason.clone()),
-        _ => Ok(()),
-    };
-    let metadata = runner.finish(status);
-    if let Outcome::Degraded { reason, .. } = &metadata.outcome {
-        crate::add_check_note(&mut result, reason.clone());
-    }
-    match (&mut result.outcome, metadata.outcome) {
-        (
-            Outcome::Ok { engine } | Outcome::Degraded { engine, .. },
-            Outcome::Ok { engine: usage } | Outcome::Degraded { engine: usage, .. },
-        ) => *engine = usage,
-        (_, outcome) => result.outcome = outcome,
-    }
-    result
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -592,7 +560,14 @@ pub(super) fn call(
                 let target = Execution::from(model.target()?)
                     .reuse_service(cache)
                     .cancellable(cancellation);
-                return Ok((live_check(target, input, args.timeout_ms), args.full));
+                let limits = Limits {
+                    timeout: args.timeout_ms.map(NonZeroU32::get),
+                    ..Limits::default()
+                };
+                return Ok((
+                    Operation::Check(input).execute(target, None, limits)?,
+                    args.full,
+                ));
             }
             if args.timeout_ms.is_some() {
                 return Err("Supply target with timeoutMs or omit both for a folder check.".into());
