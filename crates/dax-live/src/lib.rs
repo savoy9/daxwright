@@ -6,6 +6,8 @@ use xmla_rs::{AccessToken, ConnectOptions, Connection, Encoding, Error};
 
 mod build;
 mod cache;
+#[cfg(feature = "live-tests")]
+pub mod drift;
 mod edits;
 mod login;
 mod preview;
@@ -17,7 +19,7 @@ pub use cache::ServiceCache;
 pub use edits::Edits;
 pub use query::{Dax, Query};
 pub use rows::Catalog;
-pub use run::{Cancellation, DEFAULT_BUDGET, Runner, Sessions, Snapshot, TypedResult, run};
+pub use run::{Cancellation, DEFAULT_BUDGET, Replays, Runner, Sessions, TypedResult, run};
 #[cfg(test)]
 mod tests;
 
@@ -33,14 +35,18 @@ pub fn load(connection: &mut Connection) -> Result<LiveModel, String> {
     load_catalog(connection, None, false)
 }
 
+const LOAD_CHANGED: &str = "The model changed while loading metadata. Load the model again.";
+
 fn load_catalog(
     connection: &mut Connection,
     expected: Option<&str>,
     edits: bool,
 ) -> Result<LiveModel, String> {
     let catalog = Catalog::read(connection, expected)?;
+    let before = run::Snapshot::read(connection, || Ok(()))?;
     let (rows, unavailable) =
         rows::Rows::read_checked(connection, edits.then_some(catalog.level), || Ok(()))?;
+    before.verify(run::Snapshot::read(connection, || Ok(()))?, LOAD_CHANGED)?;
     catalog.verify(&Catalog::read(connection, expected)?)?;
     catalog.assemble(rows, unavailable)
 }

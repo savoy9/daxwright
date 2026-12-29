@@ -137,33 +137,8 @@ fn no_pass_for_empty_blank_rejected_or_cut_pairs() {
         summarize(
             &mut report,
             &if cut { vec!["Row cap.".into()] } else { vec![] },
-            false,
-        )
-        .unwrap();
+        );
         assert_eq!(report.verdict, verdict);
-    }
-}
-
-#[test]
-fn a_version_change_prevents_both_agreement_and_difference() {
-    for right in [42, 43] {
-        let queries = [
-            rows(vec![(1, Integer(42))]),
-            rows(vec![(1, Integer(right))]),
-        ];
-        let mut report = Comparison {
-            verdict: Verdict::Inconclusive,
-            summary: std::string::String::new(),
-            columns: vec![],
-            skipped: vec![],
-            pairs: vec![compare("test", 0, &queries, &["k".into()], 0.).unwrap()],
-            tolerance: 0.,
-        };
-        let result = Runner::new(DEFAULT_BUDGET).finish(summarize(&mut report, &[], true));
-        let Outcome::Refused { reason, .. } = result.outcome else {
-            panic!("returned a comparison across versions");
-        };
-        assert!(reason.contains("model changed"));
     }
 }
 

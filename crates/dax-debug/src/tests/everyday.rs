@@ -78,8 +78,7 @@ fn desktop_boolean_filters() {
             "DIVIDE(SUMX(Dispatch,Dispatch[Units]),COUNTROWS(Dispatch))",
         ),
     ];
-    runner.with_catalog(desktop(), |r,c,catalog| {
-        let live = r.load(c,catalog)?;
+    runner.with_model(desktop(), false, "Model changed.", |r,c,live,_| {
         for (predicate, step, domain, expected) in cases {
             let control = format!(r#"ADDCOLUMNS(SUMMARIZE(ALL(Dispatch),{domain}),"expected",{expected})"#);
             for filter in [predicate.to_owned(),format!("KEEPFILTERS({predicate})")] {
@@ -178,8 +177,7 @@ fn scalars(cases: impl IntoIterator<Item = (std::string::String, &'static str)>)
     });
     let (mut values, mut blanks, mut skipped, mut detected) = (0, 0, 0, 0);
     runner
-        .with_catalog(desktop(), |r, c, catalog| {
-            let live = r.load(c, catalog)?;
+        .with_model(desktop(), false, "Model changed.", |r, c, live, _| {
             for (q, step) in cases {
                 let mut cell = cell(0);
                 let a = analyze(&live.model, &q, &cell).unwrap();

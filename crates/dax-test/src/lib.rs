@@ -68,12 +68,9 @@ fn run(
     request: &Request<'_>,
 ) -> Result<(Comparison, bool), String> {
     prepare(runner, request)?;
-    runner.with_catalog(target, |runner, connection, catalog| {
-        let (before, live) = runner.snapshot_and_load(
-            connection,
-            catalog,
-            matches!(request.candidate, Candidate::Edits(_)),
-        )?;
+    let edits = matches!(request.candidate, Candidate::Edits(_));
+    let changed = "The model changed during the comparison. Run the comparison again.";
+    runner.with_model(target, edits, changed, |runner, connection, live, _| {
         let plan = plan(&live, request)?;
         let mut cautions = plan.cautions;
         let mut report = Comparison {
@@ -177,7 +174,6 @@ fn run(
                 report.pairs.push(pair);
             }
         }
-        let changed = before.model_changed(runner.snapshot(connection)?);
         if cut {
             cautions.insert("Query or row budget cut coverage.".into());
         }
@@ -186,11 +182,7 @@ fn run(
                 .skipped
                 .push("Blank and single-value filters unavailable.".into());
         }
-        summarize(
-            &mut report,
-            &cautions.into_iter().collect::<Vec<_>>(),
-            changed,
-        )?;
+        summarize(&mut report, &cautions.into_iter().collect::<Vec<_>>());
         Ok((report, cut))
     })
 }
@@ -232,10 +224,7 @@ fn sample_limits(
     }))
 }
 
-fn summarize(report: &mut Comparison, cautions: &[String], changed: bool) -> Result<(), String> {
-    if changed {
-        return Err("The model changed during the comparison. Run the comparison again.".into());
-    }
+fn summarize(report: &mut Comparison, cautions: &[String]) {
     let contexts: usize = report
         .pairs
         .iter()
@@ -270,7 +259,6 @@ fn summarize(report: &mut Comparison, cautions: &[String], changed: bool) -> Res
         message.push_str(caution);
     }
     report.summary = message;
-    Ok(())
 }
 
 pub fn equiv<'a>(

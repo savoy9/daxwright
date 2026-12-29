@@ -1416,8 +1416,7 @@ fn desktop_projections() {
         time_ms: 120_000,
     });
     let mut checked = 0;
-    runner.with_catalog(target, |r, c, catalog| {
-        let live = r.load(c, catalog)?;
+    runner.with_model(target, false, "Model changed.", |r, c, live, _| {
         let mut check = |q: &str, ordinal, label: &str, child: &str, expected: Option<Value>| {
             let mut cell = Cell { column: label.into(), ..cell(ordinal) };
             let a = analyze(&live.model, q, &cell).unwrap();

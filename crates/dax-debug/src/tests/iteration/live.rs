@@ -28,8 +28,7 @@ fn lab(mut check: impl FnMut(&mut Runner, &mut Sessions, &Model)) {
         time_ms: 180_000,
     });
     runner
-        .with_catalog(desktop(), |r, c, catalog| {
-            let live = r.load(c, catalog)?;
+        .with_model(desktop(), false, "Model changed.", |r, c, live, _| {
             check(r, c, &live.model);
             Ok(())
         })

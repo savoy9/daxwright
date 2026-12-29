@@ -186,8 +186,9 @@ partition kinds fail the load. Annotations, translations, lineage and
 perspectives are not previewed.
 
 Edit requests supplement the binding projection above. For the Rust API,
-use `target.load_for(true)` before `Edits::between`. A pooled service session
-reuses edit metadata only when its catalog and snapshot still match.
+use `Runner::with_model` with `edits` set to `true` and call `Edits::between`
+inside it. A pooled service session reuses edit metadata only when its
+catalog and snapshot still match.
 
 - `Edits::between` accepts new measures on existing tables, new functions
   and changed bodies. It binds the edited model, follows reverse measure
@@ -216,20 +217,24 @@ reuses edit metadata only when its catalog and snapshot still match.
   including indented TMDL bodies. A `dax` span of `0..0` means no original
   range was available.
 
-`Runner` shares a budget across prepared queries. [Scalar probes](../dax-debug/)
-and [comparisons](../dax-test/) bracket discovery and all executions with `Runner::snapshot` on that
-session. `test --edits` uses the same check. It compares model, partition
-and measure metadata, ignoring changes to partition refresh times and
-bookmarks alone. Debugging also checks the original visual results on each
-replay. A detected model change prevents an answer; missing version fields do not.
-On pooled MCP sessions, `snapshot_and_load` reuses binding metadata only
+`Runner` shares a budget across prepared queries. `with_model` brackets
+discovery and execution on the same session. It returns the result only
+after comparing model, partition and measure metadata and verifying the
+catalog. This covers probes (including listing), explanations, findings,
+comparisons, tests that load a live model, and edited runs and profiles.
+Metadata-only loads check the same fields. A detected change prevents an
+answer; missing version fields and changes to partition refresh times or
+bookmarks alone do not. This is not isolation from changes to the data.
+Debugging also checks the original visual results on each replay.
+
+On pooled MCP sessions, `with_model` reuses binding metadata only
 when the catalog and fresh snapshot match exactly, including a present
 model version. It never caches values. Between explanation or finding
 replays the versioned path checks the entire model row, then checks the
 full snapshot again before publishing. Without a version it reloads the
-model and checks full snapshots after each replay.
-`with_catalog` and `load` keep discovery and execution under one deadline,
-using the [query identity](#query-identity) rules above.
+model and checks full snapshots after each replay. The last such check
+also covers publication if no further query ran. All reads use the same
+deadline and the [query identity](#query-identity) rules above.
 [`equiv`](../dax-test/README.md) uses `Edits::measures` to enumerate the
 affected measures and `execute_side` to keep query-local rejections as
 replays with no result sets. `run` still discards all results on error.
@@ -283,5 +288,18 @@ cargo test --locked -p dax-live --features live-tests run_dependent -- --ignored
 `a_changed_service_version_discards_the_binding_and_stops_replay` uses the
 same settings with a versioned synthetic model. It changes only the cached
 version and binding in memory, not the model on the service.
+
+For the [command drift tests](../dax-cli/tests/drift.rs), use a versioned
+synthetic service model with trace access, compatibility level 1702,
+`en-US` culture and the test's `T` table with `Base = 4` deployed instead
+of `9`. Set `DAX_WORKSPACE` and `DAX_MODEL` and run:
+
+```text
+cargo test --locked -p dax-cli --features live-tests --test drift -- --ignored --test-threads=1
+```
+
+These tests change a measure or a refresh bookmark in memory on the
+closing read, leaving the model row and the deployed definitions alone.
+
 Offline CI replays projected events for a literal-only Desktop query in
 [run.rs](src/run.rs), plus the synthetic metadata recording above.

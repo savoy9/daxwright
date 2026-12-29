@@ -2,7 +2,6 @@
 use super::*;
 use context::Operation;
 use dax_contract::{BlankCause, Finding, FindingKind, Value};
-use dax_live::LiveModel;
 use dax_test::{Candidate, Request};
 use replay::Answer;
 
@@ -157,30 +156,10 @@ fn diagnose<'a>(
     work: impl FnOnce(&mut Session<'_>, &LiveModel) -> Result<Report>,
 ) -> CommandResult {
     let mut runner = Runner::new(limits.budget);
-    let mut failure = None;
-    let result = runner.with_catalog(target, |r, c, catalog| {
-        let (before, live) = r.snapshot_and_load(c, catalog, edits)?;
-        let mut session = Session {
-            runner: r,
-            connection: c,
-            before,
-            limits,
-        };
-        work(&mut session, &live)
-            .and_then(|report| {
-                session.verify()?;
-                Ok(report)
-            })
-            .map_err(|d| {
-                let message = d.message.clone();
-                failure = Some(*d);
-                message
-            })
-    });
-    let mut report = match result {
+    let mut report = match with_session(&mut runner, target, limits, edits, work) {
         Ok(report) => report,
-        Err(reason) => {
-            let mut d = failure.unwrap_or_else(|| *error("probe-metadata", &reason));
+        Err(d) => {
+            let mut d = *d;
             d.severity = Severity::Error;
             let truncated = runner.timed_out()
                 || matches!(d.code.as_str(), "explain-budget" | "probe-truncated");
@@ -190,7 +169,7 @@ fn diagnose<'a>(
                 .iter()
                 .map(|q| ReplayText { dax: q.dax.clone() })
                 .collect();
-            let mut out = runner.finish(Err(reason));
+            let mut out = runner.finish(Err(d.message.clone()));
             if let Outcome::Refused {
                 engine: Some(usage),
                 ..

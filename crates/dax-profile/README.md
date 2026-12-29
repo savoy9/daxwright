@@ -61,6 +61,10 @@ minus the candidate median total. Use one of:
 as `run`. Differences in descriptions or display folders keep the deployed
 presentation and return `degraded` with the measurements. Structural changes
 must be deployed separately. Profiling never writes to the model.
+With edits, metadata reads precede warm-up and follow trace deletion and
+any equivalence check. They count against the deadline, not the timings.
+A model change discards the entire profile and asks for a rerun. A partition
+refresh marker alone does not. Without edits there is no extra metadata check.
 
 Queries run **one at a time** on one connection. As each result finishes,
 a separate reader collects its trace events in issue order while the next

@@ -247,8 +247,7 @@ fn damaged_item_replays() {
         ..EXPLAIN_BUDGET
     });
     runner
-        .with_catalog(target(), |r, c, catalog| {
-            let live = r.load(c, catalog)?;
+        .with_model(target(), false, "Model changed.", |r, c, live, _| {
             let q = card_for("YTD", "Wrapped", "TREATAS({DATE(2025,1,4)},Dates[Date])");
             let mut a = analyze_query(&live.model, &q, &cell(0)).unwrap();
             let mut run = |text: &str| {
@@ -479,8 +478,7 @@ fn iterator_items_apply_once_at_the_selected_call() {
 fn iterator_items_reject_damaged_rows_even_when_the_root_cancels() {
     let mut runner = Runner::new(EXPLAIN_BUDGET);
     runner
-        .with_catalog(target(), |r, c, catalog| {
-            let live = r.load(c, catalog)?;
+        .with_model(target(), false, "Model changed.", |r, c, live, _| {
             let q = r#"DEFINE MEASURE Dispatch[Score]=SUMX(VALUES(Dispatch[Sku]),[Total Units]*0)
             EVALUATE SUMMARIZECOLUMNS(TREATAS({"Triple"},Scenario[Choice]),"v",IGNORE([Score]))"#;
             let mut a = analyze_query(&live.model, q, &cell(0)).unwrap();
