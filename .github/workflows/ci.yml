@@ -79,5 +79,12 @@ jobs:
         run: python3 fixtures/fetch.py
       - name: Test
         run: mbx test --workspace --locked --release -- --include-ignored
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Local DuckDB fixtures (no Power BI account or helper)
+        run: |
+          mbx build --locked --release -p dax-cli
+          python3 -B crates/dax-test/tests/duckdb.py target/release/daxwright --cold
       - name: Build portable crates for WASM
         run: mbx build --locked -p dax-tmdl -p dax-model -p dax-semantics --target wasm32-unknown-unknown

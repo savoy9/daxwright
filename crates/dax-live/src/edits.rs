@@ -159,6 +159,31 @@ pub struct Edits<'a> {
 }
 
 impl<'a> Edits<'a> {
+    /// A compiler without a function catalog needs the model functions in DEFINE.
+    pub fn model_functions(model: &'a Model) -> Result<Self, String> {
+        let mut edits = Self::default();
+        for table in &model.tables {
+            edits.model_names.insert(table.name.to_lowercase());
+            edits
+                .model_names
+                .extend(table.columns.iter().map(|c| c.name.to_lowercase()));
+            edits
+                .model_names
+                .extend(table.measures.iter().map(|m| m.name.to_lowercase()));
+        }
+        for f in &model.functions {
+            if !edits.model_names.insert(f.name.to_lowercase()) {
+                return Err("Duplicate model function.".into());
+            }
+            edits.definitions.push(Definition {
+                table: None,
+                name: &f.name,
+                body: f.expression.as_ref().ok_or("Missing function body.")?,
+            });
+        }
+        Ok(edits)
+    }
+
     pub fn definition_count(&self) -> usize {
         self.definitions.len()
     }

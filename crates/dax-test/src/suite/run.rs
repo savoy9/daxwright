@@ -246,6 +246,7 @@ impl Suite {
         catalog.validate_ids(selected)?;
         let mut unsupported = false;
         let mut report = TestReport {
+            semantics: None,
             source: if edits.is_some() {
                 TestSource::Edited
             } else {
@@ -319,6 +320,16 @@ impl Suite {
 
     /// Bind every selected baseline before a provider can authenticate.
     pub fn run(&self, request: Run<'_>) -> Result<(CommandResult, Option<Snapshot>), String> {
+        self.run_with(request, &mut super::DuckDb::default(), None)
+    }
+
+    /// Keep one in-memory database across successive synthetic fixture variants.
+    pub fn run_with(
+        &self,
+        request: Run<'_>,
+        db: &mut super::DuckDb,
+        recipe: Option<&super::Recipe>,
+    ) -> Result<(CommandResult, Option<Snapshot>), String> {
         use TestVerdict::*;
         let config = request.config;
         let mode = &request.mode;
@@ -347,6 +358,7 @@ impl Suite {
             return Err("No snapshot cases selected.".into());
         }
         let mut report = TestReport {
+            semantics: None,
             source: if request.edits.is_some() {
                 TestSource::Edited
             } else {
@@ -360,6 +372,12 @@ impl Suite {
                 .map(|c| c.result(NotRun, "Not run."))
                 .collect(),
         };
+        if config.target == Some(super::Location::DuckDb) {
+            return Ok((db.execute(self, &request, recipe, &baselines, report), None));
+        }
+        if config.semantics.is_some() || recipe.is_some() {
+            return Err("Only --target duckdb accepts local semantics.".into());
+        }
         let mut runner = Runner::new(request.budget);
         let dev = self
             .cases
@@ -453,7 +471,11 @@ impl Suite {
         Ok((result, recording))
     }
 
-    fn finish(runner: Runner, status: Result<(), String>, mut report: TestReport) -> CommandResult {
+    pub(super) fn finish(
+        runner: Runner,
+        status: Result<(), String>,
+        mut report: TestReport,
+    ) -> CommandResult {
         let status = status.and_then(|()| {
             if report
                 .cases

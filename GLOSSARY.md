@@ -64,6 +64,9 @@ Recorded engine values for a set of measures and contexts, compared again after 
 **Fixture**:
 One complete set of synthetic input rows for testing a model's answers, independent of its real sources.
 
+**Fixture semantics**:
+The Import or Direct Lake rules used to interpret fixture rows, independent of how the source model stores its data.
+
 **Fixture model**:
 A disconnected model Daxwright owns and fills with synthetic rows. A temporary fixture model belongs to one test run; a kept fixture model stays available for repeated queries until explicitly removed.
 

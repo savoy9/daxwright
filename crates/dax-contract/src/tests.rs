@@ -37,12 +37,22 @@ pub enum TestSource {
     Offline,
     Deployed,
     Edited,
+    LocalDuckDb,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Semantics {
+    Import,
+    DirectLake,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestReport {
     pub source: TestSource,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub semantics: Option<Semantics>,
     /// Definitions per query, counted once per target (fixture and dev model).
     pub injected_definitions: usize,
     pub comparisons: usize,

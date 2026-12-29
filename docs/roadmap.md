@@ -25,7 +25,7 @@ Tests show which cases a rewrite preserved and where it changed a result. They c
 
 Two principles shape everything else:
 
-- **The Power BI engine produces every value.** We parse, bind and generate queries. We do not evaluate DAX ourselves.
+- **Power BI is the reference for values.** We parse, bind and generate queries. Only synthetic tests can opt into [local fixture answers](adr/0012-local-fixture-answers.md) from an external engine.
 - **Refuse rather than guess.** If a subexpression can't be probed faithfully, the tool says so and says why.
 
 ## What the experiments decided
@@ -253,7 +253,7 @@ See [coverage and known gaps](../crates/dax-semantics/#checking).
 - `find`, the REST helper (planned; supply the target explicitly today)
 - Testing undeployed edits, as described in "How edited measures are tested"
 - [Typed JSON cases](../crates/dax-test/#run-a-suite) beside the model: a measure and filters or a query, with scalar, table, expected error, structure or snapshot assertions. Check bindings and input types offline before authentication.
-- Every case names its kind: **fixture**, using made-up rows kept in Git, or **dev model**, querying an existing development model. [Fixture management](../crates/dax-test/#fixtures-and-targets) checks typed inputs, stale schema, keys and relationships offline. The target (local Desktop or hosted workspace) is configurable independently of the cases.
+- Every case names its kind: **fixture**, using made-up rows kept in Git, or **dev model**, querying an existing development model. [Fixture management](../crates/dax-test/#fixtures-and-targets) checks typed inputs, stale schema, keys and relationships offline. Choose Desktop, hosted or [local DuckDB](../crates/dax-test/#duckdb-fixtures) independently of the fixture cases.
 - [Hosted fixtures](../crates/dax-test/#hosted-fixtures) share one temporary model of constant calculated tables per invocation. Verify rows and calculated objects before cases; recover interrupted deletion with `cleanup --fixture`. These test answers, not storage performance.
 - [Kept Import fixtures](../crates/dax-test/#kept-import-fixtures) generate seeded rows in Power Query for repeated service measurements. Deploy once, check freshness from the model, and explicitly rebuild or remove only owned models.
 - [Local fixtures](../crates/dax-test/#local-fixtures) use the same generator and readback in a disposable Windows Desktop project. Open without refresh, verify ownership before close or optional Bridge reload, and recover abandoned windows and projects with `cleanup --fixture`. No dev-model fallback.
@@ -304,13 +304,14 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 
 ### Later
 
-Kept fixtures on Desktop, incremental refresh and Direct Lake.
+Kept fixtures on Desktop, incremental refresh and live Direct Lake fixtures.
+Local Direct Lake semantics do not provision a lake or measure its performance.
 
 Language server, best-practice linting beyond correctness, model-wide safe rename, model-level semantic diff and TMDL export without .NET.
 
 ### Not planned
 
-Our own DAX engine, a full IDE, authoring or deploying users' own models, and a general Power BI MCP server. Temporary and kept synthetic models owned by Daxwright are in scope.
+Our own DAX engine, a full IDE, authoring or deploying users' own models, and a general Power BI MCP server. Temporary and kept synthetic models and an optional external compiler for local tests are in scope. A Rust port is not planned.
 
 ## Still unknown
 

@@ -2121,6 +2121,13 @@
         "callback"
       ]
     },
+    "Semantics": {
+      "type": "string",
+      "enum": [
+        "import",
+        "directlake"
+      ]
+    },
     "Series": {
       "type": "object",
       "properties": {
@@ -2343,6 +2350,16 @@
           "format": "uint",
           "minimum": 0
         },
+        "semantics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Semantics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "source": {
           "$ref": "#/$defs/TestSource"
         }
@@ -2411,7 +2428,8 @@
       "enum": [
         "offline",
         "deployed",
-        "edited"
+        "edited",
+        "localDuckDb"
       ]
     },
     "TestSummary": {
