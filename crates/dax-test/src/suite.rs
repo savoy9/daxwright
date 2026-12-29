@@ -11,6 +11,8 @@ use regex::Regex;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
+mod duckdb;
+pub use duckdb::{DuckDb, Recipe};
 mod fixtures;
 pub use fixtures::{Config, Fixtures, Location};
 mod helper;
@@ -304,6 +306,7 @@ impl Suite {
     pub fn checked(&self) -> TestReport {
         TestReport {
             source: dax_contract::TestSource::Offline,
+            semantics: None,
             injected_definitions: 0,
             comparisons: 0,
             cases: self

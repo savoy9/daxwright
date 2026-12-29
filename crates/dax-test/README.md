@@ -1,8 +1,9 @@
 # Test DAX without deploying changes
 
 `test` checks explicit expectations. `equiv` compares two versions over
-generated filter contexts. Both use Power BI for every value. Neither writes
-to a dev model. Small fixtures create their own temporary model. For repeated
+generated filter contexts. Power BI is the reference. For small synthetic
+tests, [DuckDB](#duckdb-fixtures) can run locally without Power BI. Neither
+command writes to a dev model. For larger data or repeated
 measurements, [keep an imported fixture](#kept-import-fixtures) instead.
 Keep the suite and synthetic inputs beside the model in Git.
 Keep live results, connection details and snapshots private.
@@ -142,7 +143,7 @@ Offline checks compare strings in lowercase, not with the engine's full
 collation, and cannot verify membership against calculated data.
 Use another fixture file for another set of inputs.
 
-Both targets use the same complete TOM-readable `definition` folder
+Both Power BI targets use the same complete TOM-readable `definition` folder
 (including `database.tmdl`), generator and typed checks. No target falls
 back to a dev model. Missing prerequisites mean `notRun` and exit 2;
 offline success says `checked`, not `passed`.
@@ -167,6 +168,81 @@ an Azure CLI service-connection task. Both assume a trusted runner with
 and read metadata for edits. They check fixtures before login, run only
 `units` on an existing hosted dev model and publish JUnit. Both are examples,
 not run on those CI services. Never run untrusted changes with model access.
+
+### DuckDB fixtures
+
+Use `--target duckdb` for small synthetic tests. No Power BI account,
+Desktop, Windows, M refresh or .NET helper is involved. Example Linux CI
+steps after checkout with `daxwright` on PATH and your fixture files in Git:
+
+```yaml
+- uses: actions/setup-node@v4
+  with:
+    node-version: '22'
+- run: daxwright test tests/cases.json --model definition --fixtures tests/data.json --target duckdb --case total --format summary
+```
+
+Provide Node.js 22+, npm and Git. First use fetches the
+[tested dax-sql revision](https://github.com/savoy9/dax-sql/commit/090b137325255de77941cf6daadfec1f65ab727f)
+([MIT](LICENSE-dax-sql)) over HTTPS with Git, and installs
+`@duckdb/node-api@2.0.1-r.2` with its platform library via npm. No DuckDB code is
+linked into the CLI. Use a user-level npm registry or `npm_config_registry`
+that serves the DuckDB packages, including platform dependencies. Git's
+`url.<base>.insteadOf` can point to a mirror with the pinned commit. To run offline,
+prime `DAXWRIGHT_DUCKDB_HOME` (default `~/.daxwright/duckdb`) with one
+successful run on the same platform. A standalone `duckdb` executable does
+not provide the typed Node library. Only use trusted package caches.
+
+Supply all physical inputs with `--fixtures` (`{"tables":[]}` for an
+entirely calculated model). The worker receives model definitions and typed
+synthetic rows, not source partitions or credentials. Model functions are
+injected alongside query functions. Use `--edits` for a candidate or
+`--next` for a batch of independent argument lists. One worker serves all
+cases and variants, replacing only changed input tables. Each variant has
+its own budget, JSON line and verdict; the largest exit code wins.
+
+```sh
+daxwright test tests/cases.json --model definition --fixtures tests/data.json --target duckdb \
+  --next tests/cases.json --model definition --fixtures tests/changed.json --target duckdb
+```
+
+For a synthetic recipe, pass `--model recipe.json --target duckdb` with
+the same `dev model` cases used against the kept model. This generates the
+seeded rows locally; it never connects to the deployment. Prefer
+[`fixture deploy`](#kept-import-fixtures) for large or durable test models.
+
+`tests.source` is `localDuckDb`. `tests.semantics` follows the physical
+partitions or model default (Import for recipes). Set `--semantics import`
+or `--semantics directlake` to override it, or use
+`{"target":"duckdb","semantics":"import"}` in the config. Mixed modes
+require a choice. Import trims trailing spaces and adds the blank row for
+unmatched keys, checked again after edits. Direct Lake can expose a blank
+row even with complete keys. Neither option changes storage.
+
+The [Power BI Import replay](../../benchmarks/import-answers/README.md)
+matched all 2,636 requests whose SQL changed and all 18 key controls.
+It also records **15 known differences** elsewhere (11 wrong answers and
+four refusals). That compiler replay is independent of this runner's checks.
+
+This is a local comparison, **not** a Power BI result. Confirm by changing
+the target to `local` or `hosted` and removing any semantics override.
+Only Power BI can record snapshots, test roles or users, or measure engine
+performance. Unsupported queries are `notRun`, not expected errors or
+passes. The runner conservatively rejects `SELECTCOLUMNS` aliases,
+`QUOTIENT`, DAX `CONVERT` to integer, calendar-based time intelligence,
+`FIRSTDATE`, `DATESINPERIOD`, `TOTALYTD`/`TOTALQTD`/`TOTALMTD`, `TOPNSKIP`,
+metadata functions, and risky currency and date arithmetic.
+Checks can also reject unused definitions and cannot catch every implicit
+conversion, overflow, collation difference or rounding inside an expression.
+Only literal `ERROR` messages can satisfy a local error expectation.
+
+Numeric output uses the Power BI type in the expectation, not DuckDB's
+physical type. For example, `2.0` can satisfy an integer expectation but
+`2.5` cannot. An unsafe conversion, including a double outside the exact
+integer range, refuses before tolerances apply. Currency uses signed
+ten-thousandths. A blank stays blank, distinct from an empty string.
+When no output type is specified, the reported type describes the local
+result, not a guarantee about Power BI metadata.
 
 ### If the fixture helper stops responding
 
@@ -458,7 +534,7 @@ no failure (check or record alone is not a test pass), **1** a failed
 assertion and **2** incomplete, including a clipped result. For a regression
 gate require exit 0 **and** positive comparisons. The whole invocation shares
 `--max-queries 16 --max-rows 1000 --timeout-ms 30000` unless overridden.
-The default timeout is 120000 ms when running fixtures on either target.
+The default timeout is 120000 ms for fixtures and the DuckDB target.
 
 ## Compare two versions of a measure
 

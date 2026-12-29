@@ -1,6 +1,8 @@
 use super::{USAGE, load, refused};
-use dax_contract::{CommandResult, Identity, Outcome, TestReport, TestSource, TestVerdict};
-use dax_test::suite::{Config, Fixtures, Location, Mode, Run, Suite};
+use dax_contract::{
+    CommandResult, Identity, Outcome, Semantics, TestReport, TestSource, TestVerdict,
+};
+use dax_test::suite::{Config, DuckDb, Fixtures, Location, Mode, Recipe, Run, Suite};
 use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::fs::{self, OpenOptions};
@@ -8,17 +10,35 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 pub fn command(args: &[String]) -> ExitCode {
-    let format = args
-        .windows(2)
-        .find(|p| p[0] == "--format")
-        .map_or("json", |p| p[1].as_str());
-    let result = run(args).unwrap_or_else(refused);
-    match format {
-        "summary" => print!("{}", summary(&result)),
-        "junit" => println!("{}", junit(&result)),
-        _ => println!("{}", serde_json::to_string(&result).unwrap()),
+    let mut db = DuckDb::default();
+    let batch = args.iter().any(|s| s == "--next");
+    let mut code = 0;
+    let cancellation = dax_live::Cancellation::default();
+    let signal = cancellation.clone();
+    if let Err(e) = ctrlc::set_handler(move || signal.cancel()) {
+        return output(&refused(format!("Cannot handle cancellation: {e}")), "json").into();
     }
-    ExitCode::from(result.outcome.exit_code())
+    for part in args.split(|s| s == "--next") {
+        let format = part
+            .windows(2)
+            .find(|p| p[0] == "--format")
+            .map_or("json", |p| p[1].as_str());
+        let result = run(part, &mut db, batch, cancellation.clone()).unwrap_or_else(refused);
+        code = code.max(output(&result, if batch { "json" } else { format }));
+        if cancellation.is_cancelled() {
+            break;
+        }
+    }
+    code.into()
+}
+
+fn output(result: &CommandResult, format: &str) -> u8 {
+    match format {
+        "summary" => print!("{}", summary(result)),
+        "junit" => println!("{}", junit(result)),
+        _ => println!("{}", serde_json::to_string(result).unwrap()),
+    }
+    result.outcome.exit_code()
 }
 
 fn read(path: &str) -> Result<String, String> {
@@ -71,13 +91,19 @@ fn save(path: &Path, snapshot: &dax_test::suite::Snapshot) -> Result<(), String>
     Ok(())
 }
 
-fn run(mut args: &[String]) -> Result<CommandResult, String> {
+fn run(
+    mut args: &[String],
+    db: &mut DuckDb,
+    batch: bool,
+    cancellation: dax_live::Cancellation,
+) -> Result<CommandResult, String> {
     let mut suite = None;
     let mut folder = None;
     let mut edits = None;
     let mut config_file = None;
     let mut fixtures_file = None;
     let mut target = None;
+    let mut semantics = None;
     let mut port = None;
     let mut service = None;
     let mut selected = Vec::new();
@@ -115,6 +141,9 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
                 .map_err(|_| format!("Expected a positive integer for {flag}."))
         };
         match flag.as_str() {
+            "--format" if batch && value != "json" => {
+                return Err("--next uses JSON lines only.".into());
+            }
             "--format" if matches!(value.as_str(), "json" | "summary" | "junit") => {}
             "--model" => folder = Some(Path::new(value)),
             "--edits" => edits = Some(Path::new(value)),
@@ -124,7 +153,15 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
                 target = Some(match value.as_str() {
                     "local" => Location::Local,
                     "hosted" => Location::Hosted,
-                    _ => return Err("Expected --target local or hosted.".into()),
+                    "duckdb" => Location::DuckDb,
+                    _ => return Err("Expected --target local, hosted or duckdb.".into()),
+                })
+            }
+            "--semantics" => {
+                semantics = Some(match value.as_str() {
+                    "import" => Semantics::Import,
+                    "directlake" => Semantics::DirectLake,
+                    _ => return Err("Expected --semantics import or directlake.".into()),
                 })
             }
             "--desktop" if target.is_none() => {
@@ -172,18 +209,26 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
     let path = folder.or(edits).ok_or(USAGE)?;
     let recipe =
         folder.is_some() && path.is_file() && path.extension().is_some_and(|e| e == "json");
-    let base = if recipe {
+    let mut config: Config = match config_file {
+        Some(path) => serde_json::from_str(&read(path)?).map_err(|e| format!("{path}: {e}"))?,
+        None => Config::default(),
+    };
+    config.target = target.or(config.target);
+    config.semantics = semantics.or(config.semantics);
+    let duck = config.target == Some(Location::DuckDb);
+    if !duck && (batch || config.semantics.is_some()) {
+        return Err("--semantics and --next require --target duckdb.".into());
+    }
+    let generated = (recipe && duck).then(|| Recipe::read(path)).transpose()?;
+    let base = if let Some(spec) = &generated {
+        spec.schema()?
+    } else if recipe {
         dax_test::suite::recipe_schema(path)?
     } else {
         load(path)?
     };
     let candidate = edits.filter(|_| folder.is_some()).map(load).transpose()?;
     let load = candidate.as_ref().unwrap_or(&base);
-    let mut config: Config = match config_file {
-        Some(path) => serde_json::from_str(&read(path)?).map_err(|e| format!("{path}: {e}"))?,
-        None => Config::default(),
-    };
-    config.target = target.or(config.target);
     config.local_port = port.or(config.local_port);
     if let Some((workspace, model)) = service {
         config.workspace = Some(workspace.clone());
@@ -225,29 +270,29 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
         None if output.is_some() => Mode::Record,
         None => Mode::Test,
     };
-    let cancellation = dax_live::Cancellation::default();
-    if suite.needs_fixtures() {
+    if suite.needs_fixtures() || duck {
         if !seen.contains("--timeout-ms") {
             budget.time_ms = 120_000;
         }
         if folder.is_none() {
             return Err("Fixture edits need --model <base folder> alongside --edits.".into());
         }
-        let signal = cancellation.clone();
-        ctrlc::set_handler(move || signal.cancel())
-            .map_err(|e| format!("Cannot handle cancellation: {e}"))?;
     }
-    let (result, recording) = suite.run(Run {
-        config: &config,
-        folder: path,
-        base: &base,
-        cancellation,
-        fixtures: fixtures.as_ref(),
-        edits: edits.map(|_| load),
-        identity,
-        budget,
-        mode,
-    })?;
+    let (result, recording) = suite.run_with(
+        Run {
+            config: &config,
+            folder: path,
+            base: &base,
+            cancellation,
+            fixtures: fixtures.as_ref(),
+            edits: edits.map(|_| load),
+            identity,
+            budget,
+            mode,
+        },
+        db,
+        generated.as_ref(),
+    )?;
     if let (Some(path), Some(recording)) = (output, recording) {
         save(&path, &recording)?;
     }
@@ -270,6 +315,11 @@ fn summary(result: &CommandResult) -> String {
             TestSource::Offline => "offline",
             TestSource::Deployed => "deployed",
             TestSource::Edited => "edited",
+            TestSource::LocalDuckDb => match report.semantics {
+                Some(Semantics::Import) => "local DuckDB (Import semantics)",
+                Some(Semantics::DirectLake) => "local DuckDB (Direct Lake semantics)",
+                None => "local DuckDB (semantics unresolved)",
+            },
         };
         (source, report.injected_definitions)
     });
@@ -319,9 +369,20 @@ fn junit(result: &CommandResult) -> String {
             || (result.outcome.exit_code() == 1 && failures == 0),
     );
     let mut text = format!(
-        r#"<testsuite name="daxwright" tests="{}" failures="{failures}" errors="{errors}" skipped="{skipped}"><properties><property name="comparisons" value="{count}"/></properties>"#,
+        r#"<testsuite name="daxwright" tests="{}" failures="{failures}" errors="{errors}" skipped="{skipped}"><properties><property name="comparisons" value="{count}"/>"#,
         cases.len() + errors
     );
+    if let Some(report) = &result.tests
+        && report.source == TestSource::LocalDuckDb
+    {
+        let name = match report.semantics {
+            Some(Semantics::Import) => "import",
+            Some(Semantics::DirectLake) => "directlake",
+            None => "unresolved",
+        };
+        write!(text, r#"<property name="source" value="localDuckDb"/><property name="semantics" value="{name}"/>"#).unwrap();
+    }
+    text.push_str("</properties>");
     for case in cases {
         write!(
             text,

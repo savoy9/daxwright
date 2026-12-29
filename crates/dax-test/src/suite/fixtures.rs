@@ -11,6 +11,7 @@ use std::num::NonZeroU16;
 pub enum Location {
     Local,
     Hosted,
+    DuckDb,
 }
 
 /// Routing only. Authentication belongs to the connection, never the suite.
@@ -18,6 +19,7 @@ pub enum Location {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Config {
     pub target: Option<Location>,
+    pub semantics: Option<dax_contract::Semantics>,
     pub local_port: Option<NonZeroU16>,
     #[serde(default)]
     pub reuse_desktop: bool,
@@ -28,6 +30,7 @@ pub struct Config {
 impl Config {
     pub fn dev_model(&self) -> Result<dax_live::Target<'_>, String> {
         match self.target {
+            Some(Location::DuckDb) => Err("DuckDB cannot connect to a dev model.".into()),
             Some(Location::Local) => Ok(dax_live::Target::Desktop(
                 self.local_port.ok_or("Missing localPort.")?.get(),
             )),

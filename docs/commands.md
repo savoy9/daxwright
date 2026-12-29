@@ -250,7 +250,7 @@ daxwright test tests/cases.json --model definition --desktop 12345 --case units 
 
 The second command queries a running dev model. Use `--edits` instead of
 `--model` to test a candidate folder against it without deploying.
-The summary starts with `deployed`, `edited` or `offline` and the number of
+The summary starts with `deployed`, `edited`, `offline` or `local DuckDB` and the number of
 definitions injected. In CLI and MCP JSON, read `tests.source` and
 `tests.injectedDefinitions`. The count includes dependent callers once per
 target, not once per case. A successful `edited` run with zero injections
@@ -291,6 +291,20 @@ returns `tests.cases` and, on completed runs, replay queries and actual rows.
 Defaults: 16 queries, 1,000 rows total, 30 seconds.
 
 ### Run a synthetic fixture
+
+For a small local test, including on Linux CI:
+
+```sh
+daxwright test tests/cases.json --model definition --fixtures tests/data.json --target duckdb --case total --format summary
+```
+
+This uses Node.js 22+, npm and Git, not .NET, Desktop or a service account.
+The first run installs external packages through the configured npm registry.
+Read `tests.source` (`localDuckDb`) and `tests.semantics` (`import` or
+`directlake`). Override the inferred rules with `--semantics import` or
+`--semantics directlake`, not by changing storage. A refusal exits 2.
+See [limits, batch runs and CI](../crates/dax-test/#duckdb-fixtures).
+Confirm the same cases on Power BI. Use a kept model for larger data.
 
 **Hosted fixtures write to the workspace.** Use a dedicated workspace.
 

@@ -206,7 +206,8 @@ pub(super) fn run(
         Some(Location::Local) => {
             return Err("Local fixture tests require Power BI Desktop on Windows.".into());
         }
-        None => return Err("Choose --target local or hosted for fixtures.".into()),
+        Some(Location::DuckDb) => return Err("DuckDB does not use the fixture helper.".into()),
+        None => return Err("Choose --target local, hosted or duckdb for fixtures.".into()),
     };
     let mut request = serde_json::to_vec(&Request {
         folder,
