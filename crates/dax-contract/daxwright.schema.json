@@ -2240,6 +2240,23 @@
           "properties": {
             "kind": {
               "type": "string",
+              "const": "daxFile"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
               "const": "dax"
             }
           },

@@ -2,7 +2,7 @@ use super::{USAGE, load, refused};
 use dax_contract::{
     CommandResult, Identity, Outcome, Semantics, TestReport, TestSource, TestVerdict,
 };
-use dax_test::suite::{Config, DuckDb, Fixtures, Location, Mode, Recipe, Run, Suite};
+use dax_test::suite::{Catalog, Config, DuckDb, Fixtures, Location, Mode, Recipe, Run};
 use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::fs::{self, OpenOptions};
@@ -221,6 +221,17 @@ fn run(
         config.workspace = Some(workspace.clone());
         config.model = Some(model.clone());
     }
+    let suite = suite.ok_or(USAGE)?;
+    let catalog = || {
+        let base = Path::new(suite).parent().ok_or("Expected a suite file.")?;
+        Catalog::with_files(&read(suite)?, |name| {
+            let path = Path::new(name);
+            if !path.is_relative() || path.has_root() {
+                return Err("queryFile must be relative to the suite.".into());
+            }
+            super::read_query(&base.join(path))
+        })
+    };
     let Some(path) = folder.or(edits) else {
         if duck
             || fixtures_file.is_some()
@@ -234,13 +245,7 @@ fn run(
             .dev_model()?
             .view_as(identity.roles, identity.user)
             .cancellable(cancellation);
-        return Suite::run_existing(
-            &read(suite.ok_or(USAGE)?)?,
-            &selected,
-            execution,
-            None,
-            budget,
-        );
+        return catalog()?.run_existing(&selected, execution, None, budget);
     };
     let recipe =
         folder.is_some() && path.is_file() && path.extension().is_some_and(|e| e == "json");
@@ -257,7 +262,7 @@ fn run(
     let fixtures = fixtures_file
         .map(|path| Fixtures::parse(&read(path)?, &base).map_err(|e| format!("{path}: {e}")))
         .transpose()?;
-    let suite = Suite::parse(&read(suite.ok_or(USAGE)?)?, load, &selected)?;
+    let suite = catalog()?.check(load, &selected)?;
     if recipe && (suite.needs_fixtures() || edits.is_some() || fixtures.is_some()) {
         return Err(
             "Use a recipe only for dev model cases without edits or temporary fixtures.".into(),

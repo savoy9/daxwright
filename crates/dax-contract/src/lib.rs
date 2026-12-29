@@ -129,6 +129,9 @@ pub enum Source {
     Tmdl {
         path: String,
     },
+    DaxFile {
+        path: String,
+    },
     Dax,
     /// A body without a source file. Property includes the object kind.
     Model {

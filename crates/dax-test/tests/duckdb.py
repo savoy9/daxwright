@@ -170,6 +170,16 @@ def fixture(root):
     assert [r["tests"]["comparisons"] for r in replies] == [4] * 7 + [8]
     print("Clean, orphan, repaired, Direct Lake, both overrides, edited measure, exact types")
 
+    parameters = write(root, "parameters.json", {"cases": [
+        {**hosted.case("bound", 'EVALUATE ROW("v",@n)', 1),
+         "parameters": {"n": hosted.cell("integer", "1")}},
+        hosted.case("plain", 'EVALUATE ROW("v", [Orders])', 2),
+    ]})
+    mixed, = run(args(parameters), code=2)
+    bound, plain = mixed["tests"]["cases"]
+    assert bound["verdict"] == "notRun" and "parameters" in bound["message"], bound
+    assert plain["verdict"] == "passed" and mixed["tests"]["comparisons"] == 1, mixed
+
     unsafe = write(root, "unsupported.json", {"cases": [
         {"id": str(i), "kind": "fixture", "input": {"query": f'EVALUATE ROW("v",{expr})'},
          "expect": {"error": ".+"}} for i, expr in enumerate([

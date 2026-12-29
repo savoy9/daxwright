@@ -314,12 +314,14 @@ dependencies = [
 name = "dax-live"
 version = "0.2.0"
 dependencies = [
+ "chrono",
  "command-group",
  "dax-analysis",
  "dax-contract",
  "dax-core",
  "dax-model",
  "dax-semantics",
+ "rust_decimal",
  "serde",
  "serde_json",
  "xmla-rs",
@@ -1563,8 +1565,8 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "xmla-rs"
-version = "0.6.0"
-source = "git+https://github.com/savoy9/xmla-rs.git?tag=v0.6.0#30ba67a80c738a4275efc249f0f18384306c5f5b"
+version = "0.7.0"
+source = "git+https://github.com/savoy9/xmla-rs.git?tag=v0.7.0#8049e79682b3aa96a1028beb4fb1a050ca796547"
 dependencies = [
  "base64",
  "chrono",

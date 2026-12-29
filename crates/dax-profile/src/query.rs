@@ -207,6 +207,7 @@ mod tests {
     #[test]
     fn ranking_keeps_shared_measures_separate_and_names_untried_outputs() {
         let request = Request {
+            parameters: &Default::default(),
             query: r#"DEFINE VAR t = SUMMARIZECOLUMNS('T'[Group], "a", [M], "b", [M], "c", [N]) EVALUATE TOPN(5,t,[c])"#,
             edits: None,
             comparison: Comparison::Rank,

@@ -56,7 +56,7 @@ daxwright check $model --query 'EVALUATE { [Billed] }'
 'Dispatch[Units] * Dispatch[Rate]' | daxwright check $model --expression -
 ```
 
-With no flag, check the model's DAX bodies and measure dependencies. Either flag checks **only** that input against the loaded model. Use `-` to read UTF-8 from stdin. A standalone expression has no home table or current row; use `DEFINE MEASURE` or `DEFINE COLUMN` in a query to supply that context. `dax-interact check` answers a different question: whether a query supports interactions.
+With no flag, check the model's DAX bodies and measure dependencies. `--expression`, `--query` or [`--file`](#query-files-and-parameters) checks **only** that input against the loaded model. Use `-` to read UTF-8 from stdin. A standalone expression has no home table or current row; use `DEFINE MEASURE` or `DEFINE COLUMN` in a query to supply that context. `dax-interact check` answers a different question: whether a query supports interactions.
 
 Replace the folder with one live source. Use the local Desktop instance's port and your Windows sign-in, or a full XMLA workspace URL and model name with your existing `az login`. The service needs XMLA capacity. `check` only reads metadata; it never executes the supplied DAX, changes or refreshes the model.
 
@@ -135,6 +135,60 @@ query, expression or model body, counted before grouping. Beyond that it sets
 `truncated: true` and returns the remaining parser diagnostics in order,
 without grouping, extra hints or fixes. This limit cuts off assistance, not
 diagnostics. The separate [MCP](#register-the-mcp-server) reply size limit still applies.
+
+## Query files and parameters
+
+Use `--file` instead of `--query` with `check`, `run`, `profile`, `probe`,
+`explain` or `why_blank`. A live target needs no local model, app project
+or interaction config. For example, if `src/queries/orders/top.dax`
+contains `EVALUATE TOPN(@n, Dispatch, Dispatch[Units], DESC)`:
+
+```powershell
+$p = '{"n":{"kind":"integer","value":"10"}}'
+daxwright check --desktop 12345 --file src/queries --parameters $p
+daxwright run --desktop 12345 --file src/queries/orders/top.dax --parameters $p
+daxwright profile --desktop 12345 --file src/queries/orders/top.dax --compare-file candidate.dax --parameters $p
+```
+
+`check` also accepts a folder, recursively checking UTF-8 `.dax` files
+against one model. `span.source` has `kind: "daxFile"` and `path`; byte
+offsets count from the start of that file. A folder uses the union of its
+parameter names. A name unused anywhere in the folder is an error.
+Each side of `profile --compare` or `--compare-file` must use the same
+supplied names. These comparisons time queries, not their result equality.
+
+Use the same `parameters` object in MCP (send query text, not a path) and
+[on a test case](../crates/dax-test/#run-a-suite). Names omit `@` and
+match without regard to case. Missing, duplicate or unused bindings are
+errors. A missing name points to its first use. Values use the same
+typed scalars as `run` results, never inferred from untagged JSON:
+
+```json
+{
+  "label": {"kind":"string","value":"2026-01-01"},
+  "n": {"kind":"integer","value":"9007199254740993"},
+  "price": {"kind":"currency","value":"12345"},
+  "ratio": {"kind":"double","value":"1.25"},
+  "active": {"kind":"boolean","value":true},
+  "start": {"kind":"dateTime","value":"2026-01-01T00:00:00.010"},
+  "missing": {"kind":"blank"}
+}
+```
+
+Quote numbers. `currency` is signed ten-thousandths (`"12345"` means
+1.2345). Use finite doubles other than negative zero and zone-free ISO
+date/times from 0100-01-02 through 9999-12-31 in exact 10 ms steps.
+`blank` is distinct from `""`. Lists and tables need rewriting by
+`dax-interact` before checking or running the resulting DAX.
+
+Power BI receives XMLA parameters, not interpolated text. Generated
+replays bind only the names still present. A parameterized `profile --equiv`
+omits the separate scalar equivalence recommendation. `equiv` and
+`diverge` do not take bindings. DuckDB reports parameterized cases as
+`notRun`. Keep command history, results, snapshots and traces private.
+For bound queries the driver withholds engine messages that can quote
+values; use the error code and source span when available. Query IDs
+describe text, not the parameter values.
 
 ## Lint DAX
 

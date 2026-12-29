@@ -412,6 +412,8 @@ impl Collector<'_> {
             N::QualifiedName | N::BracketedName | N::IdentifierName | N::QuotedName => match b
                 .target(id)
             {
+                // The parent owns the @ token. The bare name is not a replayable expression.
+                Some(Target::QueryParameter(_)) => return Ok(()),
                 Some(Target::Measure(_) | Target::QueryMeasure(_)) => reference = true,
                 Some(Target::Table(_)) if path.table_input => table = true,
                 Some(Target::Column { .. } | Target::QueryColumn(_))

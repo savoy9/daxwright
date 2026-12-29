@@ -4,7 +4,7 @@ use crate::plan::reference;
 use dax_contract::{
     ResultSet, ScalarType, Severity, TestKind, TestReport, TestResult, TestVerdict, Value,
 };
-use dax_live::{Dax, Edits, Query};
+use dax_live::{Dax, Edits, Parameters, Query};
 use dax_model::Load;
 use dax_semantics::{Input, Target, check_with_visibility};
 use regex::Regex;
@@ -22,7 +22,7 @@ pub use run::{Mode, Run, Snapshot};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Catalog {
+pub struct Catalog {
     cases: Vec<Spec>,
 }
 
@@ -32,6 +32,8 @@ struct Spec {
     id: String,
     kind: TestKind,
     input: Statement,
+    #[serde(default)]
+    parameters: Parameters,
     expect: Expect,
     #[serde(default)]
     compare: Options,
@@ -41,6 +43,7 @@ struct Spec {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 enum Statement {
     Query(String),
+    QueryFile(String),
     Measure {
         name: String,
         #[serde(default)]
@@ -121,6 +124,7 @@ struct Case {
     id: String,
     kind: TestKind,
     query: String,
+    parameters: Parameters,
     expect: Expect,
     error: Option<Regex>,
     keys: Vec<usize>,
@@ -180,6 +184,11 @@ impl Statement {
     fn prepare(self, load: &Load, visible_only: bool) -> Result<String, String> {
         let query = match self {
             Self::Query(query) => query,
+            Self::QueryFile(_) => {
+                return Err(
+                    "queryFile requires a CLI suite file. Supply inline query text instead.".into(),
+                );
+            }
             Self::Measure { name, filters } => {
                 if !matches!(reference(&load.model, &name)?, Target::Measure(_)) {
                     return Err(if visible_only {
@@ -221,6 +230,9 @@ impl Statement {
 impl Spec {
     fn prepare(self, load: &Load, visible_only: bool) -> Result<Case, String> {
         let query = self.input.prepare(load, visible_only)?;
+        if let Some(error) = self.parameters.diagnostics(Dax::Query(&query)).first() {
+            return Err(error.message.clone());
+        }
         let mut error = None;
         let columns: &[Column] = match &self.expect {
             Expect::Value(value) => {
@@ -291,6 +303,7 @@ impl Spec {
             id: self.id,
             kind: self.kind,
             query,
+            parameters: self.parameters,
             expect: self.expect,
             error,
             keys,
@@ -324,6 +337,25 @@ impl Suite {
 }
 
 impl Catalog {
+    /// Only the CLI supplies a resolver. Inline and MCP suites cannot read paths.
+    pub fn with_files(
+        text: &str,
+        read: impl Fn(&str) -> Result<String, String>,
+    ) -> Result<Self, String> {
+        let mut catalog: Self = serde_json::from_str(text).map_err(input_error)?;
+        for spec in &mut catalog.cases {
+            if let Statement::QueryFile(path) = &spec.input {
+                spec.input = Statement::Query(read(path).map_err(|e| format!("{}: {e}", spec.id))?);
+            }
+        }
+        Ok(catalog)
+    }
+
+    pub fn check(self, load: &Load, selected: &[String]) -> Result<Suite, String> {
+        self.validate_ids(selected)?;
+        self.bind(load, selected, false)
+    }
+
     fn validate_ids(&self, selected: &[String]) -> Result<(), String> {
         let mut ids = BTreeSet::new();
         for spec in &self.cases {
@@ -508,7 +540,7 @@ fn test_result(id: &str, kind: TestKind, verdict: TestVerdict, message: &str) ->
 
 /// One prepared model per provider. A missing fixture never falls back to the dev model.
 pub trait Provider {
-    fn query(&mut self, dax: &str) -> Result<Reply<'_>, String>;
+    fn query(&mut self, dax: &str, parameters: &Parameters) -> Result<Reply<'_>, String>;
 }
 
 pub enum Reply<'a> {

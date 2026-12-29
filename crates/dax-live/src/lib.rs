@@ -10,6 +10,7 @@ mod cache;
 pub mod drift;
 mod edits;
 mod login;
+mod parameters;
 mod preview;
 mod query;
 mod rows;
@@ -18,6 +19,7 @@ mod visible;
 
 pub use cache::ServiceCache;
 pub use edits::Edits;
+pub use parameters::Parameters;
 pub use query::{Dax, Query};
 pub use rows::Catalog;
 pub use run::{Cancellation, DEFAULT_BUDGET, Replays, Runner, Sessions, TypedResult, run};
@@ -114,6 +116,7 @@ pub enum Target<'a> {
 /// One query identity for the entire invocation. Metadata always uses the caller.
 pub struct Execution<'a> {
     target: Target<'a>,
+    parameters: Parameters,
     identity: Option<Identity>,
     cancellation: Cancellation,
     cache: Option<&'a ServiceCache>,
@@ -123,6 +126,7 @@ impl<'a> From<Target<'a>> for Execution<'a> {
     fn from(target: Target<'a>) -> Self {
         Self {
             target,
+            parameters: Parameters::default(),
             identity: None,
             cancellation: Cancellation::default(),
             cache: None,
@@ -131,6 +135,15 @@ impl<'a> From<Target<'a>> for Execution<'a> {
 }
 
 impl<'a> Execution<'a> {
+    pub fn parameters(&self) -> &Parameters {
+        &self.parameters
+    }
+
+    pub fn with_parameters(mut self, parameters: Parameters) -> Self {
+        self.parameters = parameters;
+        self
+    }
+
     pub fn reuse_service(mut self, cache: &'a ServiceCache) -> Self {
         self.cache = Some(cache);
         self

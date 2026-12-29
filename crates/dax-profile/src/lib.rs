@@ -41,6 +41,7 @@ impl Comparison<'_> {
 
 pub struct Request<'a> {
     pub query: &'a str,
+    pub parameters: &'a dax_live::Parameters,
     pub edits: Option<&'a Load>,
     pub comparison: Comparison<'a>,
     pub runs: u32,
@@ -189,6 +190,10 @@ fn check_rewrite(
     let Comparison::Equiv { left, right } = request.comparison else {
         return None;
     };
+    if !request.parameters.is_empty() {
+        // The separate scalar equivalence check cannot replay these bindings.
+        return None;
+    }
     let candidate = match (right, request.edits) {
         (Some(right), None) => dax_test::Candidate::Expression(right),
         (None, Some(folder)) => dax_test::Candidate::Edits(folder),
@@ -287,6 +292,18 @@ pub fn profile_with_cache(
     cache: Option<&ServiceCache>,
 ) -> CommandResult {
     let mut runner = Runner::new(budget).cancellable(cancellation.clone());
+    if let Err(reason) =
+        runner.validate_parameters(dax_live::Dax::Query(request.query), request.parameters)
+    {
+        return runner.finish(Err(reason));
+    }
+    if let Comparison::Query(other) = request.comparison
+        && let Err(reason) =
+            runner.validate_parameters(dax_live::Dax::Query(other), request.parameters)
+    {
+        return runner.finish(Err(format!("Comparison query: {reason}")));
+    }
+    runner.set_parameters(request.parameters);
     runner.record_inputs(
         dax_live::Dax::Query(request.query),
         match request.comparison {

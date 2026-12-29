@@ -54,6 +54,27 @@ The CLI accepts paths such as `tests/cases.json`. Over MCP use a bare
 filename such as `cases.json` only for a regular file directly in the
 startup folder. To keep the suite in `tests/`, [pass the JSON inline](../../docs/commands.md#run-expected-results-over-mcp).
 
+In a CLI suite, `input.queryFile` reads a UTF-8 `.dax` file relative to
+the suite, not the working directory. For example, with
+`EVALUATE ROW("n", @n)` in `queries/count.dax`, use this case in
+`tests/cases.json`:
+
+```json
+{
+  "id": "count", "kind": "dev model",
+  "input": {"queryFile": "../queries/count.dax"},
+  "parameters": {"n": {"kind":"integer","value":"42"}},
+  "expect": {"value":{"kind":"integer","value":"42"}}
+}
+```
+
+Over MCP use `input.query` with the text instead. In both forms,
+[parameters](../../docs/commands.md#query-files-and-parameters) belong
+to the case, so two cases can use the same query with different values.
+Snapshots store the bindings privately and reject mismatches. Engine
+message text is withheld for bound queries; don't assert on that text.
+DuckDB leaves these cases `notRun` and runs other supported cases.
+
 Example `tests/cases.json` for a model with `[Units]` and `Lines[Qty]`:
 
 ```json

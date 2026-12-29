@@ -36,6 +36,7 @@ pub fn run(
 ) -> Result<CommandResult, String> {
     let profile = command == "profile";
     let mut query = None;
+    let mut parameters = dax_live::Parameters::default();
     let mut edits = None;
     let mut comparison = None;
     let mut runs = None;
@@ -104,10 +105,15 @@ pub fn run(
             "--max-queries" => budget.queries = positive()?,
             "--max-rows" => budget.rows = positive()?,
             "--runs" => runs = Some(positive()?),
-            "--query" => query = Some(read(value)?),
+            "--parameters" => parameters = crate::parameters(value)?,
+            "--query" if query.is_none() => query = Some(read(value)?),
+            "--file" if query.is_none() => query = Some(crate::read_query(Path::new(value))?),
             "--edits" => edits = Some(Path::new(value)),
             "--without" if comparison.is_none() => comparison = Some(Comparison::Without(value)),
-            "--compare" => other = Some(read(value)?),
+            "--compare" if other.is_none() => other = Some(read(value)?),
+            "--compare-file" if other.is_none() => {
+                other = Some(crate::read_query(Path::new(value))?)
+            }
             "--equiv" if comparison.is_none() => {
                 let right = if let [right, rest @ ..] = args
                     && !right.starts_with("--")
@@ -134,6 +140,7 @@ pub fn run(
     let comparison = comparison.unwrap_or(Comparison::Single);
     let request = Request {
         query: query.as_deref().ok_or(USAGE)?,
+        parameters: &parameters,
         edits: edits.as_ref(),
         comparison,
         runs: runs.unwrap_or_else(|| comparison.default_runs()),
