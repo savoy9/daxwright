@@ -126,6 +126,33 @@ fn distinct_columns_shadowing_roles_and_relationship_evidence() {
 }
 
 #[test]
+fn whole_rows_and_disconnected_group_effects_reach_callers() {
+    let report = run(&[MODEL, "Orders[Adjusted]"], 0);
+    for name in ["Display", "DistinctRows"] {
+        let d = find(&report.current, name);
+        assert_eq!(slices(d), ["Orders"]);
+        assert_eq!(d.references[0].via, Evidence::WholeTable);
+    }
+    assert!(
+        !report
+            .current
+            .dependents
+            .iter()
+            .any(|d| d.object.name == "RowCount")
+    );
+
+    let group = run(&[MODEL, "table:Scales", "--queries", "tests/impact/app"], 0);
+    let query = find(&group.current, "totals.dax");
+    assert!(!query.direct);
+    assert!(
+        query
+            .references
+            .iter()
+            .any(|r| r.target.name == "Scales" && r.via == Evidence::PossibleFilter)
+    );
+}
+
+#[test]
 fn parse_and_binding_gaps_dont_erase_other_evidence() {
     let report = run(&[MODEL, "[Total]", "--queries", "tests/impact/broken"], 1);
     assert_eq!(report.current.not_analysed.len(), 2);

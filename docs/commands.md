@@ -354,7 +354,9 @@ resolved reference, including matching `USERELATIONSHIP` and `CROSSFILTER`
 by both endpoints. `endpoint` points into the relationship definition.
 `wholeTable` includes table reads that may expose a column without naming
 it. `possibleFilter` marks candidates, not explicit references: an active
-relationship or role can affect reads along filter paths. This is static
+relationship or role can affect reads along filter paths. Calculation
+group settings can affect measure references even without an explicit
+group filter, so those references also count as candidates. This is static
 evidence, not a simulation of row or filter context, calculation group
 selection or a guarantee that results differ.
 

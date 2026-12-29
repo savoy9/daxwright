@@ -1,7 +1,9 @@
 //! Reverse references for a single model version. Keep the two graphs separate:
 //! joining their edges can invent a path that never existed in either version.
 
-use crate::{Bindings, Target, bind_model, bind_query, file_span, model_lookup::member};
+use crate::{
+    Bindings, Iteration, Target, bind_model, bind_query, file_span, lookup, model_lookup::member,
+};
 use dax_contract::impact::{Analysis, Dependent, Evidence, Gap, Object, Reference};
 use dax_contract::{Source, SourceSpan};
 use dax_core::{NodeKind, TextSpan};
@@ -269,17 +271,15 @@ impl<'a> ReferenceIndex<'a> {
                     object("measure", Some(&m.table), &m.name)
                 }
                 Some(Target::Table(name)) => {
-                    let via = if tree.ancestors(r.node).any(|parent| {
-                        matches!(
-                            bindings.target(parent),
-                            Some(Target::Builtin(
-                                "SELECTCOLUMNS" | "SUMMARIZE" | "GROUPBY" | "COUNTROWS" | "ISEMPTY"
-                            ))
-                        )
-                    }) {
-                        Evidence::Binding
-                    } else {
-                        Evidence::WholeTable
+                    let consumer = tree
+                        .ancestors(r.node)
+                        .find(|p| tree.nodes[p.index()].kind == NodeKind::CallExpression)
+                        .and_then(|p| bindings.target(p));
+                    let via = match consumer {
+                        Some(Target::Builtin(
+                            "SELECTCOLUMNS" | "SUMMARIZE" | "GROUPBY" | "COUNTROWS" | "ISEMPTY",
+                        )) => Evidence::Binding,
+                        _ => Evidence::WholeTable,
                     };
                     self.uses
                         .entry(table(name))
@@ -303,9 +303,11 @@ impl<'a> ReferenceIndex<'a> {
                     // enclosing call introduces another one.
                     let home = body.owner.table.as_deref().filter(|_| {
                         matches!(body.owner.kind.as_str(), "column" | "role")
-                            && !tree
-                                .ancestors(call)
-                                .any(|p| tree.nodes[p.index()].kind == NodeKind::CallExpression)
+                            && tree.ancestors(call).all(|p| {
+                                tree.nodes[p.index()].kind != NodeKind::CallExpression
+                                    || matches!(bindings.target(p), Some(Target::Builtin(name))
+                                        if lookup(name).is_some_and(|f| f.iteration() == Iteration::None))
+                            })
                     });
                     let candidates: Vec<_> = self
                         .model
@@ -419,10 +421,25 @@ impl<'a> ReferenceIndex<'a> {
                 && let Some(home) = &target.table
             {
                 for site in self.uses.get(&table(home)).into_iter().flatten() {
-                    if site.via == Evidence::WholeTable
-                        && matches!(site.owner.kind.as_str(), "query" | "table")
-                    {
+                    if site.via == Evidence::WholeTable {
                         record(site, Evidence::WholeTable);
+                    }
+                }
+            }
+            // A group's selection expressions can apply without a reference
+            // to the group, even when its table is disconnected.
+            if target.kind == "table"
+                && self
+                    .model
+                    .tables
+                    .iter()
+                    .any(|t| t.name == target.name && t.calculation_group.is_some())
+            {
+                for (key, sites) in &self.uses {
+                    if key.kind == "measure" {
+                        for site in sites {
+                            record(site, Evidence::PossibleFilter);
+                        }
                     }
                 }
             }
