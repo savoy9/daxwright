@@ -182,8 +182,10 @@ date/times from 0100-01-02 through 9999-12-31 in exact 10 ms steps.
 `dax-interact` before checking or running the resulting DAX.
 
 Power BI receives XMLA parameters, not interpolated text. Generated
-replays bind only the names still present. A parameterized `profile --equiv`
-omits the separate scalar equivalence recommendation. `equiv` and
+replays bind only the names still present. `profile --equiv` checks bindings
+against both queries after expanding `[__equiv]`, so parameters can appear
+in the scalar expressions. With bindings it omits the separate scalar
+equivalence recommendation. `equiv` and
 `diverge` do not take bindings. DuckDB reports parameterized cases as
 `notRun`. Keep command history, results, snapshots and traces private.
 For bound queries the driver withholds engine messages that can quote

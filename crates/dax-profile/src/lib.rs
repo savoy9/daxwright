@@ -292,12 +292,25 @@ pub fn profile_with_cache(
     cache: Option<&ServiceCache>,
 ) -> CommandResult {
     let mut runner = Runner::new(budget).cancellable(cancellation.clone());
+    let expanded = match query::expand_equiv(&request) {
+        Ok(pair) => pair,
+        Err(reason) => return runner.finish(Err(reason)),
+    };
+    // Validate and time the same statements. Keep the template for the scalar check.
+    let inputs = match &expanded {
+        Some([left, right]) => &Request {
+            query: left,
+            comparison: Comparison::Query(right),
+            ..request
+        },
+        None => &request,
+    };
     if let Err(reason) =
-        runner.validate_parameters(dax_live::Dax::Query(request.query), request.parameters)
+        runner.validate_parameters(dax_live::Dax::Query(inputs.query), inputs.parameters)
     {
         return runner.finish(Err(reason));
     }
-    if let Comparison::Query(other) = request.comparison
+    if let Comparison::Query(other) = inputs.comparison
         && let Err(reason) =
             runner.validate_parameters(dax_live::Dax::Query(other), request.parameters)
     {
@@ -345,7 +358,7 @@ pub fn profile_with_cache(
         |runner, connection, model| {
             // Reserve a measured pass before spending the budget on warm-ups.
             let plan = query::prepare(
-                &request,
+                inputs,
                 model.as_ref(),
                 (budget.queries / (1 + warm)) as usize,
             )?;

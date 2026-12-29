@@ -715,7 +715,7 @@ impl Runner {
         query: &Query<'_>,
         activity: xmla_rs::trace::ActivityId,
     ) -> Result<Vec<xmla_rs::Rowset>, String> {
-        self.try_trace_query(connection, query, activity)?
+        self.trace_query_inner(connection, query, activity, false)?
             .ok_or_else(|| "Profile query failed; check DAX and model access.".into())
     }
 
@@ -727,6 +727,16 @@ impl Runner {
         query: &Query<'_>,
         activity: xmla_rs::trace::ActivityId,
     ) -> Result<Option<Vec<xmla_rs::Rowset>>, String> {
+        self.trace_query_inner(connection, query, activity, true)
+    }
+
+    fn trace_query_inner(
+        &mut self,
+        connection: &mut Connection,
+        query: &Query<'_>,
+        activity: xmla_rs::trace::ActivityId,
+        skip_rejected: bool,
+    ) -> Result<Option<Vec<xmla_rs::Rowset>>, String> {
         let request = self.parameters.request(query.dax(), &query.parameters)?;
         self.begin()?;
         let Some(result) = self
@@ -734,6 +744,7 @@ impl Runner {
             .timed(connection, self.remaining()?, |c| {
                 match c.query_with_activity(request, activity) {
                     Ok(result) => Ok(Some(result)),
+                    Err(Error::Server(e)) if skip_rejected && query_rejection(&e) => Ok(None),
                     Err(Error::Server(e)) if !query.parameters.is_empty() => {
                         let detail = e.primary().map(|m| message(query, m, false));
                         Err(match detail {
@@ -746,7 +757,6 @@ impl Runner {
                             }
                         })
                     }
-                    Err(Error::Server(e)) if query_rejection(&e) => Ok(None),
                     Err(_) => Err("Profile query failed; check DAX and model access.".into()),
                 }
             })?
