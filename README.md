@@ -102,66 +102,82 @@ with the .NET 8 SDK or newer. Use the `v0.1.3` source tag with the ZIP.
 
 ### Check the sample
 
-From the extracted folder or repository root, try a typo in the synthetic
-model. This needs no Power BI account, Desktop or .NET:
+Each depot can claim up to five units. You're writing an **Eligible Units**
+measure for the synthetic DispatchLab model. Each depot looks right,
+but the grand total stops at **5**.
+
+**Offline.** From the extracted folder or repository root, check the
+measure's expression and look up what it counts. No Power BI or .NET needed:
 
 ```powershell
 $model = 'benchmarks/agent-eval/DispatchLab.SemanticModel/definition'
-daxwright check $model --expression 'SUM(Dispatch[Unit])'
+$before = 'MIN ( [Total Units], 5 )'
+daxwright check $model --expression $before
+(daxwright lookup $model --name '[Total Units]' | ConvertFrom-Json).objects.expression
 ```
 
-Expect exit code 2 and this diagnostic (shortened):
-
-```json
-{
-  "status": "refused",
-  "diagnostics": [{
-    "code": "unknown-member",
-    "message": "Cannot find 'Unit' in this scope. Did you mean 'Units'?"
-  }]
-}
+```text
+{"status":"ok","diagnostics":[],"truncated":false}
+SUM ( Dispatch[Units] )
 ```
 
-Fix the column name, then check the whole model:
+`check` finds no errors. But at the grand total, `[Total Units]` sums
+units across **all** depots, so `MIN` applies the cap only once.
 
-```powershell
-daxwright check $model --expression 'SUM(Dispatch[Units])'
-daxwright check $model
-```
+### Check the total in Power BI
 
-Both print `{"status":"ok","diagnostics":[],"truncated":false}` and exit 0.
-That means no errors found, not a guarantee of correct values. For your
-project, point `$model` at `.SemanticModel/definition`, not a `.pbix` file.
-
-## Get a value from Power BI
-
-**Treat query results, model definitions and replay DAX as business data.**
-Keep them out of logs, commits and issues. Choose one connection:
-
-**Desktop (Windows).** [Open your model and find its port](docs/commands.md#connect-to-desktop).
-Replace `12345` with that port:
+**Power BI Desktop (Windows).** [Open a copy of `DispatchLab.pbip` and
+find its port](docs/commands.md#connect-to-desktop). In the same PowerShell
+window, replace `12345` with that port. `DEFINE` adds the measure for this
+query only, without changing the model.
 
 ```powershell
 $port = 12345
-daxwright run --desktop $port --expression '1 + 1'
+@"
+DEFINE MEASURE Dispatch[Eligible Units] = $before
+EVALUATE SUMMARIZECOLUMNS (
+    ROLLUPADDISSUBTOTAL ( Dispatch[Depot], "Total" ),
+    "Units", [Total Units], "Eligible", [Eligible Units]
+)
+ORDER BY [Total], Dispatch[Depot]
+"@ | daxwright run --desktop $port --query -
 ```
 
-Look for `2` in `engine.queries[0].resultSets`. With the sample, you can also
-[compare a rewrite](docs/commands.md#compare-a-rewrite).
+Read `engine.queries[0].resultSets[0]` (values shown without type tags):
 
-**Service.** Install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli).
-For a model on an [XMLA-enabled capacity](https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-connect-tools),
-replace the URL with the XMLA connection URL from workspace settings and
-`DispatchLab` with the exact model name:
+| Dispatch[Depot] | [Total] | [Units] | [Eligible] |
+|---|---|---:|---:|
+| East | false | 13 | 5 |
+| North | false | 5 | 5 |
+| West | false | 3 | 3 |
+| | true | 21 | 5 |
+
+The total should be **5 + 5 + 3 = 13**. Use `SUMX` to cap each depot
+separately, then add the results. Compare both versions in Desktop:
 
 ```powershell
-az login
-$workspace = 'powerbi://api.powerbi.com/v1.0/myorg/Example'
-daxwright run --service $workspace 'DispatchLab' --expression '1 + 1' --timeout-ms 120000
+$after = 'SUMX ( VALUES ( Dispatch[Depot] ), MIN ( [Total Units], 5 ) )'
+$diff = daxwright equiv --desktop $port $before $after --column 'Dispatch[Depot]' | ConvertFrom-Json
+$diff.engine.comparison.summary
+$diff.engine.queries | ForEach-Object { $_.resultSets[0].rows[0][0].value }
 ```
 
-Look for `2` in `engine.queries[0].resultSets`. You need query access.
-Live checks and edit previews also need permission to read model definitions.
+```text
+1 difference found. Compared 5 matched rows.
+5
+13
+```
+
+`equiv` exits 1 here because the totals differ (before, then after).
+All three depots still agree, and both versions return blank for the
+blank depot filter. [See how `equiv` samples filters](docs/commands.md#compare-a-rewrite).
+
+**Service instead of Desktop:** For a copy of DispatchLab on an
+[XMLA-enabled capacity](https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-connect-tools),
+sign in with the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli)
+(`az login`) and replace `--desktop $port` with
+[`--service` plus the workspace URL and model name](docs/commands.md#run-dax).
+**Keep query results, definitions and replay DAX out of logs, commits and issues.**
 
 ## Register the MCP server
 
@@ -217,32 +233,21 @@ one of your measures by name and check its expression.
 
 ### Make a first live call
 
-Supply a `target` on **each live call**. The server doesn't discover Desktop
-ports or service workspaces and models. Ask Copilot: **Use Daxwright's `run`
-tool with these arguments and tell me the value.** Include one of the
-following examples with your substitutions.
-
-**Desktop (Windows):** Open your model, [find its port](docs/commands.md#connect-to-desktop)
-and keep it open. Replace `12345` with that port.
-
-```json
-{"target":{"desktop":12345},"expression":"1 + 1"}
-```
-
-**Service:** [Install the Azure CLI and run `az login`](#get-a-value-from-power-bi)
-in PowerShell with an account that can query the model. Use the full XMLA
-URL from workspace settings and the exact model name.
+With [DispatchLab open in Desktop](#check-the-total-in-power-bi), replace
+`12345` with its port. Ask Copilot: **Use Daxwright's `equiv` tool with
+these arguments. How did the grand total change? Did any depot change?**
 
 ```json
 {
-  "target": {"workspace": "powerbi://api.powerbi.com/v1.0/myorg/Example", "model": "DispatchLab"},
-  "expression": "1 + 1",
-  "timeoutMs": 120000
+  "target": {"desktop": 12345},
+  "left": "MIN ( [Total Units], 5 )",
+  "right": "SUMX ( VALUES ( Dispatch[Depot] ), MIN ( [Total Units], 5 ) )",
+  "columns": ["Dispatch[Depot]"]
 }
 ```
 
-Expect `2` from Power BI. Then replace `1 + 1` with a measure such as
-`[Total Units]` from your model. See [MCP arguments and results](docs/commands.md#register-the-mcp-server).
+Supply a `target` on **each live call**. For the service, use the workspace
+XMLA URL and model name after `az login`. See [MCP arguments and results](docs/commands.md#register-the-mcp-server).
 
 ## Project resources
 
