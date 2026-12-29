@@ -1,6 +1,6 @@
 use dax_contract::{Diagnostic, Outcome, Severity, Source};
 use dax_model::load_tmdl;
-use dax_semantics::{Input, check};
+use dax_semantics::{Input, SourceKind, bind, check};
 
 const DISPATCH: &str = include_str!(
     "../../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition/tables/Dispatch.tmdl"
@@ -58,6 +58,36 @@ fn missing_return_groups_only_the_skipped_result() {
     );
     assert_eq!(independent.code, "DAXP1001");
     assert!(independent.fix.is_none());
+}
+
+#[test]
+fn syntax_assistance_stops_without_hiding_raw_diagnostics() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let prefix = "EVALUATE {1 + }\n".repeat(31);
+    let at_limit = check(&load, Input::Query(&format!("{prefix}EVALUATE {{ 1")));
+    assert!(!at_limit.truncated);
+    assert_eq!(at_limit.diagnostics.len(), 32);
+    assert_eq!(
+        at_limit.diagnostics[31].fix.as_ref().unwrap().replacement,
+        "}"
+    );
+
+    // Recovery reports skipped tokens just before the missing RETURN, across the cutoff.
+    let query = format!("{prefix}EVALUATE VAR x=1 {{x}}\nEVALUATE {{1 + }}\nEVALUATE {{ 1");
+    let raw = bind(&load.model, &query, SourceKind::Query, None).syntax;
+    let result = check(&load, Input::Query(&query));
+    assert!(result.truncated);
+    assert!(matches!(result.outcome, Outcome::Refused { .. }));
+    assert_eq!(result.diagnostics.len(), raw.diagnostics.len());
+    assert_eq!(result.diagnostics[31].code, "DAXP1005");
+    assert_eq!(result.diagnostics[32].code, "DAXP1080");
+    for (d, original) in result.diagnostics[32..].iter().zip(&raw.diagnostics[32..]) {
+        assert_eq!(d.code, original.code.as_str());
+        assert_eq!(d.message, original.code.default_message());
+        assert_eq!(d.span.start, original.span.start);
+        assert_eq!(d.span.end, original.span.end());
+        assert!(d.fix.is_none());
+    }
 }
 
 #[test]

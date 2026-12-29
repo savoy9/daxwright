@@ -97,6 +97,22 @@ fn offline_mode_limits_both_discovery_and_invocation() {
 }
 
 #[test]
+fn check_reports_limited_assistance_in_both_mcp_encodings() {
+    let query = "EVALUATE {1 + }\n".repeat(40);
+    let replies = session(&[request(
+        1,
+        "tools/call",
+        json!({"name":"check","arguments":{"query":query}}),
+    )]);
+    let result = &replies[0]["result"];
+    let check = &result["structuredContent"];
+    assert_eq!(check["truncated"], true);
+    assert_eq!(check["diagnostics"].as_array().unwrap().len(), 40);
+    let text = result["content"][0]["text"].as_str().unwrap();
+    assert_eq!(&serde_json::from_str::<Value>(text).unwrap(), check);
+}
+
+#[test]
 fn check_is_the_cli_result_in_both_mcp_encodings() {
     let deep = format!("{}1", "+".repeat(300));
     let cases = [
