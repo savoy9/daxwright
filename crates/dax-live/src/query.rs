@@ -66,12 +66,13 @@ struct Segment<'a> {
 /// A read-only DAX statement and its original input positions.
 pub struct Query<'a> {
     pub(crate) dax: String,
+    pub(crate) parameters: Vec<String>,
     pub(crate) evaluations: usize,
     pub(crate) warning: Option<String>,
     segments: Vec<Segment<'a>>,
 }
 
-fn syntax(text: &str, source_kind: SourceKind) -> ParseArena {
+pub(crate) fn syntax(text: &str, source_kind: SourceKind) -> ParseArena {
     parse(
         text,
         ParseOptions {
@@ -183,6 +184,7 @@ impl<'a> Query<'a> {
         }
         let mut result = Self {
             dax: String::new(),
+            parameters: Vec::new(),
             segments: Vec::new(),
             evaluations: 0,
             warning: edits.warning.clone(),
@@ -243,6 +245,11 @@ impl<'a> Query<'a> {
             })
         {
             return Err(diagnostic("unsafe-query", "Expected one DAX query with 1 to 16 EVALUATE statements and only query-scoped definitions.".into(), dax_span(0,0)));
+        }
+        if result.dax.contains('@') {
+            result.parameters = crate::parameters::references(query, &result.dax)
+                .into_keys()
+                .collect();
         }
         result.evaluations = count;
         Ok(result)

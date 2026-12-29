@@ -2,7 +2,7 @@
 //! particular, MCP strings can never select CLI flags, paths or stdin.
 use crate::load;
 use dax_contract::{Budget, Cell, CommandResult, NodeId, Outcome};
-use dax_live::{Dax, Execution, Runner};
+use dax_live::{Dax, Execution, Parameters, Runner};
 use dax_semantics::Input;
 use std::path::Path;
 
@@ -61,8 +61,13 @@ impl<'a> Pair<'a> {
     }
 }
 
+pub enum Check<'a> {
+    One(Input<'a>),
+    Files(&'a [(String, String)]),
+}
+
 pub enum Operation<'a> {
-    Check(Input<'a>),
+    Check(Check<'a>, &'a Parameters),
     Run(Dax<'a>),
     Test {
         suite: &'a str,
@@ -100,7 +105,7 @@ impl Operation<'_> {
         limits: Limits,
     ) -> Result<CommandResult, String> {
         let limits = limits.apply(match self {
-            Self::Check(_) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
+            Self::Check(..) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
             Self::Equiv { .. } | Self::Test { .. } => dax_test::DEFAULT_BUDGET,
             Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
             _ => dax_debug::EXPLAIN_BUDGET,
@@ -115,10 +120,20 @@ impl Operation<'_> {
         {
             return Err("Expected a nonempty node path.".into());
         }
+        if let Self::Probe { query, .. }
+        | Self::Explain { query, .. }
+        | Self::WhyBlank { query, .. } = &self
+        {
+            let mut runner = Runner::new(limits.budget);
+            if let Err(reason) = runner.validate_parameters(Dax::Query(query), target.parameters())
+            {
+                return Ok(runner.finish(Err(reason)));
+            }
+        }
         let edits = folder.map(load).transpose()?;
         let edits = edits.as_ref();
         Ok(match self {
-            Self::Check(input) => check(target, input, limits.budget),
+            Self::Check(input, parameters) => check(target, input, limits.budget, parameters),
             Self::Run(input) => dax_live::run(target, input, edits, limits.budget),
             Self::Test { suite, selected } => {
                 dax_test::suite::Suite::run_existing(suite, selected, target, edits, limits.budget)?
@@ -142,28 +157,101 @@ impl Operation<'_> {
     }
 }
 
-fn check(target: Execution<'_>, input: Input<'_>, budget: Budget) -> CommandResult {
+fn check(
+    target: Execution<'_>,
+    input: Check<'_>,
+    budget: Budget,
+    parameters: &Parameters,
+) -> CommandResult {
     let mut runner = Runner::new(budget);
     match runner.load(target) {
-        Ok(live) => check_loaded(runner, live, input),
+        Ok(live) => check_loaded(runner, live, input, parameters),
         Err(reason) => runner.finish(Err(reason)),
     }
 }
 
-fn check_loaded(runner: Runner, live: dax_live::LiveModel, input: Input<'_>) -> CommandResult {
+pub fn check_input(
+    load: &dax_model::Load,
+    input: Check<'_>,
+    visible_only: bool,
+    parameters: &Parameters,
+) -> CommandResult {
+    let check = |input| dax_semantics::check_with_visibility(load, input, visible_only);
+    let (mut result, errors) = match input {
+        Check::One(Input::Model) if !parameters.is_empty() => {
+            return crate::refused("Parameters require query or expression input.".into());
+        }
+        Check::One(Input::Model) => return check(Input::Model),
+        Check::One(Input::Expression(text)) => (
+            check(Input::Expression(text)),
+            parameters.diagnostics(Dax::Expression(text)),
+        ),
+        Check::One(Input::Query(text)) => (
+            check(Input::Query(text)),
+            parameters.diagnostics(Dax::Query(text)),
+        ),
+        Check::Files(files) => {
+            let mut combined = None::<CommandResult>;
+            for (path, text) in files {
+                let mut result = check(Input::Query(text));
+                if load.has_errors() {
+                    return result;
+                }
+                result.diagnostics.retain_mut(|d| {
+                    if d.span.source == dax_contract::Source::Dax {
+                        d.span.source = dax_contract::Source::DaxFile { path: path.clone() };
+                        true
+                    } else {
+                        combined.is_none()
+                    }
+                });
+                if let Some(all) = &mut combined {
+                    all.truncated |= result.truncated;
+                    all.diagnostics.extend(result.diagnostics);
+                    if result.outcome.exit_code() > all.outcome.exit_code() {
+                        all.outcome = result.outcome;
+                    }
+                } else {
+                    combined = Some(result);
+                }
+            }
+            let errors = parameters.check_inputs(
+                files
+                    .iter()
+                    .map(|(path, text)| (Some(path.as_str()), Dax::Query(text))),
+            );
+            (combined.expect("nonempty query file list"), errors)
+        }
+    };
+    if !errors.is_empty() {
+        result.diagnostics.extend(errors);
+        result.outcome = Outcome::Refused {
+            reason: "DAX check found errors.".into(),
+            engine: None,
+        };
+    }
+    result
+}
+
+fn check_loaded(
+    runner: Runner,
+    live: dax_live::LiveModel,
+    input: Check<'_>,
+    parameters: &Parameters,
+) -> CommandResult {
     // Closing the session and checking local DAX can each outlast the deadline.
     if let Err(reason) = runner.remaining() {
         return runner.finish(Err(reason));
     }
     let visible_only = live.visible_only();
-    if visible_only && matches!(input, Input::Model) {
+    if visible_only && matches!(input, Check::One(Input::Model)) {
         return runner.finish(Err("Checking the deployed model requires Write permission to read measure expressions and other definitions.".into()));
     }
     let loaded = dax_model::Load {
         model: live.model,
         diagnostics: Vec::new(),
     };
-    let mut result = dax_semantics::check_with_visibility(&loaded, input, visible_only);
+    let mut result = check_input(&loaded, input, visible_only, parameters);
     if let Err(reason) = runner.remaining() {
         return runner.finish(Err(reason));
     }
@@ -208,6 +296,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn parameters_remain_required_when_only_visible_names_are_known() {
+        let files = [(
+            "page.dax".to_owned(),
+            "EVALUATE { @p + [Hidden] }".to_owned(),
+        )];
+        let result = check_loaded(
+            Runner::new(dax_live::DEFAULT_BUDGET),
+            dax_live::LiveModel {
+                model: Default::default(),
+                unavailable: vec!["TMSCHEMA_MODEL"],
+            },
+            Check::Files(&files),
+            &Parameters::default(),
+        );
+        assert_eq!(result.outcome.exit_code(), 2);
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "missing-parameter"
+                    && d.severity == dax_contract::Severity::Error)
+        );
+        assert!(
+            result.diagnostics.iter().any(
+                |d| d.code == "unknown-member" && d.severity == dax_contract::Severity::Warning
+            )
+        );
+    }
+
+    #[test]
     fn visible_names_are_evidence_but_missing_names_are_not_errors() {
         let check = |input| {
             let mut model = dax_model::load_tmdl([("T.tmdl", "table T\n\tmeasure M = 1\n")]).model;
@@ -218,7 +336,8 @@ mod tests {
                     model,
                     unavailable: vec!["TMSCHEMA_MODEL"],
                 },
-                input,
+                Check::One(input),
+                &Parameters::default(),
             )
         };
         let known = check(Input::Query("EVALUATE { [M] }"));
@@ -260,7 +379,12 @@ mod tests {
             model: Default::default(),
             unavailable: vec![],
         };
-        let result = check_loaded(runner, live, Input::Expression("[Missing]"));
+        let result = check_loaded(
+            runner,
+            live,
+            Check::One(Input::Expression("[Missing]")),
+            &Parameters::default(),
+        );
         assert!(
             matches!(result.outcome, Outcome::Refused { reason, engine: Some(usage) }
                         if reason.contains("time budget exhausted") && usage.used.queries == 0)
@@ -278,7 +402,8 @@ mod tests {
             check_loaded(
                 Runner::new(dax_live::DEFAULT_BUDGET),
                 live,
-                Input::Expression(text),
+                Check::One(Input::Expression(text)),
+                &Parameters::default(),
             )
         };
         assert!(

@@ -77,6 +77,73 @@ fn check(args: &[&str]) -> CommandResult {
     command("check", args)
 }
 
+#[test]
+fn query_files_keep_their_own_spans_and_share_only_the_supplied_values() {
+    let root = std::env::temp_dir().join(format!("daxwright-files-{}", std::process::id()));
+    let page = root.join("page");
+    std::fs::create_dir_all(&page).unwrap();
+    let file = page.join("sales.DAX");
+    let query = "\u{feff}// café\r\nEVALUATE ROW(\"amount\", @Amount)";
+    std::fs::write(&file, query).unwrap();
+    std::fs::write(root.join("other.dax"), "EVALUATE { [Missing] }").unwrap();
+    std::fs::write(root.join("ignored.txt"), "not a query").unwrap();
+    let folder = root.to_str().unwrap();
+    let path = file.to_str().unwrap();
+    let bad = check(&[LAB, "--file", folder]);
+    assert_eq!(bad.diagnostics.len(), 2, "{:?}", bad.diagnostics);
+    let missing = bad
+        .diagnostics
+        .iter()
+        .find(|d| d.code == "missing-parameter")
+        .unwrap();
+    assert_eq!(missing.span.source, Source::DaxFile { path: path.into() });
+    assert_eq!(
+        &query[missing.span.start as usize..missing.span.end as usize],
+        "@Amount"
+    );
+    let values = r#"{"amount":{"kind":"currency","value":"10000"}}"#;
+    assert_eq!(
+        check(&[LAB, "--file", path, "--parameters", values])
+            .outcome
+            .exit_code(),
+        0
+    );
+    std::fs::write(root.join("other.dax"), "EVALUATE { [Billed] }").unwrap();
+    assert_eq!(
+        check(&[LAB, "--file", folder, "--parameters", values])
+            .outcome
+            .exit_code(),
+        0
+    );
+    let cell = r#"{"resultSet":0,"column":"[amount]","row":{}}"#;
+    for name in ["run", "probe", "explain", "why_blank", "profile"] {
+        let mut args = vec!["--desktop", "1", "--file", path];
+        if !matches!(name, "run" | "profile") {
+            args.extend(["--cell", cell]);
+        }
+        if name == "probe" {
+            args.extend(["--node", "list"]);
+        }
+        let result = command(name, &args);
+        assert_eq!(result.diagnostics[0].code, "missing-parameter", "{name}");
+    }
+    let compared = command(
+        "profile",
+        &[
+            "--desktop",
+            "1",
+            "--file",
+            path,
+            "--parameters",
+            values,
+            "--compare",
+            "EVALUATE { @other }",
+        ],
+    );
+    assert_eq!(compared.diagnostics[0].code, "missing-parameter");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
 fn command(name: &str, args: &[&str]) -> CommandResult {
     let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
         .arg(name)

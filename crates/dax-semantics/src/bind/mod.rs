@@ -41,6 +41,8 @@ pub enum Target {
     Builtin(&'static str),
     Variable(NodeId),
     Parameter(NodeId),
+    /// External scalar supplied with the XMLA statement, not a lambda argument.
+    QueryParameter(String),
     QueryTable(NodeId),
     QueryMeasure(NodeId),
     QueryFunction(NodeId),
@@ -48,7 +50,7 @@ pub enum Target {
     /// for implicit names (e.g. the Value column of a table constructor).
     QueryColumn(NodeId),
     Keyword,
-    /// Insufficient evidence, e.g. unknown row shape or external parameter.
+    /// Insufficient evidence, e.g. unknown row shape.
     Unresolved,
     /// No match in the applicable namespace (for functions, only a warning).
     Unknown,
@@ -576,7 +578,7 @@ impl Binder<'_> {
         let name = r.name.as_ref();
         let id = r.node;
         match r.kind {
-            R::Parameter => Target::Unresolved,
+            R::Parameter => Target::QueryParameter(name.to_lowercase()),
             R::Function => {
                 let target = self.function(name).unwrap_or(Target::Unknown);
                 if target != Target::Unknown && target != Target::Ambiguous {

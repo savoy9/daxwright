@@ -45,7 +45,7 @@ until replaced or the process exits. View As uses fresh options.
 ## What is read
 
 The [projection](src/rows.rs) selects fields from 19 typed TMSCHEMA readers
-in `xmla-rs` v0.6.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
+in `xmla-rs` v0.7.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
 Discover reads ID, PartitionID and Expression only when referenced. Object IDs
 join the rowsets, not names or row positions. Numeric enum decoding shares
 the TOM values used by `dax-model`. Levels and calculation items use ordinals.

@@ -4,7 +4,7 @@
 use crate::{Bindings, Target, bind_model, bind_query, file_span, model_lookup::member};
 use dax_contract::impact::{Analysis, Dependent, Evidence, Gap, Object, Reference};
 use dax_contract::{Source, SourceSpan};
-use dax_core::{NodeKind, ReferenceKind, TextSpan};
+use dax_core::{NodeKind, TextSpan};
 use dax_model::{CrossFiltering, Expression, Model};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -99,7 +99,9 @@ impl Body<'_> {
         }
         SourceSpan {
             source: if self.expression.is_none() {
-                Source::Dax
+                Source::DaxFile {
+                    path: self.owner.name.clone(),
+                }
             } else {
                 Source::Model {
                     table: self.owner.table.clone(),
@@ -353,12 +355,14 @@ impl<'a> ReferenceIndex<'a> {
                     }
                     continue;
                 }
-                Some(Target::Unresolved)
-                    if r.kind == ReferenceKind::Parameter && body.expression.is_none() =>
-                {
-                    continue;
-                }
-                None | Some(Target::Unknown | Target::Ambiguous | Target::Unresolved) => {
+                Some(Target::QueryParameter(_)) if body.expression.is_none() => continue,
+                None
+                | Some(
+                    Target::Unknown
+                    | Target::Ambiguous
+                    | Target::Unresolved
+                    | Target::QueryParameter(_),
+                ) => {
                     if !bindings.diagnostics.iter().any(|d| {
                         d.span.start >= at.start as usize && d.span.end <= at.end() as usize
                     }) {

@@ -1,5 +1,5 @@
 use crate::query::{dax_span, diagnostic};
-use crate::{Catalog, Dax, Edits, Execution, LiveModel, Query, failure, visible};
+use crate::{Catalog, Dax, Edits, Execution, LiveModel, Parameters, Query, failure, visible};
 use dax_contract::{
     Budget, Column, CommandResult, Diagnostic, EngineReport, Outcome, QueryResult, ResultSet,
     ScalarType, Severity, Usage, Value,
@@ -112,6 +112,8 @@ fn message(query: &Query<'_>, m: &ServerMessage, impersonating: bool) -> Diagnos
         } else {
             "Engine error under the requested identity. Check the DAX and whether this identity can see the referenced objects."
         }
+    } else if !query.parameters.is_empty() {
+        "Power BI reported a problem with parameterized DAX. Check the indicated expression and parameter types. Message text withheld to protect values."
     } else {
         prefix.map_or(m.text.as_str(), |(_, _, text)| text)
     };
@@ -344,6 +346,7 @@ impl Sessions {
 /// One invocation, sharing a deadline and row allowance across replay queries.
 pub struct Runner {
     cancellation: Cancellation,
+    parameters: Parameters,
     start: Instant,
     report: EngineReport,
     diagnostics: Vec<Diagnostic>,
@@ -363,6 +366,7 @@ impl Runner {
     pub fn new(budget: Budget) -> Self {
         Self {
             cancellation: Cancellation::default(),
+            parameters: Parameters::default(),
             start: Instant::now(),
             report: EngineReport {
                 budget,
@@ -387,6 +391,24 @@ impl Runner {
             rejected: None,
             last_types: Vec::new(),
         }
+    }
+
+    pub fn set_parameters(&mut self, parameters: &Parameters) {
+        self.parameters.clone_from(parameters);
+    }
+
+    pub fn validate_parameters(
+        &mut self,
+        input: Dax<'_>,
+        parameters: &Parameters,
+    ) -> Result<(), String> {
+        let errors = parameters.diagnostics(input);
+        if errors.is_empty() {
+            return Ok(());
+        }
+        let reason = errors[0].message.clone();
+        self.diagnostics.extend(errors);
+        Err(reason)
     }
 
     /// Trace sessions use a dedicated connection rather than an Execution.
@@ -588,7 +610,8 @@ impl Runner {
             let cancel = connection.canceller();
             self.begin()?;
             self.rejected = None;
-            let result = match connection.query_stream(query.dax()) {
+            let request = self.parameters.request(query.dax(), &query.parameters)?;
+            let result = match connection.query_stream(request) {
                 Ok(mut stream) => {
                     let result = self.collect(query, stream.by_ref().map(event));
                     if self.truncated
@@ -704,12 +727,25 @@ impl Runner {
         query: &Query<'_>,
         activity: xmla_rs::trace::ActivityId,
     ) -> Result<Option<Vec<xmla_rs::Rowset>>, String> {
+        let request = self.parameters.request(query.dax(), &query.parameters)?;
         self.begin()?;
         let Some(result) = self
             .cancellation
             .timed(connection, self.remaining()?, |c| {
-                match c.query_with_activity(query.dax(), activity) {
+                match c.query_with_activity(request, activity) {
                     Ok(result) => Ok(Some(result)),
+                    Err(Error::Server(e)) if !query.parameters.is_empty() => {
+                        let detail = e.primary().map(|m| message(query, m, false));
+                        Err(match detail {
+                            Some(d) => {
+                                format!("{} DAX bytes {}..{}.", d.message, d.span.start, d.span.end)
+                            }
+                            None => {
+                                "Profile query failed. Check DAX, parameter types and model access."
+                                    .into()
+                            }
+                        })
+                    }
                     Err(Error::Server(e)) if query_rejection(&e) => Ok(None),
                     Err(_) => Err("Profile query failed; check DAX and model access.".into()),
                 }
@@ -907,6 +943,7 @@ impl Runner {
         input: Dax<'_>,
         folder: Option<&Load>,
     ) -> Result<(), String> {
+        self.validate_parameters(input, &target.parameters)?;
         let plain = self.prepare(input, &Edits::default())?;
         if let Some(folder) = folder
             && folder.has_errors()
@@ -1060,6 +1097,7 @@ impl Runner {
         self.cancellation = execution.cancellation.clone();
         let (mut sessions, key) =
             execution.acquire(self.remaining()?, self.report.budget.time_ms, false)?;
+        self.parameters = execution.parameters;
         self.report.identity = execution.identity;
         let result = self
             .cancellation

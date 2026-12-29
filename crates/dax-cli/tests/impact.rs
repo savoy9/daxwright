@@ -33,7 +33,10 @@ fn slices(d: &Dependent) -> Vec<String> {
         .map(|r| {
             let path = match &r.span.source {
                 Source::Tmdl { path } => path,
-                Source::Dax => &d.object.name,
+                Source::DaxFile { path } => {
+                    assert_eq!(*path, d.object.name);
+                    path
+                }
                 _ => panic!("Expected a file location"),
             };
             fs::read_to_string(path).unwrap()[r.span.start as usize..r.span.end as usize].into()

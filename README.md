@@ -109,6 +109,10 @@ with the .NET 8 SDK or newer. Use the `v0.2.0` source tag with the ZIP.
 
 ### Check the sample
 
+For app queries, [check a folder of `.dax` files and run a file with
+typed parameters](docs/commands.md#query-files-and-parameters). With a
+live target you don't need a TMDL folder.
+
 Each depot can claim up to five units. You're writing an **Eligible Units**
 measure for the synthetic DispatchLab model. Each depot looks right,
 but the grand total stops at **5**.

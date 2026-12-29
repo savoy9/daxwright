@@ -2,6 +2,47 @@ use dax_contract::{CommandResult, Outcome, TestSource, TestVerdict};
 use std::{fs, process::Command};
 
 #[test]
+fn suites_read_relative_queries_and_never_fake_duckdb_parameters() {
+    let root = std::env::temp_dir().join(format!("daxwright-query-suite-{}", std::process::id()));
+    fs::create_dir_all(root.join("tests")).unwrap();
+    fs::write(
+        root.join("model.tmdl"),
+        "table T\n\tcolumn K\n\t\tdataType: int64\n",
+    )
+    .unwrap();
+    fs::write(root.join("data.json"), r#"{"tables":[{"name":"T","columns":[{"name":"K","type":"integer"}],"rows":[[{"kind":"integer","value":"1"}]]}]}"#).unwrap();
+    fs::write(root.join("tests").join("cases.json"), r#"{"cases":[{"id":"typed","kind":"fixture","input":{"queryFile":"../app.dax"},"parameters":{"p":{"kind":"integer","value":"42"}},"expect":{"value":{"kind":"integer","value":"42"}}}]}"#).unwrap();
+    let file = root.join("app.dax");
+    fs::write(&file, "EVALUATE ROW(\"value\", @P)").unwrap();
+    let run = |options: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(&root)
+            .args([
+                "test",
+                "tests/cases.json",
+                "--model",
+                ".",
+                "--fixtures",
+                "data.json",
+            ])
+            .args(options)
+            .output()
+            .unwrap();
+        serde_json::from_slice::<CommandResult>(&out.stdout).unwrap()
+    };
+    assert_eq!(run(&["--check"]).outcome.exit_code(), 0);
+    let result = run(&["--target", "duckdb", "--semantics", "import"]);
+    let case = &result.tests.unwrap().cases[0];
+    assert_eq!(case.verdict, TestVerdict::NotRun);
+    assert!(case.message.contains("parameters"));
+    fs::write(&file, "EVALUATE { @newName }").unwrap();
+    assert!(
+        matches!(run(&["--check"]).outcome, Outcome::Refused {reason,..} if reason.contains("@newname") && reason.contains("11..19"))
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn offline_fixture_checks_never_execute_against_the_supplied_dev_target() {
     let root = std::env::temp_dir().join(format!("daxwright-suite-{}", std::process::id()));
     fs::create_dir(&root).unwrap();

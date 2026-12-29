@@ -1,8 +1,8 @@
 use crate::live::{Limits, Operation, Pair};
 use crate::{input_error, load, refused};
 use dax_contract::{Cell, CommandResult, NodeId, ObjectKind, profile::Cache};
-use dax_live::{Cancellation, Dax, Execution, Target};
-use dax_semantics::{Input, check, lookup_model};
+use dax_live::{Cancellation, Dax, Execution, Parameters, Target};
+use dax_semantics::{Input, lookup_model};
 use dax_test::suite::{Config, DuckDb, Fixtures, Location, Mode, Run, Suite};
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -15,6 +15,9 @@ use std::path::Path;
 struct Check {
     expression: Option<String>,
     query: Option<String>,
+    #[serde(default)]
+    #[schemars(with = "Object")]
+    parameters: Parameters,
 }
 
 impl Check {
@@ -91,6 +94,9 @@ struct Profile {
     #[schemars(with = "Object")]
     target: Model,
     query: String,
+    #[serde(default)]
+    #[schemars(with = "Object")]
+    parameters: Parameters,
     /// Candidate query; repeat query with edits:true to time edits
     compare: Option<String>,
     /// Omit one alias or [measure]
@@ -163,6 +169,7 @@ impl Profile {
         };
         let request = Request {
             query: &self.query,
+            parameters: &self.parameters,
             edits: edits.as_ref(),
             comparison,
             runs: self.runs.map_or(comparison.default_runs(), NonZeroU32::get),
@@ -377,8 +384,10 @@ struct Diverge {
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct Visual {
-    /// Original visual DAX
     query: String,
+    #[serde(default)]
+    #[schemars(with = "Object")]
+    parameters: Parameters,
     #[schemars(with = "Object")]
     cell: Cell,
     max_queries: Option<NonZeroU32>,
@@ -421,13 +430,22 @@ fn schema<T: JsonSchema>() -> Value {
     for (name, field) in schema["properties"].as_object_mut().unwrap() {
         let field = field.as_object_mut().unwrap();
         field.remove("format");
+        // Optional fields can be omitted. Don't advertise explicit null as
+        // a second syntax on every tool.
+        if let Some(types) = field.get("type").and_then(Value::as_array)
+            && let [ty, null] = types.as_slice()
+            && null == "null"
+        {
+            field.insert("type".into(), ty.clone());
+        }
         if name != "clearCache" {
             field.remove("default");
         }
         let example = match name.as_str() {
+            "parameters" => json!(r#"@p: {p:{kind:"integer",value:"42"}}"#),
             "target" => {
                 field.insert("type".into(), json!("object"));
-                let live = r#"{desktop:12345} or {workspace:"powerbi://...",model:"name"}"#;
+                let live = r#"{desktop:12345} or {workspace:"powerbi://...",model:"M"}"#;
                 if test {
                     json!(format!(
                         r#"{live} or {{duckdb:"data.json"}} or {{duckdb:{{tables:[]}},semantics:"import"}}"#
@@ -436,7 +454,7 @@ fn schema<T: JsonSchema>() -> Value {
                     json!(live)
                 }
             }
-            "cell" => json!(format!("Run labels: {CELL}. row:{{}} for one row.")),
+            "cell" => json!(format!("Run labels: {CELL}; row:{{}} if single.")),
             _ => continue,
         };
         field.remove("additionalProperties");
@@ -480,16 +498,16 @@ pub(super) fn list(offline: bool) -> Value {
         ]});
     }
     json!({"tools":[
-        tool("check","Check expression, query or model without execution. No target: TMDL; lint:true lints instead.",schema::<CheckArgs>(),true),
+        tool("check","Check DAX or model without execution. Omit target for TMDL; lint:true for rules. Parameter kinds: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers.",schema::<CheckArgs>(),true),
         lookup,
         tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
-        tool("test",r#"suite: startup .json or {cases:[{id:"a",kind:"dev model",input:{measure:{name:"[M]"}},expect:{value:{kind:"blank"}}}]}. For kind:"fixture" use duckdb, current TMDL, optional import/directlake. First use installs via npm/Git (~17s)."#,schema::<Call<Test>>(),true),
+        tool("test",r#"Startup .json or {cases:[{id:"a",kind:"dev model",input:{query:"EVALUATE {@p}"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. For kind:"fixture" use duckdb, TMDL, optional import/directlake. First use installs via npm/Git."#,schema::<Call<Test>>(),true),
         tool("equiv","Compare scalars. Only ok means no sampled difference; see skipped.",schema::<Call<Comparison,Equiv>>(),true),
         tool("probe","List steps with node:\"list\", then pass one engine.nodes path for its value.",schema::<Call<Visual,Probe>>(),true),
-        tool("explain","Trace a visual cell's calculation tree or subtree.",schema::<Call<Visual,Explain>>(),true),
+        tool("explain","Trace a cell's tree or subtree.",schema::<Call<Visual,Explain>>(),true),
         tool("diverge","Trace the first equiv difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),
-        tool("why_blank","Trace the origin of a blank visual cell.",schema::<Call<Visual>>(),true),
-        tool("profile","Time DAX (trace permission; warm by default). Use rank:true for output costs, or compare, without or equiv.",schema::<Profile>(),true)
+        tool("why_blank","Trace a blank cell's origin.",schema::<Call<Visual>>(),true),
+        tool("profile","Time DAX (trace permission; warm default). rank:true for output costs, or compare/without/equiv.",schema::<Profile>(),true)
     ]})
 }
 
@@ -527,6 +545,10 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
             continue;
         }
         let (valid, form) = match name.as_str() {
+            "parameters" => (
+                Parameters::deserialize(value).is_ok(),
+                r#"a name-to-scalar map, e.g. {p:{kind:"integer",value:"42"}}. Use string, integer, currency (ten-thousandths), double, boolean, dateTime or blank."#,
+            ),
             "cell" if Cell::deserialize(value).is_err() => {
                 return format!(
                     "Supply cell: {CELL}. Copy exact labels and typed values from run, including subtotal flags. Use row:{{}} for a single row and a zero-based resultSet."
@@ -645,6 +667,9 @@ pub(super) fn call(
             let args = parse::<CheckArgs>(args)?;
             let input = args.input.input()?;
             if args.lint {
+                if !args.input.parameters.is_empty() {
+                    return Err("Parameters require check, not lint.".into());
+                }
                 if args.target.is_some() || args.timeout_ms.is_some() {
                     return Err("Lint requires a TMDL folder. Omit target and timeoutMs.".into());
                 }
@@ -662,7 +687,8 @@ pub(super) fn call(
                     ..Limits::default()
                 };
                 return Ok((
-                    Operation::Check(input).execute(target, None, limits)?,
+                    Operation::Check(crate::live::Check::One(input), &args.input.parameters)
+                        .execute(target, None, limits)?,
                     args.full,
                 ));
             }
@@ -671,7 +697,14 @@ pub(super) fn call(
             }
             return Ok((
                 offline()
-                    .map(|model| check(&model, input))
+                    .map(|model| {
+                        crate::live::check_input(
+                            &model,
+                            crate::live::Check::One(input),
+                            false,
+                            &args.input.parameters,
+                        )
+                    })
                     .unwrap_or_else(refused),
                 true,
             ));
@@ -722,6 +755,7 @@ pub(super) fn call(
     }
     let execute = |live: Live,
                    op: Operation<'_>,
+                   parameters: Parameters,
                    queries: Option<NonZeroU32>,
                    row_limit: Option<NonZeroU32>| {
         let target = live.target.target()?;
@@ -741,6 +775,7 @@ pub(super) fn call(
         };
         let target = target
             .view_as(live.roles, live.as_user)
+            .with_parameters(parameters)
             .reuse_service(cache)
             .cancellable(cancellation);
         Ok((
@@ -757,7 +792,13 @@ pub(super) fn call(
                 Input::Query(text) => Dax::Query(text),
                 Input::Model => return Err("Supply expression or query.".into()),
             };
-            execute(live, Operation::Run(dax), None, None)
+            execute(
+                live,
+                Operation::Run(dax),
+                input.parameters.clone(),
+                None,
+                None,
+            )
         }
         "test" => {
             let Call { live, input, .. } = parse::<Call<Test>>(args)?;
@@ -768,6 +809,7 @@ pub(super) fn call(
                     suite: &suite,
                     selected: &input.select,
                 },
+                Parameters::default(),
                 input.max_queries,
                 None,
             )
@@ -781,6 +823,7 @@ pub(super) fn call(
                     pair,
                     tolerance: extra.tolerance,
                 },
+                Parameters::default(),
                 input.max_queries,
                 None,
             )
@@ -801,6 +844,7 @@ pub(super) fn call(
                     pair,
                     cell: extra.cell,
                 },
+                Parameters::default(),
                 input.max_queries,
                 extra.row_limit,
             )
@@ -818,6 +862,7 @@ pub(super) fn call(
                     cell: input.cell,
                     path,
                 },
+                input.parameters,
                 input.max_queries,
                 input.row_limit,
             )
@@ -831,6 +876,7 @@ pub(super) fn call(
                     cell: input.cell,
                     path: extra.node,
                 },
+                input.parameters,
                 input.max_queries,
                 input.row_limit,
             )
@@ -843,6 +889,7 @@ pub(super) fn call(
                     query: &input.query,
                     cell: input.cell,
                 },
+                input.parameters,
                 input.max_queries,
                 input.row_limit,
             )
