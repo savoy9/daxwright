@@ -137,11 +137,11 @@ fn next(replies: &mut impl BufRead) -> Result<Event, String> {
     event(&line)
 }
 
-fn combine<T>(work: Result<(), String>, confirmation: Result<T, String>) -> Result<T, String> {
-    match (work, confirmation) {
+fn combine<T, U>(first: Result<T, String>, second: Result<U, String>) -> Result<U, String> {
+    match (first, second) {
         (Err(reason), Err(failure)) => Err(format!("{reason} {failure}")),
         (Err(reason), _) => Err(reason),
-        (Ok(()), reply) => reply,
+        (Ok(_), reply) => reply,
     }
 }
 
@@ -261,7 +261,10 @@ impl<W: Write, R: BufRead, F: FnOnce() -> io::Result<bool>> Exchange<W, R, F> {
         };
         let exit = match wait() {
             Ok(exit) => exit,
-            Err(e) => return combine(verified, Err(format!("Unknown deployment outcome: {e}"))),
+            Err(e) => {
+                let status = combine(verified, reply);
+                return combine(status, Err(format!("Unknown deployment outcome: {e}")));
+            }
         };
         let models = match reply {
             Ok(Event::Models(models)) if exit => Ok(models),
@@ -330,13 +333,13 @@ impl<W: Write, R: BufRead, F: FnOnce() -> io::Result<bool>> Exchange<W, R, F> {
         }
         // Keep the lease until all query sessions have closed, even after failure.
         drop(pipe);
-        let reply = leased.then(|| next(&mut replies));
+        let reply = leased.then(|| next(&mut replies)).transpose();
         let cleanup = match wait() {
-            Err(e) => Err(format!("Fixture cleanup unknown: {e}")),
+            Err(e) => combine(reply, Err(format!("Fixture cleanup unknown: {e}"))),
             Ok(exit) => match reply {
-                None => Ok(()),
-                Some(Ok(Event::Done(true))) if exit => Ok(()),
-                Some(Err(reason)) => Err(reason),
+                Ok(None) => Ok(()),
+                Ok(Some(Event::Done(true))) if exit => Ok(()),
+                Err(reason) => Err(reason),
                 _ => Err("Fixture cleanup not confirmed. Check the model ledger.".into()),
             },
         };

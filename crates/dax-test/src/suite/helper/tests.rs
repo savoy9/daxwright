@@ -149,7 +149,16 @@ fn work_failure_survives_unconfirmed_cleanup() {
 fn work_failure_survives_wait_error() {
     assert_eq!(
         failed_work(b"", Err(io::Error::other("wait failed"))),
-        "Query failed. Fixture cleanup unknown: wait failed"
+        format!(
+            "Query failed. No valid fixture helper reply. {INSTALL} Check the model ledger. Fixture cleanup unknown: wait failed"
+        )
+    );
+    assert_eq!(
+        failed_work(
+            br#"{"error":"Run cleanup --fixture example."}"#,
+            Err(io::Error::other("wait failed"))
+        ),
+        "Query failed. Run cleanup --fixture example. Fixture cleanup unknown: wait failed"
     );
 }
 
@@ -172,14 +181,26 @@ fn runner() -> Runner {
 
 #[test]
 fn failed_readback_survives_wait_error() {
-    let reason = Script::default()
-        .exchange(VERIFY.as_bytes(), Err(io::Error::other("wait failed")))
-        .kept(runner(), |_, _, _, _| Err("Readback differed.".into()))
-        .unwrap_err();
-    assert_eq!(
-        reason,
-        "Readback differed. Unknown deployment outcome: wait failed"
-    );
+    for (reply, detail) in [
+        (
+            "",
+            format!("No valid fixture helper reply. {INSTALL} Check the model ledger."),
+        ),
+        (
+            r#"{"error":"Use fixture remove example."}"#,
+            "Use fixture remove example.".into(),
+        ),
+    ] {
+        let transcript = format!("{VERIFY}{reply}");
+        let reason = Script::default()
+            .exchange(transcript.as_bytes(), Err(io::Error::other("wait failed")))
+            .kept(runner(), |_, _, _, _| Err("Readback differed.".into()))
+            .unwrap_err();
+        assert_eq!(
+            reason,
+            format!("Readback differed. {detail} Unknown deployment outcome: wait failed")
+        );
+    }
 }
 
 #[test]
