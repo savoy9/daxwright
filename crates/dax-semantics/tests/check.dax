@@ -69,7 +69,7 @@ ok EVALUATE { TRUE() && VAR x=4 RETURN x }
 ok EVALUATE { 2 ^ VAR x=4 RETURN x }
 ok EVALUATE { 1 = VAR x=4 RETURN x }
 ok DEFINE MEASURE Dispatch[X] = COUNTROWS() EVALUATE { [X] }
-gap DEFINE MEASURE bad = 1 EVALUATE {1}
+DAXP1207 DEFINE MEASURE bad = 1 EVALUATE {1}
 gap EVALUATE { COUNTROWS() }
 argument-type EVALUATE { COUNTROWS(Dispatch[Units]) }
 argument-type EVALUATE { SUMX(Dispatch[Units],1) }

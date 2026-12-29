@@ -1028,6 +1028,20 @@ EVALUATE SELECTCOLUMNS(FILTER(CoreRows,[metric]>0),"place",Dispatch[Depot],"v",[
 }
 
 #[test]
+fn quoted_forward_projection_requires_a_unique_definition() {
+    let m = fixture();
+    let q = r#"DEFINE VAR ResultRows = 'DataOut'
+VAR DataOut = ROW("v",[Total Units])
+EVALUATE ResultRows"#;
+    let a = analyze(&m, q, &cell(0)).unwrap();
+    assert_eq!(a.nodes[0].expression, "SUM ( Dispatch[Units] )");
+    assert!(a.plan(&a.nodes[0].path).is_ok());
+
+    let duplicate = q.replace("EVALUATE", r#"VAR DATAOUT = ROW("v",[Boxes]) EVALUATE"#);
+    refused(&m, &duplicate, "probe-untested");
+}
+
+#[test]
 fn handwritten_queries_keep_the_projection_site() {
     for (query, column, expected) in [
         (

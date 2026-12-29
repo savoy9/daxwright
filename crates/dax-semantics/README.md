@@ -91,6 +91,15 @@ All three return the same `dax_contract::CommandResult` without I/O.
 Parser codes pass through; recovered bodies do not produce binding errors,
 type errors or dependency edges. A spelling suggestion is not a safe `fix`.
 
+In a query `DEFINE` section, [dax-core v0.4.0](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.4.0)
+reports invalid declaration names at the target:
+
+- `DAXP1207`: `MEASURE` and `COLUMN` require `Table[Name]` or `'Table'[Name]`.
+- `DAXP1208`: `TABLE` accepts `Name` or `'Name'`, not `[Name]`.
+- `DAXP1209`: `FUNCTION` requires an identifier or dotted name, not `'Name'` or `[Name]`.
+
+The checker also reports these semantic errors:
+
 - `argument-count` checks catalog bounds and complete `ROW` and `ADDCOLUMNS`
   pairs. It does not try to match every optional, skipped or repeating slot.
 - `argument-type` covers clear first-argument shape mismatches in selected
@@ -106,8 +115,7 @@ type errors or dependency edges. A spelling suggestion is not a safe `fix`.
   such as `NAMEOF([X])` do not evaluate `[X]`. Unresolved references, user
   functions and indirect dependencies can hide cycles.
 
-[dax-core v0.2.0](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.2.0)
-parses column variations and `VAR` as an operand. `RETURN` takes the full
+The parser accepts column variations and `VAR` as an operand. `RETURN` takes the full
 expression: Desktop returns 15 for `3 * VAR x = 4 RETURN x + 1`. Syntax
 errors near these constructs are no longer downgraded to warnings. Parser
 limits on nesting, element count and token length still produce warnings.
@@ -117,11 +125,10 @@ limits on nesting, element count and token length still produce warnings.
 [80 independent queries](tests/check.dax) were run on a clean local
 [DispatchLab](../../benchmarks/agent-eval/) in Power BI Desktop. `ok` means
 accepted (28, zero false errors); all others were rejected (52). The code
-names the expected checker diagnostic, not an engine code. **48 caught, four
+names the expected checker diagnostic, not an engine code. **49 caught, three
 missed** (`gap`): a column inside `CALCULATE`
 under `SUMX` after context transition, a nonnumeric string in arithmetic,
-`COUNTROWS()` without a home table, and `DEFINE MEASURE bad = 1 EVALUATE {1}`
-(the parser still accepts a measure declaration without a table name).
+and `COUNTROWS()` without a home table.
 Unknown functions are warnings.
 
 The four queries with `VAR` after `+`, `&&`, `^` or `=`

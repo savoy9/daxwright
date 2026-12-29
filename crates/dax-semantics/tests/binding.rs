@@ -167,6 +167,39 @@ fn lexical_scopes_and_functions() {
 }
 
 #[test]
+fn query_variables_bind_forward_but_duplicates_never_fall_back_to_a_table() {
+    let text = "DEFINE VAR a = 'Dispatch' VAR Dispatch = 3 EVALUATE {a, Dispatch}";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    assert!(matches!(
+        refs(&b, text, "'Dispatch'")[..],
+        [Target::Variable(_)]
+    ));
+    assert_eq!(refs(&b, text, "'Dispatch'"), refs(&b, text, "Dispatch"));
+
+    let text = "DEFINE VAR Dispatch = 1 VAR DISPATCH = 2 EVALUATE {Dispatch, 'Dispatch'}";
+    let b = bind_query(&model(), text);
+    assert_eq!(b.diagnostics.len(), 1);
+    assert_eq!(b.diagnostics[0].code, "duplicate-variable");
+    for name in ["Dispatch", "'Dispatch'"] {
+        assert_eq!(refs(&b, text, name), [&Target::Ambiguous]);
+    }
+}
+
+#[test]
+fn quoted_kelvin_sign_matches_ascii_k_in_visible_locals() {
+    for text in [
+        "DEFINE VAR a = '\u{212a}' VAR k = 1 EVALUATE {a, k}",
+        "EVALUATE VAR k = 1 RETURN { '\u{212a}', k }",
+        "DEFINE FUNCTION f = (k) => '\u{212a}' + k EVALUATE {f(1)}",
+    ] {
+        let b = bind_query(&model(), text);
+        clean(&b, text);
+        assert_eq!(refs(&b, text, "'\u{212a}'"), refs(&b, text, "k"));
+    }
+}
+
+#[test]
 fn variation_binds_only_the_base_column() {
     let text = "'dispatch'[units].[Billed]";
     let b = bind_expression(&model(), text);
