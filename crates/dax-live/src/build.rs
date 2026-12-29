@@ -94,6 +94,7 @@ impl rows::Rows {
             .try_into()
             .map_err(|_| "Expected one TMSCHEMA_MODEL row; check model metadata permissions")?;
         let mut model = Model {
+            preview: self.preview,
             name: required(root.name, "model name")?,
             culture: root.culture,
             default_mode: decode(root.default_mode, "model default mode")?,
@@ -294,9 +295,10 @@ fn partitions(
         }
         let kind = decode(p.type_, "partition kind")?;
         let expression = match kind {
-            PartitionKind::Calculated | PartitionKind::M => {
-                Some(body(p.query_definition, "partition expression")?)
+            PartitionKind::Calculated => {
+                Some(body(p.query_definition, "calculated partition expression")?)
             }
+            PartitionKind::M => optional_body(p.query_definition),
             _ => None,
         };
         let coverage = match take(

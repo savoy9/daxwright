@@ -1,5 +1,5 @@
 use super::{USAGE, load, refused};
-use dax_contract::{CommandResult, Identity, Outcome, TestReport, TestVerdict};
+use dax_contract::{CommandResult, Identity, Outcome, TestReport, TestSource, TestVerdict};
 use dax_test::suite::{Config, Fixtures, Location, Mode, Run, Suite};
 use std::collections::BTreeSet;
 use std::fmt::Write;
@@ -256,15 +256,26 @@ fn run(mut args: &[String]) -> Result<CommandResult, String> {
 
 fn report(result: &CommandResult) -> (usize, &[dax_contract::TestResult]) {
     match &result.tests {
-        Some(TestReport { comparisons, cases }) => (*comparisons, cases),
+        Some(TestReport {
+            comparisons, cases, ..
+        }) => (*comparisons, cases),
         None => (0, &[]),
     }
 }
 
 fn summary(result: &CommandResult) -> String {
     let (count, cases) = report(result);
+    let (source, injected) = result.tests.as_ref().map_or(("not run", 0), |report| {
+        let source = match report.source {
+            TestSource::Offline => "offline",
+            TestSource::Deployed => "deployed",
+            TestSource::Edited => "edited",
+        };
+        (source, report.injected_definitions)
+    });
     let mut text = format!(
-        "{count} comparison{}, {} case{}\n",
+        "{source}, {injected} definition{} injected, {count} comparison{}, {} case{}\n",
+        if injected == 1 { "" } else { "s" },
         if count == 1 { "" } else { "s" },
         cases.len(),
         if cases.len() == 1 { "" } else { "s" }
@@ -272,7 +283,13 @@ fn summary(result: &CommandResult) -> String {
     for case in cases {
         writeln!(text, "{:?} {}: {}", case.verdict, case.id, case.message).unwrap();
     }
+    if cases.iter().any(|c| c.verdict == TestVerdict::Failed) {
+        text.push_str("Use --format json privately for actual rows and diagnostics.\n");
+    }
     match &result.outcome {
+        Outcome::Refused { reason, .. } if reason.starts_with("Unknown case: ") => {
+            writeln!(text, "{}", reason.escape_default()).unwrap();
+        }
         Outcome::Refused { .. } => text.push_str("Run incomplete. See private JSON diagnostics.\n"),
         Outcome::Degraded { .. } if !cases.iter().any(|c| c.verdict == TestVerdict::Failed) => {
             text.push_str("Run degraded. See private JSON diagnostics.\n")

@@ -34,6 +34,11 @@ pub(super) fn project(reply: McpResult) -> McpResult {
         return McpResult::Tests(Box::new(CompactTestResult {
             outcome: result.outcome,
             tests: TestSummary {
+                source: report.source,
+                injected_definitions: report.injected_definitions,
+                details: (failed > 0).then(|| {
+                    "Use select and full: true for actual rows. Keep results out of logs.".into()
+                }),
                 ran: report.comparisons,
                 passed: report.comparisons - failed,
                 failed,

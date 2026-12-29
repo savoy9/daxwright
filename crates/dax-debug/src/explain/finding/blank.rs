@@ -152,7 +152,8 @@ pub fn why_blank<'a>(
     folder: Option<&Load>,
     limits: impl Into<Limits>,
 ) -> CommandResult {
-    diagnose(target, limits.into(), |session, live| {
+    let edits = folder.is_some();
+    diagnose(target, limits.into(), edits, |session, live| {
         let (analysis, edits) = execute::setup(live, query, cell, folder)?;
         let model = folder.map_or(&live.model, |f| &f.model);
         let base = session.baseline(query, &edits)?;

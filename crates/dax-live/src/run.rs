@@ -380,9 +380,7 @@ impl Runner {
         if current.is_some() || (!self.truncated && sets.len() != query.evaluations) {
             return Err("Engine returned an incomplete DAX result.".into());
         }
-        if let Some(warning) = query.warning {
-            self.warnings.push(warning);
-        }
+        self.preparation_warning(&query);
         self.report.queries.push(QueryResult {
             dax: query.dax,
             result_sets: sets,
@@ -527,11 +525,17 @@ impl Runner {
         connection: &mut Connection,
         target: crate::Target<'_>,
     ) -> Result<LiveModel, String> {
-        self.cancellation
-            .timed(connection, self.remaining()?, |c| {
-                crate::load_catalog(c, target.catalog())
-            })
-            .map_err(|_| "Cannot load model metadata to check TMDL edits.".into())
+        self.cancellation.timed(connection, self.remaining()?, |c| {
+            crate::load_catalog(c, target.catalog(), true)
+        })
+    }
+
+    fn preparation_warning(&mut self, query: &Query<'_>) {
+        if let Some(warning) = &query.warning
+            && !self.warnings.contains(warning)
+        {
+            self.warnings.push(warning.clone());
+        }
     }
 
     pub fn trace_query(
@@ -571,6 +575,7 @@ impl Runner {
         for set in &result.rowsets {
             self.charge_rows(set.rows.len().try_into().map_err(|_| "Too many rows.")?)?;
         }
+        self.preparation_warning(query);
         Ok(Some(result.rowsets))
     }
 
@@ -765,7 +770,11 @@ impl Runner {
             return self.with_connection(target, |r, c| r.execute(c, plain));
         };
         self.with_catalog(target, |runner, connection, catalog| {
-            let live = runner.load(connection, catalog)?;
+            let live = if connection.reusable {
+                runner.snapshot_and_load(connection, catalog, true)?.1
+            } else {
+                runner.load_for(connection, catalog, true)?
+            };
             let edits = Edits::between(&live, folder).inspect_err(|_| {
                 runner.diagnostics =
                     dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
@@ -800,10 +809,21 @@ impl Runner {
     }
 
     pub fn load(&self, connection: &mut Sessions, catalog: &Catalog) -> Result<LiveModel, String> {
+        self.load_for(connection, catalog, false)
+    }
+
+    fn load_for(
+        &self,
+        connection: &mut Sessions,
+        catalog: &Catalog,
+        edits: bool,
+    ) -> Result<LiveModel, String> {
         self.cancellation
             .timed(connection.metadata(), self.remaining()?, |c| {
                 let (rows, unavailable) =
-                    crate::rows::Rows::read_checked(c, || self.remaining().map(|_| ()))?;
+                    crate::rows::Rows::read_checked(c, edits.then_some(catalog.level), || {
+                        self.remaining().map(|_| ())
+                    })?;
                 catalog.assemble(rows, unavailable)
             })
     }
@@ -814,19 +834,21 @@ impl Runner {
         &self,
         c: &mut Sessions,
         catalog: &Catalog,
+        edits: bool,
     ) -> Result<(Snapshot, LiveModel), String> {
         let before = self.snapshot(c)?;
         if !c.reusable || before.model.version.is_none() {
             c.binding = None;
-            return Ok((before, self.load(c, catalog)?));
+            return Ok((before, self.load_for(c, catalog, edits)?));
         }
         if let Some((previous, snapshot, live)) = c.binding.as_deref()
             && previous == catalog
             && snapshot == &before
+            && (!edits || live.model.preview.is_some())
         {
             return Ok((before, live.clone()));
         }
-        let live = self.load(c, catalog)?;
+        let live = self.load_for(c, catalog, edits)?;
         c.binding = Some(Box::new((catalog.clone(), before.clone(), live.clone())));
         Ok((before, live))
     }
@@ -1102,15 +1124,18 @@ mod tests {
         let mut runner = Runner::new(DEFAULT_BUDGET);
         let execution = target.view_as(vec![], None).reuse_service(&cache);
         let result = runner.with_catalog(execution, |r, c, catalog| {
-            let (mut before, live) = r.snapshot_and_load(c, catalog)?;
+            let (mut before, live) = r.snapshot_and_load(c, catalog, false)?;
             assert!(!live.model.tables.is_empty());
+            assert!(live.model.preview.is_none());
+            let (_, editable) = r.snapshot_and_load(c, catalog, true)?;
+            assert!(editable.model.preview.is_some());
             // Simulate an older binding without writing anything to the model.
             before.model.version = Some(before.model.version.unwrap().wrapping_sub(1));
             let (_, stamp, stale) = c.binding.as_deref_mut().unwrap();
             *stamp = before.clone();
             stale.model.tables.clear();
             assert!(r.replay_changed(c, &before)?);
-            let (_, refreshed) = r.snapshot_and_load(c, catalog)?;
+            let (_, refreshed) = r.snapshot_and_load(c, catalog, false)?;
             assert_eq!(refreshed.model.tables.len(), live.model.tables.len());
             Ok(())
         });

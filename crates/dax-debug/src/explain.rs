@@ -219,7 +219,7 @@ pub fn explain<'a>(
     let mut tree = Explanation::default();
     let mut failure = None;
     let result = runner.with_catalog(target, |r, c, catalog| {
-        let (before, live) = r.snapshot_and_load(c, catalog)?;
+        let (before, live) = r.snapshot_and_load(c, catalog, folder.is_some())?;
         let mut session = Session {
             runner: r,
             connection: c,

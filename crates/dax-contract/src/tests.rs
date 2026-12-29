@@ -31,9 +31,20 @@ pub enum TestVerdict {
     Failed,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum TestSource {
+    Offline,
+    Deployed,
+    Edited,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestReport {
+    pub source: TestSource,
+    /// Definitions per query, counted once per target (fixture and dev model).
+    pub injected_definitions: usize,
     pub comparisons: usize,
     pub cases: Vec<TestResult>,
 }
@@ -51,10 +62,14 @@ pub struct CompactTestResult {
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestSummary {
+    pub source: TestSource,
+    pub injected_definitions: usize,
     pub ran: usize,
     pub passed: usize,
     pub failed: usize,
     pub not_run: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub details: Option<String>,
     /// Failures first, then cases that did not run. Counts cover the whole selection.
     pub issues: Vec<TestIssue>,
 }

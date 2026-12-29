@@ -8,6 +8,7 @@ mod build;
 mod cache;
 mod edits;
 mod login;
+mod preview;
 mod query;
 mod rows;
 mod run;
@@ -29,12 +30,17 @@ pub struct LiveModel {
 }
 
 pub fn load(connection: &mut Connection) -> Result<LiveModel, String> {
-    load_catalog(connection, None)
+    load_catalog(connection, None, false)
 }
 
-fn load_catalog(connection: &mut Connection, expected: Option<&str>) -> Result<LiveModel, String> {
+fn load_catalog(
+    connection: &mut Connection,
+    expected: Option<&str>,
+    edits: bool,
+) -> Result<LiveModel, String> {
     let catalog = Catalog::read(connection, expected)?;
-    let (rows, unavailable) = rows::Rows::read(connection)?;
+    let (rows, unavailable) =
+        rows::Rows::read_checked(connection, edits.then_some(catalog.level), || Ok(()))?;
     catalog.verify(&Catalog::read(connection, expected)?)?;
     catalog.assemble(rows, unavailable)
 }
@@ -166,8 +172,13 @@ impl<'a> Target<'a> {
     }
 
     pub fn load(self) -> Result<LiveModel, String> {
+        self.load_for(false)
+    }
+
+    /// Request supplemental metadata when the caller will use `Edits::between`.
+    pub fn load_for(self, edits: bool) -> Result<LiveModel, String> {
         let mut connection = self.connect().map_err(|e| failure("XMLA connection", e))?;
-        let result = load_catalog(&mut connection, self.catalog());
+        let result = load_catalog(&mut connection, self.catalog(), edits);
         let closed = connection.close();
         let model = result?;
         closed.map_err(|e| failure("End XMLA session", e))?;

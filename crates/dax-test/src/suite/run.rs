@@ -4,7 +4,7 @@ use super::{
 };
 use dax_contract::{
     Budget, CommandResult, Identity, Outcome, QueryResult, ScalarType, TestKind, TestReport,
-    TestVerdict, Usage, Value,
+    TestSource, TestVerdict, Usage, Value,
 };
 use dax_live::{Cancellation, Dax, Edits, Execution, LiveModel, Runner, Sessions, TypedResult};
 use dax_model::Load;
@@ -244,6 +244,12 @@ impl Suite {
         catalog.validate_ids(selected)?;
         let mut unsupported = false;
         let mut report = TestReport {
+            source: if edits.is_some() {
+                TestSource::Edited
+            } else {
+                TestSource::Deployed
+            },
+            injected_definitions: 0,
             comparisons: 0,
             cases: catalog
                 .cases
@@ -268,7 +274,8 @@ impl Suite {
             Err("Fixture and snapshot cases require the CLI. No cases ran; select only dev model assertions.".into())
         } else {
             runner.with_catalog(target, |runner, sessions, metadata| {
-                let (before, live) = runner.snapshot_and_load(sessions, metadata)?;
+                let (before, live) =
+                    runner.snapshot_and_load(sessions, metadata, edits.is_some())?;
                 let (suite, edits) = match edits {
                     Some(folder) => (
                         catalog.bind(folder, selected)?,
@@ -279,13 +286,13 @@ impl Suite {
                             &Load {
                                 model: live.model,
                                 diagnostics: vec![],
-                                unprojected: vec![],
                             },
                             selected,
                         )?,
                         Edits::default(),
                     ),
                 };
+                report.injected_definitions = edits.definition_count();
                 suite.execute(
                     TestKind::DevModel,
                     &mut Live {
@@ -336,6 +343,12 @@ impl Suite {
             return Err("No snapshot cases selected.".into());
         }
         let mut report = TestReport {
+            source: if request.edits.is_some() {
+                TestSource::Edited
+            } else {
+                TestSource::Deployed
+            },
+            injected_definitions: 0,
             comparisons: 0,
             cases: self
                 .cases
@@ -352,6 +365,7 @@ impl Suite {
             .transpose()?;
         let mut status = if self.needs_fixtures() {
             request.with_fixture(&mut runner, |provider| {
+                report.injected_definitions = provider.edits.definition_count();
                 self.execute(TestKind::Fixture, provider, &baselines, &mut report)
             })
         } else {
@@ -372,9 +386,9 @@ impl Suite {
                 .cancellable(request.cancellation);
             status = if let Some(folder) = request.edits {
                 runner.with_catalog(target, |runner, sessions, catalog| {
-                    let before = runner.snapshot(sessions)?;
-                    let live = runner.load(sessions, catalog)?;
+                    let (before, live) = runner.snapshot_and_load(sessions, catalog, true)?;
                     let edits = Edits::between(&live, folder)?;
+                    report.injected_definitions += edits.definition_count();
                     self.execute(
                         TestKind::DevModel,
                         &mut Live {

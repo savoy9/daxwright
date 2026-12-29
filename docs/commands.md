@@ -109,8 +109,10 @@ daxwright run --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'Dispatch
 
 `--edits` takes the **whole matching definition folder**, not a patch.
 It applies all measure and function expression differences and their transitive
-callers for this query only. It never writes or refreshes a model. Deploy
-structural changes first. See [edit coverage and refusals](../crates/dax-live/README.md#previewing-edits).
+callers for this query only. It never writes or refreshes a model. It uses
+deployed data even if the folder has different Power Query parameters, Direct
+Lake sources or refresh settings. Structural changes such as a different
+relationship or date variation still [block preview](../crates/dax-live/README.md#previewing-edits).
 
 Stdout contains **business data and replay DAX**. Don't log it. Read
 `engine.queries[0].dax` and `resultSets` together. Each row is an array
@@ -134,6 +136,9 @@ daxwright test tests/cases.json --model definition --desktop 12345 --case units 
 
 The second command queries a running dev model. Use `--edits` instead of
 `--model` to test a candidate folder against it without deploying.
+The summary starts with `deployed`, `edited` or `offline` and the number of
+definitions injected. For failure details, run `--case <id> --format json`
+privately: the output can include actual rows.
 
 ### Run expected results over MCP
 
@@ -161,7 +166,8 @@ metadata and query access, not .NET. It writes nothing. A selected fixture
 or snapshot refuses the **entire selection** before connecting. Use the CLI
 for those cases, including snapshot comparison, recording and fixture setup.
 
-Read `tests.ran`, `passed`, `failed`, `notRun` and `issues` (failures first).
+Check `tests.source` and `tests.injectedDefinitions` first, then `tests.ran`,
+`passed`, `failed`, `notRun` and `issues` (failures first).
 Only `ok` means all selected assertions passed. `degraded` means an assertion
 failed; `refused` means the run was incomplete or couldn't start. `full: true`
 returns `tests.cases` and, on completed runs, replay queries and actual rows.

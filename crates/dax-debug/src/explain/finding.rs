@@ -153,12 +153,13 @@ impl Report {
 fn diagnose<'a>(
     target: impl Into<Execution<'a>>,
     limits: Limits,
+    edits: bool,
     work: impl FnOnce(&mut Session<'_>, &LiveModel) -> Result<Report>,
 ) -> CommandResult {
     let mut runner = Runner::new(limits.budget);
     let mut failure = None;
     let result = runner.with_catalog(target, |r, c, catalog| {
-        let (before, live) = r.snapshot_and_load(c, catalog)?;
+        let (before, live) = r.snapshot_and_load(c, catalog, edits)?;
         let mut session = Session {
             runner: r,
             connection: c,
@@ -272,7 +273,8 @@ pub fn diverge<'a>(
     cell: Option<&Cell>,
     limits: impl Into<Limits>,
 ) -> CommandResult {
-    diagnose(target, limits.into(), |session, live| {
+    let edits = matches!(request.candidate, Candidate::Edits(_));
+    diagnose(target, limits.into(), edits, |session, live| {
         let (right, folder) = match request.candidate {
             Candidate::Expression(right) => (right, None),
             Candidate::Edits(folder) => (request.left, Some(folder)),

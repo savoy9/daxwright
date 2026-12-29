@@ -58,8 +58,9 @@ minus the candidate median total. Use one of:
   and no difference found. No hint means no recommendation.
 
 `--edits` uses the same query-scoped definitions for changes and dependents
-as `run`. Structural changes must be deployed separately. Profiling never
-writes to the model.
+as `run`. Differences in descriptions or display folders keep the deployed
+presentation and return `degraded` with the measurements. Structural changes
+must be deployed separately. Profiling never writes to the model.
 
 Queries run **one at a time** on one connection. As each result finishes,
 a separate reader collects its trace events in issue order while the next

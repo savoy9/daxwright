@@ -425,7 +425,6 @@ fn check_live(live: dax_live::LiveModel, input: Input<'_>) -> CommandResult {
     let loaded = Load {
         model: live.model,
         diagnostics: Vec::new(),
-        unprojected: Vec::new(),
     };
     let mut result = check(&loaded, input);
     if let Some(note) = dax_live::availability_note(&live.unavailable) {

@@ -23,9 +23,11 @@ use core::ops::Range;
 
 mod expression;
 pub mod facts;
+mod preview;
 mod tmdl;
 
 pub use expression::Expression;
+pub use preview::Preview;
 pub use tmdl::{Diagnostic, Load, Severity, load_tmdl};
 
 /// A caller-supplied file identifier and a half-open UTF-8 byte range in that file.
@@ -47,6 +49,8 @@ pub struct Model {
     pub relationships: Vec<Relationship>,
     pub functions: Vec<Function>,
     pub roles: Vec<Role>,
+    /// Additional structural evidence for query-scoped edits, not TOM oracle facts.
+    pub preview: Option<Preview>,
 }
 
 #[derive(Clone, Debug, Default)]
