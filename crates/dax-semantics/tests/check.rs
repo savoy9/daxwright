@@ -1,4 +1,4 @@
-use dax_contract::{Outcome, Severity, Source};
+use dax_contract::{Diagnostic, Outcome, Severity, Source};
 use dax_model::load_tmdl;
 use dax_semantics::{Input, check};
 
@@ -32,6 +32,85 @@ fn desktop_verdicts() {
         }
     }
     assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+fn apply_insertion(text: &str, d: &Diagnostic) -> String {
+    assert_eq!(d.span.start, d.span.end);
+    let mut edited = text.to_owned();
+    edited.insert_str(d.span.start as usize, &d.fix.as_ref().unwrap().replacement);
+    edited
+}
+
+#[test]
+fn missing_return_groups_only_the_skipped_result() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let query = "EVALUATE VAR x=\"caf\u{e9}\"\r\n{x} EVALUATE {2 + }";
+    let result = check(&load, Input::Query(query));
+    let [missing, independent] = result.diagnostics.as_slice() else {
+        panic!("{result:?}");
+    };
+    assert_eq!(missing.code, "DAXP1080");
+    assert!(missing.message.contains("needs RETURN"));
+    assert_eq!(missing.span.source, Source::Dax);
+    assert_eq!(
+        apply_insertion(query, missing),
+        "EVALUATE VAR x=\"caf\u{e9}\"\r\nRETURN {x} EVALUATE {2 + }"
+    );
+    assert_eq!(independent.code, "DAXP1001");
+    assert!(independent.fix.is_none());
+}
+
+#[test]
+fn return_insertion_maps_back_to_the_indented_measure() {
+    let file = "\u{feff}table T\r\n\tmeasure A =\r\n\t\t\tVAR x = \"caf\u{e9}\"\r\n\t\t\tx\r\n";
+    let load = load_tmdl([("T.tmdl", file)]);
+    let result = check(&load, Input::Model);
+    let [d] = result.diagnostics.as_slice() else {
+        panic!("{result:?}");
+    };
+    assert_eq!(
+        d.span.source,
+        Source::Tmdl {
+            path: "T.tmdl".into()
+        }
+    );
+    let edited = apply_insertion(file, d);
+    assert_eq!(edited, file.replace("\tx\r\n", "\tRETURN x\r\n"));
+    let load = load_tmdl([("T.tmdl", edited.as_str())]);
+    assert!(matches!(
+        check(&load, Input::Model).outcome,
+        Outcome::Ok { .. }
+    ));
+}
+
+#[test]
+fn correction_closes_a_name_without_replacing_its_spelling() {
+    let load = load_tmdl([("T.tmdl", "table T\n\tmeasure Caf\u{e9} = 1\n")]);
+    let result = check(&load, Input::Expression("[Caf\u{e9}"));
+    let [d] = result.diagnostics.as_slice() else {
+        panic!("{result:?}");
+    };
+    assert_eq!(d.code, "DAXL1004");
+    assert_eq!(apply_insertion("[Caf\u{e9}", d), "[Caf\u{e9}]");
+}
+
+#[test]
+fn ambiguous_recovery_neither_invents_a_return_nor_merges_nested_closers() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let result = check(&load, Input::Expression("VAR x=ABS(1 RETURN x"));
+    let [d] = result.diagnostics.as_slice() else {
+        panic!("{result:?}");
+    };
+    assert_eq!(d.code, "DAXP1080");
+    assert!(d.message.contains("existing RETURN"));
+    assert!(d.fix.is_none());
+
+    let result = check(&load, Input::Expression("ABS(ABS(1"));
+    assert_eq!(result.diagnostics.len(), 2);
+    for d in result.diagnostics {
+        assert_eq!(d.code, "DAXP1002");
+        assert!(d.fix.is_none());
+    }
 }
 
 #[test]
@@ -192,7 +271,7 @@ fn recovery_and_unknown_facts_are_not_evidence() {
     for (text, code) in [
         ("Newest(Dispatch,Dispatch[Units])", "unknown-function"),
         ("SUM(Dispatch[Unit])", "unknown-member"),
-        ("SUM(Dispatch[Unit]", "DAXP1002"),
+        ("ABS(-1", "DAXP1002"),
     ] {
         let result = check(&load, Input::Expression(text));
         assert_eq!(result.diagnostics.len(), 1, "{text} {result:?}");
@@ -206,6 +285,13 @@ fn recovery_and_unknown_facts_are_not_evidence() {
             assert!(d.message.contains("Did you mean 'Units'"));
         }
     }
+    let broken = "SUM(Dispatch[Unit]";
+    let result = check(&load, Input::Expression(broken));
+    let [d] = result.diagnostics.as_slice() else {
+        panic!("{result:?}");
+    };
+    assert_eq!(d.code, "DAXP1002");
+    assert_eq!(apply_insertion(broken, d), "SUM(Dispatch[Unit])");
     let mixed = check(&load, Input::Query("EVALUATE {1 + VAR x=1 RETURN x, SUM(}"));
     assert!(
         mixed

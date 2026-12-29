@@ -2,8 +2,9 @@ use crate::{
     Bindings, Function, ImplicitContext, Iteration, Kind, MeasureId, NodeId, SourceKind, Target,
     bind, bind_model, lookup,
 };
-use dax_contract::{CommandResult, Diagnostic, Outcome, Severity, Source, SourceSpan};
-use dax_core::{DiagCode, NodeKind as N, TextSpan};
+use dax_contract::{CommandResult, Diagnostic, Fix, Outcome, Severity, Source, SourceSpan};
+use dax_core::{DiagCode, Document, NodeKind as N, TextSpan};
+use dax_editor::{Decision, Editor};
 use dax_model::Load;
 use std::collections::{HashMap, HashSet};
 
@@ -144,26 +145,7 @@ impl Report {
             }
         };
         if !tree.diagnostics.is_empty() {
-            for d in tree.diagnostics() {
-                let limit = matches!(
-                    d.code,
-                    DiagCode::MaximumNestingDepthExceeded
-                        | DiagCode::ElementCountExceeded
-                        | DiagCode::CandidateLengthExceeded
-                );
-                self.incomplete |= limit;
-                self.diagnostics.push(Diagnostic {
-                    code: d.code.as_str().into(),
-                    severity: if !limit && d.severity == dax_core::Severity::Error {
-                        Severity::Error
-                    } else {
-                        Severity::Warning
-                    },
-                    span: span(d.span),
-                    message: d.code.default_message().into(),
-                    fix: None,
-                });
-            }
+            self.syntax(text, kind, &tree.diagnostics, span);
             return;
         }
         for d in &b.diagnostics {
@@ -322,6 +304,76 @@ impl Report {
             }
             edges.push((target, span(tree.trimmed_span(id))));
         }
+    }
+
+    fn syntax(
+        &mut self,
+        text: &str,
+        kind: SourceKind,
+        raw: &[dax_core::Diagnostic],
+        span: impl Fn(TextSpan) -> SourceSpan,
+    ) {
+        let limit = |d: &dax_core::Diagnostic| {
+            matches!(
+                d.code,
+                DiagCode::MaximumNestingDepthExceeded
+                    | DiagCode::ElementCountExceeded
+                    | DiagCode::CandidateLengthExceeded
+            )
+        };
+        let limited = raw.iter().any(limit);
+        self.incomplete |= limited;
+        // Only reparse damaged bodies for the editor, never an incomplete tree.
+        let mut assistance = (!limited).then(|| {
+            let doc = Document::parse(text.into(), bind::parse_options(kind))
+                .expect("same source and options as the binding parse");
+            (Editor::new(&doc), doc)
+        });
+        let mut grouped = HashSet::new();
+        let mut rows = Vec::with_capacity(raw.len());
+        for (i, d) in raw.iter().enumerate() {
+            let mut at = d.span;
+            let mut hint = d.code.default_message();
+            let mut fix = None;
+            if let Some((editor, doc)) = &mut assistance {
+                let explanation = editor.explain(doc, i, true).expect("current diagnostic");
+                grouped.extend(explanation.grouped);
+                at = explanation.observed;
+                hint = explanation.hint;
+                if let Ok(Decision::Proposed(proposal)) = editor.correction(doc, i)
+                    && let [change] = proposal.changes()
+                    && change.span.length == 0
+                {
+                    // The observed text need not be the gap where the edit belongs.
+                    at = change.span;
+                    fix = Some(Fix {
+                        replacement: change.replacement.clone(),
+                    });
+                }
+            }
+            rows.push(Diagnostic {
+                code: d.code.as_str().into(),
+                severity: if !limit(d) && d.severity == dax_core::Severity::Error {
+                    Severity::Error
+                } else {
+                    Severity::Warning
+                },
+                span: span(at),
+                message: match d.code {
+                    DiagCode::CloseParenExpected | DiagCode::CloseBraceExpected if !limited => {
+                        format!("{} {hint}", d.code.default_message())
+                    }
+                    _ => hint.into(),
+                },
+                fix,
+            });
+        }
+        // A recovery diagnostic can precede its cause in source order.
+        self.diagnostics.extend(
+            rows.into_iter()
+                .enumerate()
+                .filter_map(|(i, row)| (!grouped.contains(&i)).then_some(row)),
+        );
     }
 
     fn error(&mut self, code: &str, span: SourceSpan, message: String) {

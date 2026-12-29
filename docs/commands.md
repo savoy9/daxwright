@@ -84,7 +84,28 @@ Stdout is one compact [CommandResult](../crates/dax-contract/daxwright.schema.js
 - `degraded` (1): read the warnings. A parser limitation skips semantic checks for that body.
 - `refused` (2): errors or an input problem. Read `reason` and `diagnostics`. A load error stops checking because declarations could be missing.
 
-Branch on `code`, not message text. Spans are half-open UTF-8 byte ranges in the original file (including BOM and CRLF) or supplied DAX. Suggestions are hints, never automatic replacements. See [coverage and missed errors](../crates/dax-semantics/README.md#checking).
+Branch on `code`, not message text. Spans are zero-based, half-open UTF-8 byte ranges in the original file (including BOM and CRLF) or supplied DAX. See [coverage and missed errors](../crates/dax-semantics/README.md#checking).
+
+For example, `daxwright check $model --expression 'VAR x=1 ABS(x)'` used
+to report both `DAXP1080` (missing `RETURN`) and `DAXP1005` (skipped
+tokens). The CLI and MCP now return one diagnostic:
+
+```json
+{
+  "code": "DAXP1080",
+  "severity": "error",
+  "span": {"source": {"kind": "dax"}, "start": 8, "end": 8},
+  "message": "The declaration ends before this skipped text. A result expression needs RETURN before it.",
+  "fix": {"replacement": "RETURN "}
+}
+```
+
+When `fix` is present, replace exactly `span` in the unchanged source with
+`fix.replacement`. Here the empty span inserts `RETURN ` before `ABS(x)`,
+giving `VAR x=1 RETURN ABS(x)`. Check again after each edit: the parser
+verified that insertion, not the whole expression. `check` never writes
+changes. If `fix` is absent, don't turn a hint or spelling suggestion into
+an automatic edit.
 
 ## Find definitions
 

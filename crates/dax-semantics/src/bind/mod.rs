@@ -107,15 +107,16 @@ pub fn bind_query(model: &Model, text: &str) -> Bindings {
     bind(model, text, SourceKind::Query, None)
 }
 
+pub(crate) fn parse_options(kind: SourceKind) -> ParseOptions {
+    ParseOptions {
+        source_kind: kind,
+        ..Default::default()
+    }
+}
+
 /// Bind edited text in its original context. `table` is the home table, if any.
 pub fn bind(model: &Model, text: &str, kind: SourceKind, table: Option<&str>) -> Bindings {
-    let syntax = parse(
-        text,
-        ParseOptions {
-            source_kind: kind,
-            ..Default::default()
-        },
-    );
+    let syntax = parse(text, parse_options(kind));
     let references: Vec<_> = syntax.references(text).collect();
     let mut binder = Binder {
         model,
