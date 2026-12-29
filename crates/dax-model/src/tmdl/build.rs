@@ -27,6 +27,7 @@ impl Loader {
                 })
                 .collect(),
             roles: root.all("role").map(|r| self.role(root, r)).collect(),
+            preview: Some(root.preview()),
         }
     }
 

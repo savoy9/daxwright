@@ -1,12 +1,33 @@
 use crate::{LiveModel, availability_note};
 use dax_model::{Expression, Load, Model, facts};
-use dax_semantics::{SourceKind, Target, bind_model};
+use dax_semantics::{Bindings, SourceKind, Target, bind_expression, bind_model};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt;
 
 fn comparable(model: &Model) -> Result<facts::Facts, String> {
     let mut facts = facts::extract(model)?;
     facts.remove("order|tables");
+    for t in &model.tables {
+        // A preview queries deployed data, never a folder's refresh expression.
+        for p in &t.partitions {
+            if p.kind == dax_model::PartitionKind::M {
+                facts
+                    .get_mut(&format!("partition|{}|{}", t.name, p.name))
+                    .expect("extracted partition")
+                    .remove("expression");
+            }
+        }
+        for c in &t.columns {
+            let key = format!("column|{}|{}", t.name, c.name);
+            let fields = facts.get_mut(&key).expect("extracted column");
+            if c.is_unique {
+                fields.insert("isUnique".into(), "true".into());
+            }
+            if c.is_nullable == Some(false) {
+                fields.insert("isNullable".into(), "false".into());
+            }
+        }
+    }
     for text in facts.values_mut().flat_map(|fields| fields.values_mut()) {
         if text.contains("\r\n") {
             *text = text.replace("\r\n", "\n");
@@ -56,6 +77,30 @@ pub(crate) fn differences(expected: &Model, actual: &Model) -> Result<Vec<Differ
     Ok(changes)
 }
 
+fn check_settings(folder: &Model, live: &Model) -> Result<(), String> {
+    let expected = folder
+        .preview
+        .as_ref()
+        .ok_or("Missing TMDL edit metadata.")?;
+    let actual = live.preview.as_ref().ok_or("Missing live edit metadata.")?;
+    if let Some(object) = expected.unreadable.iter().chain(&actual.unreadable).next() {
+        return Err(format!("Cannot compare {object}."));
+    }
+    for (side, other) in [(expected, actual), (actual, expected)] {
+        for (key, fields) in &side.fields {
+            let opposite = other.fields.get(key);
+            for (field, value) in fields {
+                if opposite.and_then(|f| f.get(field)) != Some(value) {
+                    return Err(format!(
+                        "Structural difference: {key}.{field}. A query cannot override this setting."
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) struct Definition<'a> {
     pub table: Option<&'a str>,
     pub name: &'a str,
@@ -71,6 +116,10 @@ pub struct Edits<'a> {
 }
 
 impl<'a> Edits<'a> {
+    pub fn definition_count(&self) -> usize {
+        self.definitions.len()
+    }
+
     /// All query-scoped measure definitions, including transitive callers.
     pub fn measures(&self) -> impl Iterator<Item = (&'a str, &'a str)> + '_ {
         self.definitions
@@ -82,12 +131,10 @@ impl<'a> Edits<'a> {
         if folder.has_errors() {
             return Err("Cannot apply edits from an incomplete TMDL model.".into());
         }
-        if !folder.unprojected.is_empty() {
-            return Err(format!(
-                "Cannot compare structural metadata ({}). Deploy the changes first.",
-                folder.unprojected.join(", ")
-            ));
+        if let Some(note) = availability_note(&live.unavailable) {
+            return Err(format!("Cannot verify all dependents. {note}"));
         }
+        check_settings(&folder.model, &live.model)?;
         let mut edits = Self::default();
         let model = &folder.model;
         let mut changed = HashSet::new();
@@ -108,15 +155,10 @@ impl<'a> Edits<'a> {
                 }
                 _ => {
                     return Err(format!(
-                        "Cannot redefine {diff} in a query. Deploy the change first."
+                        "Structural difference: {diff}. Deploy or revert this change before previewing."
                     ));
                 }
             }
-        }
-        if let Some(note) = availability_note(&live.unavailable) {
-            return Err(format!(
-                "Cannot verify all dependents. {note} Deploy the changes first."
-            ));
         }
         if changed.is_empty() {
             return Ok(edits);
@@ -134,6 +176,40 @@ impl<'a> Edits<'a> {
         let mut callers = HashMap::<String, Vec<String>>::new();
         let mut definitions = Vec::new();
         let mut fixed = HashSet::new();
+        let mut record = |owner: &str, text: &str, bindings: &Bindings| -> Result<(), String> {
+            if !bindings.syntax.diagnostics.is_empty() {
+                return Err(format!(
+                    "Cannot establish dependencies: syntax recovery in {owner}. Check the TMDL first."
+                ));
+            }
+            for r in bindings.syntax.references(text) {
+                let dependency = match bindings.target(r.node) {
+                    Some(Target::Measure(m)) => format!("measure|{}|{}", m.table, m.name),
+                    Some(Target::Function(name)) => format!("function|{name}"),
+                    None | Some(Target::Unresolved | Target::Unknown | Target::Ambiguous) => {
+                        return Err(format!(
+                            "Unresolved name '{}' in {owner} could hide a dependent. Resolve it or deploy the changes first.",
+                            r.name
+                        ));
+                    }
+                    _ => continue,
+                };
+                callers
+                    .entry(dependency)
+                    .or_default()
+                    .push(owner.to_owned());
+            }
+            Ok(())
+        };
+        if let Some(preview) = &model.preview {
+            for (key, fields) in &preview.fields {
+                if key.starts_with("set|") {
+                    let text = &fields["expression"];
+                    record(key, text, &bind_expression(model, text))?;
+                    fixed.insert(key.clone());
+                }
+            }
+        }
         for body in bind_model(model) {
             let owner = if let Some(m) = &body.measure {
                 format!("measure|{}|{}", m.table, m.name)
@@ -149,26 +225,7 @@ impl<'a> Edits<'a> {
                 fixed.insert(key.clone());
                 key
             };
-            let bindings = &body.bindings;
-            if !bindings.syntax.diagnostics.is_empty() {
-                return Err(format!(
-                    "Cannot establish dependencies: syntax recovery in {owner}. Check the TMDL first."
-                ));
-            }
-            for r in bindings.syntax.references(body.expression.text()) {
-                let dependency = match bindings.target(r.node) {
-                    Some(Target::Measure(m)) => format!("measure|{}|{}", m.table, m.name),
-                    Some(Target::Function(name)) => format!("function|{name}"),
-                    None | Some(Target::Unresolved | Target::Unknown | Target::Ambiguous) => {
-                        return Err(format!(
-                            "Unresolved name '{}' in {owner} could hide a dependent. Resolve it or deploy the changes first.",
-                            r.name
-                        ));
-                    }
-                    _ => continue,
-                };
-                callers.entry(dependency).or_default().push(owner.clone());
-            }
+            record(&owner, body.expression.text(), &body.bindings)?;
             if !fixed.contains(&owner) {
                 definitions.push((
                     owner,

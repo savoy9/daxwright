@@ -17,7 +17,7 @@ type Flag = Option<bool>;
 #[derive(Clone, PartialEq)]
 pub struct Catalog {
     name: String,
-    level: i64,
+    pub(super) level: i64,
 }
 
 impl Catalog {
@@ -112,20 +112,23 @@ macro_rules! projection {
         pub(super) struct Rows {
             $(pub $field: Vec<$name>,)+
             pub coverage: Vec<Coverage>,
+            #[cfg_attr(test, serde(skip))]
+            pub preview: Option<dax_model::Preview>,
         }
 
         impl Rows {
-            pub fn read(c: &mut Connection) -> Result<(Self, Vec<&'static str>), String> {
-                Self::read_checked(c, || Ok(()))
-            }
-
-            pub fn read_checked(c: &mut Connection, check: impl Fn() -> Result<(), String>) -> Result<(Self, Vec<&'static str>), String> {
+            pub fn read_checked(c: &mut Connection, preview_level: Option<i64>, check: impl Fn() -> Result<(), String>) -> Result<(Self, Vec<&'static str>), String> {
                 let mut unavailable = Vec::new();
+                let mut extra = preview_level.map(crate::preview::Extra::new);
                 let mut rows = Self {
-                    $($field: { check()?; read::<tm::$name>(c, &mut unavailable)?
+                    $($field: { check()?; read::<tm::$name>(c, &mut unavailable, extra.as_mut())?
                         .into_iter().map(|row| $name { $($key: row.$key,)+ }).collect() },)+
                     coverage: Vec::new(),
+                    preview: None,
                 };
+                if let Some(extra) = extra {
+                    rows.preview = Some(extra.read(c, &rows, &check)?);
+                }
                 if rows.partitions.iter().any(|p| p.data_coverage_definition_id.unwrap_or(0) != 0) {
                     check()?;
                     rows.coverage = coverage(c)?;
@@ -137,21 +140,22 @@ macro_rules! projection {
 }
 
 projection! {
-    models: Model { name: Text, culture: Text, default_mode: Number }
+    models: Model { name: Text, culture: Text, default_mode: Number, collation: Text,
+        default_measure_id: Ref, disable_auto_exists: Number, value_filter_behavior: Number }
     tables: Table { id: Id, name: String, description: Text, is_hidden: Flag, is_private: Flag,
-        default_detail_rows_definition_id: Ref, calculation_group_id: Ref }
+        default_detail_rows_definition_id: Ref, calculation_group_id: Ref, show_as_variations_only: Flag }
     columns: Column { id: Id, table_id: Id, type_: Number, explicit_name: Text,
         inferred_name: Text, explicit_data_type: Number, inferred_data_type: Number,
         description: Text, is_hidden: Flag, is_key: Flag, is_unique: Flag, is_nullable: Flag,
         source_column: Text, expression: Text,
-        sort_by_column_id: Ref, format_string: Text, display_folder: Text }
+        sort_by_column_id: Ref, format_string: Text, display_folder: Text, related_column_details_id: Ref, alternate_of_id: Ref }
     measures: Measure { id: Id, table_id: Id, name: String, description: Text,
         is_hidden: Flag, data_type: Number, expression: Text, format_string: Text,
         display_folder: Text, format_string_definition_id: Ref, detail_rows_definition_id: Ref, kpi_id: Ref }
-    relationships: Relationship { name: Text, type_: Number, from_table_id: Id, from_column_id: Id,
+    relationships: Relationship { id: Id, name: Text, type_: Number, from_table_id: Id, from_column_id: Id,
         to_table_id: Id, to_column_id: Id, from_cardinality: Number, to_cardinality: Number,
         is_active: Flag, cross_filtering_behavior: Number, security_filtering_behavior: Number,
-        join_on_date_behavior: Number }
+        join_on_date_behavior: Number, rely_on_referential_integrity: Flag }
     partitions: Partition { id: Id, table_id: Id, name: Text, type_: Number, mode: Number,
         query_definition: Text, data_coverage_definition_id: Ref }
     hierarchies: Hierarchy { id: Id, table_id: Id, name: String, is_hidden: Flag }
@@ -168,13 +172,23 @@ projection! {
     table_permissions: TablePermission { id: Id, role_id: Id, table_id: Id, filter_expression: Text, metadata_permission: Number }
     column_permissions: ColumnPermission { table_permission_id: Id, column_id: Id, metadata_permission: Number }
     functions: Function { name: String, description: Text, is_hidden: Flag, expression: Text }
-    calendars: Calendar { table_id: Id, name: String }
+    calendars: Calendar { id: Id, table_id: Id, name: String }
 }
 
 fn read<T: MetadataRow>(
     c: &mut Connection,
     unavailable: &mut Vec<&'static str>,
+    extra: Option<&mut crate::preview::Extra>,
 ) -> Result<Vec<T>, String> {
+    if let Some(extra) = extra
+        && matches!(T::ROWSET, tm::Model::ROWSET | tm::Column::ROWSET)
+    {
+        let rows = c
+            .discover(&DiscoverRequest::new(T::ROWSET))
+            .map_err(|e| failure(T::ROWSET, e))?;
+        extra.capture(T::ROWSET, &rows)?;
+        return T::from_rowset(rows).map_err(|e| failure(T::ROWSET, e));
+    }
     match c.metadata::<T>() {
         Ok(rows) => Ok(rows),
         Err(Error::Server(e))

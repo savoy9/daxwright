@@ -142,6 +142,7 @@ pub(super) fn kind(parent: &str, key: &str, named: bool) -> Kind {
         )
         | ("variation", "isdefault" | "relationship" | "defaulthierarchy" | "defaultcolumn")
         | ("alternateof", "basecolumn" | "basetable" | "summarization")
+        | ("set", "isdynamic" | "ishidden" | "displayfolder")
         | ("hierarchy", "hidemembers")
         | ("level", "column" | "ordinal")
         | ("calendarcolumngroup", "primarycolumn" | "timeunit")

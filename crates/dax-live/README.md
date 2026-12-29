@@ -172,11 +172,19 @@ CI does not enable `live-tests`, even when running ignored public-model tests.
 
 `run` without `--edits` needs no metadata reads. With `--edits`, use a
 stable model, full metadata permissions and its complete TMDL definition.
-All detected expression changes are intentional, even unrelated ones.
-The comparison is the binding projection above, **not** a deployment diff.
-Don't mix in changes to objects outside that projection. For example, a
-removed shared M expression can't be detected from the live binding model.
-Annotations, translations, lineage and perspectives are not previewed.
+All detected measure and function changes are intentional, even unrelated
+ones. This is **not** a deployment diff.
+
+The query uses the deployed data and identity. It never applies or compares
+data sources, credentials, shared M expressions and parameters, partition
+M or SQL, entity/schema names, source references, refresh policies or role
+membership. A different server parameter or a removed M body does not block
+preview. Partition kind, mode, calculated table DAX and data coverage still
+matter. Annotations, translations, lineage and perspectives are not previewed.
+
+Edit requests supplement the binding projection above. For the Rust API,
+use `target.load_for(true)` before `Edits::between`. A pooled service session
+reuses edit metadata only when its catalog and snapshot still match.
 
 - `Edits::between` accepts new measures on existing tables, new functions
   and changed bodies. It binds the edited model, follows reverse measure
@@ -184,15 +192,20 @@ Annotations, translations, lineage and perspectives are not previewed.
   bodies. Defining only the leaf leaves deployed callers using the old leaf.
 - Deploy first for deletions, renames, moves, explicit type, visibility or
   format changes, calculated columns or tables, relationships, calculation
-  groups, role changes or other structural drift. A new definition can't
+  groups, role filters, permissions or other structural drift. A new definition can't
   set a type, format or hidden flag. Affected measures with dynamic formats,
-  detail rows or KPIs, and callers like calculation items and role filters,
+  detail rows or KPIs, and callers like calculation items, sets and role filters,
   cannot be reproduced by `DEFINE`. Description and display-folder drift
   uses live presentation metadata and reports `degraded`.
 - Refuse incomplete metadata, syntax recovery and unresolved or ambiguous
-  names: a missing edge could silently return a deployed value. Also refuse
-  structural settings the loader flags as uncomparable, even if unchanged
-  (e.g. shared expressions, variations, calendar groups and refresh policies).
+  names: a missing edge could silently return a deployed value. Compare model
+  collation, default measure, auto-exists, value-filter and selection behavior;
+  calculated sets and column expression context; date variations and their
+  targets; group-by columns, `alternateOf`, calendar groups and relationship
+  `relyOnReferentialIntegrity`. An omitted `isNullable` means true and an
+  omitted `isUnique` means false. Missing versioned fields use defaults only
+  below their compatibility level. An unreadable setting or a difference
+  that `DEFINE` can't override stops the preview.
 - `Query::prepare` preserves the user's `DEFINE`, adding definitions before
   theirs. With injected bodies it refuses shadowing model names or adding
   query tables or columns. Functions use bare, optionally dotted identifiers.

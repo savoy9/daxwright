@@ -2005,10 +2005,21 @@
           "type": "integer",
           "format": "uint",
           "minimum": 0
+        },
+        "injectedDefinitions": {
+          "description": "Definitions per query, counted once per target (fixture and dev model).",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "source": {
+          "$ref": "#/$defs/TestSource"
         }
       },
       "additionalProperties": false,
       "required": [
+        "source",
+        "injectedDefinitions",
         "comparisons",
         "cases"
       ]
@@ -2064,10 +2075,29 @@
         "message"
       ]
     },
+    "TestSource": {
+      "type": "string",
+      "enum": [
+        "offline",
+        "deployed",
+        "edited"
+      ]
+    },
     "TestSummary": {
       "type": "object",
       "properties": {
+        "details": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "failed": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "injectedDefinitions": {
           "type": "integer",
           "format": "uint",
           "minimum": 0
@@ -2093,10 +2123,15 @@
           "type": "integer",
           "format": "uint",
           "minimum": 0
+        },
+        "source": {
+          "$ref": "#/$defs/TestSource"
         }
       },
       "additionalProperties": false,
       "required": [
+        "source",
+        "injectedDefinitions",
         "ran",
         "passed",
         "failed",

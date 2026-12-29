@@ -8,6 +8,7 @@ pub use dax_tmdl::Severity;
 use dax_tmdl::{Node, Operator, Span, split_path};
 
 mod build;
+mod preview;
 mod schema;
 use schema::{Decode, Kind};
 
@@ -24,8 +25,6 @@ pub struct Diagnostic {
 pub struct Load {
     pub model: Model,
     pub diagnostics: Vec<Diagnostic>,
-    /// Structural settings present in TMDL but not compared by the binding model.
-    pub unprojected: Vec<String>,
 }
 
 impl Load {
@@ -89,7 +88,6 @@ pub fn load_tmdl<'a>(files: impl IntoIterator<Item = (&'a str, &'a str)>) -> Loa
     Load {
         model,
         diagnostics: loader.diagnostics,
-        unprojected: loader.unprojected,
     }
 }
 
@@ -189,7 +187,6 @@ impl Object {
 #[derive(Default)]
 struct Loader {
     diagnostics: Vec<Diagnostic>,
-    unprojected: Vec<String>,
     table_order: BTreeMap<String, usize>,
 }
 
@@ -287,35 +284,6 @@ impl Loader {
             return;
         }
         let kind = schema::kind(&parent.kind, &key, n.header.name.is_some());
-        if matches!(
-            (parent.kind.as_str(), key.as_str()),
-            (
-                "model",
-                "expression"
-                    | "datasource"
-                    | "collation"
-                    | "valuefilterbehavior"
-                    | "selectionexpressionbehavior"
-                    | "disableautoexists"
-                    | "defaultmeasure"
-            ) | ("table", "set" | "refreshpolicy")
-                | (
-                    "column",
-                    "variation" | "alternateof" | "relatedcolumndetails" | "expressioncontext"
-                )
-                | ("relationship", "relyonreferentialintegrity")
-                | ("calendar", "calendarcolumngroup")
-                | ("role", "member")
-                | (
-                    "source",
-                    "query" | "entityname" | "expressionsource" | "datasource"
-                )
-        ) {
-            let property = format!("{}.{}", parent.kind, key);
-            if !self.unprojected.contains(&property) {
-                self.unprojected.push(property);
-            }
-        }
         match kind {
             Kind::Unknown => {
                 self.error(
@@ -336,6 +304,12 @@ impl Loader {
                     ..Object::default()
                 };
                 self.declare(file, &mut item, n);
+                if matches!(
+                    item.kind.as_str(),
+                    "calendarcolumngroup" | "associatedcolumn" | "column" | "groupbycolumn"
+                ) {
+                    parent.children.push(item);
+                }
                 return;
             }
             Kind::Named if n.header.name.is_none() => {

@@ -304,6 +304,7 @@
   ],
   "relationships": [
     {
+      "id": 41,
       "name": "LabRelationship",
       "type_": 1,
       "from_table_id": 10,
@@ -476,6 +477,7 @@
   ],
   "calendars": [
     {
+      "id": 50,
       "table_id": 13,
       "name": "Lab Calendar"
     }

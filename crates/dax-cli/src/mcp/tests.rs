@@ -64,6 +64,8 @@ fn tests_refuse_unsupported_selections_before_connecting_and_confine_saved_suite
     assert_eq!(reply["isError"], true);
     let body = &reply["structuredContent"];
     assert_eq!(body["tests"]["notRun"], 5);
+    assert_eq!(body["tests"]["source"], "deployed");
+    assert_eq!(body["tests"]["injectedDefinitions"], 0);
     assert!(
         body["tests"]["issues"][0]["message"]
             .as_str()
@@ -138,7 +140,7 @@ fn a_saved_suite_cannot_be_a_link_outside_the_startup_folder() {
 fn compact_tests_keep_failures_and_counts_even_when_full_evidence_overflows() {
     let mut body = json!({"status":"degraded","reason":"Test assertion failed.","diagnostics":[],"truncated":false,
     "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,"queries":[{"dax":"private","resultSets":[]}]},
-    "tests":{"comparisons":2,"cases":[
+    "tests":{"source":"edited","injectedDefinitions":2,"comparisons":2,"cases":[
         {"id":"a","kind":"dev model","verdict":"passed","types":[],"message":"Matched."},
         {"id":"b","kind":"dev model","verdict":"failed","types":[],"message":"Wrong type."}
     ]}});
@@ -155,7 +157,8 @@ fn compact_tests_keep_failures_and_counts_even_when_full_evidence_overflows() {
         assert_eq!(compact["truncated"], full);
         assert_eq!(
             compact["tests"],
-            json!({"ran":2,"passed":1,"failed":1,"notRun":0,
+            json!({"source":"edited","injectedDefinitions":2,"ran":2,"passed":1,"failed":1,"notRun":0,
+            "details":"Use select and full: true for actual rows. Keep results out of logs.",
             "issues":[{"id":"b","verdict":"failed","message":"Wrong type."}]})
         );
         assert!(!reply.to_string().contains("private"));

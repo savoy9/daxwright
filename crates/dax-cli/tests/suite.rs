@@ -1,4 +1,4 @@
-use dax_contract::{CommandResult, Outcome, TestVerdict};
+use dax_contract::{CommandResult, Outcome, TestSource, TestVerdict};
 use std::{fs, process::Command};
 
 #[test]
@@ -35,10 +35,16 @@ fn offline_fixture_checks_never_execute_against_the_supplied_dev_target() {
         text
     };
     let checked: CommandResult = serde_json::from_str(&run(&["--check"], 0)).unwrap();
+    let tests = checked.tests.unwrap();
+    assert_eq!(tests.cases[0].verdict, TestVerdict::Checked);
     assert_eq!(
-        checked.tests.unwrap().cases[0].verdict,
-        TestVerdict::Checked
+        (tests.source, tests.injected_definitions),
+        (TestSource::Offline, 0)
     );
+    assert!(
+        run(&["--check", "--format", "summary"], 0).starts_with("offline, 0 definitions injected")
+    );
+    assert!(run(&["--case", "absent", "--format", "summary"], 2).contains("Unknown case: absent."));
     let result: CommandResult = serde_json::from_str(&run(&[], 2)).unwrap();
     assert!(
         matches!(result.outcome,Outcome::Refused {engine:Some(ref e),..} if e.used.queries == 0)

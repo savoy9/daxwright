@@ -363,14 +363,27 @@ pub fn profile_with_cache(
     result.truncated = truncated;
     if let Outcome::Ok {
         engine: Some(report),
+    }
+    | Outcome::Degraded {
+        engine: Some(report),
+        ..
     } = &mut result.outcome
     {
         report.profile = Some(Box::new(profile));
     }
-    if let Some(reason) = failed
-        && let Outcome::Ok { engine } = result.outcome
-    {
-        result.outcome = Outcome::Degraded { reason, engine };
+    if let Some(reason) = failed {
+        match &mut result.outcome {
+            Outcome::Ok { engine } => {
+                result.outcome = Outcome::Degraded {
+                    reason,
+                    engine: engine.take(),
+                }
+            }
+            Outcome::Degraded {
+                reason: warning, ..
+            } => *warning = format!("{warning} {reason}"),
+            Outcome::Refused { .. } => unreachable!("successful series"),
+        }
     }
     result
 }

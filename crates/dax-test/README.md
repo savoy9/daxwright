@@ -26,6 +26,14 @@ One connection serves all dev cases. Repeat `--role` and/or use `--as-user`
 to [override query identity](../dax-live/README.md#query-identity); otherwise
 the caller's permissions apply.
 
+Read the first line of `--format summary` or `tests.source` and
+`tests.injectedDefinitions` in JSON and MCP. `offline` checks the suite
+without running it, `deployed` runs the target's definitions and `edited`
+requests preview. Zero injected definitions in edited mode means there
+were no replacements on a successful run. Counts include dependent callers
+once per target, not once per case. To inspect a failure privately, select
+that case with `--case <id> --format json` or MCP `select` and `full: true`.
+
 `--check` needs no sign-in or Desktop, including on Linux and macOS. It
 checks the whole JSON catalog before applying any repeated `--case` selectors
 (exact IDs, catalog order). Unknown keys, duplicate IDs, invalid types,

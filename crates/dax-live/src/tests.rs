@@ -91,6 +91,137 @@ fn live(text: &str) -> crate::LiveModel {
 }
 
 #[test]
+fn preview_compares_column_constraints_with_tom_defaults() {
+    let base = "table T\n\tcolumn K\n\t\tdataType: int64\n\tmeasure M = 1\n";
+    let defaults = base.replace("int64", "int64\n\t\tisNullable\n\t\tisUnique: false");
+    crate::Edits::between(&live(&defaults), &folder(base)).unwrap();
+    crate::Edits::between(&live(base), &folder(&defaults)).unwrap();
+    for flag in ["isNullable: false", "isUnique"] {
+        let change = base.replace("int64", &format!("int64\n\t\t{flag}"));
+        let reason = crate::Edits::between(&live(base), &folder(&change))
+            .err()
+            .unwrap();
+        assert!(reason.contains("column|T|K.is"), "{reason}");
+        assert!(crate::Edits::between(&live(&change), &folder(base)).is_err());
+    }
+}
+
+#[test]
+fn preview_uses_deployed_sources_even_if_the_folder_points_elsewhere() {
+    let model = "table T\n\tmeasure Base = 4\n\tmeasure Caller = [Base]+1\n";
+    for settings in [
+        "expression Shared = \"private-source\"\n",
+        "dataSource DS = provider\n\tconnectionString: private-source\n",
+        "\tpartition P = entity\n\t\tmode: directLake\n\t\tsource\n\t\t\tentityName: Rows\n\t\t\tschemaName: dbo\n\t\t\texpressionSource: 'Lake Source'\nexpression 'Lake Source' = 1\n",
+        "\tpartition P = m\n\t\tmode: import\n\t\tsource = 1\n",
+        "\trefreshPolicy\n\t\trollingWindowPeriods: 3\n\t\tsourceExpression = 1\n",
+    ] {
+        let original = format!("{model}{settings}");
+        let changed = original
+            .replace("private-source", "different")
+            .replace("Rows", "Other")
+            .replace("dbo", "sales")
+            .replace("Lake Source", "Other Source")
+            .replace("Periods: 3", "Periods: 4")
+            .replace("\t\tsource = 1\n", "")
+            .replace("Base = 4", "Base = 9");
+        let candidate = folder(&changed);
+        let edits = crate::Edits::between(&live(&original), &candidate).unwrap();
+        assert_eq!(edits.definition_count(), 2);
+        assert!(edits.warning.is_none());
+    }
+}
+
+#[test]
+fn preview_rejects_query_semantic_drift_in_either_direction() {
+    let measures = "table T\n\tmeasure Base = 4\n\tmeasure Caller = [Base]+1\n";
+    for (settings, before, after, object) in [
+        (
+            "\tcolumn Key\n\t\tdataType: int64\nexpression Shared = \"private-source\"\n",
+            "int64",
+            "string",
+            "column|T|Key.dataType",
+        ),
+        (
+            "\tpartition P = entity\n\t\tmode: directLake\n\t\tsource\n\t\t\tentityName: Rows\n\t\t\tschemaName: dbo\n\t\t\texpressionSource: 'Lake Source'\nexpression 'Lake Source' = 1\n",
+            "directLake",
+            "import",
+            "partition|T|P.mode",
+        ),
+        (
+            "\tcolumn Day\n\t\tdataType: dateTime\n\t\tvariation Variation\n\t\t\tisDefault\n\t\t\trelationship: R\n\t\t\tdefaultHierarchy: Dates.'Date Hierarchy'\n",
+            "Date Hierarchy",
+            "Other",
+            "variation|T|Day|Variation.defaultHierarchy",
+        ),
+        (
+            "\tcolumn Label\n\t\trelatedColumnDetails\n\t\t\tgroupByColumn: 'Field Name'\n",
+            "Field Name",
+            "Other",
+            "column|T|Label.groupByColumns",
+        ),
+        (
+            "\tcolumn Day\n\t\tdataType: dateTime\n\tcalendar Fiscal\n\t\tcalendarColumnGroup = date\n\t\t\tprimaryColumn: Day\n",
+            "primaryColumn: Day",
+            "primaryColumn: Start",
+            "calendar|T|Fiscal.calendarColumnGroup",
+        ),
+        (
+            "\tcalendar Fiscal\n\t\tcalendarColumnGroup\n\t\t\tcolumn: City\n",
+            "City",
+            "Other",
+            "calendar|T|Fiscal.calendarColumnGroup",
+        ),
+        ("\tset S = {1}\n", "{1}", "{2}", "set|T|S.expression"),
+        (
+            "model Model\n\tvalueFilterBehavior: independent\n",
+            "independent",
+            "coalesced",
+            "model.valueFilterBehavior",
+        ),
+    ] {
+        let original = format!("{measures}{settings}");
+        let edited = folder(&original.replace("Base = 4", "Base = 9"));
+        let edits = crate::Edits::between(&live(&original), &edited).unwrap();
+        assert_eq!(edits.definition_count(), 2);
+        let drift = original.replace(before, after);
+        for (deployed, candidate) in [(&original, &drift), (&drift, &original)] {
+            let reason = crate::Edits::between(&live(deployed), &folder(candidate))
+                .err()
+                .unwrap();
+            assert!(
+                reason.contains(object) && !reason.contains("private-source"),
+                "{reason}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires fixtures/fetch.py"]
+fn preview_corpus_accepts_matching_complete_folders() {
+    let dir = Path::new("../../fixtures");
+    let models: Vec<serde_json::Value> =
+        serde_json::from_slice(&fs::read(dir.join("models.json")).unwrap()).unwrap();
+    let mut total = 0;
+    for m in models.iter().filter(|m| m["independent"] == true) {
+        let id = m["id"].as_str().unwrap();
+        let sources = files(&dir.join("corpus").join(id));
+        let load = load_tmdl(sources.iter().map(|(p, t)| (p.as_str(), t.as_str())));
+        if load.has_errors() || !load.model.tables.iter().any(|t| !t.measures.is_empty()) {
+            continue;
+        }
+        total += 1;
+        let snapshot = crate::LiveModel {
+            model: load.model.clone(),
+            unavailable: vec![],
+        };
+        crate::Edits::between(&snapshot, &load).unwrap_or_else(|reason| panic!("{id}: {reason}"));
+    }
+    assert_eq!(total, 34);
+}
+
+#[test]
 fn overrides_include_transitive_callers_and_map_both_sources() {
     use crate::{Dax, Edits, Query};
     let model = "table T\r\n\tmeasure Base = 1\r\n\tmeasure Mid = [Base]+1\r\n\tmeasure Final = T[Mid]\r\n\tmeasure Other = 4\r\n";
@@ -162,6 +293,7 @@ fn refuses_unsafe_differences_and_incomplete_edges() {
         assert!(reason.contains("Deploy"), "{reason}");
     }
     for (extra, why) in [
+        ("\tset Frozen = {[Mid]}\n", "set|T|Frozen"),
         ("\tcolumn Frozen = [Mid]\n", "column.expression"),
         (
             "table G\n\tcalculationGroup\n\t\tcalculationItem Frozen = [Mid]\n",
@@ -200,7 +332,10 @@ fn unrelated_structural_drift_blocks_an_otherwise_valid_edit() {
     for drift in [
         model.replace("{1}", "{2}"),
         model.replace("relationship R", "relationship R\n\tisActive: false"),
-        format!("{model}expression Shared = 1\n"),
+        model.replace(
+            "relationship R",
+            "relationship R\n\trelyOnReferentialIntegrity",
+        ),
     ] {
         let changed = folder(&drift.replace("Base = 1", "Base = 2"));
         assert!(Edits::between(&live(model), &changed).is_err());
@@ -314,6 +449,52 @@ mod live {
     use xmla_rs::tmschema::{CalendarColumnGroup, CalendarColumnReference};
 
     #[test]
+    #[ignore = "requires a synthetic service model with Base = 4 and Caller = [Base] + 1"]
+    fn service_preview_follows_callers() {
+        let workspace = env::var("DAX_WORKSPACE").unwrap();
+        let model = env::var("DAX_MODEL").unwrap();
+        let target = Target::Service {
+            workspace: &workspace,
+            model: &model,
+        };
+        let mut source = files(Path::new(&env::var("DAX_TMDL").unwrap()));
+        let load = |sources: &[(String, String)]| {
+            load_tmdl(sources.iter().map(|(p, t)| (p.as_str(), t.as_str())))
+        };
+        let original = load(&source);
+        for (_, text) in &mut source {
+            *text = text.replace("measure Base = 4", "measure Base = 9");
+        }
+        let edited = load(&source);
+        let cache = crate::ServiceCache::default();
+        let read = |folder, expected, count| {
+            let target = crate::Execution::from(target).reuse_service(&cache);
+            let result = crate::run(
+                target,
+                crate::Dax::Expression("[Caller]"),
+                folder,
+                crate::DEFAULT_BUDGET,
+            );
+            let dax_contract::Outcome::Ok {
+                engine: Some(report),
+            } = result.outcome
+            else {
+                panic!("preview failed: {:?}", result.outcome);
+            };
+            assert_eq!(report.queries[0].dax.matches("MEASURE ").count(), count);
+            assert!(
+                report.queries[0].result_sets[0].rows[0]
+                    == [dax_contract::Value::Integer(expected)]
+            );
+        };
+        read(None, 5, 0);
+        read(Some(&original), 5, 0);
+        read(Some(&edited), 10, 2);
+        read(None, 5, 0);
+        cache.close().unwrap();
+    }
+
+    #[test]
     #[ignore = "requires an explicitly approved service model; one literal row only"]
     fn run_service_literal() {
         let workspace = env::var("DAX_WORKSPACE").unwrap();
@@ -398,7 +579,7 @@ mod live {
     fn record_desktop() {
         let port = env::var("DAX_RECORD_PORT").unwrap().parse().unwrap();
         let mut connection = Target::Desktop(port).connect().unwrap();
-        let (rows, unavailable) = Rows::read(&mut connection).unwrap();
+        let (rows, unavailable) = Rows::read_checked(&mut connection, None, || Ok(())).unwrap();
         let groups = connection.metadata::<CalendarColumnGroup>().unwrap();
         let refs = connection.metadata::<CalendarColumnReference>().unwrap();
         connection.close().unwrap();

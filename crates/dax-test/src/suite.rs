@@ -303,6 +303,8 @@ impl Suite {
 
     pub fn checked(&self) -> TestReport {
         TestReport {
+            source: dax_contract::TestSource::Offline,
+            injected_definitions: 0,
             comparisons: 0,
             cases: self
                 .cases

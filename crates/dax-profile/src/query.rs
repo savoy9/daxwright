@@ -122,9 +122,7 @@ pub fn prepare<'a>(
 ) -> Result<Prepared<'a>, String> {
     let plain = Edits::default();
     let edits = match request.edits {
-        Some(folder) => Edits::between(live.ok_or("Missing live metadata.")?, folder).map_err(
-            |_| "Cannot apply these edits. Check the TMDL and deploy structural changes first.",
-        )?,
+        Some(folder) => Edits::between(live.ok_or("Missing live metadata.")?, folder)?,
         None => Edits::default(),
     };
     let prepare = |query: &str, edits: &Edits<'a>| {
