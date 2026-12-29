@@ -329,9 +329,9 @@ impl Body<'_> {
             }
             (Some(Target::Builtin("IF")), [_, a, b]) if nonzero(*a) && nonzero(*b) => return true,
             (Some(Target::Builtin("SWITCH")), [_, cases @ .., fallback])
-                if cases.len().is_multiple_of(2)
+                if let (pairs, []) = cases.as_chunks::<2>()
                     && nonzero(*fallback)
-                    && cases.chunks_exact(2).all(|pair| nonzero(pair[1])) =>
+                    && pairs.iter().all(|[_, result]| nonzero(*result)) =>
             {
                 return true;
             }

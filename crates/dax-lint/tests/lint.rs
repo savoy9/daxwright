@@ -57,6 +57,7 @@ fn obvious_nonzero_bounds_and_guards_are_not_division_warnings() {
     for dax in [
         "VAR n=60 RETURN 1/n",
         "VAR n=IF([Revenue], 6, 2) RETURN 1/n",
+        "1 / SWITCH([Revenue], 0, 6, 1, 2, 3)",
         "1 / MAX([Revenue], 1)",
         "IF([Revenue] <> 0, 100 / [Revenue])",
         "IF([Revenue] = 0, 1, 100 / [Revenue])",
@@ -66,6 +67,7 @@ fn obvious_nonzero_bounds_and_guards_are_not_division_warnings() {
     }
     assert_eq!(codes("IF([Revenue] > 0, 1, 100/[Revenue])"), ["divide"]);
     assert_eq!(codes("VAR n=0 RETURN 1/n"), ["divide"]);
+    assert_eq!(codes("1 / SWITCH([Revenue], 0, 6, 1, 2)"), ["divide"]);
     assert_eq!(
         run(MODEL, Input::Expression("1/2"), "rules: {divide: always}")[0].code,
         "divide"
