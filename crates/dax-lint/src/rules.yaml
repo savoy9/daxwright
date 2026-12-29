@@ -1,0 +1,54 @@
+rules:
+  unused-variable:
+    severity: warning
+    message: This variable is never referenced.
+  evaluateandlog:
+    severity: warning
+    message: Remove EVALUATEANDLOG after debugging.
+    pattern: EVALUATEANDLOG($...)
+    bad: EVALUATEANDLOG([Amount], "sales")
+    good: '[Amount]'
+  calculate-variable:
+    severity: warning
+    message: CALCULATE cannot change a variable's already computed value. Move the calculation inside CALCULATE and compare with equiv.
+  filter-table:
+    severity: info
+    message: Consider filtering the column instead of the whole table. Check filter semantics with equiv.
+  iferror:
+    severity: warning
+    message: Consider preventing the error rather than catching it. Compare changes with equiv.
+    pattern: IFERROR($...)
+    bad: IFERROR([Amount], 0)
+    good: DIVIDE([Amount], [Count])
+  iserror:
+    severity: warning
+    message: Consider preventing the error rather than testing for it. Compare changes with equiv.
+    pattern: ISERROR($value)
+    bad: ISERROR([Amount])
+    good: ISBLANK([Amount])
+  duplicate-measure:
+    severity: info
+    message: Another measure has the same normalized DAX. Review whether both definitions are intentional.
+  unqualified-column:
+    severity: warning
+    message: Include the table name on a column reference.
+  qualified-measure:
+    severity: info
+    message: Omit the table name on a measure reference unless needed to disambiguate.
+  divide:
+    severity: warning
+    option: possible-zero
+    message: Consider DIVIDE for a denominator that may be zero or blank. Compare changes with equiv.
+  inactive-relationship:
+    severity: info
+    message: No activation of this inactive relationship was found in model DAX. Reports may still use it.
+  relationship-type:
+    severity: warning
+    message: The relationship columns have different data types.
+  userelationship-rls:
+    severity: warning
+    message: USERELATIONSHIP involves a table with a row-level security filter. Verify under the affected roles.
+  comments:
+    severity: off
+    option: all
+    message: Review this DAX comment.

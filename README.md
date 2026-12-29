@@ -21,6 +21,7 @@ output, [check what changed](docs/releases/v0.2.0.md#changes-for-callers).
 |---|---|---|
 | [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in the model's text files (TMDL). | Both |
 | [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. | Both |
+| [`lint`](docs/commands.md#lint-dax) | Flag risky DAX and model relationships offline, using built-in rules or your team's YAML patterns. | CLI and MCP `check` with `lint: true` |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |
 | [`equiv`](docs/commands.md#compare-a-rewrite) | Compare a measure with its rewrite under sampled filters and replay any mismatch. | Both |
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |

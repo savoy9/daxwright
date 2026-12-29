@@ -1,6 +1,6 @@
 # Daxwright roadmap
 
-**0.2.0 alpha.** You can check DAX offline, test edits against Power BI, investigate a
+**0.2.0 alpha.** You can check and [lint DAX offline](commands.md#lint-dax), test edits against Power BI, investigate a
 visual cell, profile a query and match saved queries across models offline.
 The [command reference](commands.md) covers
 what you can run now. The [phases](#phases) below describe the order of work,
@@ -8,8 +8,8 @@ the exit tests and the evidence so far. A command can be available before
 every test in its phase has passed.
 
 **Still open:** [permission and performance checks](#still-unknown), workspace
-discovery, storage statistics and TMDL export. The [linter](https://github.com/savoy9/daxwright/issues/74)
-and [formatter](https://github.com/savoy9/daxwright/issues/75) are planned, not included.
+discovery, storage statistics and TMDL export. The [ordered plan](https://github.com/savoy9/daxwright/issues/90)
+puts the [formatter](https://github.com/savoy9/daxwright/issues/75) after the linter.
 The [agent pilot](../benchmarks/agent-eval/pilot.md) tested the grader without
 Daxwright. It doesn't establish gains in agent speed, cost or accuracy.
 
@@ -62,6 +62,7 @@ Two assumptions in the first draft were wrong:
 | `dax-model` | Load tables, columns, measures, relationships, calculation groups and functions from TMDL. BIM is planned. |
 | [dax-live](../crates/dax-live/) | Read model metadata and run queries over XMLA. |
 | [dax-semantics](../crates/dax-semantics/) | Function catalog, name binding and checks for argument counts, types, row context and measure cycles. |
+| [dax-lint](../crates/dax-lint/) | Offline conventions, relationship rules and team-defined syntax patterns. |
 | [dax-test](../crates/dax-test/) | Measure tests, fixtures, snapshots and equivalence comparisons. |
 | [dax-debug](../crates/dax-debug/) | Probe generation and refusal rules for `probe`, `explain`, `diverge` and `why_blank`. |
 | [dax-profile](../crates/dax-profile/) | Timings, scans and cache use from trace events. |
@@ -114,6 +115,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | Command | Answers |
 |---|---|
 | `check` | What errors can be found without running this DAX? |
+| `lint` | Which DAX or relationships merit review under the team's rules? |
 | `lookup` | Where is this table, column or measure defined in TMDL? |
 | `run` | What does this query return? |
 | `test` | Do these measures still give the expected values? |
@@ -307,7 +309,7 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 Kept fixtures on Desktop, incremental refresh and live Direct Lake fixtures.
 Local Direct Lake semantics do not provision a lake or measure its performance.
 
-Language server, best-practice linting beyond correctness, model-wide safe rename, model-level semantic diff and TMDL export without .NET.
+Language server, applying mechanical lint fixes, model-wide safe rename, model-level semantic diff and TMDL export without .NET.
 
 ### Not planned
 

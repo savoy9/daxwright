@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, fs};
 
+mod lint;
 mod live;
 mod matching;
 mod mcp;
@@ -16,6 +17,7 @@ use live::{Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|->]
        daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|->] [--timeout-ms <ms>]
+       daxwright lint <TMDL folder> [--config <file>] [--expression <DAX|-> | --query <DAX|-> | --rule <name> | --init]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|->) [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -79,6 +81,9 @@ fn help(args: &[String]) -> bool {
         println!("       {form}");
     }
     match command.as_str() {
+        "lint" => println!(
+            "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition."
+        ),
         "match" => println!("\n{MATCH}"),
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
@@ -142,8 +147,17 @@ fn main() -> ExitCode {
             }
         };
     }
-    let result =
-        run(&args).unwrap_or_else(|reason| input_error(args.first().map(String::as_str), reason));
+    let result = if let [command, rest @ ..] = args.as_slice()
+        && command == "lint"
+    {
+        match lint::command(rest) {
+            Ok(None) => return ExitCode::SUCCESS,
+            Ok(Some(result)) => result,
+            Err(reason) => refused(reason),
+        }
+    } else {
+        run(&args).unwrap_or_else(|reason| input_error(args.first().map(String::as_str), reason))
+    };
     println!("{}", serde_json::to_string(&result).unwrap());
     ExitCode::from(result.outcome.exit_code())
 }
@@ -177,6 +191,28 @@ fn refused(reason: String) -> CommandResult {
         objects: None,
         tests: None,
     }
+}
+
+fn dax_input<'a>(
+    dax: Option<(&str, &'a String)>,
+    stdin: &'a mut String,
+) -> Result<Input<'a>, String> {
+    let Some((flag, value)) = dax else {
+        return Ok(Input::Model);
+    };
+    let text = if value == "-" {
+        io::stdin()
+            .read_to_string(stdin)
+            .map_err(|e| format!("stdin: {e}"))?;
+        stdin.as_str()
+    } else {
+        value
+    };
+    Ok(if flag == "--query" {
+        Input::Query(text)
+    } else {
+        Input::Expression(text)
+    })
 }
 
 fn run(args: &[String]) -> Result<CommandResult, String> {
@@ -346,23 +382,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         return Err(USAGE.into());
     }
     let mut stdin = String::new();
-    let input = if let Some((flag, value)) = dax {
-        let text = if value == "-" {
-            io::stdin()
-                .read_to_string(&mut stdin)
-                .map_err(|e| format!("stdin: {e}"))?;
-            &stdin
-        } else {
-            value
-        };
-        if flag == "--query" {
-            Input::Query(text)
-        } else {
-            Input::Expression(text)
-        }
-    } else {
-        Input::Model
-    };
+    let input = dax_input(dax.map(|(flag, value)| (flag.as_str(), value)), &mut stdin)?;
     let cell = cell
         .map(|s| {
             serde_json::from_str(s)

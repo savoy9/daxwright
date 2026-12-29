@@ -47,6 +47,10 @@ _Avoid_: Resolution, linking
 Deciding whether DAX is valid against a model, without running it.
 _Avoid_: Lint, validate
 
+**Lint**:
+Flagging valid DAX or model relationships that may be unintended, slow or against a team's conventions.
+_Avoid_: Check
+
 **Diagnostic**:
 One reported problem, with a stable code, a source span and a message.
 

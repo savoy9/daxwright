@@ -189,7 +189,7 @@ steps after checkout with `daxwright` on PATH and your fixture files in Git:
 ```
 
 Provide Node.js 22+, npm and Git. First use fetches the
-[tested dax-sql revision](https://github.com/savoy9/dax-sql/commit/090b137325255de77941cf6daadfec1f65ab727f)
+[tested dax-sql revision](https://github.com/djouallah/dax-sql/commit/9c94465b8ecb5adab73c126cf1857ff2f1f709e3)
 ([MIT](LICENSE-dax-sql)) over HTTPS with Git, and installs
 `@duckdb/node-api@2.0.1-r.2` with its platform library via npm. No DuckDB code is
 linked into the CLI. Use a user-level npm registry or `npm_config_registry`
@@ -237,10 +237,13 @@ This is a local comparison, **not** a Power BI result. Confirm by changing
 the target to `local` or `hosted` and removing any semantics override.
 Only Power BI can record snapshots, test roles or users, or measure engine
 performance. Unsupported queries are `notRun`, not expected errors or
-passes. The runner conservatively rejects `SELECTCOLUMNS` aliases,
-`QUOTIENT`, DAX `CONVERT` to integer, calendar-based time intelligence,
+passes. The runner conservatively rejects calendar-based time intelligence,
 `FIRSTDATE`, `DATESINPERIOD`, `TOTALYTD`/`TOTALQTD`/`TOTALMTD`, `TOPNSKIP`,
-metadata functions, and risky currency and date arithmetic.
+and metadata functions. Constant `DATE` offsets use Power BI's 300 ticks
+per second. The runner refuses arithmetic involving `MIN` and a physical
+date column in either mode: a fractional offset can survive locally even
+when Power BI rounds it. It also refuses currency results returned as
+doubles that cannot safely represent the signed ten-thousandths.
 Checks can also reject unused definitions and cannot catch every implicit
 conversion, overflow, collation difference or rounding inside an expression.
 Only literal `ERROR` messages can satisfy a local error expectation.

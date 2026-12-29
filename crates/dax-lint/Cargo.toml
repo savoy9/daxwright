@@ -1,0 +1,20 @@
+[package]
+name = "dax-lint"
+version.workspace = true
+description = "Offline DAX and model lint rules"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+dax-analysis = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.4.0", features = ["_bindings"] }
+dax-contract = { path = "../dax-contract" }
+dax-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.4.0" }
+dax-model = { path = "../dax-model" }
+dax-semantics = { path = "../dax-semantics" }
+serde = { version = "1", features = ["derive"] }
+serde_yaml_ng = "0.10"
+
+[lints]
+workspace = true

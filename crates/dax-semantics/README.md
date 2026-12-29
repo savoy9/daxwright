@@ -218,6 +218,7 @@ git -C $suite checkout --detach FETCH_HEAD
 
 ```powershell
 node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql
+node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql -- --lint
 ```
 
 The [adapter](../../tools/check-dax-sql.mjs) uses the pinned suite's own
@@ -225,7 +226,8 @@ loader, checks query hashes and skips SQL. It projects tables, columns,
 measures and complete calendar column groups into TMDL. The
 [example](../dax-cli/examples/check_dax_sql.rs) prints one JSON line per
 query with diagnostics, including the suite ID and Power BI's `accepted`
-flag. Compare these lines, not just the counts, across revisions.
+flag. The second command reports default lint findings instead of validity
+diagnostics. Compare these lines, not just the counts, across revisions.
 
 Of **7,585 accepted** queries, refusals fell from 124 to 16. All 60
 calendar failures reproduced with both calendars fully tagged. The other
