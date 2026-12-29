@@ -14,6 +14,7 @@ mod rows;
 mod support;
 #[cfg(test)]
 mod tests;
+mod verify;
 mod visual;
 pub use execute::{DEFAULT_BUDGET, probe};
 pub use explain::{EXPLAIN_BUDGET, diverge, explain, why_blank};

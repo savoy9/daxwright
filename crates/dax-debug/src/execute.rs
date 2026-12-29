@@ -2,6 +2,7 @@ use super::*;
 use dax_contract::{Budget, CommandResult, Outcome, ReplayText};
 use dax_live::{Dax, Edits, Execution, LiveModel, Runner};
 use dax_model::Load;
+use verify::{Failure::*, Read, Step, Subject};
 
 pub const DEFAULT_BUDGET: Budget = Budget {
     queries: 4,
@@ -9,15 +10,29 @@ pub const DEFAULT_BUDGET: Budget = Budget {
     time_ms: 30_000,
 };
 
+pub(super) fn replay_text(runner: &Runner) -> Vec<ReplayText> {
+    runner
+        .report()
+        .queries
+        .iter()
+        .map(|q| ReplayText { dax: q.dax.clone() })
+        .collect()
+}
+
 pub(super) fn setup<'a>(
-    live: &LiveModel,
+    live: &'a LiveModel,
     query: &str,
     cell: &Cell,
     folder: Option<&'a Load>,
-) -> Result<(Analysis, Edits<'a>)> {
+) -> Result<Subject<'a>> {
     let edits = preview(live, folder)?;
     let model = folder.map_or(&live.model, |f| &f.model);
-    Ok((analyze_query(model, query, cell)?, edits))
+    Ok(Subject {
+        analysis: analyze_query(model, query, cell)?,
+        edits,
+        model,
+        edited: folder.is_some(),
+    })
 }
 
 pub(super) fn preview<'a>(live: &LiveModel, folder: Option<&'a Load>) -> Result<Edits<'a>> {
@@ -45,8 +60,8 @@ pub fn probe<'a>(
     folder: Option<&Load>,
     limits: impl Into<Limits>,
 ) -> CommandResult {
-    let Limits { budget, row_limit } = limits.into();
-    let mut runner = Runner::new(budget);
+    let limits = limits.into();
+    let mut runner = Runner::new(limits.budget);
     let mut nodes = None;
     let mut answer = None;
     let mut unclassified = false;
@@ -59,11 +74,13 @@ pub fn probe<'a>(
             refusal = Some(*d);
             reason
         };
-        let (mut analysis, edits) = setup(&live, query, cell, folder).map_err(&mut fail)?;
-        let model = folder.map_or(&live.model, |f| &f.model);
+        let mut subject = setup(&live, query, cell, folder).map_err(&mut fail)?;
+        let model = subject.model;
+        let analysis = &mut subject.analysis;
+        let edits = &subject.edits;
         let Some(path) = path else {
             analysis.list_items(model).map_err(&mut fail)?;
-            nodes = Some(analysis.nodes);
+            nodes = Some(subject.analysis.nodes);
             code = "probe-snapshot";
             return Ok(());
         };
@@ -76,15 +93,14 @@ pub fn probe<'a>(
             return Err(fail(original.unwrap_err()));
         }
         code = "probe-prepare";
-        let baseline = r.prepare(Dax::Query(query), &edits)?;
+        let baseline = r.prepare(Dax::Query(query), edits)?;
         code = "probe-execution";
         r.execute(c, baseline)?;
         if r.truncated() || r.has_engine_warnings() {
             return Err("Baseline truncated or returned an engine warning.".into());
         }
-        let rows = r.report().used.rows;
         if let Some(query) = analysis.address_query() {
-            let prepared = r.prepare(Dax::Query(&query), &edits)?;
+            let prepared = r.prepare(Dax::Query(&query), edits)?;
             let sets = r.execute_replay(c, prepared)?;
             if r.truncated() {
                 return Err(fail(error(
@@ -100,7 +116,7 @@ pub fn probe<'a>(
             .locate(&r.report().queries[0].result_sets, cell)
             .map_err(&mut fail)?;
         if let Some(selection) = analysis.selection_plan(model) {
-            let prepared = r.prepare(Dax::Query(&selection.dax), &edits)?;
+            let prepared = r.prepare(Dax::Query(&selection.dax), edits)?;
             let sets = r.execute_replay(c, prepared)?;
             if r.truncated() || sets.is_empty() {
                 return Err("Calculation selection replay was incomplete.".into());
@@ -120,80 +136,42 @@ pub fn probe<'a>(
                 d
             })
         })?;
-        let proof = analysis.proof(model, at, cell).map_err(&mut fail)?;
-        let remaining = budget.rows.saturating_sub(
-            r.report()
-                .used
-                .rows
-                .saturating_add(rows.saturating_mul(if proof.is_some() { 2 } else { 1 })),
-        );
-        let plan = analysis
-            .build(&[at], false, row_limit.min(remaining))
-            .map_err(&mut fail)?;
-        let evidence = if let Some(proof) = proof {
-            if budget.queries.saturating_sub(r.report().used.queries) < 2 {
-                return Err(fail(error(
-                    "probe-budget",
-                    "Need two queries to verify iterator rows.",
-                )));
-            }
-            let prepared = r.prepare(Dax::Query(&proof.plan.dax), &edits)?;
-            let sets = r.execute_replay(c, prepared)?;
-            if r.truncated() || sets.is_empty() {
-                return Err("Independent row replay was incomplete.".into());
-            }
-            let packet = proof
-                .evidence(&r.report().queries[0].result_sets, &sets, row)
-                .map_err(&mut fail)?
-                .to_owned();
-            let n = rows::proof_size(&packet);
-            r.charge_rows(n)
-                .map_err(|s| fail(error("probe-budget", &s)))?;
-            if budget.rows - r.report().used.rows < rows.saturating_add(n) {
-                return Err(fail(error(
-                    "probe-budget",
-                    "Insufficient budget for complete iterator rows.",
-                )));
-            }
-            Some(packet)
-        } else {
-            None
-        };
-        let replay = r.prepare(Dax::Query(&plan.dax), &edits)?;
-        r.execute(c, replay)?;
-        if r.truncated() || r.has_engine_warnings() {
-            return Err("Probe result truncated or returned an engine warning.".into());
-        }
-        code = "probe-snapshot";
-        let queries = &r.report().queries;
-        let value = plan
-            .single(
-                &queries[0].result_sets,
-                &queries.last().unwrap().result_sets,
-                cell,
-                row,
-                evidence.as_deref(),
-            )
-            .map_err(fail)?;
-        r.charge_rows(
-            evidence
-                .as_deref()
-                .map_or_else(|| value.len(), rows::proof_size),
-        )?;
         let mut node = analysis.nodes[at].clone();
+        let step = Step::Probe(at);
+        let run = subject.verify(r, limits, cell, row, step, &mut |r, query, read| {
+            let execution = |s: String| error("probe-execution", &s);
+            if matches!(read, Read::Complete) {
+                let sets = r.execute_replay(c, query).map_err(execution)?;
+                if r.truncated() || sets.is_empty() {
+                    return Err(execution("Independent row replay was incomplete.".into()));
+                }
+                return Ok(sets);
+            }
+            r.execute(c, query).map_err(execution)?;
+            if r.truncated() || r.has_engine_warnings() {
+                return Err(execution(
+                    "Probe result truncated or returned an engine warning.".into(),
+                ));
+            }
+            code = "probe-snapshot";
+            Ok(vec![])
+        });
+        let value = match run {
+            Ok((_, mut samples)) => samples.pop().unwrap().value,
+            Err(Abort(d)) => return Err(d.message),
+            Err(Failed(d) | Exhausted(d)) => return Err(fail(d)),
+            Err(Comparison(d)) => Err(d),
+        }
+        .map_err(|mut d| {
+            d.span = node.span.clone();
+            fail(d)
+        })?;
         node.parent = None;
-        unclassified = analysis.unclassified.contains(&at);
+        unclassified = subject.analysis.unclassified.contains(&at);
         answer = Some((node, value));
         Ok(())
     });
-    let texts = result.is_err().then(|| {
-        runner
-            .report()
-            .queries
-            .iter()
-            .map(|q| ReplayText { dax: q.dax.clone() })
-            .collect()
-    });
+    let texts = result.is_err().then(|| replay_text(&runner));
     let mut result = runner.finish(result);
     if unclassified {
         match &mut result.outcome {

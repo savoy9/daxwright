@@ -163,12 +163,7 @@ fn diagnose<'a>(
             d.severity = Severity::Error;
             let truncated = runner.timed_out()
                 || matches!(d.code.as_str(), "explain-budget" | "probe-truncated");
-            let queries = runner
-                .report()
-                .queries
-                .iter()
-                .map(|q| ReplayText { dax: q.dax.clone() })
-                .collect();
+            let queries = execute::replay_text(&runner);
             let mut out = runner.finish(Err(d.message.clone()));
             if let Outcome::Refused {
                 engine: Some(usage),
@@ -289,7 +284,7 @@ pub fn diverge<'a>(
             return Err(error("explain-budget", "Need both original queries."));
         }
         let left = session.baseline(&a, &plain)?;
-        if let Some(d) = allowance(session.runner.report(), session.limits.budget, 1) {
+        if let Some(d) = allowance(session.runner, session.limits.budget, 1) {
             return Err(d);
         }
         let right = session.baseline(&b, &edits)?;

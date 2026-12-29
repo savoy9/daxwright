@@ -1,8 +1,9 @@
 use super::*;
-use dax_contract::{Budget, CommandResult, EngineReport, Outcome, ReplayText, ResultSet};
-use dax_live::{Dax, Edits, Execution, LiveModel, Query, Replays, Runner, Sessions};
+use dax_contract::{Budget, CommandResult, EngineReport, Outcome, ResultSet};
+use dax_live::{Dax, Edits, Execution, LiveModel, Query, Runner};
 use dax_model::Load;
 use replay::Sample;
+use verify::{Execute, Failure, Read, Step, Subject, allowance};
 
 mod finding;
 pub use finding::{diverge, why_blank};
@@ -194,17 +195,6 @@ fn refuse(node: &mut ProbeNode, mut d: Diagnostic) {
     node.replay = None;
 }
 
-fn allowance(report: &EngineReport, budget: Budget, rows: u32) -> Option<Box<Diagnostic>> {
-    let message = if report.used.queries >= budget.queries {
-        "Query budget exhausted."
-    } else if budget.rows.saturating_sub(report.used.rows) < rows {
-        "Not enough rows left for a complete replay."
-    } else {
-        return None;
-    };
-    Some(error("explain-budget", message))
-}
-
 /// Explain the projected occurrence, or only the subtree rooted at `path`.
 pub fn explain<'a>(
     target: impl Into<Execution<'a>>,
@@ -223,19 +213,8 @@ pub fn explain<'a>(
         limits,
         folder.is_some(),
         |session, live| {
-            let (analysis, edits) = execute::setup(live, query, cell, folder)?;
-            session.observe(
-                &mut tree,
-                &mut Subject {
-                    analysis,
-                    edits,
-                    model: folder.map_or(&live.model, |f| &f.model),
-                    edited: folder.is_some(),
-                },
-                cell,
-                path,
-                None,
-            )
+            let mut subject = execute::setup(live, query, cell, folder)?;
+            session.observe(&mut tree, &mut subject, cell, path, None)
         },
     );
     finish(runner, tree, result)
@@ -257,9 +236,19 @@ fn with_session<'a, T>(
                 loaded = true;
                 let mut session = Session {
                     runner: r,
-                    connection: c,
-                    replays,
                     limits,
+                    replay: &mut |runner, query, read| {
+                        let sets = if matches!(read, Read::Prefix) {
+                            runner.execute_replay_prefix(c, query)
+                        } else {
+                            runner.execute_replay(c, query)
+                        }
+                        .map_err(|s| error("probe-execution", &s))?;
+                        replays
+                            .check(runner, c)
+                            .map_err(|s| error("probe-snapshot", &s))?;
+                        Ok(sets)
+                    },
                 };
                 work(&mut session, &live).map_err(|d| {
                     let message = d.message.clone();
@@ -278,32 +267,13 @@ fn with_session<'a, T>(
 
 struct Session<'a> {
     runner: &'a mut Runner,
-    connection: &'a mut Sessions,
-    replays: &'a mut Replays,
     limits: Limits,
-}
-
-struct Subject<'a> {
-    analysis: Analysis,
-    edits: Edits<'a>,
-    model: &'a Model,
-    edited: bool,
+    replay: &'a mut Execute<'a>,
 }
 
 impl Session<'_> {
     fn execute(&mut self, prepared: Query<'_>) -> Result<Vec<ResultSet>> {
-        let sets = self
-            .runner
-            .execute_replay(self.connection, prepared)
-            .map_err(|s| error("probe-execution", &s))?;
-        self.check_snapshot()?;
-        Ok(sets)
-    }
-
-    fn check_snapshot(&mut self) -> Result<()> {
-        self.replays
-            .check(self.runner, self.connection)
-            .map_err(|s| error("probe-snapshot", &s))
+        (self.replay)(self.runner, prepared, Read::Complete)
     }
 
     fn baseline(&mut self, query: &str, edits: &Edits<'_>) -> Result<Vec<ResultSet>> {
@@ -336,7 +306,7 @@ impl Session<'_> {
         let report = self.runner.report();
         let rows = base[0].rows.len() as u32;
         let minimum = rows.saturating_add(u32::from(analysis.source(indices[0]).is_some()));
-        if let Some(d) = allowance(report, budget, minimum) {
+        if let Some(d) = allowance(self.runner, budget, minimum) {
             return Ok(Attempt::Exhausted(d));
         }
         let remaining = budget.rows - report.used.rows;
@@ -354,11 +324,7 @@ impl Session<'_> {
             return Ok(Attempt::Narrow(1));
         };
         let query = report.queries.len();
-        let sets = self
-            .runner
-            .execute_replay_prefix(self.connection, prepared)
-            .map_err(|s| error("probe-execution", &s))?;
-        self.check_snapshot()?;
+        let sets = (self.replay)(self.runner, prepared, Read::Prefix)?;
         if sets.is_empty() && !self.runner.truncated() {
             return Ok(Attempt::Failed(error(
                 "probe-execution",
@@ -384,13 +350,9 @@ impl Session<'_> {
         path: Option<&[NodeId]>,
         baseline: Option<&[ResultSet]>,
     ) -> Result<()> {
-        let Subject {
-            analysis,
-            edits,
-            model,
-            edited,
-        } = subject;
-        let Limits { budget, row_limit } = self.limits;
+        let analysis = &mut subject.analysis;
+        let edits = &subject.edits;
+        let budget = self.limits.budget;
         let original;
         let base = match baseline {
             Some(sets) => sets,
@@ -403,16 +365,16 @@ impl Session<'_> {
             let sets = self.baseline(&query, edits)?;
             analysis.check_address(base, &sets)?;
         }
-        let selection = analysis.selection_plan(model);
+        let selection = analysis.selection_plan(subject.model);
         let ordinary = if selection.is_none() {
             Some(tree.select(analysis, path)?)
         } else {
             None
         };
         let row = analysis.locate(base, cell)?;
-        let rows = base.iter().map(|s| s.rows.len() as u32).sum();
         if let Some(selection) = selection {
-            if let Some(d) = allowance(self.runner.report(), budget, rows) {
+            let rows = base.iter().map(|s| s.rows.len() as u32).sum();
+            if let Some(d) = allowance(self.runner, budget, rows) {
                 tree.select(analysis, path)?;
                 tree.stop = Some(*d);
                 return Ok(());
@@ -435,105 +397,27 @@ impl Session<'_> {
                 tree.fallback.push(*d);
             } else {
                 let selected = analysis.selections(base, &sets, row, &selection)?;
-                analysis.apply_items(model, &selected, *edited);
+                analysis.apply_items(subject.model, &selected, subject.edited);
             }
         }
         let eligible = match ordinary {
             Some(eligible) => eligible,
             None => tree.select(analysis, path)?,
         };
+        let analysis = &subject.analysis;
         tree.collect(analysis, &eligible, |indices| {
             let row_probe = analysis.source(indices[0]).is_some();
             if indices.len() > 1 && (row_probe || analysis.width() == 1) {
-                return self.packed(analysis, edits, indices, base, cell, row);
+                return self.packed(analysis, &subject.edits, indices, base, cell, row);
             }
-            let proof = match analysis.proof(model, indices[0], cell) {
-                Ok(proof) => proof,
-                Err(d) => return Ok(Attempt::Failed(d)),
-            };
-            let needed = rows.saturating_mul(if proof.is_some() { 2 } else { 1 });
-            if let Some(d) = allowance(
-                self.runner.report(),
-                budget,
-                needed.saturating_add(u32::from(row_probe)),
-            ) {
-                return Ok(Attempt::Exhausted(d));
+            let step = Step::Explain(indices, base);
+            let run = subject.verify(self.runner, self.limits, cell, row, step, self.replay);
+            match run {
+                Ok((query, samples)) => Ok(Attempt::Checked(query, samples)),
+                Err(Failure::Failed(d) | Failure::Comparison(d)) => Ok(Attempt::Failed(d)),
+                Err(Failure::Exhausted(d)) => Ok(Attempt::Exhausted(d)),
+                Err(Failure::Abort(d)) => Err(d),
             }
-            let limit = row_limit.min(budget.rows - self.runner.report().used.rows - needed);
-            let plan = match analysis.build(indices, true, limit) {
-                Ok(plan) => plan,
-                Err(d) => return Ok(Attempt::Failed(d)),
-            };
-            let prepared = match Query::prepare(Dax::Query(&plan.dax), edits) {
-                Ok(query) => query,
-                Err(d) => return Ok(Attempt::Failed(d)),
-            };
-            let evidence = if let Some(proof) = proof {
-                if budget.queries - self.runner.report().used.queries < 2 {
-                    return Ok(Attempt::Exhausted(error(
-                        "explain-budget",
-                        "Need two queries to verify iterator rows.",
-                    )));
-                }
-                let check = match Query::prepare(Dax::Query(&proof.plan.dax), edits) {
-                    Ok(query) => query,
-                    Err(d) => return Ok(Attempt::Failed(d)),
-                };
-                let sets = self.execute(check)?;
-                if self.runner.truncated() {
-                    return Ok(Attempt::Exhausted(error(
-                        "probe-truncated",
-                        "Independent replay exceeded the row budget.",
-                    )));
-                }
-                let packet = match proof.evidence(base, &sets, row) {
-                    Ok(packet) => packet,
-                    Err(d) => return Ok(Attempt::Failed(d)),
-                };
-                let n = rows::proof_size(packet);
-                if let Err(reason) = self.runner.charge_rows(n) {
-                    return Ok(Attempt::Failed(error("explain-budget", &reason)));
-                }
-                if let Some(d) = allowance(self.runner.report(), budget, rows.saturating_add(n)) {
-                    return Ok(Attempt::Failed(d));
-                }
-                Some(packet.to_owned())
-            } else {
-                None
-            };
-            let query = self.runner.report().queries.len();
-            let sets = self.execute(prepared)?;
-            if self.runner.truncated() {
-                return Ok(Attempt::Exhausted(error(
-                    "probe-truncated",
-                    "Replay exceeded the row budget.",
-                )));
-            }
-            if sets.is_empty() {
-                return Ok(Attempt::Failed(error(
-                    "probe-execution",
-                    "Replay rejected or returned a warning.",
-                )));
-            }
-            Ok(
-                match plan.compare_with(base, &sets, cell, row, evidence.as_deref()) {
-                    Ok(samples) => {
-                        for sample in &samples {
-                            if let Ok(answer) = &sample.value {
-                                self.runner
-                                    .charge_rows(
-                                        evidence
-                                            .as_deref()
-                                            .map_or_else(|| answer.len(), rows::proof_size),
-                                    )
-                                    .map_err(|s| error("explain-budget", &s))?;
-                            }
-                        }
-                        Attempt::Checked(query, samples)
-                    }
-                    Err(d) => Attempt::Failed(d),
-                },
-            )
         })
     }
 }
@@ -570,14 +454,7 @@ fn finish(runner: Runner, mut tree: Explanation, result: Result<()>) -> CommandR
             |d| d.message.clone(),
         ));
     }
-    let texts = result.is_err().then(|| {
-        runner
-            .report()
-            .queries
-            .iter()
-            .map(|q| ReplayText { dax: q.dax.clone() })
-            .collect()
-    });
+    let texts = result.is_err().then(|| execute::replay_text(&runner));
     let mut output = runner.finish(result);
     output.truncated |= tree.stop.is_some();
     let mut reasons = vec![];

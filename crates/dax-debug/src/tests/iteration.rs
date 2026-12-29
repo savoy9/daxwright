@@ -648,5 +648,122 @@ fn equality_includes_subtrees_empty_parents_and_skips_before_display() {
     }
 }
 
+const EVIDENCE: &str = "3:YI2|I1|!\nI4|I1|!\nI2|I1|!";
+
+fn verify_rows(
+    queries: u32,
+    rows: u32,
+    evidence: Value,
+    changed: bool,
+) -> (
+    std::result::Result<replay::Answer, verify::Failure>,
+    (u32, u32),
+) {
+    use dax_contract::Budget;
+    use dax_live::{Edits, Runner};
+    let model = fixture();
+    let cell = cell(0);
+    let q = card(r#"SUMX(SELECTCOLUMNS(Dispatch,"@u",Dispatch[Units]),1)"#);
+    let a = analyze(&model, &q, &cell).unwrap();
+    let at = a.occurrence(&node(&a, "1").path).unwrap();
+    let base = [set(&["[v]"], vec![vec![Integer(3)]])];
+    let proof = set(&["[v]", "[__dwproof]"], vec![vec![Integer(3), evidence]]);
+    let names = ["value", "reached", "root", "sentinel", "rebuilt", "count"]
+        .map(|label| format!("[__dwp{at}_{label}]"));
+    let labels: Vec<_> = std::iter::once("[v]")
+        .chain(names.iter().map(|s| s.as_str()))
+        .collect();
+    let probe = set(
+        &labels,
+        vec![vec![
+            Integer(3),
+            String("YI4|I1|!\nI2|I1|!\nI2|I1|!".into()),
+            Integer(1),
+            Integer(3),
+            Integer(7),
+            Integer(3),
+            Integer(3),
+        ]],
+    );
+    let budget = Budget {
+        queries,
+        rows,
+        ..EXPLAIN_BUDGET
+    };
+    let mut runner = Runner::new(budget);
+    let subject = verify::Subject {
+        analysis: a,
+        model: &model,
+        edited: false,
+        edits: Edits::default(),
+    };
+    let limits = Limits {
+        budget,
+        row_limit: 1,
+    };
+    let step = verify::Step::Explain(&[at], &base);
+    let result = subject
+        .verify(&mut runner, limits, &cell, 0, step, &mut |r, query, _| {
+            r.charge_usage(Budget {
+                queries: 1,
+                rows: 1,
+                time_ms: 0,
+            })
+            .unwrap();
+            if changed && r.report().used.queries == 2 {
+                return Err(error("probe-snapshot", "The model changed during replay."));
+            }
+            let reply = if query.dax().contains("__dwproof") {
+                &proof
+            } else {
+                &probe
+            };
+            Ok(vec![reply.clone()])
+        })
+        .map(|(_, mut samples)| samples.pop().unwrap().value.unwrap());
+    let used = runner.report().used;
+    (result, (used.queries, used.rows))
+}
+
+#[test]
+fn verification_charges_both_complete_bags_and_checks_duplicates_before_clipping() {
+    let (answer, used) = verify_rows(2, 8, String(EVIDENCE.into()), false);
+    let replay::Answer::Rows(set, info, _) = answer.unwrap() else {
+        panic!()
+    };
+    assert!(info.truncated && set.rows.len() == 1);
+    assert_eq!(used, (2, 8));
+
+    let changed = String(EVIDENCE.replacen("I2", "I4", 1));
+    let (answer, used) = verify_rows(2, 8, changed, false);
+    assert!(matches!(answer, Err(verify::Failure::Comparison(d)) if d.code == "probe-row-proof"));
+    assert_eq!(used, (2, 5));
+    let (answer, used) = verify_rows(2, 8, Blank, false);
+    assert!(matches!(answer, Err(verify::Failure::Failed(d)) if d.code == "probe-row-count"));
+    assert_eq!(used, (1, 1));
+}
+
+#[test]
+fn verification_distinguishes_exhaustion_from_a_bag_that_does_not_fit() {
+    use verify::Failure::*;
+    for (queries, rows) in [(1, 8), (2, 2)] {
+        let (answer, used) = verify_rows(queries, rows, String(EVIDENCE.into()), false);
+        assert!(matches!(answer, Err(Exhausted(d)) if d.code == "explain-budget"));
+        assert_eq!(used, (0, 0));
+    }
+    for (rows, charged) in [(3, 1), (7, 4)] {
+        let (answer, used) = verify_rows(2, rows, String(EVIDENCE.into()), false);
+        assert!(matches!(answer, Err(Failed(d)) if d.code == "explain-budget"));
+        assert_eq!(used, (1, charged));
+    }
+}
+
+#[test]
+fn model_change_after_proof_aborts_instead_of_refusing_one_step() {
+    let (answer, used) = verify_rows(2, 8, String(EVIDENCE.into()), true);
+    assert!(matches!(answer, Err(verify::Failure::Abort(d)) if d.code == "probe-snapshot"));
+    assert_eq!(used, (2, 5));
+}
+
 #[cfg(feature = "live-tests")]
 mod live;
