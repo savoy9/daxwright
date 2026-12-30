@@ -8,6 +8,11 @@ def table(kind, *values):
 
 
 class ReplayTests(unittest.TestCase):
+    def test_midnight_tick_rolls_into_the_next_day(self):
+        ref = table("DateTime", "2027-01-01 00:00:00")
+        self.assertEqual(compare(ref, table("TIMESTAMP", "2026-12-31 23:59:59.999999"), True), "match")
+        self.assertEqual(compare(ref, table("TIMESTAMP", "2026-12-31 23:59:59.998000"), True), "value")
+
     def test_cast_uses_reference_type_and_keeps_exact_numbers(self):
         ref = table("Double", "2", "1.01000000001")
         got = table("VARIANT", {"type": "BIGINT", "text": "2"}, {"type": "DECIMAL(19,4)", "text": "1.01"})

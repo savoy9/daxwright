@@ -65,7 +65,8 @@ hooks or extensions. Keep raw answers and usage files local.
 
 `trials.jsonl` records the task, arm, requested model, elapsed agent seconds,
 per-model token counters when reported (otherwise null), pass flag and
-first failure. A bad answer, engine rejection, unexpected row shape, wrong
+first failure. Answers must fit a single parenthesized measure expression;
+extra declarations fail as `invalid_expression`. An engine rejection, unexpected row shape, wrong
 blank or wrong value fails that trial. Agent startup errors, timeouts and
 grader process errors stop the run. Any failure gives a nonzero exit.
 
