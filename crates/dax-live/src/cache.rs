@@ -209,6 +209,8 @@ impl Execution<'_> {
 fn trace_error(e: Error) -> String {
     match e {
         Error::Token(_) => failure("XMLA connection", e),
+        // InvalidInput can include the supplied address. Keep trace errors private.
+        Error::InvalidInput(_) => "Check the workspace address and model name. If the workspace name is ambiguous, append \" - <workspace object ID>\" to the address.".into(),
         _ => "Cannot connect to the model. Check the address, sign-in and permissions.".into(),
     }
 }
@@ -280,6 +282,14 @@ impl ServiceCache {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trace_connections_keep_the_workspace_fix_without_echoing_input() {
+        let hint = trace_error(Error::InvalidInput("ambiguous workspace name".into()));
+        assert!(hint.contains(" - <workspace object ID>"));
+        let invalid = trace_error(Error::InvalidInput("malformed private-address".into()));
+        assert!(!invalid.contains("private-address"));
+    }
 
     #[test]
     fn sign_in_waiters_can_stop_independently_and_share_one_refresh() {

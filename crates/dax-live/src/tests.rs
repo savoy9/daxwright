@@ -461,6 +461,26 @@ fn blank_optional_bodies_are_absent_but_required_bodies_fail() {
 }
 
 #[test]
+fn unsigned_definition_ids_survive_recording_and_join_to_their_owner() {
+    let mut rows = replay();
+    let format = rows
+        .formats
+        .iter_mut()
+        .find(|f| f.object_type == 8)
+        .unwrap();
+    let measure = rows
+        .measures
+        .iter_mut()
+        .find(|m| m.id == format.object_id)
+        .unwrap();
+    format.id = u64::MAX;
+    measure.format_string_definition_id = Some(format.id);
+    let recording = serde_json::to_vec(&rows).unwrap();
+    let replay: Rows = serde_json::from_slice(&recording).unwrap();
+    assert!(differences(&fixture(), &replay.build().unwrap()).is_empty());
+}
+
+#[test]
 fn item_order_accepts_defaults_and_sparse_ordinals() {
     for (first, second) in [(-1, -1), (1, 5)] {
         let mut rows = replay();

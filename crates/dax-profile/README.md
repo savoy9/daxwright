@@ -209,6 +209,10 @@ intermediate result can explain expensive formula engine work.
 
 ## Recovering a trace
 
+After a series, Daxwright explicitly stops the trace and waits for the
+subscriber to exit. If deletion fails, the command reports the failure
+and keeps the local ownership record for cleanup.
+
 Run `daxwright cleanup @target` from the same local account. Read
 `engine.cleanup.traces.removed` and `.active`. `--id <trace ID>` narrows
 the search; it does not override ownership or an active lock.

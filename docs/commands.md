@@ -61,6 +61,11 @@ With no flag, check the model's DAX bodies and measure dependencies. `--expressi
 
 Replace the folder with one live source. Use the local Desktop instance's port and your Windows sign-in, or a full XMLA workspace URL and model name with your existing `az login`. The service needs XMLA capacity. `check` only reads metadata; it never executes the supplied DAX, changes or refreshes the model.
 
+If several workspaces share a name, append ` - <workspace object ID>` to
+the workspace URL for `--service` or MCP `target.workspace`. Use the GUID
+after `/groups/` in the workspace's Power BI browser URL, not the model ID.
+Keep the spaces around the hyphen and quote the full address.
+
 ```powershell
 daxwright check --desktop 12345 --expression 'SUM(Dispatch[Units])'
 daxwright check --service 'powerbi://api.powerbi.com/v1.0/myorg/Example' 'DispatchLab' --query 'EVALUATE { [Billed] }' --timeout-ms 60000

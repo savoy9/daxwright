@@ -1,9 +1,9 @@
-use crate::rows;
+use crate::rows::{self, Id};
 use dax_model::*;
 use std::collections::BTreeMap;
 
 type Result<T> = std::result::Result<T, String>;
-type Index<T> = BTreeMap<i64, T>;
+type Index<T> = BTreeMap<Id, T>;
 
 fn required<T>(value: Option<T>, field: &str) -> Result<T> {
     value.ok_or_else(|| {
@@ -31,18 +31,18 @@ fn optional_body(text: Option<String>) -> Option<Expression> {
     text.filter(|s| !s.trim().is_empty()).map(Into::into)
 }
 
-fn insert<T>(index: &mut Index<T>, id: i64, value: T, kind: &str) -> Result<()> {
+fn insert<T>(index: &mut Index<T>, id: Id, value: T, kind: &str) -> Result<()> {
     if id == 0 || index.insert(id, value).is_some() {
         return Err(format!("Invalid or duplicate {kind} ID"));
     }
     Ok(())
 }
 
-fn parent<T>(index: &mut Index<T>, id: i64) -> Result<&mut T> {
+fn parent<T>(index: &mut Index<T>, id: Id) -> Result<&mut T> {
     required(index.get_mut(&id), "metadata parent")
 }
 
-fn take<T>(index: &mut Index<T>, id: Option<i64>, kind: &str) -> Result<Option<T>> {
+fn take<T>(index: &mut Index<T>, id: Option<Id>, kind: &str) -> Result<Option<T>> {
     id.filter(|&id| id != 0)
         .map(|id| required(index.remove(&id), kind))
         .transpose()
@@ -50,12 +50,12 @@ fn take<T>(index: &mut Index<T>, id: Option<i64>, kind: &str) -> Result<Option<T
 
 // The engine gives both a forward reference and an owner on the definition.
 // Check both, including object type: IDs alone are not unique across kinds.
-type Definitions = Index<(i64, i64, Option<String>)>;
+type Definitions = Index<(i64, Id, Option<String>)>;
 
 fn definition(
     index: &mut Definitions,
-    id: Option<i64>,
-    owner: (i64, i64),
+    id: Option<Id>,
+    owner: (i64, Id),
 ) -> Result<Option<Expression>> {
     let Some((kind, object, text)) = take(index, id, "referenced definition")? else {
         return Ok(None);
@@ -66,10 +66,10 @@ fn definition(
     Ok(Some(body(text, "definition expression")?))
 }
 
-struct Columns(Index<(i64, String)>);
+struct Columns(Index<(Id, String)>);
 
 impl Columns {
-    fn name(&self, table: i64, id: i64) -> Result<String> {
+    fn name(&self, table: Id, id: Id) -> Result<String> {
         let (owner, name) = required(self.0.get(&id), "referenced column")?;
         if *owner != table {
             return Err("Referenced column belongs to another table".into());
@@ -77,7 +77,7 @@ impl Columns {
         Ok(name.clone())
     }
 
-    fn endpoint(&self, tables: &Index<Table>, table: i64, column: i64) -> Result<ColumnRef> {
+    fn endpoint(&self, tables: &Index<Table>, table: Id, column: Id) -> Result<ColumnRef> {
         Ok(ColumnRef {
             table: required(tables.get(&table), "relationship table")?
                 .name
@@ -367,7 +367,7 @@ fn calculation_groups(
     mut items: Vec<rows::CalculationItem>,
     selections: Vec<rows::CalculationExpression>,
     formats: &mut Definitions,
-) -> Result<Index<(i64, CalculationGroup)>> {
+) -> Result<Index<(Id, CalculationGroup)>> {
     let mut index = Index::new();
     for g in rows {
         let group = CalculationGroup {
