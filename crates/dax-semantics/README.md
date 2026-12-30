@@ -51,10 +51,11 @@ can be a date set, a calendar argument or a metadata reference (`NAMEOF`,
 Binding a name does not establish that its calendar has the required tags.
 
 `WITH VISUAL SHAPE` binds `GROUP`, `TOTAL` and axis ordering to the input
-of the preceding `DEFINE TABLE`. Visual calculations use that table's
-columns, not unrelated model measures. `DENSIFY` adds a query column to
-the output, so a filter or sort on the result can refer to it. Binding is
-not a check of when a generated column can be evaluated.
+of the preceding `DEFINE TABLE`, even when more definitions follow the
+shape. Visual calculations use that table's columns, not unrelated model
+measures. `DENSIFY` adds a query column to that table's output, so a filter
+or sort on the result can refer to it. Binding is not a check of when a
+generated column can be evaluated.
 
 In `'Table'[Column].[Name]`, only `'Table'[Column]` is a reference. It
 must bind to a column. `dax-model` does not retain column variations, so
@@ -123,7 +124,7 @@ that work linear in source size, only the first 32 raw diagnostics per body
 get editor assistance. If more remain, `truncated` is true and the rest
 keep their original codes, messages and spans without grouping or fixes.
 
-In a query `DEFINE` section, [dax-core v0.4.0](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.4.0)
+In a query `DEFINE` section, [dax-core v0.5.0](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.5.0)
 reports invalid declaration names at the target:
 
 - `DAXP1207`: `MEASURE` and `COLUMN` require `Table[Name]` or `'Table'[Name]`.
@@ -135,7 +136,10 @@ The checker also reports these semantic errors:
 - `argument-count` checks catalog bounds and complete `ROW` and `ADDCOLUMNS`
   pairs. It does not try to match every optional, skipped or repeating slot.
 - `argument-type` covers clear first-argument shape mismatches in selected
-  column aggregations and table functions. It does not predict scalar conversions.
+  column aggregations and table functions. It also rejects axis pairs and
+  sort directions such as `DESC BLANKS LAST` in scalar or column slots
+  when no skippable parameter can shift the argument. It does not predict
+  scalar conversions.
 - `evaluate-table` catches a measure returned directly by `EVALUATE`.
 - `measure-filter` catches a measure used directly in a Boolean filter of
   `CALCULATE` or `CALCULATETABLE`, including inside `KEEPFILTERS`. A measure
@@ -236,20 +240,25 @@ query with diagnostics, including the suite ID and Power BI's `accepted`
 flag. The second command reports default lint findings instead of validity
 diagnostics. Compare these lines, not just the counts, across revisions.
 
-Of **7,585 accepted** queries, refusals fell from 124 to 16. All 60
-calendar failures reproduced with both calendars fully tagged. The other
-48 fixes were visual shapes. Four additional queries lost warnings only.
-The [16 parser rejections](https://github.com/savoy9/DaxParse-RS/issues/61)
-are six definitions after a visual shape, four `VAR.P`/`VAR.S` calls,
-three digit-leading function name segments, two two-axis arguments and
-one `BLANKS LAST` after a direction.
+All **7,585 accepted** queries pass `check` without warnings. DaxParse-RS
+v0.5.0 and the binder cleared the [last 16 false refusals](https://github.com/savoy9/DaxParse-RS/issues/61):
+six definitions after a visual shape, four `VAR.P`/`VAR.S` calls, three
+digit-leading function name segments, two two-axis arguments and one
+`BLANKS LAST` after a direction.
 
-Of **312 rejected** queries, 21 retained their diagnostics unchanged.
-Another 17 had only false missing-name errors: ten missing time categories,
-one multi-column date argument, one cross-calendar filter, one role-specific
-visibility error, three `RANK` reset conflicts and one non-unique `EXPAND`
-input. These are missed errors, not evidence that the queries are valid.
+Of **312 rejected** queries, `check` refuses 13, warns on one and reports
+nothing on 298. Only seven changed since DaxParse-RS v0.4.0: Power BI reports
+division by zero at run time, not a syntax error. `check` does not evaluate values.
+
+The checker still misses 17 errors previously masked by false missing-name
+errors: ten missing time categories, one multi-column date argument, one
+cross-calendar filter, one role-specific visibility error, three `RANK`
+reset conflicts and one non-unique `EXPAND` input.
 The replay does not enforce role permissions or evaluate filter contexts.
+
+Default `lint` findings are separate from `check`. The upgrade adds findings
+on 14 previously unparsed queries: `iferror` on 11 and `unused-variable`
+on three. No existing findings changed.
 
 ## Function catalog
 

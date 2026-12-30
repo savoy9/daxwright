@@ -71,6 +71,23 @@ fn wrap_each_table_without_touching_definitions_order_or_comments() {
 }
 
 #[test]
+fn filter_only_the_evaluate_expression_after_a_shaped_table() {
+    let mut runner = Runner::new(crate::DEFAULT_BUDGET);
+    let definitions = r#"DEFINE TABLE Panel = ROW("v", VAR.P(T[X]))
+        WITH VISUAL SHAPE AXIS ROWS GROUP [v] ORDER BY [v] DENSIFY "Padded"
+        VAR cutoff = T.INV.2T(0.1, 2)"#;
+    let text = format!("{definitions} EVALUATE Panel ORDER BY [Padded]");
+    let statement = Statement::new(&mut runner, &text).unwrap();
+    assert_eq!(statement.orders, [["[Padded]"]]);
+    assert_eq!(
+        statement.filtered(Some("T[X] > cutoff")),
+        format!(
+            "{definitions} EVALUATE CALCULATETABLE(\nPanel,\nKEEPFILTERS(\nT[X] > cutoff\n)) ORDER BY [Padded]"
+        )
+    );
+}
+
+#[test]
 fn empty_results_still_have_a_schema() {
     let a = set(vec![]);
     let mut b = a.clone();

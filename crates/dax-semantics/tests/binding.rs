@@ -318,6 +318,38 @@ fn visual_shape_uses_its_input_and_exposes_the_densified_output() {
 }
 
 #[test]
+fn visual_shapes_stay_with_their_tables_across_definitions() {
+    let model = model();
+    let panel = r#"TABLE Panel = ROW("Port", 1)
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Port] DENSIFY "Padded""#;
+    for definitions in [format!("{panel} VAR a = 1"), format!("VAR a = 1 {panel}")] {
+        let text = format!("DEFINE {definitions} EVALUATE FILTER(Panel, [Padded])");
+        let b = bind_query(&model, &text);
+        clean(&b, &text);
+        for token in ["[Port]", "[Padded]"] {
+            assert!(matches!(refs(&b, &text, token)[0], Target::QueryColumn(_)));
+        }
+    }
+
+    let text = format!(
+        r#"DEFINE {panel}
+        TABLE Other = ROW("Zone", 2)
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Zone] DENSIFY "Extra"
+        EVALUATE FILTER(Panel, [Padded])
+        EVALUATE FILTER(Other, [Extra])"#
+    );
+    clean(&bind_query(&model, &text), &text);
+    for bad in [
+        text.replace("[Port]", "[Padded]"),
+        text.replace("[Extra]", "[Padded]"),
+    ] {
+        let b = bind_query(&model, &bad);
+        assert_eq!(b.diagnostics.len(), 1, "{bad}: {:?}", b.diagnostics);
+        assert_eq!(b.diagnostics[0].code, "unknown-member");
+    }
+}
+
+#[test]
 fn lookupvalue_search_columns_belong_to_the_result_table() {
     let load = load_tmdl([(
         "tables",
