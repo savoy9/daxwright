@@ -47,6 +47,7 @@ fn visual_argument_phrases_are_not_scalar_expressions() {
     let text = r#"DEFINE TABLE Panel = ROW("Fee", 1)
         WITH VISUAL SHAPE AXIS ROWS GROUP [Fee]
         COLUMN Panel[Change] = NEXT([Fee], COLUMNS ROWS, ORDERBY([Fee], DESC BLANKS FIRST))
+        COLUMN Panel[Size] = COUNTROWS(WINDOW(-1, 0, ROWS COLUMNS))
         EVALUATE Panel"#;
     let result = check(&load, Input::Query(text));
     assert!(result.diagnostics.is_empty(), "{result:?}");

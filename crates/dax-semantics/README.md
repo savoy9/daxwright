@@ -137,8 +137,9 @@ The checker also reports these semantic errors:
   pairs. It does not try to match every optional, skipped or repeating slot.
 - `argument-type` covers clear first-argument shape mismatches in selected
   column aggregations and table functions. It also rejects axis pairs and
-  sort directions such as `DESC BLANKS LAST` in non-skippable scalar or
-  column slots. It does not predict scalar conversions.
+  sort directions such as `DESC BLANKS LAST` in scalar or column slots
+  when no skippable parameter can shift the argument. It does not predict
+  scalar conversions.
 - `evaluate-table` catches a measure returned directly by `EVALUATE`.
 - `measure-filter` catches a measure used directly in a Boolean filter of
   `CALCULATE` or `CALCULATETABLE`, including inside `KEEPFILTERS`. A measure
