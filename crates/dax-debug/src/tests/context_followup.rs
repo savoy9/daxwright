@@ -88,23 +88,30 @@ fn query_column_aggregate_arguments_are_not_row_reads() {
 fn incomplete_edits_are_reported_before_connection() {
     let load = dax_model::load_tmdl([("broken.tmdl", "table")]);
     assert!(load.has_errors());
-    let result = probe(
-        dax_live::Target::Desktop(0),
-        &card("1"),
-        &cell(0),
-        None,
-        Some(&load),
-        DEFAULT_BUDGET,
-    );
-    assert!(
-        matches!(&result.outcome, dax_contract::Outcome::Refused {reason, ..} if reason.contains("incomplete TMDL")),
-        "{:?}",
-        result.outcome
-    );
-    assert_eq!(
-        result.diagnostics,
-        dax_semantics::check(&load, dax_semantics::Input::Model).diagnostics
-    );
+    let target = dax_live::Target::Desktop(0);
+    let edits = Some(&load);
+    let request = dax_test::Request {
+        left: "1",
+        candidate: dax_test::Candidate::Edits(&load),
+        columns: vec![],
+        filters: vec![],
+        query: None,
+        tolerance: 0.0,
+    };
+    let diagnostics = dax_semantics::check(&load, dax_semantics::Input::Model).diagnostics;
+    for result in [
+        probe(target, &card("1"), &cell(0), None, edits, DEFAULT_BUDGET),
+        explain(target, &card("1"), &cell(0), None, edits, DEFAULT_BUDGET),
+        why_blank(target, &card("1"), &cell(0), edits, DEFAULT_BUDGET),
+        diverge(target, &request, None, DEFAULT_BUDGET),
+    ] {
+        assert!(
+            matches!(&result.outcome, dax_contract::Outcome::Refused {reason, ..} if reason.contains("incomplete TMDL")),
+            "{:?}",
+            result.outcome
+        );
+        assert_eq!(result.diagnostics, diagnostics);
+    }
 }
 
 #[test]

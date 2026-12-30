@@ -29,6 +29,7 @@ pub struct DuckDb {
 
 struct Worker {
     child: GroupChild,
+    home: std::path::PathBuf,
     staging: Option<tempfile::TempDir>,
     input: Sender<Vec<u8>>,
     output: Receiver<std::io::Result<String>>,
@@ -50,24 +51,8 @@ impl Worker {
             .map(std::path::PathBuf::from)
             .or_else(|| std::env::home_dir().map(|p| p.join(".daxwright").join("duckdb")))
             .ok_or("Cannot locate the DuckDB package cache.")?;
-        let mut directory = std::fs::DirBuilder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            directory.mode(0o700);
-        }
-        directory
-            .recursive(true)
-            .create(&home)
-            .map_err(|e| format!("Cannot create DuckDB cache: {e}"))?;
-        // Own the staging parent outside Node: a forced stop cannot run JS finally.
-        let staging = tempfile::Builder::new()
-            .prefix("install-")
-            .tempdir_in(&home)
-            .map_err(|e| format!("Cannot stage DuckDB packages: {e}"))?;
         let mut child = Command::new("node")
             .env("DAXWRIGHT_DUCKDB_HOME", &home)
-            .env("DAXWRIGHT_DUCKDB_STAGING", staging.path())
             .args([
                 "--input-type=module",
                 "--eval",
@@ -97,18 +82,45 @@ impl Worker {
         });
         Ok(Self {
             child,
-            staging: Some(staging),
+            home,
+            staging: None,
             input,
             output,
         })
     }
 
-    fn exchange(&self, request: Json, runner: &Runner) -> Result<Vec<Answer>, String> {
-        let mut bytes = serde_json::to_vec(&request).map_err(|e| e.to_string())?;
+    fn send(&self, request: &impl serde::Serialize) -> Result<(), String> {
+        let mut bytes = serde_json::to_vec(request).map_err(|e| e.to_string())?;
         bytes.push(b'\n');
         self.input
             .send(bytes)
-            .map_err(|_| "DuckDB worker stopped.")?;
+            .map_err(|_| "DuckDB worker stopped.".into())
+    }
+
+    // Node knows the platform-specific cache key. Only a miss needs a writable
+    // directory, owned here because a forced stop cannot run JS finally.
+    fn stage(&mut self) -> Result<(), String> {
+        let mut directory = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            directory.mode(0o700);
+        }
+        directory
+            .recursive(true)
+            .create(&self.home)
+            .map_err(|e| format!("Cannot create DuckDB cache: {e}"))?;
+        let staging = tempfile::Builder::new()
+            .prefix("install-")
+            .tempdir_in(&self.home)
+            .map_err(|e| format!("Cannot stage DuckDB packages: {e}"))?;
+        self.send(&staging.path())?;
+        self.staging = Some(staging);
+        Ok(())
+    }
+
+    fn exchange(&mut self, request: Json, runner: &Runner) -> Result<Vec<Answer>, String> {
+        self.send(&request)?;
         loop {
             match self
                 .output
@@ -118,10 +130,14 @@ impl Worker {
                     let line = line.map_err(|e| e.to_string())?;
                     let reply: Response = serde_json::from_str(&line)
                         .map_err(|e| format!("Invalid DuckDB response: {e}"))?;
-                    return match reply {
-                        Response::Answers(items) => Ok(items),
-                        Response::Error(reason) => Err(reason),
-                    };
+                    match reply {
+                        Response::Stage if self.staging.is_none() => self.stage()?,
+                        Response::Stage => {
+                            return Err("Repeated DuckDB installation request.".into());
+                        }
+                        Response::Answers(items) => return Ok(items),
+                        Response::Error(reason) => return Err(reason),
+                    }
                 }
                 Err(RecvTimeoutError::Timeout) => continue,
                 Err(RecvTimeoutError::Disconnected) => {
@@ -135,6 +151,7 @@ impl Worker {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Response {
+    Stage,
     Answers(Vec<Answer>),
     Error(String),
 }

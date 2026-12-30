@@ -136,7 +136,7 @@ fn success(id: &Value, result: Value) -> Value {
 }
 
 struct Active {
-    cancel: Cancellation,
+    cancel: Option<Cancellation>,
     profile: bool,
 }
 
@@ -160,7 +160,7 @@ impl Calls {
         active.insert(
             id.clone(),
             Active {
-                cancel: cancellation.clone(),
+                cancel: Some(cancellation.clone()),
                 profile,
             },
         );
@@ -168,21 +168,39 @@ impl Calls {
     }
 
     fn cancel(&self, id: &Value) {
-        if let Some(call) = self.0.lock().unwrap().get(id) {
-            call.cancel.cancel();
+        if let Some(cancel) = self
+            .0
+            .lock()
+            .unwrap()
+            .get(id)
+            .and_then(|c| c.cancel.as_ref())
+        {
+            cancel.cancel();
         }
+    }
+
+    // Once the writer owns the reply, keep the ID and slot until the flush
+    // finishes, but don't let a later cancellation claim to have stopped it.
+    fn claim(&self, id: &Value) -> bool {
+        self.0
+            .lock()
+            .unwrap()
+            .get_mut(id)
+            .and_then(|c| c.cancel.take())
+            .is_some_and(|cancel| !cancel.is_cancelled())
     }
 
     // Ordinary piped calls drain at clean EOF, but not after a transport failure.
     fn stop(&self, failed: bool) {
-        for call in self
+        for cancel in self
             .0
             .lock()
             .unwrap()
             .values()
             .filter(|c| failed || c.profile)
+            .filter_map(|c| c.cancel.as_ref())
         {
-            call.cancel.cancel();
+            cancel.cancel();
         }
     }
 
@@ -193,9 +211,9 @@ impl Calls {
 
 fn send_reply(
     id: &Value,
-    cancel: &Cancellation,
+    calls: &Calls,
     result: Result<(CommandResult, bool), String>,
-    write: impl FnOnce(Value) -> io::Result<()>,
+    output: &Mutex<impl Fn(Value) -> io::Result<()>>,
     mut stderr: impl Write,
 ) -> io::Result<()> {
     let cleanup_failed = matches!(&result, Ok((result, _))
@@ -204,9 +222,12 @@ fn send_reply(
         Ok((result, full)) => success(id, content(result, full)),
         Err(message) => error(id, -32602, &message),
     };
-    let cancelled = cancel.is_cancelled();
-    let sent = if cancelled { Ok(()) } else { write(response) };
-    if cleanup_failed && (cancelled || sent.is_err()) {
+    let write = output.lock().unwrap();
+    let claimed = calls.claim(id);
+    let sent = if claimed { write(response) } else { Ok(()) };
+    calls.finish(id);
+    drop(write);
+    if cleanup_failed && (!claimed || sent.is_err()) {
         let _ = writeln!(stderr, "{}", dax_profile::TRACE_DELETE_FAILED);
     }
     sent
@@ -254,10 +275,11 @@ fn respond(
                 "serverInfo":{"name":"daxwright", "version":env!("CARGO_PKG_VERSION")}
             });
             if !offline {
-                // Advertise the shared ceilings once, not on every tool.
                 let limits = tools::LIMITS.map(|(field, max)| format!("{field}: {max}"));
-                result["instructions"] =
-                    json!(format!("Maximum tool budgets: {}.", limits.join(", ")));
+                result["instructions"] = json!(format!(
+                    "Maximum tool budgets: {}. edits:true previews TMDL. asUser takes a UPN; Desktop requires roles.",
+                    limits.join(", ")
+                ));
             }
             result
         }
@@ -286,12 +308,12 @@ fn respond(
 fn serve_with(
     offline: bool,
     mut lines: impl Iterator<Item = io::Result<String>>,
-    write: impl Fn(Value) -> io::Result<()> + Sync,
+    write: impl Fn(Value) -> io::Result<()> + Send,
     call: impl Fn(Value, Cancellation) -> Result<(CommandResult, bool), String> + Sync,
 ) -> io::Result<()> {
     let mut phase = Phase::New;
     let calls = &Calls::default();
-    let write = &|response| write(response).inspect_err(|_| calls.stop(true));
+    let output = &Mutex::new(move |response| write(response).inspect_err(|_| calls.stop(true)));
     let call = &call;
     std::thread::scope(|scope| {
         let mut workers = Vec::<std::thread::ScopedJoinHandle<io::Result<()>>>::new();
@@ -305,14 +327,12 @@ fn serve_with(
             if let Some(response) =
                 respond(&mut phase, calls, offline, &line?, |id, params, cancel| {
                     workers.push(scope.spawn(move || {
-                        let result = call(params, cancel.clone());
-                        let sent = send_reply(&id, &cancel, result, write, io::stderr());
-                        calls.finish(&id);
-                        sent
+                        let result = call(params, cancel);
+                        send_reply(&id, calls, result, output, io::stderr())
                     }));
                 })
             {
-                write(response)?;
+                output.lock().unwrap()(response)?;
             }
             Ok(())
         });

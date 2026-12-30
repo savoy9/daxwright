@@ -120,6 +120,9 @@ fn header_like_text_in_closed_fences_matches_tom() {
         ("\t\t", "\"abc\nx = ```\nxyz\""),
         ("\t\t", "/*\nmeasure Other = ```\n*/\n1"),
         ("", "/*\nx = ```\n*/\n1"),
+        ("", "\t\t/*\nmeasure Other = ```\n\t\t*/\n\t\t1"),
+        ("", "\t\t1 /*\nmeasure Other = ```\n\t\t*/"),
+        ("", "\t\t\"abc\nmeasure Other = ```\n\t\txyz\""),
     ] {
         let body = expression.replace('\n', &format!("\n{indent}"));
         let source = format!("table T\n\tmeasure M = ```\n{indent}{body}\n{indent}```\n");

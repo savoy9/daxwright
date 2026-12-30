@@ -104,6 +104,23 @@ def fixtures(folder):
         assert body["truncated"] and body["tests"]["passed"] == 1
 
 
+def cached_without_staging(folder):
+    cache = Path(os.environ.get("DAXWRIGHT_DUCKDB_HOME") or Path.home() / ".daxwright" / "duckdb")
+    primed = folder / "primed"
+    primed.mkdir()
+    if os.name == "nt":
+        return  # Windows directory chmod does not revoke write access.
+    for package in cache.glob("dax-sql-*"):
+        (primed / package.name).symlink_to(package.resolve(), target_is_directory=True)
+    primed.chmod(0o555)
+    try:
+        with session(folder, DAXWRIGHT_DUCKDB_HOME=str(primed)) as proc:
+            submit(proc, 1)
+            assert reply(proc, 1)["tests"]["passed"] == 1
+    finally:
+        primed.chmod(0o700)
+
+
 def recovery(folder):
     # Fail at startup, before the worker can answer. No production fault-injection switches.
     hook = folder / "startup.mjs"
@@ -169,5 +186,6 @@ if (basename(process.cwd()).startsWith('install-')) {
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as root:
         fixtures(Path(root))
+        cached_without_staging(Path(root))
         recovery(Path(root))
         cancelled_install(Path(root))

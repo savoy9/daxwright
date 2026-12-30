@@ -65,6 +65,15 @@ pub(super) fn preview<'a>(live: &LiveModel, folder: Option<&'a Load>) -> Result<
     Ok(edits)
 }
 
+pub(super) fn incomplete_edits(folder: Option<&Load>, budget: Budget) -> Option<CommandResult> {
+    let folder = folder.filter(|f| f.has_errors())?;
+    let mut result = Runner::new(budget).finish(Err(
+        "Cannot apply edits from an incomplete TMDL model.".into(),
+    ));
+    result.diagnostics = dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
+    Some(result)
+}
+
 /// `None` lists the occurrence paths without executing a DAX query.
 pub fn probe<'a>(
     target: impl Into<Execution<'a>>,
@@ -75,14 +84,10 @@ pub fn probe<'a>(
     limits: impl Into<Limits>,
 ) -> CommandResult {
     let limits = limits.into();
-    let mut runner = Runner::new(limits.budget);
-    if let Some(folder) = folder.filter(|f| f.has_errors()) {
-        let mut result = runner.finish(Err(
-            "Cannot apply edits from an incomplete TMDL model.".into()
-        ));
-        result.diagnostics = dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
+    if let Some(result) = incomplete_edits(folder, limits.budget) {
         return result;
     }
+    let mut runner = Runner::new(limits.budget);
     let mut nodes = None;
     let mut answer = None;
     let mut unclassified = false;

@@ -151,11 +151,14 @@ impl Report {
 fn diagnose<'a>(
     target: impl Into<Execution<'a>>,
     limits: Limits,
-    edits: bool,
+    folder: Option<&Load>,
     work: impl FnOnce(&mut Session<'_>, &LiveModel) -> Result<Report>,
 ) -> CommandResult {
+    if let Some(result) = execute::incomplete_edits(folder, limits.budget) {
+        return result;
+    }
     let mut runner = Runner::new(limits.budget);
-    let mut report = match with_session(&mut runner, target, limits, edits, work) {
+    let mut report = match with_session(&mut runner, target, limits, folder.is_some(), work) {
         Ok(report) => report,
         Err(d) => {
             let mut d = *d;
@@ -260,12 +263,11 @@ pub fn diverge<'a>(
     cell: Option<&Cell>,
     limits: impl Into<Limits>,
 ) -> CommandResult {
-    let edits = matches!(request.candidate, Candidate::Edits(_));
-    diagnose(target, limits.into(), edits, |session, live| {
-        let (right, folder) = match request.candidate {
-            Candidate::Expression(right) => (right, None),
-            Candidate::Edits(folder) => (request.left, Some(folder)),
-        };
+    let (right, folder) = match request.candidate {
+        Candidate::Expression(right) => (right, None),
+        Candidate::Edits(folder) => (request.left, Some(folder)),
+    };
+    diagnose(target, limits.into(), folder, |session, live| {
         let edits = execute::preview(live, folder)?;
         let invalid = |s: String| error("diverge-input", &s);
         let generated = cell.is_none() && request.query.is_none();

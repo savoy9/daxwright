@@ -299,11 +299,18 @@ fn edited_cases_bind_before_the_connection_is_opened() {
     ] {
         let folder = dax_model::load_tmdl([("T.tmdl", text)]);
         let target = Execution::from(dax_live::Target::Desktop(0)).cancellable(cancelled.clone());
-        let result = Suite::run_existing(input, &[], target, Some(&folder), crate::DEFAULT_BUDGET);
-        match result {
-            Err(reason) => assert!(reason.contains(expected), "{reason}"),
-            Ok(result) => panic!("expected {expected}, got {:?}", result.outcome),
-        }
+        let result =
+            Suite::run_existing(input, &[], target, Some(&folder), crate::DEFAULT_BUDGET).unwrap();
+        assert!(
+            matches!(&result.outcome, Outcome::Refused {reason, ..} if reason.contains(expected)),
+            "{:?}",
+            result.outcome
+        );
+        let report = result.tests.unwrap();
+        assert_eq!(report.source, TestSource::Edited);
+        assert_eq!(report.cases.len(), 1);
+        assert_eq!(report.cases[0].id, "test");
+        assert_eq!(report.cases[0].verdict, TestVerdict::NotRun);
     }
 }
 
@@ -364,7 +371,10 @@ impl Catalog {
                 Deployed(Catalog),
             }
             let binding = match edits {
-                Some(folder) => Binding::Edited(catalog.bind(folder, &[], false)?, folder),
+                Some(folder) => match catalog.bind(folder, &[], false) {
+                    Ok(suite) => Binding::Edited(suite, folder),
+                    Err(reason) => return Ok(Suite::finish(runner, Err(reason), report)),
+                },
                 None => Binding::Deployed(catalog),
             };
             runner.with_model(

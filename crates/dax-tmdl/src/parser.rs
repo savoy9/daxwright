@@ -125,6 +125,41 @@ fn is_after_expression(line: &Line<'_>) -> bool {
     lex_header(line).is_some_and(|(h, _)| is_any(h.keyword.text, AFTER_EXPRESSION))
 }
 
+/// Only for recovery: a second opening header can be literal text spanning lines.
+/// A standalone closing fence always belongs to TMDL, even in damaged expressions.
+#[derive(Default)]
+enum FenceContext {
+    #[default]
+    Plain,
+    Comment,
+    Quoted(char),
+}
+
+impl FenceContext {
+    fn advance(&mut self, line: &str) {
+        let mut chars = line.chars().peekable();
+        while let Some(c) = chars.next() {
+            match *self {
+                Self::Plain => match c {
+                    '/' if chars.next_if_eq(&'/').is_some() => break,
+                    '-' if chars.next_if_eq(&'-').is_some() => break,
+                    '/' if chars.next_if_eq(&'*').is_some() => *self = Self::Comment,
+                    '"' | '\'' => *self = Self::Quoted(c),
+                    '[' => *self = Self::Quoted(']'),
+                    _ => {}
+                },
+                Self::Comment if c == '*' && chars.next_if_eq(&'/').is_some() => {
+                    *self = Self::Plain;
+                }
+                Self::Quoted(end) if c == end && chars.next_if_eq(&end).is_none() => {
+                    *self = Self::Plain;
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 /// The line reads as an object or property rather than as DAX or M.
 fn is_plausible_child(line: &Line<'_>) -> bool {
     lex_header(line).is_some_and(|(h, error)| {
@@ -393,17 +428,28 @@ impl<'a> Parser<'a> {
         let level = self.lines.get(first).map_or(0, Line::column);
         let is_outside = |l: &Line<'a>| !l.is_blank() && l.column() <= column;
         let is_fence = |l: &Line<'a>| l.content().trim_end() == "```";
-        // A header inside a comment or string is still expression content. Only look
-        // for a new opening fence once we reach a sibling or an outdented declaration.
-        // The next fence may be nested inside that declaration, e.g. a partition source.
-        let boundary = |l: &Line<'a>| {
-            (l.column() <= column || l.column() < level)
-                && lex_header(l).is_some_and(|(h, _)| {
-                    is_any(h.keyword.text, AFTER_EXPRESSION)
-                        || h.name.is_some() && is_any(h.keyword.text, NAMED)
-                })
-        };
-        let next = self.skip_while(start, |l| !is_fence(l) && !boundary(l));
+        // A following opening can be nested in a sibling, e.g. a KPI expression.
+        // Stop interpreting text as expression syntax once back in declarations.
+        let mut context = FenceContext::default();
+        let mut next = start;
+        while let Some(line) = self.lines.get(next) {
+            if is_fence(line) {
+                break;
+            }
+            if matches!(context, FenceContext::Plain)
+                && (line.content().starts_with("```")
+                    || lex_header(line).is_some_and(|(h, _)| {
+                        (line.column() <= column || line.column() < level || h.opens_fence())
+                            && (is_any(h.keyword.text, AFTER_EXPRESSION)
+                                || is_any(h.keyword.text, NAMELESS_OBJECTS)
+                                || h.name.is_some() && is_any(h.keyword.text, NAMED))
+                    }))
+            {
+                break;
+            }
+            context.advance(line.content());
+            next += 1;
+        }
         let stop = self.skip_while(next, |l| {
             !is_fence(l) && !lex_header(l).is_some_and(|(h, _)| h.opens_fence())
         });

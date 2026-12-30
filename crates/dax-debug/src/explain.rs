@@ -206,6 +206,9 @@ pub fn explain<'a>(
     limits: impl Into<Limits>,
 ) -> CommandResult {
     let limits = limits.into();
+    if let Some(result) = execute::incomplete_edits(folder, limits.budget) {
+        return result;
+    }
     let mut runner = Runner::new(limits.budget);
     let mut tree = Explanation::default();
     let result = with_session(

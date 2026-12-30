@@ -6,15 +6,16 @@ use std::time::Duration;
 
 #[test]
 fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
-    let cancel = Cancellation::default();
-    cancel.cancel();
+    let calls = Calls::default();
     let mut warnings = Vec::new();
     for reason in ["private engine details", dax_profile::TRACE_DELETE_FAILED] {
+        calls.start(&json!(1), true).unwrap();
+        calls.cancel(&json!(1));
         send_reply(
             &json!(1),
-            &cancel,
+            &calls,
             Ok((refused(reason.into()), false)),
-            |_| panic!("cancelled call wrote to stdout"),
+            &Mutex::new(|_| panic!("cancelled call wrote to stdout")),
             &mut warnings,
         )
         .unwrap();
@@ -27,7 +28,13 @@ fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
 
 #[test]
 fn oversized_execution_budgets_are_argument_errors_before_execution() {
-    for field in ["maxRows", "maxQueries", "timeoutMs"] {
+    let list = tools::list(false);
+    for (field, max) in tools::LIMITS {
+        for tool in list["tools"].as_array().unwrap() {
+            if let Some(schema) = tool["inputSchema"]["properties"].get(field) {
+                assert_eq!(schema["maximum"], max, "{}: {field}", tool["name"]);
+            }
+        }
         let cancel = Cancellation::default();
         cancel.cancel();
         let result = tools::call(
@@ -35,7 +42,7 @@ fn oversized_execution_budgets_are_argument_errors_before_execution() {
             &dax_live::ServiceCache::default(),
             &dax_test::suite::DuckDb::isolated(),
             json!({"name":"equiv","arguments":{"target":{"desktop":1},
-                "left":"1","right":"2", (field):u32::MAX}}),
+                "left":"1","right":"2", (field):max + 1}}),
             cancel,
         );
         assert!(matches!(result, Err(e) if e.contains(field)), "{field}");
@@ -43,55 +50,50 @@ fn oversized_execution_budgets_are_argument_errors_before_execution() {
 }
 
 #[test]
-fn a_pending_write_still_counts_toward_the_call_limit() {
-    let (started, blocked) = mpsc::channel();
-    let (release, wait) = mpsc::channel();
-    let wait = Mutex::new(wait);
-    let (output, replies) = mpsc::channel();
-    let (input, lines) = mpsc::channel::<Value>();
-    let timeout = Duration::from_secs(5);
+fn a_pending_write_counts_toward_the_limit_and_a_queued_reply_can_be_cancelled() {
+    let calls = Calls::default();
+    let first = calls.start(&json!(0), false).unwrap();
+    for i in 1..MAX_ACTIVE {
+        calls.start(&json!(i), true).unwrap();
+    }
+    let output = Mutex::new(|reply: Value| {
+        assert_eq!(reply["id"], 0);
+        calls.cancel(&json!(0));
+        assert!(!first.is_cancelled());
+        let error = calls.start(&json!("extra"), false).err().unwrap();
+        assert_eq!(error["error"]["code"], -32000);
+        Ok(())
+    });
+    let mut warnings = Vec::new();
     std::thread::scope(|s| {
-        s.spawn(move || {
-            serve_with(
-                false,
-                lines.iter().map(|v| Ok(v.to_string())),
-                |reply| {
-                    if reply["id"] != 0 && reply["id"] != "extra" {
-                        started.send(()).unwrap();
-                        wait.lock().unwrap().recv_timeout(timeout).unwrap();
-                    } else {
-                        output.send(reply).unwrap();
-                    }
-                    Ok(())
-                },
-                |_, _| Err("bad arguments".into()),
+        let held = output.lock().unwrap();
+        s.spawn(|| {
+            send_reply(
+                &json!(1),
+                &calls,
+                Ok((refused(dax_profile::TRACE_DELETE_FAILED.into()), false)),
+                &output,
+                &mut warnings,
             )
             .unwrap();
         });
-        input.send(json!({"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25"}})).unwrap();
-        input
-            .send(json!({"jsonrpc":"2.0","method":"notifications/initialized"}))
-            .unwrap();
-        replies.recv_timeout(timeout).unwrap();
-        let send = |id: Value| {
-            input
-                .send(
-                    json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":"run"}}),
-                )
-                .unwrap()
-        };
-        for i in 1..=MAX_ACTIVE {
-            send(json!(i));
-            blocked.recv_timeout(timeout).unwrap();
-        }
-        send(json!("extra"));
-        let reply = replies.recv_timeout(timeout).unwrap();
-        drop(input);
-        for _ in 0..MAX_ACTIVE {
-            release.send(()).unwrap();
-        }
-        assert_eq!(reply["error"]["code"], -32000);
+        calls.cancel(&json!(1));
+        drop(held);
     });
+    assert_eq!(
+        String::from_utf8(warnings).unwrap().trim(),
+        dax_profile::TRACE_DELETE_FAILED
+    );
+    calls.start(&json!(1), false).unwrap();
+    send_reply(
+        &json!(0),
+        &calls,
+        Err("bad arguments".into()),
+        &output,
+        io::sink(),
+    )
+    .unwrap();
+    calls.start(&json!("extra"), false).unwrap();
 }
 
 #[test]

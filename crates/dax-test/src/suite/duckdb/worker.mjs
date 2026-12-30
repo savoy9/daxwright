@@ -11,12 +11,15 @@ const started = clock();
 class Refusal extends Error {}
 function refuse(reason) { throw new Refusal(reason); }
 
-function install() {
+async function install() {
     const revision = '9c94465b8ecb5adab73c126cf1857ff2f1f709e3';
     const home = process.env.DAXWRIGHT_DUCKDB_HOME;
     const target = join(home, `dax-sql-${revision}-duckdb-2.0.1-r.2-${process.platform}-${process.arch}`);
     if (!existsSync(target)) {
-        const staging = mkdtempSync(join(process.env.DAXWRIGHT_DUCKDB_STAGING, 'install-'));
+        console.log(JSON.stringify('stage'));
+        const { value, done } = await lines.next();
+        if (done) refuse('DuckDB installation cancelled.');
+        const staging = mkdtempSync(join(JSON.parse(value), 'install-'));
         try {
             const args = ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--no-save',
                 '--no-package-lock', '--prefix', '.', '@duckdb/node-api@2.0.1-r.2'];
@@ -51,7 +54,7 @@ function install() {
 let DuckDBInstance, createCompiler;
 async function start(timing) {
     timing.node = started;
-    const modules = install();
+    const modules = await install();
     const installed = clock();
     timing.install = installed - started;
     const path = (...parts) => pathToFileURL(join(modules, ...parts)).href;
@@ -337,7 +340,8 @@ async function query(input, db, timing) {
     return { answers };
 }
 
-for await (const line of createInterface({ input: process.stdin })) {
+const lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]();
+for await (const line of lines) {
     try { console.log(JSON.stringify(await run(JSON.parse(line)))); }
     catch (e) {
         console.log(JSON.stringify({ error: e instanceof Refusal ? e.message :

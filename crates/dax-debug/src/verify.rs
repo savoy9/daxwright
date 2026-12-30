@@ -34,6 +34,18 @@ pub(super) enum Failure {
     Abort(Box<Diagnostic>),
 }
 
+// A truncated stream can already have spent the last row on a partial packet.
+// Stop collecting, but keep the siblings verified before that stream.
+fn packet_charge<T>(
+    replay: std::result::Result<T, Failure>,
+    charge: std::result::Result<(), Failure>,
+) -> std::result::Result<T, Failure> {
+    if !matches!(replay, Err(Exhausted(_))) {
+        charge?;
+    }
+    replay
+}
+
 pub(super) fn allowance(r: &Runner, budget: Budget, rows: u32) -> Option<Box<Diagnostic>> {
     let used = r.report().used;
     let message = if used.queries >= budget.queries {
@@ -117,12 +129,12 @@ impl Subject<'_> {
             }
             let check = prepare(r, &proof.plan.dax)?;
             let sets = execute(r, check, Read::Complete).map_err(Abort)?;
-            r.charge_rows(proof.packet_rows(&sets))
-                .map_err(|s| Failed(error(code, &s)))?;
+            let charge = r.charge_rows(proof.packet_rows(&sets));
             if r.truncated() {
                 let message = "Independent replay exceeded the row budget.";
                 return Err(Exhausted(error("probe-truncated", message)));
             }
+            charge.map_err(|s| Failed(error(code, &s)))?;
             let baseline = base.unwrap_or_else(|| &r.report().queries[0].result_sets);
             let packet = proof.evidence(baseline, &sets, row).map_err(|mut d| {
                 if d.code == "probe-row-limit" {
@@ -165,7 +177,23 @@ impl Subject<'_> {
             plan.compare_with(baseline, actual, cell, row, evidence.as_deref())
                 .map_err(Comparison)
         };
-        r.charge_rows(count).map_err(|s| Abort(error(code, &s)))?;
-        Ok((query, samples?))
+        let charge = r.charge_rows(count).map_err(|s| Abort(error(code, &s)));
+        Ok((query, packet_charge(samples, charge)?))
     }
+}
+
+#[test]
+fn truncated_replay_with_retained_rows_still_stops_as_exhausted() {
+    let mut runner = Runner::new(Budget {
+        rows: 1,
+        ..EXPLAIN_BUDGET
+    });
+    runner.charge_rows(1).unwrap();
+    let charge = runner
+        .charge_rows(1)
+        .map_err(|s| Abort(error("explain-budget", &s)));
+    let truncated = Err::<(), _>(Exhausted(error("probe-truncated", "Replay truncated.")));
+    assert!(
+        matches!(packet_charge(truncated, charge), Err(Exhausted(d)) if d.code == "probe-truncated")
+    );
 }

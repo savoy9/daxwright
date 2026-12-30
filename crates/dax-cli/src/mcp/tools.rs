@@ -210,12 +210,10 @@ struct Live {
     target: Model,
     #[serde(default)]
     full: bool,
-    /// TMDL preview
     #[serde(default)]
     edits: bool,
     #[serde(default)]
     roles: Vec<String>,
-    /// UPN; Desktop needs roles
     as_user: Option<String>,
     max_rows: Option<NonZeroU32>,
     timeout_ms: Option<NonZeroU32>,
@@ -488,6 +486,11 @@ fn schema<T: JsonSchema>() -> Value {
         .with(|s| s.inline_subschemas = true)
         .into_generator();
     let mut schema = json!(T::json_schema(&mut generator));
+    for (field, max) in LIMITS {
+        if let Some(property) = schema["properties"].get_mut(field) {
+            property["maximum"] = json!(max);
+        }
+    }
     let test = schema["properties"].get("suite").is_some();
     for (name, field) in schema["properties"].as_object_mut().unwrap() {
         let field = field.as_object_mut().unwrap();
