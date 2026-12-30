@@ -42,6 +42,7 @@ enum Attempt {
 impl Explanation {
     fn select(&mut self, analysis: &Analysis, path: Option<&[NodeId]>) -> Result<Vec<usize>> {
         self.start = path.map_or(Ok(0), |p| analysis.occurrence(p))?;
+        self.nodes.clear();
         let mut eligible = vec![];
         for (at, node) in analysis.nodes.iter().enumerate().skip(self.start) {
             // Preorder ends the subtree at the first edge back outside it.
@@ -306,7 +307,12 @@ impl Session<'_> {
         let Limits { budget, row_limit } = self.limits;
         let report = self.runner.report();
         let rows = base[0].rows.len() as u32;
-        let minimum = rows.saturating_add(u32::from(analysis.source(indices[0]).is_some()));
+        let row_probe = analysis.source(indices[0]).is_some();
+        let minimum = if row_probe {
+            rows.saturating_mul(2)
+        } else {
+            rows
+        };
         if let Some(d) = allowance(self.runner, budget, minimum) {
             return Ok(Attempt::Exhausted(d));
         }
@@ -315,9 +321,9 @@ impl Session<'_> {
         if fit < indices.len() {
             return Ok(Attempt::Narrow(fit));
         }
-        // Reserve each entire visual and a fair share of decoded rows
-        // before sending anything. Proof packets have no such bound.
-        let limit = row_limit.min(remaining / indices.len() as u32 - rows);
+        // Every projected row can return its own packet, even for a
+        // single selected cell. Divide the allowance across all of them.
+        let limit = row_limit.min((remaining / indices.len() as u32 - rows) / rows.max(1));
         let Ok(pack) = analysis.pack(indices, limit) else {
             return Ok(Attempt::Narrow(1));
         };
@@ -332,14 +338,10 @@ impl Session<'_> {
                 "Packed replay rejected or returned a warning.",
             )));
         }
-        let mut samples = pack.compare(base, &sets, cell, row, self.runner.truncated());
-        for sample in &mut samples {
-            if let Ok(answer) = &sample.value
-                && let Err(reason) = self.runner.charge_rows(answer.len())
-            {
-                sample.value = Err(error("explain-budget", &reason));
-            }
+        if let Err(reason) = self.runner.charge_rows(pack.packet_rows(&sets)) {
+            return Ok(Attempt::Exhausted(error("explain-budget", &reason)));
         }
+        let samples = pack.compare(base, &sets, cell, row, self.runner.truncated());
         Ok(Attempt::Packed(query, samples))
     }
 
@@ -354,6 +356,12 @@ impl Session<'_> {
         let analysis = &mut subject.analysis;
         let edits = &subject.edits;
         let budget = self.limits.budget;
+        // Discovery may introduce a requested item path. Preserve the
+        // ordinary tree if the baseline or discovery fails first.
+        let ordinary = tree.select(analysis, path);
+        if tree.nodes.is_empty() && !analysis.guard.is_empty() {
+            let _ = tree.select(analysis, None);
+        }
         let original;
         let base = match baseline {
             Some(sets) => sets,
@@ -366,14 +374,8 @@ impl Session<'_> {
             let sets = self.baseline(&query, edits)?;
             analysis.check_address(base, &sets)?;
         }
-        let selection = analysis.selection_plan(subject.model);
-        let ordinary = if selection.is_none() {
-            Some(tree.select(analysis, path)?)
-        } else {
-            None
-        };
         let row = analysis.locate(base, cell)?;
-        if let Some(selection) = selection {
+        let eligible = if let Some(selection) = analysis.selection_plan(subject.model) {
             let rows = base.iter().map(|s| s.rows.len() as u32).sum();
             if let Some(d) = allowance(self.runner, budget, rows) {
                 tree.select(analysis, path)?;
@@ -400,10 +402,9 @@ impl Session<'_> {
                 let selected = analysis.selections(base, &sets, row, &selection)?;
                 analysis.apply_items(subject.model, &selected, subject.edited);
             }
-        }
-        let eligible = match ordinary {
-            Some(eligible) => eligible,
-            None => tree.select(analysis, path)?,
+            tree.select(analysis, path)?
+        } else {
+            ordinary?
         };
         let analysis = &subject.analysis;
         tree.collect(analysis, &eligible, |indices| {
@@ -542,6 +543,43 @@ mod tests {
                     .collect(),
             ],
         }
+    }
+
+    #[test]
+    fn baseline_failure_keeps_the_analyzed_steps_before_item_discovery() {
+        let mut model = fixture();
+        model.tables[1].partitions.clear();
+        model.tables[1].columns[0].source_column = Some("Name".into());
+        model.tables[1].calculation_group = Some(Default::default());
+        let mut subject = Subject {
+            analysis: analyze_query(&model, &card("1+2"), &cell(0)).unwrap(),
+            model: &model,
+            edited: false,
+            edits: Edits::default(),
+        };
+        let mut tree = Explanation::default();
+        assert!(subject.analysis.selection_plan(&model).is_some());
+        let mut runner = Runner::new(EXPLAIN_BUDGET);
+        let mut session = Session {
+            runner: &mut runner,
+            limits: EXPLAIN_BUDGET.into(),
+            replay: &mut |_, _, _| Ok(vec![]),
+        };
+        let result = session.observe(&mut tree, &mut subject, &cell(0), None, None);
+        let Outcome::Refused {
+            engine: Some(usage),
+            ..
+        } = finish(runner, tree, result).outcome
+        else {
+            panic!()
+        };
+        let nodes = usage.nodes.unwrap();
+        assert_eq!(nodes.len(), 3);
+        assert!(
+            nodes
+                .iter()
+                .all(|n| n.refusal.as_ref().unwrap().code == "probe-execution")
+        );
     }
 
     #[test]

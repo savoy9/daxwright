@@ -213,8 +213,8 @@ or the whole `.SemanticModel` folder.
   [DuckDB tests](docs/commands.md#run-expected-results-over-mcp). The first
   DuckDB call installs packages with npm and Git.
 - **Offline only:** Keep the folder and use `tools = @('check', 'lookup')`.
-  **Also set `$serverArgs = @('mcp', '--offline')`** before
-  appending the folder. The tool list alone allows live `check`.
+  **Replace `$serverArgs = @('mcp')` in the example below with
+  `$serverArgs = @('mcp', '--offline')`**. The tool list alone allows live `check`.
 
 If `.mcp.json` already exists, **run `$config` on its own instead of the
 `New-Item` line** to print the JSON. Merge the `daxwright` entry into the

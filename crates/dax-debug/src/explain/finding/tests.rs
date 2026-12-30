@@ -12,6 +12,31 @@ fn slot(query: usize) -> Slot {
     }
 }
 
+#[test]
+fn automatic_template_cells_exclude_sibling_projections() {
+    let output = |n| dax_contract::ResultSet {
+        columns: ["[keep]", "[value]"]
+            .map(|name| Column {
+                name: name.into(),
+                node_id: None,
+            })
+            .into(),
+        rows: vec![vec![Integer(1), Integer(n)]],
+    };
+    let left = [output(2)];
+    let (_, selected) = dax_test::first_cell(&left, &[output(3)], false).unwrap();
+    let mut cell = selected.unwrap();
+    let a = analyze_query(&fixture(), r#"EVALUATE ROW("keep",1,"value",1+1)"#, &cell).unwrap();
+    retain_replay_keys(&mut cell, &a);
+    assert_eq!(
+        a.plan(&a.nodes[0].path)
+            .unwrap()
+            .locate(&left, &cell)
+            .unwrap(),
+        0
+    );
+}
+
 fn observed(body: &str, values: &[Option<Value>]) -> Tree {
     let a = analyze(&fixture(), &card(body), &cell(0)).unwrap();
     let mut tree = Explanation::default();
@@ -363,6 +388,38 @@ fn incomplete_or_unaligned_is_not_first() {
 }
 
 #[test]
+fn a_large_visual_leaves_room_to_check_both_roots() {
+    let a = analyze(
+        &fixture(),
+        r#"EVALUATE ADDCOLUMNS(VALUES(Dispatch[Units]),"v",1+2)"#,
+        &cell(0),
+    )
+    .unwrap();
+    let mut runner = Runner::new(EXPLAIN_BUDGET);
+    runner
+        .charge_usage(Budget {
+            queries: 2,
+            rows: 10_000,
+            time_ms: 0,
+        })
+        .unwrap();
+    let budget = first_budget(EXPLAIN_BUDGET, runner.report().used);
+    let mut session = Session {
+        runner: &mut runner,
+        limits: budget.into(),
+        replay: &mut |_, _, _| panic!("left batch would consume both roots"),
+    };
+    let base = [ResultSet {
+        columns: vec![],
+        rows: vec![vec![]; 5_000],
+    }];
+    let attempt = session
+        .packed(&a, &Edits::default(), &[0, 1], &base, &cell(0), 0)
+        .unwrap();
+    assert!(matches!(attempt, Attempt::Narrow(1)));
+}
+
+#[test]
 fn compare_typed_rows_by_input_not_order() {
     let bag = |rows: Vec<Vec<Value>>, truncated| {
         let mut t = observed("1", &[Some(Integer(1))]);
@@ -430,4 +487,34 @@ fn compare_typed_rows_by_input_not_order() {
     assert!(f.gap.is_none());
     let (_, _, f) = difference(with_duplicate(2, false), with_duplicate(3, false));
     assert!(f.gap.is_some());
+
+    let wrapper = |value, reverse| {
+        let mut tree = observed(
+            &format!("SUMX(Dispatch,VAR n=({value}) RETURN n)"),
+            &[
+                Some(Integer(value * 2)),
+                Some(Integer(2)),
+                None,
+                None,
+                None,
+                None,
+            ],
+        );
+        for (index, step) in tree.steps.iter_mut().enumerate().skip(2) {
+            let mut rows = vec![
+                vec![Integer(1), Integer(value)],
+                vec![Integer(2), Integer(value)],
+            ];
+            if (index == 2) == reverse {
+                rows.reverse();
+            }
+            step.sample = bag(rows, false).steps.remove(0).sample;
+            step.node.refusal = None;
+        }
+        tree
+    };
+    let (x, y, f) = difference(wrapper(2, false), wrapper(3, true));
+    assert_eq!((x.as_str(), y.as_str()), ("2", "3"));
+    assert_eq!(f.iteration, Some([1, 0]));
+    assert!(f.gap.is_none());
 }

@@ -19,7 +19,8 @@ daxwright test tests/cases.json --edits definition --config tests/targets.json -
 
 For **dev model** assertions, omit `--model` to bind to live metadata just
 like MCP. This path checks the catalog's structure, IDs and expectations
-but binds only selected cases to the live model or edit folder.
+but binds only selected cases to the live model or edit folder. With
+`--edits`, binding happens before the connection opens.
 With [visible names only](../dax-live/README.md#read-and-build),
 whole queries leave unverified names to the engine. A `measure` input
 requires a visible measure. Offline checks, snapshots and fixtures still
@@ -157,8 +158,11 @@ whole-number column; `Units = SUM(Lines[Qty])`.
 ```
 
 Use exact TMDL **model names**, not source names. Include a typed header
-even for empty tables. Don't supply calculated columns, calculated tables
-or calculation groups. Use `integer` for Int64 and `currency` for Decimal.
+even for empty tables with physical columns. Don't supply calculated
+columns, calculated tables or calculation groups. Omit source tables
+without physical columns, such as measure tables. The Power BI helper
+replaces their sources with empty tables containing one hidden column.
+Use `integer` for Int64 and `currency` for Decimal.
 Fixture integers and currency units must be in `-9223372036854775807`
 through `9223372036854775806` inclusive. Use 1900–9999 for calendar years,
 1899-12-30 for time only and engine ticks (1/300 second) for fractions.
@@ -313,6 +317,8 @@ clock, up to three times the original limit per reply. Time spent running
 queries does not count against the next reply. Writing a request and exiting
 after a reply each have a 30-second limit.
 
+Interrupting the CLI during setup closes the helper's input to cancel
+provisioning, then waits for cleanup even if only the CLI got the signal.
 On a timeout the CLI closes the helper's input and allows up to five more
 minutes for cleanup before stopping the helper. A missing final reply or
 an unsuccessful exit is not confirmation of cleanup. If a temporary model

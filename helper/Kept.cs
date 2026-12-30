@@ -53,6 +53,24 @@ sealed partial class Hosted
         }
     }
 
+    internal static void VerifyRebuild(Ledger previous, string name, Guid id)
+    {
+        if (id == Guid.Empty || previous.Id is Guid bound && bound != id || previous.Intent.Name != name)
+            throw new InvalidDataException("Cannot rebuild without the original model identity.");
+    }
+
+    internal sealed class KeptConflict() : Exception(
+        "Cannot confirm a unique kept fixture generation. Check fixture list and resolve competing deployments from their owning accounts.");
+
+    internal static void VerifyGeneration(string key, string name, Guid id,
+        IEnumerable<(string Key, string Name, string Id)> candidates)
+    {
+        var matches = candidates.Where(x => x.Key == key).ToArray();
+        if (matches is not [var only] || only.Name != name || id == Guid.Empty ||
+            !Guid.TryParse(only.Id, out var current) || current != id)
+            throw new KeptConflict();
+    }
+
     public object[] Kept(string directory, string action, string argument, Import? recipe, CancellationToken stop)
     {
         if (action == "list")
@@ -70,6 +88,7 @@ sealed partial class Hosted
             return items.ToArray();
         }
         var intent = KeptIntent(recipe?.Key ?? argument);
+        using var keyLock = Ledger.LockKept(directory, intent.Run);
         if (action == "remove")
         {
             using var ledger = Existing(directory, intent);
@@ -88,14 +107,19 @@ sealed partial class Hosted
                     !Guid.TryParseExact(db.Model.Annotations.Find(FixtureModel.Marker)?.Value, "N", out _))
                     throw new InvalidDataException("Name occupied by an unverified model.");
                 if (db.Model.Annotations.Find(Import.Fingerprint)?.Value == recipe.Digest && recipe.Matches(db.Model))
+                {
+                    VerifyGeneration(recipe.Key, existing.Name, Guid.Parse(existing.Id), Candidates());
                     return [Report(recipe.Key, existing.Name, "current", recipe.Digest, db.EstimatedSize)];
+                }
             }
             if (action != "rebuild")
                 throw new InvalidDataException("Kept fixture is stale or incomplete. Use --rebuild to delete and recreate it.");
             stop.ThrowIfCancellationRequested();
             using var previous = Existing(directory, intent);
-            if (previous.Id != Guid.Parse(existing.Id) || previous.Intent.Name != existing.Name)
-                throw new InvalidDataException("Cannot rebuild without the original model ID.");
+            var id = Guid.Parse(existing.Id);
+            VerifyRebuild(previous, existing.Name, id);
+            if (previous.Id == null) Inspect(previous, id);
+            VerifyGeneration(recipe.Key, existing.Name, id, Candidates());
             Delete(previous);
         }
         stop.ThrowIfCancellationRequested();
@@ -129,17 +153,16 @@ sealed partial class Hosted
             }}));
             if (Console.ReadLine() != "verified") throw new InvalidDataException("Import verification did not complete.");
             stop.ThrowIfCancellationRequested();
+            // The local key lock cannot exclude a deployment from another machine.
+            VerifyGeneration(recipe.Key, intent.Name, created, Candidates());
             db.Model.Annotations.Add(new TOM.Annotation { Name = Import.Fingerprint, Value = recipe.Digest });
             db.Model.SaveChanges();
+            VerifyGeneration(recipe.Key, intent.Name, created, Candidates());
             return [Report(recipe.Key, intent.Name, "created", recipe.Digest, db.EstimatedSize)];
         }
         catch (Exception e)
         {
-            try { Delete(lease); }
-            catch (Exception cleanup)
-            {
-                throw new InvalidDataException($"{Program.Describe(e)} Cleanup unconfirmed. Use fixture remove {recipe.Key}. {Program.Describe(cleanup)}");
-            }
+            Cleanup(lease, e, Delete);
             throw;
         }
     }

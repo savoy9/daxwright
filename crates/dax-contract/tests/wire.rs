@@ -98,12 +98,15 @@ fn diagnostics_point_into_original_utf8_and_only_offer_safe_edits() {
 #[test]
 fn node_handles_distinguish_repetitions_and_changed_sources() {
     let text = "[M]+[M]";
-    let left = NodeId::new(text, 1);
+    let handle = NodeId::for_source(text);
+    let left = handle(1);
     assert_eq!(
         json!(left),
         "afddf964966293f36c0fbdd0091cfcdd1faa606455e9d5239ffa021f9130664d:1"
     );
-    assert_ne!(left, NodeId::new(text, 2));
+    assert_eq!(left, NodeId::new(text, 1));
+    assert_ne!(left, handle(2));
+    assert_eq!(handle(2), NodeId::new(text, 2));
     assert_ne!(left, NodeId::new("[M]-[M]", 1));
 }
 

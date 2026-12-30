@@ -170,7 +170,7 @@ impl<'a> Execution<'a> {
         self.target
             .connect_options(
                 self.target.options(timeout, self.identity.as_ref()),
-                sign_in,
+                move || sign_in.clone(),
             )
             .map_err(|error| {
                 if self.identity.is_none() {
@@ -226,7 +226,11 @@ impl<'a> Target<'a> {
     }
 
     pub fn connect(self) -> Result<Connection, Error> {
-        self.connect_with_timeout(Duration::from_secs(30), &Cancellation::default())
+        let timeout = Duration::from_secs(30);
+        self.connect_options(
+            self.options(timeout, None),
+            login::SignIn::standalone(timeout),
+        )
     }
 
     fn encoding(self, disable_binary: bool) -> Encoding {
@@ -268,23 +272,21 @@ impl<'a> Target<'a> {
         timeout: Duration,
         cancellation: &Cancellation,
     ) -> Result<Connection, Error> {
-        self.connect_options(
-            self.options(timeout, None),
-            login::SignIn::new(timeout, cancellation),
-        )
+        let sign_in = login::SignIn::new(timeout, cancellation);
+        self.connect_options(self.options(timeout, None), move || sign_in.clone())
     }
 
     fn connect_options(
         self,
         options: ConnectOptions,
-        sign_in: login::SignIn,
+        sign_in: impl Fn() -> login::SignIn + Send + Sync + 'static,
     ) -> Result<Connection, Error> {
         match self {
             Self::Service { workspace, model } => Connection::service(
                 workspace,
                 model,
                 move || {
-                    sign_in
+                    sign_in()
                         .login()
                         .map(|(token, _)| AccessToken::new(token))
                         .map_err(login::SignInError)

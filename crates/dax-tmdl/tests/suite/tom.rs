@@ -114,6 +114,34 @@ fn check_all(cases: Vec<(String, Vec<String>, Oracle)>, digest: bool) {
 }
 
 #[test]
+fn header_like_text_in_closed_fences_matches_tom() {
+    for (indent, expression) in [
+        ("\t\t", "/*\nx = ```\n*/\n1"),
+        ("\t\t", "\"abc\nx = ```\nxyz\""),
+        ("\t\t", "/*\nmeasure Other = ```\n*/\n1"),
+        ("", "/*\nx = ```\n*/\n1"),
+    ] {
+        let body = expression.replace('\n', &format!("\n{indent}"));
+        let source = format!("table T\n\tmeasure M = ```\n{indent}{body}\n{indent}```\n");
+        let oracle = Oracle {
+            ok: true,
+            facts: Facts::from([
+                ("table|T".into(), BTreeMap::new()),
+                (
+                    "order|tables".into(),
+                    BTreeMap::from([("value".into(), "T".into())]),
+                ),
+                (
+                    "measure|T|M".into(),
+                    BTreeMap::from([("expression".into(), expression.into())]),
+                ),
+            ]),
+        };
+        assert_eq!(compare(&[source], &oracle, false), Vec::<String>::new());
+    }
+}
+
+#[test]
 fn hand_cases_match_tom() {
     let mut oracle: BTreeMap<String, Oracle> = json("tom/hand.json");
     let cases = hand_cases().into_iter().map(|(id, sources)| {

@@ -36,7 +36,7 @@ fn helper_child() {
         }
     }
     match mode.as_str() {
-        "setup" | "desktop" => {
+        "setup" | "setup-eof" | "setup-ready" | "desktop" => {
             eprintln!("fixture run: 0123456789abcdef0123456789abcdef");
             if mode == "desktop" {
                 print!("{DESKTOP}");
@@ -47,14 +47,17 @@ fn helper_child() {
         _ => print!("{READY}"),
     }
     assert_eq!(io::stdin().read_line(&mut line).unwrap(), 0);
-    if mode == "setup" || mode == "healthy" {
+    if mode == "setup-ready" {
+        print!("{READY}");
+    }
+    if matches!(mode.as_str(), "setup" | "setup-ready" | "healthy") {
         print!("{DONE}");
         std::process::exit(0);
     }
     if mode == "exit" {
         print!("{DONE}");
     }
-    if mode == "eof" {
+    if mode == "eof" || mode == "setup-eof" {
         std::process::exit(0);
     }
     loop {
@@ -97,8 +100,31 @@ fn stalled_setup_gets_eof_and_time_to_clean_up_before_forced_stop() {
 }
 
 #[test]
+fn cancelling_setup_releases_the_lease_and_requires_confirmed_cleanup() {
+    for mode in ["setup", "setup-ready", "setup-eof"] {
+        let cancel = Cancellation::default();
+        let helper = child_with_reply(mode, Duration::from_secs(1)).cancellable(&cancel);
+        let signal = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(25));
+            cancel.cancel();
+        });
+        let reason = helper
+            .temporary(Some("test"), false, REQUEST, |_, _| panic!("cancelled"))
+            .unwrap_err();
+        signal.join().unwrap();
+        if mode == "setup-eof" {
+            assert!(reason.contains("without a reply"), "{reason}");
+            assert!(reason.contains("cleanup --fixture"), "{reason}");
+        } else {
+            assert_eq!(reason, "Fixture setup cancelled.");
+        }
+    }
+}
+
+#[test]
 fn progress_extends_setup_and_queries_do_not_consume_the_cleanup_deadline() {
     child("healthy")
+        .cancellable(&Cancellation::default())
         .temporary(Some("test"), false, REQUEST, |_, _| {
             std::thread::sleep(Duration::from_millis(200));
             Ok(())
@@ -138,6 +164,10 @@ fn stalled_kept_and_one_shot_helpers_are_stopped() {
 }
 
 fn child(mode: &str) -> process::Process {
+    child_with_reply(mode, Duration::from_millis(150))
+}
+
+fn child_with_reply(mode: &str, reply: Duration) -> process::Process {
     let mut child = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
@@ -158,7 +188,7 @@ fn child(mode: &str) -> process::Process {
     process::Process::new(
         child,
         process::Limits {
-            reply: Duration::from_millis(150),
+            reply,
             grace: Duration::from_millis(150),
             exit: Duration::from_millis(150),
         },
@@ -166,7 +196,7 @@ fn child(mode: &str) -> process::Process {
 }
 
 fn check_child(mode: &str) -> String {
-    let exchange = child(mode);
+    let exchange = child(mode).cancellable(&Cancellation::default());
     let start = Instant::now();
     let workspace = (mode != "desktop").then_some("test");
     let reason = exchange

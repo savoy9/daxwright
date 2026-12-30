@@ -111,11 +111,7 @@ fn is_any(keyword: &str, list: &[&str]) -> bool {
 }
 
 fn is_flag(header: &Header<'_>) -> bool {
-    let keyword = header.keyword.text;
-    let is_prefixed = keyword
-        .get(..2)
-        .is_some_and(|p| p.eq_ignore_ascii_case("is"));
-    header.name.is_none() && (is_prefixed || is_any(keyword, FLAGS))
+    header.name.is_none() && (header.has_is_prefix() || is_any(header.keyword.text, FLAGS))
 }
 
 fn is_conflict_marker(line: &Line<'_>) -> bool {
@@ -397,8 +393,18 @@ impl<'a> Parser<'a> {
         let level = self.lines.get(first).map_or(0, Line::column);
         let is_outside = |l: &Line<'a>| !l.is_blank() && l.column() <= column;
         let is_fence = |l: &Line<'a>| l.content().trim_end() == "```";
-        // Another opening fence comes first only if the closing one is missing.
-        let stop = self.skip_while(start, |l| {
+        // A header inside a comment or string is still expression content. Only look
+        // for a new opening fence once we reach a sibling or an outdented declaration.
+        // The next fence may be nested inside that declaration, e.g. a partition source.
+        let boundary = |l: &Line<'a>| {
+            (l.column() <= column || l.column() < level)
+                && lex_header(l).is_some_and(|(h, _)| {
+                    is_any(h.keyword.text, AFTER_EXPRESSION)
+                        || h.name.is_some() && is_any(h.keyword.text, NAMED)
+                })
+        };
+        let next = self.skip_while(start, |l| !is_fence(l) && !boundary(l));
+        let stop = self.skip_while(next, |l| {
             !is_fence(l) && !lex_header(l).is_some_and(|(h, _)| h.opens_fence())
         });
         if let Some(closing) = self.lines.get(stop).copied().filter(is_fence) {

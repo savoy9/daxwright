@@ -114,12 +114,10 @@ impl Binder<'_> {
                     })
                 }),
         );
-        if matched.is_some()
-            || !name.starts_with('_')
-            || !name.to_ascii_lowercase().ends_with(" goal")
-        {
+        if matched.is_some() || !name.starts_with('_') {
             return matched;
         }
+        let (base, suffix) = name[1..].rsplit_once(' ')?;
         unique(
             self.model
                 .tables
@@ -128,14 +126,21 @@ impl Binder<'_> {
                 .flat_map(|t| {
                     t.measures
                         .iter()
-                        .filter(|m| {
-                            m.kpi_target.is_some() && same(name, &format!("_{} Goal", m.name))
-                        })
-                        .map(|m| {
-                            Target::KpiGoal(MeasureId {
+                        .filter(|m| same(base, &m.name))
+                        .filter_map(|m| {
+                            let id = MeasureId {
                                 table: t.name.clone(),
                                 name: m.name.clone(),
-                            })
+                            };
+                            if m.kpi_target.is_some() && same(suffix, "Goal") {
+                                Some(Target::KpiGoal(id))
+                            } else if m.kpi_status.is_some() && same(suffix, "Status") {
+                                Some(Target::KpiStatus(id))
+                            } else if m.kpi_trend.is_some() && same(suffix, "Trend") {
+                                Some(Target::KpiTrend(id))
+                            } else {
+                                None
+                            }
                         })
                 }),
         )

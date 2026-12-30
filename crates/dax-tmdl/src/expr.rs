@@ -133,6 +133,10 @@ impl Expression {
     /// after its last character. Offsets past the end count as the end.
     pub fn file_offset(&self, offset: usize) -> usize {
         let offset = offset.min(self.text.len());
+        if offset == self.text.len() && self.text.ends_with('\n') {
+            // The last line's indentation isn't part of the expression.
+            return self.line_at(offset - 1).ending.end;
+        }
         let line = self.line_at(offset);
         let within = offset - line.text_start;
         if within == line.len && offset < self.text.len() {

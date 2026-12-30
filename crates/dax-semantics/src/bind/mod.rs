@@ -37,6 +37,8 @@ pub enum Target {
     Measure(MeasureId),
     /// Engine-generated `[_<measure> Goal]` backed by the KPI target expression.
     KpiGoal(MeasureId),
+    KpiStatus(MeasureId),
+    KpiTrend(MeasureId),
     Function(String),
     Builtin(&'static str),
     Variable(NodeId),

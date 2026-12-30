@@ -64,17 +64,41 @@ impl Subject<'_> {
         };
         let explain = base.is_some();
         let at = indices[0];
-        let proof = analysis.proof(self.model, at, cell).map_err(Failed)?;
+        let checked = analysis.needs_proof(at);
         let baseline = base.unwrap_or_else(|| &r.report().queries[0].result_sets);
         let rows: u32 = baseline.iter().map(|s| s.rows.len() as u32).sum();
-        let needed = rows.saturating_mul(if proof.is_some() { 2 } else { 1 });
-        let minimum = needed.saturating_add(u32::from(analysis.source(at).is_some()));
+        let copies = if checked { 2 } else { 1 };
+        let needed = rows.saturating_mul(copies);
+        let minimum = needed.saturating_add(if analysis.source(at).is_some() && !checked {
+            rows
+        } else {
+            u32::from(checked)
+        });
         if explain && let Some(d) = allowance(r, budget, minimum) {
             return Err(Exhausted(d));
         }
         let remaining = budget.rows.saturating_sub(r.report().used.rows);
-        let limit = limits.row_limit.min(remaining.saturating_sub(needed));
-        let plan = analysis.build(indices, explain, limit).map_err(Failed)?;
+        if remaining < minimum {
+            return Err(Exhausted(error(
+                code,
+                "Not enough rows left for a complete replay.",
+            )));
+        }
+        // The same packet may occur on every row, including sibling results
+        // sharing a DEFINE variable. Reserve an equal share for each copy.
+        let spare = remaining.saturating_sub(needed) / copies;
+        let cap = spare / rows.max(1);
+        let limit = if checked {
+            limits.row_limit
+        } else {
+            limits.row_limit.min(cap)
+        };
+        let proof = analysis
+            .proof_bounded(self.model, at, cell, spare, rows)
+            .map_err(Failed)?;
+        let plan = analysis
+            .build_bounded(indices, explain, limit, cap)
+            .map_err(Failed)?;
         let prepare = |r: &mut Runner, text: &str| {
             let dax = Dax::Query(text);
             if explain {
@@ -93,21 +117,27 @@ impl Subject<'_> {
             }
             let check = prepare(r, &proof.plan.dax)?;
             let sets = execute(r, check, Read::Complete).map_err(Abort)?;
+            r.charge_rows(proof.packet_rows(&sets))
+                .map_err(|s| Failed(error(code, &s)))?;
             if r.truncated() {
                 let message = "Independent replay exceeded the row budget.";
                 return Err(Exhausted(error("probe-truncated", message)));
             }
             let baseline = base.unwrap_or_else(|| &r.report().queries[0].result_sets);
-            let packet = proof.evidence(baseline, &sets, row).map_err(Failed)?;
+            let packet = proof.evidence(baseline, &sets, row).map_err(|mut d| {
+                if d.code == "probe-row-limit" {
+                    d.code = code.into();
+                }
+                Failed(d)
+            })?;
             let n = rows::proof_size(packet);
-            r.charge_rows(n).map_err(|s| Failed(error(code, &s)))?;
             if let Some(mut d) = allowance(r, budget, rows.saturating_add(n)) {
                 if !explain {
                     d = error(code, "Insufficient budget for complete iterator rows.");
                 }
                 return Err(Failed(d));
             }
-            Some((packet.to_owned(), n))
+            Some(packet.to_owned())
         } else {
             None
         };
@@ -117,27 +147,25 @@ impl Subject<'_> {
             None => (prepare(r, &plan.dax)?, Read::Retain),
         };
         let sets = execute(r, prepared, read).map_err(Abort)?;
-        if r.truncated() {
-            let d = error("probe-truncated", "Replay exceeded the row budget.");
-            return Err(Exhausted(d));
-        }
         let queries = &r.report().queries;
         let (baseline, actual) = match base {
             Some(base) => (base, &sets),
             None => (&queries[0].result_sets[..], &queries[query].result_sets),
         };
-        if actual.is_empty() {
+        let count = plan.packet_rows(actual);
+        let samples = if r.truncated() {
+            Err(Exhausted(error(
+                "probe-truncated",
+                "Replay exceeded the row budget.",
+            )))
+        } else if actual.is_empty() {
             let d = error("probe-execution", "Replay rejected or returned a warning.");
-            return Err(Failed(d));
-        }
-        let packet = evidence.as_ref().map(|(s, _)| s.as_str());
-        let samples = plan
-            .compare_with(baseline, actual, cell, row, packet)
-            .map_err(Comparison)?;
-        for answer in samples.iter().filter_map(|s| s.value.as_ref().ok()) {
-            let count = evidence.as_ref().map_or_else(|| answer.len(), |(_, n)| *n);
-            r.charge_rows(count).map_err(|s| Abort(error(code, &s)))?;
-        }
-        Ok((query, samples))
+            Err(Failed(d))
+        } else {
+            plan.compare_with(baseline, actual, cell, row, evidence.as_deref())
+                .map_err(Comparison)
+        };
+        r.charge_rows(count).map_err(|s| Abort(error(code, &s)))?;
+        Ok((query, samples?))
     }
 }

@@ -24,7 +24,19 @@ struct Grain {
 }
 
 impl Analysis {
+    #[cfg(test)]
     pub(crate) fn proof(&self, model: &Model, at: usize, cell: &Cell) -> Result<Option<Proof<'_>>> {
+        self.proof_bounded(model, at, cell, EXPLAIN_BUDGET.rows, 1)
+    }
+
+    pub(crate) fn proof_bounded(
+        &self,
+        model: &Model,
+        at: usize,
+        cell: &Cell,
+        budget: u32,
+        baseline_rows: u32,
+    ) -> Result<Option<Proof<'_>>> {
         if !self.needs_proof(at) {
             return Ok(None);
         }
@@ -66,6 +78,7 @@ impl Analysis {
             model,
             query: &q,
             prefix: &prefix,
+            sizing: false,
             applied: self.sources(at).last().is_some_and(Source::applied_filter),
             expand: consumed.is_some() || matches!(row, Some(RowStep::Body | RowStep::Lower(..))),
             lower: match row {
@@ -74,30 +87,60 @@ impl Analysis {
             },
         };
         let target = self.visual.target;
-        let expr = if matches!(
-            q.target(target),
-            Some(Target::Measure(_) | Target::QueryMeasure(_))
-        ) {
-            scan.call(&q, target, &sites)?
-        } else {
-            scan.body(&q, target, &sites)?
+        let project = |scan: &Scan<'_>| {
+            if matches!(
+                q.target(target),
+                Some(Target::Measure(_) | Target::QueryMeasure(_))
+            ) {
+                scan.call(&q, target, &sites)
+            } else {
+                scan.body(&q, target, &sites)
+            }
         };
+        let expr = project(&scan)?;
         if expr.levels != self.sources(at).count() {
             return Err(unsupported());
         }
-        let mut value = expr.text;
+        // Rebind counts through the same contexts as the records, but
+        // count children with SUMX instead of constructing their strings.
+        let size = project(&Scan {
+            sizing: true,
+            ..scan
+        })?
+        .text;
+        let grain = self.visual.matrix || self.visual.partial.is_some();
+        let cost = if grain {
+            format!("(1+({size}))*{prefix}slots")
+        } else {
+            format!("({size})")
+        };
+        let cap = if grain {
+            budget
+        } else {
+            budget / baseline_rows.max(1)
+        };
+        let mut value = format!(
+            r#"IF({cost} <= {cap},{},"{}")"#,
+            expr.text,
+            replay::OVERFLOW
+        );
         if let Some(filter) = consumed.and_then(|c| c.filter.as_ref()) {
             value = format!("CALCULATE({value},{filter})");
         }
-        if self.visual.matrix || self.visual.partial.is_some() {
+        if grain {
             let groups = self.visual.grouping.as_ref().ok_or_else(unsupported)?;
             // Enumerate every native group at this grain. Never re-filter to
             // the requested cell or feed a subtotal through another rollup.
             let mut keys = vec![];
             let mut args = vec![];
+            let cell_value = |key: &String| {
+                cell.row.iter().find_map(|(name, value)| {
+                    (groups.aliases.get(name).unwrap_or(name) == key).then_some(value)
+                })
+            };
             for (key, col, flag) in &groups.columns {
                 if let Some(f) = flag {
-                    match cell.row.get(f) {
+                    match cell_value(f) {
                         Some(Value::Boolean(true)) => continue,
                         Some(Value::Boolean(false)) => (),
                         _ => return Err(unsupported()),
@@ -105,16 +148,20 @@ impl Analysis {
                 }
                 keys.push((
                     key.clone(),
-                    cell.row.get(key).ok_or_else(unsupported)?.clone(),
+                    cell_value(key).ok_or_else(unsupported)?.clone(),
                 ));
                 args.push(q.raw(*col));
             }
             args.extend(groups.summary_filters.iter().map(|&id| q.raw(id)));
             let original = q.raw(target);
-            let channel =
-                format!(r#""{prefix}keep",1,"{prefix}root",{original},"{prefix}",{value}"#);
-            args.push(&channel);
-            let mut grain = format!("SUMMARIZECOLUMNS({})", args.join(","));
+            let keep = format!(r#""{prefix}keep",1"#);
+            args.push(&keep);
+            let keys_and_filters = args.join(",");
+            // A separate grain can have more groups than the original
+            // window. Budget for each group row as well as its packet.
+            let mut grain = format!(
+                "VAR {prefix}slots = COUNTROWS(SUMMARIZECOLUMNS({keys_and_filters}))\nRETURN SUMMARIZECOLUMNS({keys_and_filters},\"{prefix}root\",{original},\"{prefix}\",{value})"
+            );
             let tree = &q.bindings.syntax;
             let mut bindings = String::new();
             let mut inner = target;
@@ -190,6 +237,7 @@ struct Scan<'a> {
     model: &'a Model,
     query: &'a Body<'a>,
     prefix: &'a str,
+    sizing: bool,
     applied: bool,
     expand: bool,
     lower: Option<(&'a str, &'a str)>,
@@ -201,6 +249,14 @@ struct Expr {
 }
 
 impl Scan<'_> {
+    fn skipped(&self, expr: &Expr) -> &'static str {
+        if self.sizing && expr.levels > 0 {
+            "0"
+        } else {
+            "\"U\""
+        }
+    }
+
     // Walk the original bound span, independently of the companion's
     // expanded text, occurrence offsets and variable prefixes.
     fn read(&self, b: &Body<'_>, root: Id, range: Range<usize>, depth: usize) -> Result<String> {
@@ -423,7 +479,12 @@ impl Scan<'_> {
                 if !earlier.is_empty() {
                     expr.text = format!("{earlier}\nRETURN {}", expr.text);
                 }
-                expr.text = format!(r#"IF(({prefix}{}),{},"U")"#, tests.join(" || "), expr.text);
+                expr.text = format!(
+                    "IF(({prefix}{}),{},{})",
+                    tests.join(" || "),
+                    expr.text,
+                    self.skipped(&expr)
+                );
                 child = scope;
                 continue;
             }
@@ -446,10 +507,11 @@ impl Scan<'_> {
                         (_, 0) if rows.prove_input && expr.levels > 0 => {}
                         (_, 1 | 2) if matches!(guard, Some(support::Guard::If)) => {
                             let test = b.raw(args[0]);
+                            let skipped = self.skipped(&expr);
                             expr.text = if i == 1 {
-                                format!(r#"IF({test},{},"U")"#, expr.text)
+                                format!("IF({test},{},{skipped})", expr.text)
                             } else {
-                                format!(r#"IF({test},"U",{})"#, expr.text)
+                                format!("IF({test},{skipped},{})", expr.text)
                             };
                         }
                         ("CALCULATE" | "CALCULATETABLE", 0) => {
@@ -497,10 +559,11 @@ impl Scan<'_> {
                         && child != first
                     {
                         let test = b.raw(first);
+                        let skipped = self.skipped(&expr);
                         expr.text = if op == "AND" {
-                            format!(r#"IF({test},{},"U")"#, expr.text)
+                            format!("IF({test},{},{skipped})", expr.text)
                         } else {
-                            format!(r#"IF({test},"U",{})"#, expr.text)
+                            format!("IF({test},{skipped},{})", expr.text)
                         };
                     }
                 }
@@ -525,6 +588,13 @@ impl Scan<'_> {
         body: Option<Id>,
         child: Option<Expr>,
     ) -> Result<Expr> {
+        if self.sizing {
+            let nested = child.filter(|e| e.levels > 0);
+            return Ok(Expr {
+                text: source.size(nested.as_ref().map(|e| e.text.as_str())),
+                levels: 1 + nested.map_or(0, |e| e.levels),
+            });
+        }
         let p = self.prefix;
         let mut fields: Vec<_> = source
             .keys
@@ -557,6 +627,13 @@ impl Scan<'_> {
 }
 
 impl Proof<'_> {
+    pub fn packet_rows(&self, sets: &[ResultSet]) -> u32 {
+        match &self.grain {
+            Some(grain) => replay::packet_rows(sets, &format!("[{}]", grain.prefix)),
+            None => self.plan.packet_rows(sets),
+        }
+    }
+
     pub fn evidence<'a>(
         &self,
         base: &[ResultSet],
@@ -590,15 +667,25 @@ impl Proof<'_> {
                 ));
             }
             return match selected.get(replay::index(groups, &format!("[{p}]"))?) {
-                Some(Value::String(packet)) => Ok(packet),
+                Some(Value::String(packet)) => Self::checked_packet(packet),
                 _ => Err(incomplete()),
             };
         }
         let bindings = self.plan.verified(base, actual)?;
         match &actual[self.result].rows[row][bindings[0].1[0]] {
-            Value::String(packet) => Ok(packet),
+            Value::String(packet) => Self::checked_packet(packet),
             _ => Err(incomplete()),
         }
+    }
+
+    fn checked_packet(packet: &str) -> Result<&str> {
+        if packet == replay::OVERFLOW {
+            return Err(error(
+                "probe-row-limit",
+                "The complete proof packet exceeds the remaining budget.",
+            ));
+        }
+        Ok(packet)
     }
 
     pub fn compare(packet: &Value, count: &Value, proof: Option<&str>, depth: usize) -> Result<()> {

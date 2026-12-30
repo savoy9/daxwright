@@ -4,7 +4,9 @@
 open and close one session. `dax_live::load(&mut connection)` borrows an
 existing `xmla_rs::Connection` with a single visible catalog. It reads metadata only. The convenience
 connections use a 30-second engine timeout per request, no retries and, on
-the service, Azure CLI tokens kept in memory. On session loss discard the
+the service, Azure CLI tokens kept in memory. Each token renewal on a
+standalone `Target::connect()` gets a fresh 30-second sign-in window.
+`Runner` renewals still share the invocation deadline. On session loss discard the
 connection and reload from the beginning. Never combine two sessions' IDs.
 
 Desktop and the service request compressed binary XML (`SxXpress`) for metadata and
@@ -19,6 +21,10 @@ exclusive and requires less than a minute idle and the same Azure CLI token,
 workspace URL, model and timeout. Desktop, requests over two minutes and
 role or user overrides always get dedicated connections. After cancellation,
 row truncation or a connection failure the session is discarded, not retried.
+New connections use the time left after queuing and sign-in. A connection
+can be pooled only if its effective whole-second timeout matches the requested
+timeout. Closing an evicted or idle session is best effort in MCP and does
+not change another call's outcome.
 
 Eligible calls share one Azure CLI token acquisition. Each waiter can cancel
 or time out independently. If the caller running `az` stops, Daxwright
@@ -27,7 +33,9 @@ can refresh. Reuse lasts less than
 a minute and requires over two minutes until `expires_on`. Each call checks
 the CLI account selection (`azureProfile.json` path, modification time and
 contents). A changed or unreadable profile or missing expiry means asking
-`az` again. Only sessions opened under the current cached login are
+`az` again. Calls without a readable profile or with a known missing expiry
+can sign in independently rather than queue for an unusable refresh.
+Only sessions opened under the current cached login are
 eligible, even if a new login returns the same token. Daxwright does not
 read the CLI credential store.
 

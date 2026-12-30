@@ -121,6 +121,7 @@ fn label(name: &str) -> String {
         let tree = dax_core::parse(name, dax_core::ParseOptions::default());
         if tree.diagnostics().next().is_none()
             && let Some(reference) = tree.references(name).next()
+            && tree.trimmed_span(reference.node).text(name) == name
             && let Some(table) = reference.qualifier
         {
             return format!("{table}[{}]", reference.name);
@@ -237,6 +238,8 @@ impl Trace<'_> {
         output.partial |= table.partial;
         output.filters.append(&mut table.filters);
         let mut aliases = std::collections::HashMap::new();
+        let matrix = select && !table.secondary.is_empty();
+        let mut retained = HashSet::new();
         let (pairs, rest) = args.as_chunks::<2>();
         if !rest.is_empty() {
             return Err(q.unknown(id, "Expected name and expression pairs."));
@@ -247,7 +250,17 @@ impl Trace<'_> {
             }
             let name = label(&q.name(alias));
             if select && let Ok(key) = self.key(expr) {
+                if matrix && key.eq_ignore_ascii_case(&table.index) {
+                    if !output.index.is_empty() {
+                        return Err(q.unknown(id, "Ambiguous projected matrix index."));
+                    }
+                    output.index = name;
+                    continue;
+                }
                 if let Some(source) = table.keys.iter().find(|k| k.eq_ignore_ascii_case(&key)) {
+                    if matrix && !retained.insert(source) {
+                        return Err(q.unknown(id, "Repeated projected matrix key."));
+                    }
                     if let Some(grouping) = &output.grouping {
                         let original = grouping.aliases.get(source).unwrap_or(source);
                         aliases.insert(name.clone(), original.clone());
@@ -272,6 +285,22 @@ impl Trace<'_> {
                 _ => expr,
             };
             output.projections.push(self.projection(id, name, value));
+        }
+        if matrix {
+            if retained.len() != table.keys.len() || output.index.is_empty() {
+                return Err(q.unknown(id, "Matrix projection lost a row key or index."));
+            }
+            output.matrix = table.matrix;
+            output.secondary = table.secondary;
+            output.axis = table.axis;
+            output.unordered = table.unordered;
+            if let Some(grouping) = &output.grouping {
+                for key in &output.secondary {
+                    if let Some(source) = grouping.aliases.get(key) {
+                        aliases.insert(key.clone(), source.clone());
+                    }
+                }
+            }
         }
         if select && let Some(grouping) = &mut output.grouping {
             grouping.aliases = aliases;
@@ -517,16 +546,8 @@ impl Trace<'_> {
         {
             return Err(fail());
         }
-        let heads_expr = q.raw(*columns);
         let columns = self.resolve(*columns)?;
-        let axis = self
-            .evals
-            .iter()
-            .position(|&e| self.resolve(e) == Ok(columns))
-            .ok_or_else(fail)?;
         let tree = &q.bindings.syntax;
-        let mut order = tree.order_by_items(self.evals[axis]).peekable();
-        let unordered = order.peek().is_none();
         let mut terms = vec![];
         let mut sorted = HashSet::new();
         for &[key, dir] in sort.as_chunks::<2>().0 {
@@ -539,22 +560,30 @@ impl Trace<'_> {
             if !sorted.insert(name.clone()) {
                 return Err(fail());
             }
-            if unordered {
-                terms.push((name, q.raw(key).to_owned(), asc));
-                continue;
-            }
-            let item = tree
-                .order_by_item(order.next().ok_or_else(fail)?)
-                .ok_or_else(fail)?;
-            let ascending = item.direction_token.is_none_or(|t| {
-                tree.tokens[t.index()]
-                    .value_text(q.text)
-                    .eq_ignore_ascii_case("asc")
-            });
-            if self.key(item.expression)? != name || asc != ascending {
-                return Err(fail());
-            }
+            terms.push((name, q.raw(key).to_owned(), asc));
         }
+        let mut unsorted = None;
+        let ordered_axis = self.evals.iter().position(|&eval| {
+            if self.resolve(eval) != Ok(columns) {
+                return false;
+            }
+            let mut order = tree.order_by_items(eval).peekable();
+            if order.peek().is_none() {
+                unsorted.get_or_insert(eval);
+                return false;
+            }
+            terms.iter().all(|(name, _, asc)| {
+                let Some(item) = order.next().and_then(|id| tree.order_by_item(id)) else {
+                    return false;
+                };
+                let ascending = item.direction_token.is_none_or(|t| {
+                    tree.tokens[t.index()]
+                        .value_text(q.text)
+                        .eq_ignore_ascii_case("asc")
+                });
+                self.key(item.expression).as_ref() == Ok(name) && *asc == ascending
+            }) && order.next().is_none()
+        });
         let core = self.resolve(*core)?;
         let mut table = self.table(core, depth + 1)?;
         // Each axis must be a projection of this same core. An unrelated
@@ -574,8 +603,7 @@ impl Trace<'_> {
                 .collect::<Result<Vec<_>>>()
         };
         let heads = axis_keys(columns)?;
-        if order.next().is_some()
-            || sorted.len() != heads.len()
+        if sorted.len() != heads.len()
             || !heads
                 .iter()
                 .all(|k| sorted.contains(k) && table.keys.contains(k))
@@ -601,10 +629,17 @@ impl Trace<'_> {
             table.matrix = true;
         }
         table.secondary = heads;
-        table.axis = axis;
-        if unordered {
+        if let Some(axis) = ordered_axis {
+            table.axis = axis;
+        } else {
+            let eval = unsorted.ok_or_else(fail)?;
+            table.axis = self
+                .evals
+                .iter()
+                .position(|&e| e == eval)
+                .ok_or_else(fail)?;
             table.unordered = Some(Axis {
-                heads: heads_expr.into(),
+                heads: q.raw(tree.expression(eval).ok_or_else(fail)?).into(),
                 sort: terms,
                 order: vec![],
             });
@@ -693,6 +728,7 @@ pub(super) fn recognize(model: &Model, q: &Body<'_>, root: Id, cell: &Cell) -> R
         .keys
         .iter()
         .chain(&table.secondary)
+        .chain((!table.index.is_empty()).then_some(&table.index))
         .chain(table.projections.iter().map(|p| &p.name))
         .all(|n| names.insert(n.to_lowercase()))
     {

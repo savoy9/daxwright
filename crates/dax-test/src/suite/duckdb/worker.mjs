@@ -1,7 +1,6 @@
 // One process per batch or MCP session. Only packages are cached on disk.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
@@ -14,11 +13,10 @@ function refuse(reason) { throw new Refusal(reason); }
 
 function install() {
     const revision = '9c94465b8ecb5adab73c126cf1857ff2f1f709e3';
-    const home = process.env.DAXWRIGHT_DUCKDB_HOME || join(homedir(), '.daxwright', 'duckdb');
+    const home = process.env.DAXWRIGHT_DUCKDB_HOME;
     const target = join(home, `dax-sql-${revision}-duckdb-2.0.1-r.2-${process.platform}-${process.arch}`);
     if (!existsSync(target)) {
-        mkdirSync(home, { recursive: true, mode: 0o700 });
-        const staging = mkdtempSync(join(home, 'install-'));
+        const staging = mkdtempSync(join(process.env.DAXWRIGHT_DUCKDB_STAGING, 'install-'));
         try {
             const args = ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--no-save',
                 '--no-package-lock', '--prefix', '.', '@duckdb/node-api@2.0.1-r.2'];

@@ -68,12 +68,18 @@ sealed partial class Hosted : IDisposable
         catch { server.Dispose(); throw; }
     }
 
+    const string Rejection = "Check model compatibility, calculations and XMLA write access.";
+    internal sealed class CreateRejected() : Exception($"XMLA create rejected. {Rejection}");
+
     static void Execute(TOM.Server server, object command, string phase)
     {
         var clock = Stopwatch.StartNew();
         var results = server.Execute(JsonSerializer.Serialize(command));
         if (results.ContainsErrors)
-            throw new InvalidDataException($"XMLA {phase} rejected. Check model compatibility, calculations and XMLA write access.");
+        {
+            if (phase == "create") throw new CreateRejected();
+            throw new InvalidDataException($"XMLA {phase} rejected. {Rejection}");
+        }
         Console.Error.WriteLine($"fixture {phase}: {clock.ElapsedMilliseconds} ms");
     }
 
@@ -147,22 +153,40 @@ sealed partial class Hosted : IDisposable
             Console.WriteLine(JsonSerializer.Serialize(new { ready = new { model = intent.Name, marker = owner.ToString("N") } }));
             stop.WaitHandle.WaitOne();
         }
-        finally
+        catch (Exception e)
         {
-            try { Delete(ledger); }
-            catch (Exception e)
-            {
-                throw new InvalidDataException($"Cleanup unconfirmed. Run daxwright cleanup --fixture {run:N}. {Program.Describe(e)}");
-            }
+            Cleanup(ledger, e, Delete);
+            throw;
+        }
+        Cleanup(ledger, null, Delete);
+    }
+
+    internal static void Cleanup(Ledger ledger, Exception? failure, Action<Ledger> delete)
+    {
+        if (failure is KeptConflict) return; // Preserve each owner's record for explicit removal.
+        try
+        {
+            // A returned XMLA rejection is distinct from a lost reply or an empty discovery result.
+            if (failure is CreateRejected && ledger.Id == null) ledger.Complete();
+            else delete(ledger);
+        }
+        catch (Exception cleanup)
+        {
+            string primary = failure == null ? "" : $"{Program.Describe(failure)} ";
+            string recovery = ledger.Intent.Kept is string key ? $"Use fixture remove {key}." :
+                $"Run daxwright cleanup --fixture {ledger.Intent.Run:N}.";
+            throw new InvalidDataException($"{primary}Cleanup unconfirmed. {recovery} {Program.Describe(cleanup)}", failure ?? cleanup);
         }
     }
 
-    Guid Resolve(Intent intent)
+    Guid Resolve(Intent intent) => Resolve(() => Find(intent), Thread.Sleep);
+
+    internal static Guid Resolve(Func<Guid?> find, Action<int> wait)
     {
         for (int i = 0; i < 15; ++i)
         {
-            if (Find(intent) is Guid id) return id;
-            Thread.Sleep(1000);
+            if (find() is Guid id) return id;
+            wait(1000);
         }
         throw new InvalidDataException("Create outcome unknown. No exact model ID found; keeping intent.");
     }

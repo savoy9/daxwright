@@ -1,5 +1,6 @@
 use crate::measure::CLASSES;
-use dax_contract::profile::{Cleanup, TraceCleanup};
+use dax_contract::profile::TraceCleanup;
+use dax_live::Runner;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -44,28 +45,37 @@ impl Lease {
 }
 
 pub fn traced<T>(
+    runner: &mut Runner,
     connection: &mut Connection,
-    run: impl FnOnce(&mut Connection, &mut Trace) -> Result<T, String>,
+    run: impl FnOnce(&mut Runner, &mut Connection, &mut Trace) -> Result<T, String>,
 ) -> Result<T, String> {
     let dir = directory()?;
     let mut lease = None;
-    let mut trace = connection
-        .start_trace_with_id(CLASSES, |id| {
-            lease = Some(
-                Lease::create(&dir, id).map_err(|_| xmla_rs::Error::InvalidInput(STATE.into()))?,
-            );
-            Ok(())
-        })
-        .map_err(|e| match e {
-            xmla_rs::Error::InvalidInput(message) if message == STATE => STATE,
-            _ => ACCESS,
-        })?;
-    let lease = lease.ok_or(STATE)?;
-    let result = run(connection, &mut trace);
-    trace
-        .stop()
-        .map_err(|_| "Trace deletion failed. Run daxwright cleanup on this model.")?;
-    lease.forget().map_err(|_| STATE)?;
+    // Creation can succeed just as the timer fires. Keep the handle outside
+    // the timed call so even then we stop explicitly and report a failed stop.
+    let mut started = None;
+    let ready = runner.trace_admin(connection, |connection| {
+        let trace = connection
+            .start_trace_with_id(CLASSES, |id| {
+                lease = Some(
+                    Lease::create(&dir, id)
+                        .map_err(|_| xmla_rs::Error::InvalidInput(STATE.into()))?,
+                );
+                runner.remaining().map_err(xmla_rs::Error::InvalidInput)?;
+                Ok(())
+            })
+            .map_err(|e| match e {
+                xmla_rs::Error::InvalidInput(message) if message == STATE => STATE,
+                _ => ACCESS,
+            })?;
+        started = Some(trace);
+        Ok(())
+    });
+    let result = ready.and_then(|()| run(runner, connection, started.as_mut().ok_or(STATE)?));
+    if let Some(trace) = started {
+        trace.stop().map_err(|_| crate::TRACE_DELETE_FAILED)?;
+        lease.ok_or(STATE)?.forget().map_err(|_| STATE)?;
+    }
     result
 }
 
@@ -73,9 +83,9 @@ fn clean(
     dir: &Path,
     traces: Vec<TraceInfo>,
     requested: Option<&str>,
+    report: &mut TraceCleanup,
     mut delete: impl FnMut(&str) -> Result<(), String>,
-) -> Result<TraceCleanup, String> {
-    let mut report = TraceCleanup::default();
+) -> Result<(), String> {
     for trace in traces {
         let id = &trace.id;
         if !trace.is_driver_trace() || requested.is_some_and(|s| s != id) {
@@ -104,23 +114,32 @@ fn clean(
             continue;
         }
         delete(id)?;
-        Lease { path, file }.forget().map_err(|_| STATE)?;
         report.removed.push(trace.id);
+        Lease { path, file }.forget().map_err(|_| STATE)?;
     }
     if requested.is_some() && report.removed.is_empty() {
         return Err("Not an abandoned trace owned by this local Daxwright account.".into());
     }
-    Ok(report)
+    Ok(())
 }
 
-pub fn cleanup(connection: &mut Connection, id: Option<&str>) -> Result<Cleanup, String> {
-    let traces = connection.traces().map_err(|_| ACCESS)?;
-    let traces = clean(&directory()?, traces, id, |id| {
-        connection.delete_trace(id).map_err(|_| ACCESS.into())
-    })?;
-    Ok(Cleanup {
-        traces,
-        models: None,
+pub fn cleanup(
+    runner: &Runner,
+    connection: &mut Connection,
+    id: Option<&str>,
+    report: &mut TraceCleanup,
+) -> Result<(), String> {
+    let traces = runner.trace_admin(connection, |c| c.traces().map_err(|_| ACCESS.into()))?;
+    clean(&directory()?, traces, id, report, |id| {
+        // A confirmed delete still counts if the deadline passed in flight.
+        // The next operation checks the deadline again, as does finish_trace.
+        let mut removed = false;
+        let result = runner.trace_admin(connection, |c| {
+            c.delete_trace(id).map_err(|_| ACCESS)?;
+            removed = true;
+            Ok(())
+        });
+        if removed { Ok(()) } else { result }
     })
 }
 
@@ -141,27 +160,39 @@ mod tests {
             }]
         };
         let reject = |_: &str| panic!("unexpected delete");
-        assert!(clean(&dir, traces(), Some(&id), reject).is_err());
+        let mut report = TraceCleanup::default();
+        assert!(clean(&dir, traces(), Some(&id), &mut report, reject).is_err());
         let lease = Lease::create(&dir, &id).unwrap();
-        assert!(clean(&dir, traces(), Some(&id), reject).is_err());
-        assert_eq!(
-            clean(&dir, traces(), None, reject).unwrap().active,
-            std::slice::from_ref(&id)
-        );
+        assert!(clean(&dir, traces(), Some(&id), &mut report, reject).is_err());
+        let mut report = TraceCleanup::default();
+        clean(&dir, traces(), None, &mut report, reject).unwrap();
+        assert_eq!(report.active, std::slice::from_ref(&id));
         drop(lease);
         let mut renamed = traces();
         renamed[0].name = "another tool".into();
-        assert!(
-            clean(&dir, renamed, None, reject)
-                .unwrap()
-                .removed
-                .is_empty()
-        );
-        assert!(clean(&dir, traces(), None, |_| Err("delete failed".into())).is_err());
-        assert_eq!(
-            clean(&dir, traces(), None, |_| Ok(())).unwrap().removed,
-            [id]
-        );
+        clean(&dir, renamed, None, &mut report, reject).unwrap();
+        assert!(report.removed.is_empty());
+        let other = format!("xmla-rs-{}", ActivityId::new_v4());
+        drop(Lease::create(&dir, &other).unwrap());
+        let second = || TraceInfo {
+            name: other.clone(),
+            id: other.clone(),
+        };
+        let mut both = traces();
+        both.push(second());
+        let mut report = TraceCleanup::default();
+        let delete = |name: &str| {
+            if name == id {
+                Ok(())
+            } else {
+                Err("timeout".into())
+            }
+        };
+        assert!(clean(&dir, both, None, &mut report, delete).is_err());
+        assert_eq!(report.removed, [id]);
+        let mut retry = TraceCleanup::default();
+        clean(&dir, vec![second()], None, &mut retry, |_| Ok(())).unwrap();
+        assert_eq!(retry.removed, [other]);
         fs::remove_dir(dir).unwrap();
     }
 }

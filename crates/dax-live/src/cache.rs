@@ -45,6 +45,7 @@ struct Login<P> {
 struct LoginState {
     cached: Option<Login<Profile>>,
     refreshing: bool,
+    missing_expiry: bool,
 }
 
 // Compare the CLI's account selection, not just its path or a coarse timestamp.
@@ -68,10 +69,10 @@ fn profile() -> Option<Profile> {
 
 fn cached_token<P: PartialEq>(
     cached: &mut Option<Login<P>>,
-    profile: impl Fn() -> Option<P>,
+    before: Option<P>,
+    profile: impl FnOnce() -> Option<P>,
     fetch: impl FnOnce() -> Result<(String, Option<SystemTime>), String>,
 ) -> Result<String, String> {
-    let before = profile();
     if let Some(login) = cached
         && before.as_ref() == Some(&login.profile)
         && login.since.elapsed() < IDLE
@@ -108,11 +109,39 @@ pub(super) struct Key {
     trace: bool,
 }
 
+impl Key {
+    fn compatible_timeout(&self, remaining: Duration) -> bool {
+        // xmla-rs rounds up to whole seconds for both engine and network
+        // timeouts. A shorter effective timeout must never enter this slot.
+        let seconds = |d: Duration| d.as_secs() + u64::from(d.subsec_nanos() != 0);
+        let keyed = Duration::from_millis(self.timeout_ms.into());
+        seconds(remaining) == seconds(keyed)
+    }
+}
+
 fn checkout<T>(idle: &mut Vec<(Key, Instant, T)>, key: &Key) -> Option<T> {
     let index = idle
         .iter()
         .rposition(|(previous, since, _)| previous == key && since.elapsed() < IDLE)?;
     Some(idle.remove(index).2)
+}
+
+fn checkin<T, E>(
+    idle: &Mutex<Vec<(Key, Instant, T)>>,
+    key: Key,
+    session: T,
+    close: impl FnOnce(T) -> Result<(), E>,
+) {
+    let displaced = {
+        let mut idle = idle.lock().unwrap();
+        idle.push((key, Instant::now(), session));
+        (idle.len() > MAX_IDLE).then(|| idle.remove(0).2)
+    };
+    // The displaced session belonged to another call. Its expiry must not
+    // change this outcome, and closing it must not hold the pool lock.
+    if let Some(old) = displaced {
+        let _ = close(old);
+    }
 }
 
 impl Execution<'_> {
@@ -155,7 +184,7 @@ impl Execution<'_> {
             if trace {
                 let connection = self
                     .target
-                    .connect_options(options(timeout), sign_in)
+                    .connect_options(options(timeout), move || sign_in.clone())
                     .map_err(trace_error)?;
                 return Ok((Sessions::new(connection, false), None));
             }
@@ -174,23 +203,17 @@ impl Execution<'_> {
             trace,
         };
         let remaining = sign_in.remaining()?;
+        let login = login.filter(|_| key.compatible_timeout(remaining));
         if login.is_some()
             && let Some(connection) = checkout(&mut cache.idle.lock().unwrap(), &key)
         {
             return Ok((connection, Some(key)));
         }
-        // Do not pin a later caller to the remainder of a queued profile's
-        // budget. The runner still enforces its own deadline on each query.
-        let network_timeout = if trace {
-            Duration::from_millis(timeout_ms.into())
-        } else {
-            remaining
-        };
         let connection = Connection::service(
             workspace,
             model,
             AccessToken::new(&key.token),
-            &options(network_timeout),
+            &options(remaining),
         )
         .map_err(|e| {
             if trace {
@@ -220,8 +243,23 @@ impl ServiceCache {
         profile: impl Fn() -> Option<Profile>,
         fetch: impl FnOnce() -> Result<(String, Option<SystemTime>), String>,
     ) -> Result<(String, Option<Instant>), String> {
+        sign_in.remaining()?;
+        let before = profile();
+        if before.is_none() {
+            self.login.lock().unwrap().cached = None;
+            return fetch().map(|(token, _)| (token, None));
+        }
         let mut state = self.login.lock().unwrap();
+        let waited = state.refreshing;
         while state.refreshing {
+            // An older az without expires_on cannot satisfy another waiter.
+            // The owner still probes for a cacheable result on every refresh.
+            if state.missing_expiry {
+                drop(state);
+                sign_in.remaining()?;
+                return cached_token(&mut None, profile(), profile, fetch)
+                    .map(|token| (token, None));
+            }
             let wait = sign_in.remaining()?.min(Duration::from_millis(25));
             state = self.refreshed.wait_timeout(state, wait).unwrap().0;
         }
@@ -230,8 +268,10 @@ impl ServiceCache {
         let mut cached = state.cached.take();
         drop(state);
 
-        let result = cached_token(&mut cached, profile, fetch);
+        let before = if waited { profile() } else { before };
+        let result = cached_token(&mut cached, before, profile, fetch);
         let mut state = self.login.lock().unwrap();
+        state.missing_expiry = result.is_ok() && cached.is_none();
         state.cached = cached;
         state.refreshing = false;
         self.refreshed.notify_all();
@@ -245,9 +285,12 @@ impl ServiceCache {
     ) -> Result<ProfileSlot<'_>, String> {
         let model = match target {
             Target::Desktop(port) => (String::new(), port.to_string()),
-            Target::Service { workspace, model } => {
-                (workspace.to_lowercase(), model.to_lowercase())
-            }
+            Target::Service { workspace, model } => (
+                percent_encoding::percent_decode_str(workspace.trim().trim_end_matches('/'))
+                    .decode_utf8_lossy()
+                    .to_lowercase(),
+                model.to_lowercase(),
+            ),
         };
         let mut active = self.profiles.lock().unwrap();
         while active.contains(&model) {
@@ -260,10 +303,8 @@ impl ServiceCache {
         Ok(ProfileSlot { cache: self, model })
     }
 
-    pub(super) fn put(&self, key: Key, sessions: Sessions) -> Option<Connection> {
-        let mut idle = self.idle.lock().unwrap();
-        idle.push((key, Instant::now(), sessions));
-        (idle.len() > MAX_IDLE).then(|| idle.remove(0).2.query)
+    pub(super) fn put(&self, key: Key, sessions: Sessions) {
+        checkin(&self.idle, key, sessions, |old| old.query.close());
     }
 
     pub fn close(self) -> Result<(), String> {
@@ -280,6 +321,105 @@ impl ServiceCache {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_eviction_does_not_block_checkout_or_discard_the_new_session() {
+        let idle = Mutex::new(Vec::new());
+        let login = Instant::now();
+        let key = || Key {
+            workspace: "Example".into(),
+            model: "DispatchLab".into(),
+            token: "synthetic".into(),
+            timeout_ms: 30_000,
+            login,
+            trace: false,
+        };
+        let mut closed = Vec::new();
+        for i in 0..=MAX_IDLE {
+            checkin(&idle, key(), i, |old| {
+                closed.push(old);
+                assert_eq!(
+                    checkout(&mut idle.try_lock().unwrap(), &key()),
+                    Some(MAX_IDLE)
+                );
+                Err("expired session")
+            });
+        }
+        assert_eq!(closed, [0]);
+    }
+
+    #[test]
+    fn queued_profiles_and_slow_logins_neither_extend_nor_poison_the_next_timeout() {
+        for trace in [false, true] {
+            let key = Key {
+                workspace: "Example".into(),
+                model: "DispatchLab".into(),
+                token: "synthetic".into(),
+                timeout_ms: 45_000,
+                login: Instant::now(),
+                trace,
+            };
+            let left = Duration::from_secs(1);
+            assert!(!key.compatible_timeout(left));
+            let almost_full = Duration::from_millis(44_900);
+            assert!(key.compatible_timeout(almost_full));
+        }
+    }
+
+    #[test]
+    fn calls_without_a_profile_or_an_expiry_do_not_queue_behind_az() {
+        use crate::Cancellation;
+        use std::sync::mpsc;
+        for known_profile in [false, true] {
+            let cache = ServiceCache::default();
+            let normal = SignIn::new(Duration::from_secs(5), &Cancellation::default());
+            let profile =
+                || known_profile.then(|| Profile(PathBuf::new(), SystemTime::UNIX_EPOCH, vec![1]));
+            let fetch = || Ok(("synthetic".into(), None));
+            cache.token(&normal, profile, fetch).unwrap();
+            let (started, ready) = mpsc::channel();
+            let (release, wait) = mpsc::channel();
+            std::thread::scope(|s| {
+                let owner = s.spawn(|| {
+                    cache.token(&normal, profile, move || {
+                        started.send(()).unwrap();
+                        wait.recv_timeout(Duration::from_secs(3)).unwrap();
+                        fetch()
+                    })
+                });
+                ready.recv().unwrap();
+                let short = SignIn::new(Duration::from_millis(100), &Cancellation::default());
+                let result = cache.token(&short, profile, fetch);
+                release.send(()).unwrap();
+                assert!(owner.join().unwrap().is_ok());
+                assert!(matches!(result, Ok((_, None))));
+            });
+        }
+    }
+
+    #[test]
+    fn equivalent_workspace_urls_share_one_profile_slot() {
+        let cache = ServiceCache::default();
+        let target = |workspace| Target::Service {
+            workspace,
+            model: "DispatchLab",
+        };
+        let runner = crate::Runner::new(crate::DEFAULT_BUDGET);
+        let _slot = cache
+            .profile_slot(
+                target("powerbi://api.powerbi.com/v1.0/myorg/Sales team"),
+                &runner,
+            )
+            .unwrap();
+        let short = crate::Runner::new(dax_contract::Budget {
+            time_ms: 5,
+            ..crate::DEFAULT_BUDGET
+        });
+        assert!(matches!(
+            cache.profile_slot(target(" powerbi://api.powerbi.com/v1.0/myorg/Sales%20team/ "), &short),
+            Err(e) if e == crate::run::TIMEOUT
+        ));
+    }
 
     #[test]
     fn sign_in_waiters_can_stop_independently_and_share_one_refresh() {
@@ -339,6 +479,7 @@ mod tests {
         let current = std::cell::Cell::new(1);
         let result = cached_token(
             &mut cached,
+            Some(current.get()),
             || Some(current.get()),
             || {
                 current.set(2);
@@ -359,6 +500,7 @@ mod tests {
         let mut get = |profile: Option<u8>, ttl| {
             cached_token(
                 &mut cached,
+                profile,
                 || profile,
                 || {
                     calls += 1;

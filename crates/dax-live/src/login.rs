@@ -17,12 +17,17 @@ impl std::fmt::Display for SignInError {
 
 impl std::error::Error for SignInError {}
 
+#[derive(Clone)]
 pub(super) struct SignIn {
     deadline: Instant,
     cancellation: Cancellation,
 }
 
 impl SignIn {
+    pub(super) fn standalone(timeout: Duration) -> impl Fn() -> SignIn {
+        move || Self::new(timeout, &Cancellation::default())
+    }
+
     pub(super) fn new(timeout: Duration, cancellation: &Cancellation) -> Self {
         Self {
             deadline: Instant::now() + timeout,
@@ -34,6 +39,7 @@ impl SignIn {
         self.cancellation.check()?;
         self.deadline
             .checked_duration_since(Instant::now())
+            .filter(|d| !d.is_zero())
             .ok_or_else(|| TIMEOUT.into())
     }
 
@@ -103,6 +109,15 @@ impl SignIn {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn standalone_token_renewal_gets_a_fresh_window() {
+        let request = SignIn::standalone(Duration::from_secs(30));
+        let first = request();
+        std::thread::sleep(Duration::from_millis(2));
+        let renewed = request();
+        assert!(renewed.deadline > first.deadline);
+    }
 
     #[test]
     fn delayed_provider_cannot_outlive_timeout_or_cancellation() {

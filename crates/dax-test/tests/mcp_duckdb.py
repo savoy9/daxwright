@@ -109,9 +109,17 @@ def recovery(folder):
     hook = folder / "startup.mjs"
     hook.write_text("""
 import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 const mode = readFileSync(new URL('mode', import.meta.url), 'utf8');
 if (mode === 'exit') process.exit(1);
 if (mode === 'hang') {
+    const late = new URL('late', import.meta.url);
+    spawn(process.execPath, ['-e', `
+        const fs = require('node:fs');
+        const late = new URL(process.argv[1]);
+        fs.writeFileSync(new URL('started', late), 'started');
+        setTimeout(() => fs.writeFileSync(late, 'late'), 3000)
+    `, late.href], {env: {...process.env, NODE_OPTIONS: ''}, stdio: 'ignore'});
     console.error('waiting');
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15000);
 }
@@ -122,7 +130,7 @@ if (mode === 'hang') {
         submit(proc, 1)
         assert reply(proc, 1, "refused")["tests"]["ran"] == 0
         mode.write_text("hang")
-        submit(proc, 2, timeoutMs=2000)
+        submit(proc, 2, timeoutMs=2500)
         assert proc.stderr.readline().strip() == "waiting"
         assert reply(proc, 2, "refused")["tests"]["ran"] == 0
         submit(proc, 3, timeoutMs=10000)
@@ -133,10 +141,33 @@ if (mode === 'hang') {
         send(proc, "notifications/cancelled", {"requestId": 3})
         submit(proc, 5, timeoutMs=8000)
         assert reply(proc, 5)["tests"]["passed"] == 1
+    assert (folder / "started").exists(), "the installer control did not start"
+    time.sleep(3.1)
+    assert not (folder / "late").exists(), "an installer survived the worker"
     print("MCP recovered after worker exit, timeout, queued timeout and cancellation")
+
+
+def cancelled_install(folder):
+    cache = folder / "cold"
+    hook = folder / "installer.mjs"
+    hook.write_text("""
+import { basename } from 'node:path';
+import { writeFileSync } from 'node:fs';
+if (basename(process.cwd()).startsWith('install-')) {
+    writeFileSync(new URL('installing', import.meta.url), 'started');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10000);
+    process.exit(1);
+}
+""")
+    with session(folder, NODE_OPTIONS=f"--import={hook.as_uri()}", DAXWRIGHT_DUCKDB_HOME=str(cache)) as proc:
+        submit(proc, 1, timeoutMs=4000)
+        assert reply(proc, 1, "refused")["tests"]["ran"] == 0
+        assert (folder / "installing").exists()
+        assert not list(cache.glob("install-*")), "abandoned staging directory"
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as root:
         fixtures(Path(root))
         recovery(Path(root))
+        cancelled_install(Path(root))

@@ -7,6 +7,7 @@ use dax_test::suite::{Config, DuckDb, Fixtures, Location, Mode, Run, Suite};
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
+use std::io::Read;
 use std::num::{NonZeroU16, NonZeroU32};
 use std::path::Path;
 
@@ -32,6 +33,11 @@ impl Check {
 }
 
 const LIVE_CHECK_FIELDS: [&str; 3] = ["target", "timeoutMs", "full"];
+pub(super) const LIMITS: [(&str, u32); 3] = [
+    ("maxRows", 100_000),
+    ("maxQueries", 1024),
+    ("timeoutMs", 300_000),
+];
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -246,7 +252,12 @@ enum JsonInput {
 }
 
 impl JsonInput {
-    fn read(self, folder: Option<&Path>) -> Result<String, String> {
+    fn read(
+        self,
+        folder: Option<&Path>,
+        check: impl Fn() -> Result<(), String>,
+    ) -> Result<String, String> {
+        check()?;
         let name = match self {
             Self::Inline(data) => return serde_json::to_string(&data).map_err(|e| e.to_string()),
             Self::File(name) => name,
@@ -258,14 +269,52 @@ impl JsonInput {
                 "MCP accepts only a .json file directly in the startup folder (e.g. cases.json, not tests/cases.json). Pass JSON inline for other locations.".into(),
             );
         }
-        let path = folder.join(name);
-        let metadata = path
-            .symlink_metadata()
-            .map_err(|e| format!("Cannot open JSON in the MCP startup folder. Pass it inline or place the file directly there: {e}"))?;
-        if !metadata.is_file() || metadata.is_symlink() {
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            options.custom_flags(
+                windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT,
+            );
+        }
+        #[cfg(not(any(unix, windows)))]
+        return Err("Pass JSON inline on platforms without no-follow file access.".into());
+        let mut file = options.open(folder.join(name))
+            .map_err(|e| format!("Cannot open JSON in the MCP startup folder. Pass it inline or use a regular file, not a link: {e}"))?;
+        let metadata = file
+            .metadata()
+            .map_err(|e| format!("Cannot inspect JSON: {e}"))?;
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if metadata.file_attributes()
+                & windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT
+                != 0
+            {
+                return Err("Expected a regular JSON file, not a link.".into());
+            }
+        }
+        if !metadata.is_file() {
             return Err("Expected a regular JSON file, not a link.".into());
         }
-        std::fs::read_to_string(path).map_err(|e| format!("Cannot read JSON: {e}"))
+        let mut bytes = Vec::new();
+        let mut buf = [0; 16384];
+        loop {
+            check()?;
+            let n = file
+                .read(&mut buf)
+                .map_err(|e| format!("Cannot read JSON: {e}"))?;
+            if n == 0 {
+                return String::from_utf8(bytes).map_err(|e| format!("Cannot read JSON: {e}"));
+            }
+            bytes.extend_from_slice(&buf[..n]);
+        }
     }
 }
 
@@ -295,17 +344,32 @@ impl LocalTest {
         db: &DuckDb,
         cancellation: Cancellation,
     ) -> Result<CommandResult, String> {
-        let suite = self.input.suite.read(Some(folder))?;
-        let fixtures = self.target.duckdb.read(Some(folder))?;
+        let defaults = dax_test::DEFAULT_BUDGET;
+        let mut budget = dax_contract::Budget {
+            queries: self
+                .input
+                .max_queries
+                .map_or(defaults.queries, NonZeroU32::get),
+            rows: self.max_rows.map_or(defaults.rows, NonZeroU32::get),
+            time_ms: self.timeout_ms.map_or(120_000, NonZeroU32::get),
+        };
+        let preparation = dax_live::Runner::new(budget).cancellable(cancellation.clone());
+        let check = || preparation.remaining().map(|_| ());
+        let suite = self.input.suite.read(Some(folder), check)?;
+        let fixtures = self.target.duckdb.read(Some(folder), check)?;
+        check()?;
         let base = load(folder)?;
+        check()?;
         let fixtures = Fixtures::parse(&fixtures, &base)?;
+        check()?;
         let suite = Suite::parse(&suite, &base, &self.input.select)?;
         let config = Config {
             target: Some(Location::DuckDb),
             semantics: self.target.semantics,
             ..Config::default()
         };
-        let defaults = dax_test::DEFAULT_BUDGET;
+        budget.time_ms =
+            u32::try_from(preparation.remaining()?.as_millis()).expect("bounded by input");
         let (result, _) = suite.run_with(
             Run {
                 config: &config,
@@ -318,14 +382,7 @@ impl LocalTest {
                     roles: vec![],
                     user: None,
                 },
-                budget: dax_contract::Budget {
-                    queries: self
-                        .input
-                        .max_queries
-                        .map_or(defaults.queries, NonZeroU32::get),
-                    rows: self.max_rows.map_or(defaults.rows, NonZeroU32::get),
-                    time_ms: self.timeout_ms.map_or(120_000, NonZeroU32::get),
-                },
+                budget,
                 mode: Mode::Test,
             },
             db,
@@ -484,7 +541,7 @@ pub(super) fn offline_call(params: &Value) -> bool {
 pub(super) fn list(offline: bool) -> Value {
     let tool = |name: &str, description: &str, input: Value, live: bool| {
         json!({"name":name,"description":description,"inputSchema":input,
-               "annotations":{"readOnlyHint":name != "profile","openWorldHint":live}})
+               "annotations":{"readOnlyHint":!matches!(name,"profile"|"test"),"openWorldHint":live}})
     };
     let lookup = tool(
         "lookup",
@@ -592,10 +649,7 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
                 usize::deserialize(value).is_ok(),
                 "a nonnegative number of matches to skip",
             ),
-            "maxQueries" | "maxRows" | "timeoutMs" => (
-                NonZeroU32::deserialize(value).is_ok(),
-                "an integer from 1 to 4294967295",
-            ),
+            "maxQueries" | "maxRows" | "timeoutMs" => continue,
             "rowLimit" => (
                 NonZeroU32::deserialize(value).is_ok(),
                 "an integer from 1 to 1000 per row probe",
@@ -666,6 +720,16 @@ pub(super) fn call(
         .unwrap_or_else(|| json!({}));
     if !args.is_object() {
         return Err("Expected an arguments object.".into());
+    }
+    for (field, max) in LIMITS {
+        if let Some(value) = args.get(field)
+            && !value.is_null()
+            && !value
+                .as_u64()
+                .is_some_and(|n| (1..=u64::from(max)).contains(&n))
+        {
+            return Err(format!("Supply {field}: an integer from 1 to {max}."));
+        }
     }
     let offline = || load(folder.ok_or(FOLDER)?);
     match name {
@@ -811,7 +875,7 @@ pub(super) fn call(
         }
         "test" => {
             let Call { live, input, .. } = parse::<Call<Test>>(args)?;
-            let suite = input.suite.read(folder)?;
+            let suite = input.suite.read(folder, || Ok(()))?;
             execute(
                 live,
                 Operation::Test {

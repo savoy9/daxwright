@@ -237,6 +237,20 @@ fn diagnose<'a>(
     out
 }
 
+fn first_budget(budget: Budget, used: Budget) -> Budget {
+    Budget {
+        queries: used.queries + budget.queries.saturating_sub(used.queries) / 2,
+        rows: used.rows + budget.rows.saturating_sub(used.rows) / 2,
+        ..budget
+    }
+}
+
+fn retain_replay_keys(cell: &mut Cell, analysis: &Analysis) {
+    let visual = &analysis.visual;
+    cell.row
+        .retain(|name, _| visual.keys.contains(name) || visual.secondary.contains(name));
+}
+
 /// With an explicit cell, compare original queries (or an equiv template).
 /// Otherwise search generated contexts or a template's `[value]` rows.
 /// Comparisons are exact; the equivalence tolerance does not apply.
@@ -291,11 +305,15 @@ pub fn diverge<'a>(
             Some(cell) => (1, Some(cell.clone())),
             None => dax_test::first_cell(&left, &right, generated).map_err(invalid)?,
         };
-        let Some(cell) = selected else {
+        let automatic_template = cell.is_none() && request.query.is_some();
+        let Some(mut cell) = selected else {
             return Ok(Report::new(None, contexts, FindingKind::NoDifferenceFound));
         };
         let budget = session.limits.budget;
         let mut lhs = analyze_query(&live.model, &a, &cell)?;
+        if automatic_template {
+            retain_replay_keys(&mut cell, &lhs);
+        }
         let candidate = folder.map_or(&live.model, |f| &f.model);
         let mut rhs = analyze_query(candidate, &b, &cell)?;
         difference::pair_filters(&mut lhs, &mut rhs, generated || request.query.is_some());
@@ -303,12 +321,12 @@ pub fn diverge<'a>(
         for (analysis, base, edits, preview) in
             [(lhs, left, plain, None), (rhs, right, edits, folder)]
         {
-            // Reserve half the remaining requests for the second explanation.
-            let used = session.runner.report().used;
-            session.limits.budget = budget;
-            if trees.is_empty() {
-                session.limits.budget.queries = used.queries + (budget.queries - used.queries) / 2;
-            }
+            // Reserve half the remaining requests and rows for the second explanation.
+            session.limits.budget = if trees.is_empty() {
+                first_budget(budget, session.runner.report().used)
+            } else {
+                budget
+            };
             let model = preview.map_or(&live.model, |f| &f.model);
             let mut subject = Subject {
                 analysis,

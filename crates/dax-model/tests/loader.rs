@@ -1,6 +1,88 @@
 use dax_model::{Expression, Severity, load_tmdl};
 
 #[test]
+fn numeric_tom_enums_match_their_named_settings() {
+    let input = "\
+model Model
+\tvalueFilterBehavior: 1
+\tselectionExpressionBehavior: 2
+\tdefaultDataView: 3
+table T
+\tcolumn C
+\t\tencodingHint: 1
+\t\talignment: 4
+\t\tsummarizeBy: 8
+\tcolumn D = 1
+\t\tencodingHint: 2
+\t\texpressionContext: 2
+\t\talternateOf
+\t\t\tbaseColumn: T.C
+\t\t\tsummarization: 1
+\thierarchy H
+\t\thideMembers: 1
+";
+    let load = load_tmdl([("model", input)]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    let fields = load.model.preview.unwrap().fields;
+    assert_eq!(fields["model"]["valueFilterBehavior"], "independent");
+    assert_eq!(fields["model"]["selectionExpressionBehavior"], "nonvisual");
+    assert_eq!(fields["column|T|D"]["expressionContext"], "usercontext");
+    assert_eq!(fields["column|T|D"]["summarization"], "sum");
+}
+
+#[test]
+fn preview_references_use_the_declared_spelling_across_files() {
+    let settings = "\
+model Model
+\tdefaultMeasure: t.total
+table T
+\tcolumn C
+\t\tvariation V
+\t\t\trelationship: r
+\t\t\tdefaultHierarchy: dates.'date hierarchy'
+\t\t\tdefaultColumn: dates.day
+\t\trelatedColumnDetails
+\t\t\tgroupByColumn: t.id
+\t\talternateOf
+\t\t\tbaseTable: dates
+\t\t\tbaseColumn: dates.day
+\tcalendar Fiscal
+\t\tcalendarColumnGroup = date
+\t\t\tprimaryColumn: t.c
+\t\t\tassociatedColumn: id
+";
+    let declarations = "\
+table T
+\tmeasure Total = 1
+\tcolumn ID
+table Dates
+\tcolumn Day
+\thierarchy 'Date Hierarchy'
+\t\tlevel Day
+\t\t\tcolumn: Day
+relationship R
+\tfromColumn: T.C
+\ttoColumn: Dates.Day
+";
+    let load = load_tmdl([("settings", settings), ("targets", declarations)]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    let fields = load.model.preview.unwrap().fields;
+    assert_eq!(fields["model"]["defaultMeasure"], "T|Total");
+    let variation = &fields["variation|T|C|V"];
+    assert_eq!(variation["relationship"], "R");
+    assert_eq!(variation["defaultHierarchy"], "Dates|Date Hierarchy");
+    assert_eq!(variation["defaultColumn"], "Dates|Day");
+    let column = &fields["column|T|C"];
+    assert_eq!(column["baseTable"], "Dates");
+    assert_eq!(column["baseColumn"], "Dates|Day");
+    assert_eq!(column["groupByColumns"], r#"["ID"]"#);
+    assert_eq!(
+        fields["calendar|T|Fiscal"]["calendarColumnGroup.date"],
+        r#""C"["ID"]"#
+    );
+}
+
+#[test]
 fn relationship_endpoints_do_not_alias_across_separators() {
     let facts = |from: &str| {
         let input = format!(

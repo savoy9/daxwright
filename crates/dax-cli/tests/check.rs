@@ -4,6 +4,40 @@ use std::process::Command;
 const LAB: &str = "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition";
 
 #[test]
+fn comparison_expressions_may_begin_with_line_comments() {
+    let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .args([
+            "equiv",
+            "--desktop",
+            "1",
+            "-- left\n1",
+            "-- right\n1",
+            "--timeout-ms",
+            "1",
+        ])
+        .output()
+        .unwrap();
+    let result: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(result["status"], "refused");
+    assert!(!result["reason"].as_str().unwrap().contains("Usage:"));
+}
+
+#[cfg(unix)]
+#[test]
+fn non_utf8_arguments_are_json_input_errors() {
+    use std::os::unix::ffi::OsStrExt;
+    let output = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .arg("check")
+        .arg(std::ffi::OsStr::from_bytes(b"bad\xff"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["status"], "refused");
+    assert!(result["reason"].as_str().unwrap().contains("UTF-8"));
+}
+
+#[test]
 fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
     for name in [
         "check",

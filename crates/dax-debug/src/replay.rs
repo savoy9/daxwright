@@ -5,6 +5,29 @@ use std::collections::BTreeMap;
 
 const DIAGNOSTICS: [&str; 5] = ["value", "reached", "root", "sentinel", "rebuilt"];
 pub(super) const MAX_BATCH: usize = 8;
+pub(super) const OVERFLOW: &str = "@overflow@";
+
+#[derive(Clone, Copy)]
+struct RowLimits {
+    display: u32,
+    packet: u32,
+}
+
+pub(super) fn packet_rows(sets: &[ResultSet], label: &str) -> u32 {
+    let mut rows = 0u32;
+    for set in sets {
+        for (i, column) in set.columns.iter().enumerate() {
+            if column.name == label {
+                for row in &set.rows {
+                    if let Some(Value::String(packet)) = row.get(i) {
+                        rows = rows.saturating_add(rows::proof_size(packet));
+                    }
+                }
+            }
+        }
+    }
+    rows
+}
 
 pub(super) struct Plan<'a> {
     pub dax: String,
@@ -19,6 +42,14 @@ pub(super) struct Pack<'a> {
 }
 
 impl Pack<'_> {
+    pub fn packet_rows(&self, sets: &[ResultSet]) -> u32 {
+        self.plans
+            .iter()
+            .zip(sets)
+            .map(|(plan, set)| plan.packet_rows(std::slice::from_ref(set)))
+            .fold(0, u32::saturating_add)
+    }
+
     pub fn compare(
         &self,
         base: &[ResultSet],
@@ -71,13 +102,6 @@ pub(super) enum Answer {
 }
 
 impl Answer {
-    pub fn len(&self) -> u32 {
-        match self {
-            Self::Scalar(_) => 0,
-            Self::Rows(set, ..) => set.rows.len() as u32,
-        }
-    }
-
     pub fn publish(
         self,
         set: &mut ResultSet,
@@ -161,7 +185,17 @@ impl Analysis {
         for &at in indices {
             let mut additions = String::new();
             let prefix = format!("{}p{at}_", self.prefix);
-            let probe = self.append_probe(at, &prefix, limit, &mut defs, &mut additions, None)?;
+            let probe = self.append_probe(
+                at,
+                &prefix,
+                RowLimits {
+                    display: limit,
+                    packet: limit,
+                },
+                &mut defs,
+                &mut additions,
+                None,
+            )?;
             let plan = self.project(String::new(), additions, vec![probe], limit);
             dax.push('\n');
             dax.push_str(&plan.dax[self.visual.evaluate..]);
@@ -206,11 +240,22 @@ impl Analysis {
                 || self.sources(at).any(|s| s.extended))
     }
 
+    #[cfg(test)]
     pub(super) fn build(
         &self,
         indices: &[usize],
         label_occurrence: bool,
         limit: u32,
+    ) -> Result<Plan<'_>> {
+        self.build_bounded(indices, label_occurrence, limit, EXPLAIN_BUDGET.rows)
+    }
+
+    pub(super) fn build_bounded(
+        &self,
+        indices: &[usize],
+        label_occurrence: bool,
+        limit: u32,
+        cap: u32,
     ) -> Result<Plan<'_>> {
         if !(1..=self.width()).contains(&indices.len())
             || indices.iter().collect::<HashSet<_>>().len() != indices.len()
@@ -226,7 +271,17 @@ impl Analysis {
             } else {
                 self.prefix.clone()
             };
-            probes.push(self.append_probe(at, &prefix, limit, &mut defs, &mut additions, None)?);
+            probes.push(self.append_probe(
+                at,
+                &prefix,
+                RowLimits {
+                    display: limit,
+                    packet: cap,
+                },
+                &mut defs,
+                &mut additions,
+                None,
+            )?);
         }
         if indices.len() > 1 && indices.iter().any(|&at| self.source(at).is_some()) {
             return Err(error("probe-path", "Row probes must run alone."));
@@ -245,7 +300,17 @@ impl Analysis {
         let mut defs = String::new();
         let mut additions = String::new();
         let probe = self
-            .append_probe(at, &self.prefix, 0, &mut defs, &mut additions, Some(expr))
+            .append_probe(
+                at,
+                &self.prefix,
+                RowLimits {
+                    display: 0,
+                    packet: 0,
+                },
+                &mut defs,
+                &mut additions,
+                Some(expr),
+            )
             .ok()?;
         let label = probe.labels.last()?.clone();
         Some((self.project(defs, additions, vec![probe], 0), label))
@@ -311,7 +376,7 @@ impl Analysis {
         &self,
         at: usize,
         prefix: &str,
-        limit: u32,
+        limits: RowLimits,
         defs: &mut String,
         additions: &mut String,
         mut count: Option<String>,
@@ -330,6 +395,8 @@ impl Analysis {
         let levels = self.sources(at).count();
         let mut level = levels;
         let checked = self.needs_proof(at);
+        let limit = limits.display;
+        let mut nested_size: Option<String> = None;
         let mut constant = false;
         let mut home = None;
         let mut applied_root = None;
@@ -395,6 +462,9 @@ impl Analysis {
                     if let Some(table) = table {
                         value = measure(defs, table, &format!("{prefix}child{i}"), &value);
                         reached = measure(defs, table, &format!("{prefix}ran{i}"), &reached);
+                        if let Some(size) = &mut nested_size {
+                            *size = measure(defs, table, &format!("{prefix}size{i}"), size);
+                        }
                         let guard = if local.is_empty() && row_item.is_none() {
                             &self.guard
                         } else {
@@ -430,7 +500,7 @@ impl Analysis {
                             // and verify the captured value before recombining it.
                             constant = false;
                             format!(
-                                "VAR {replacement} = {}\nRETURN IF(ISBLANK({reached}) || ({value}) == {replacement},\n({original}),ERROR(\"Probe constant changed\"))",
+                                "VAR {replacement} = {}\nRETURN IF(IF(({reached}) == 1, ({value}) == {replacement}, TRUE()),\n({original}),ERROR(\"Probe constant changed\"))",
                                 node.expression
                             )
                         } else {
@@ -450,6 +520,9 @@ impl Analysis {
                 Frame::Surround(before, after) => {
                     value = format!("{before}{value}{after}");
                     reached = format!("{before}{reached}{after}");
+                    if let Some(size) = &mut nested_size {
+                        *size = format!("{before}{size}{after}");
+                    }
                     for (_, expr) in &mut local {
                         *expr = format!("{before}{expr}{after}");
                     }
@@ -466,13 +539,29 @@ impl Analysis {
                     }
                     level -= 1;
                     let p = format!("{prefix}{}", "inner".repeat(level));
+                    let fits = format!("{p}fits");
+                    let cap = limits.packet;
+                    if checked {
+                        nested_size = Some(source.size(nested_size.as_deref()));
+                    }
+                    // Count every reached child before building the outer packet.
+                    // Keep TOCSV outside IF; its input is empty on overflow.
+                    let size = if level == 0 { nested_size.take() } else { None };
                     let packet = source.packet(
                         &p,
                         &value,
                         &reached,
-                        if checked { -1 } else { i64::from(limit) },
+                        if checked { cap.max(1) } else { limit },
+                        size.as_ref().map(|_| fits.as_str()),
                         levels - level - 1,
                     );
+                    let packet = if let Some(size) = size {
+                        format!(
+                            "VAR {fits} = ({size}) <= {cap}\nRETURN IF({fits},\"\",\"{OVERFLOW}\") & ({packet})"
+                        )
+                    } else {
+                        packet
+                    };
                     captures.push((source.as_ref(), value, p));
                     value = if level == 0 {
                         count = Some(source.count());
@@ -637,6 +726,20 @@ fn well_formed(sets: &[ResultSet]) -> bool {
     })
 }
 
+fn comparable(sets: &[ResultSet]) -> Result<()> {
+    if sets
+        .iter()
+        .flat_map(|set| set.rows.iter().flatten())
+        .any(|v| matches!(v,Value::Double(n) if n.is_nan()))
+    {
+        return Err(error(
+            "probe-nan",
+            "Cannot establish equality for an original NaN result.",
+        ));
+    }
+    Ok(())
+}
+
 impl Analysis {
     pub(super) fn address_query(&self) -> Option<String> {
         if let Some(member) = &self.visual.member {
@@ -667,6 +770,7 @@ impl Analysis {
     }
 
     pub(super) fn check_address(&mut self, base: &[ResultSet], sets: &[ResultSet]) -> Result<()> {
+        comparable(base)?;
         if let Some(member) = &mut self.visual.member {
             let bad = || {
                 error(
@@ -729,6 +833,7 @@ impl Analysis {
     }
 
     pub(super) fn locate(&self, sets: &[ResultSet], cell: &Cell) -> Result<usize> {
+        comparable(sets)?;
         let v = &self.visual;
         if sets.len() != v.count || !well_formed(sets) {
             return Err(error(
@@ -815,6 +920,14 @@ impl Analysis {
 }
 
 impl Plan<'_> {
+    pub(super) fn packet_rows(&self, sets: &[ResultSet]) -> u32 {
+        self.probes
+            .iter()
+            .filter(|p| self.analysis.source(p.at).is_some())
+            .map(|p| packet_rows(sets, &p.labels[0]))
+            .fold(0, u32::saturating_add)
+    }
+
     #[cfg(test)]
     pub fn locate(&self, sets: &[ResultSet], cell: &Cell) -> Result<usize> {
         self.analysis.locate(sets, cell)
@@ -882,6 +995,7 @@ impl Plan<'_> {
         base: &[ResultSet],
         actual: &[ResultSet],
     ) -> Result<Vec<(&Binding, Vec<usize>)>> {
+        comparable(base)?;
         let v = &self.analysis.visual;
         let changed = || {
             error(
@@ -967,7 +1081,7 @@ impl Plan<'_> {
                 }
                 let checked = &columns[..5 + usize::from(v.padded)];
                 let value = match checked_value(values, root, checked) {
-                    Err(d) if !matches!(d.code.as_str(), "probe-padded" | "probe-unreached") => {
+                    Err(d) if !matches!(d.code.as_str(), "probe-padded" | "probe-unreached" | "probe-calculation-context") => {
                         return Err(d);
                     }
                     Err(d) => Err(d),
@@ -991,6 +1105,9 @@ impl Plan<'_> {
                             }
                         }
                         if let Some(source) = self.analysis.source(probe.at) {
+                            if matches!(&value, Value::String(packet) if packet.starts_with(OVERFLOW)) {
+                                return Err(error("probe-row-limit","The complete row packet exceeds the remaining budget."));
+                            }
                             let node = self.analysis.nodes[probe.at].path.last().unwrap();
                             let count = &values[columns[checked.len()]];
                             let checked = self.analysis.needs_proof(probe.at);

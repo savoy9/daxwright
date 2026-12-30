@@ -91,38 +91,46 @@ impl<'a> Statement<'a> {
     }
 }
 
+fn probe_inputs<'a>(cells: impl Iterator<Item = &'a Value>) -> Option<(Vec<String>, Parameters)> {
+    let mut strings = BTreeSet::new();
+    let mut bytes = 0;
+    for cell in cells {
+        if let Value::String(s) = cell
+            && strings.insert(s)
+        {
+            bytes += s.len();
+            if strings.len() > 256 || bytes > 65536 || s.contains('\r') {
+                return None;
+            }
+        }
+    }
+    let strings: Vec<_> = strings.into_iter().cloned().collect();
+    let parameters = Parameters::text_sequence(&strings).ok()?;
+    Some((strings, parameters))
+}
+
 // Ask the same session to partition the actual strings by strict DAX equality.
 // Bind them: neither result text nor parameter values belong in replay DAX.
 fn text_classes(
     runner: &mut Runner,
     connection: &mut Sessions,
 ) -> Result<(BTreeMap<String, String>, &'static str), String> {
-    let mut strings = BTreeSet::new();
-    let mut bytes = 0;
-    for cell in runner
+    let cells = runner
         .report()
         .queries
         .iter()
         .flat_map(|q| &q.result_sets)
         .flat_map(|s| &s.rows)
-        .flatten()
-    {
-        if let Value::String(s) = cell
-            && strings.insert(s)
-        {
-            bytes += s.len();
-            if strings.len() > 256 || bytes > 65536 || s.contains('\r') {
-                return Ok((
-                    BTreeMap::new(),
-                    "Text assumed byte-exact (outside the engine text probe's limits).",
-                ));
-            }
-        }
-    }
+        .flatten();
+    let Some((strings, parameters)) = probe_inputs(cells) else {
+        return Ok((
+            BTreeMap::new(),
+            "Text assumed byte-exact (outside the engine text probe's limits).",
+        ));
+    };
     if strings.len() < 2 {
         return Ok((BTreeMap::new(), ""));
     }
-    let strings: Vec<_> = strings.into_iter().cloned().collect();
     let tuples = (0..strings.len())
         .map(|i| format!("({i},@s{i})"))
         .collect::<Vec<_>>()
@@ -132,9 +140,8 @@ fn text_classes(
         RETURN SELECTCOLUMNS(__texts, \"id\", [Value1], \"group\",
             VAR __s = [Value2] RETURN MINX(FILTER(__texts, [Value2] == __s), [Value1]))"
     );
-    let parameters = Parameters::text_sequence(&strings)?;
     runner.set_parameters(&parameters);
-    let query = runner.prepare(Dax::Query(&query), &Edits::default())?;
+    let query = runner.prepare_generated(&query, &Edits::default())?;
     runner.execute_tables(connection, query)?;
     let rows = &runner.report().queries.last().unwrap().result_sets[0].rows;
     let invalid = "Incomplete engine text comparison.";
@@ -224,7 +231,11 @@ fn run(
                 let mut schemas = Vec::new();
                 for (side, statement) in ["left", "right"].into_iter().zip(&statements) {
                     let text = statement.filtered(filter);
-                    let query = runner.prepare(Dax::Query(&text), &Edits::default())?;
+                    let query = if filter.is_some() {
+                        runner.prepare_generated(&text, &Edits::default())?
+                    } else {
+                        runner.prepare(Dax::Query(&text), &Edits::default())?
+                    };
                     let schema = runner
                         .execute_tables(connection, query)
                         .map_err(|e| format!("{label}, {side}: {e}"))?;
@@ -335,11 +346,15 @@ fn indices(set: &ResultSet, names: &[String]) -> Result<Vec<usize>, String> {
     names
         .iter()
         .map(|name| {
-            let mut found = set
-                .columns
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| c.name.eq_ignore_ascii_case(name));
+            let folded = name.to_lowercase();
+            let mut found = set.columns.iter().enumerate().filter(|(_, c)| {
+                let label = if folded.starts_with('[') {
+                    c.name.find('[').map_or(c.name.as_str(), |i| &c.name[i..])
+                } else {
+                    &c.name
+                };
+                label.to_lowercase() == folded
+            });
             match (found.next(), found.next()) {
                 (Some((i, _)), None) => Ok(i),
                 _ => Err(format!(

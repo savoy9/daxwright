@@ -1,5 +1,6 @@
 //! Synthetic inputs only. The worker never receives a model path, M or connection details.
 use super::{Case, Expect, Mode, Reply, Run, Suite, scalar_type};
+use command_group::{CommandGroup, GroupChild};
 use dax_contract::{
     CommandResult, Outcome, QueryResult, ResultSet, ScalarType, Semantics, TestKind, TestReport,
     TestSource, TestVerdict, Value,
@@ -10,7 +11,7 @@ use serde::Deserialize;
 use serde_json::{Value as Json, json};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Mutex, TryLockError};
 use std::time::Duration;
@@ -27,21 +28,46 @@ pub struct DuckDb {
 }
 
 struct Worker {
-    child: Child,
+    child: GroupChild,
+    staging: Option<tempfile::TempDir>,
     input: Sender<Vec<u8>>,
     output: Receiver<std::io::Result<String>>,
 }
 
 impl Drop for Worker {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        let killed = self.child.kill();
+        if self.child.wait().is_err() || killed.is_err() {
+            eprintln!("Could not confirm DuckDB worker cleanup.");
+        }
     }
 }
 
 impl Worker {
     fn start() -> Result<Self, String> {
+        let home = std::env::var_os("DAXWRIGHT_DUCKDB_HOME")
+            .filter(|s| !s.is_empty())
+            .map(std::path::PathBuf::from)
+            .or_else(|| std::env::home_dir().map(|p| p.join(".daxwright").join("duckdb")))
+            .ok_or("Cannot locate the DuckDB package cache.")?;
+        let mut directory = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            directory.mode(0o700);
+        }
+        directory
+            .recursive(true)
+            .create(&home)
+            .map_err(|e| format!("Cannot create DuckDB cache: {e}"))?;
+        // Own the staging parent outside Node: a forced stop cannot run JS finally.
+        let staging = tempfile::Builder::new()
+            .prefix("install-")
+            .tempdir_in(&home)
+            .map_err(|e| format!("Cannot stage DuckDB packages: {e}"))?;
         let mut child = Command::new("node")
+            .env("DAXWRIGHT_DUCKDB_HOME", &home)
+            .env("DAXWRIGHT_DUCKDB_STAGING", staging.path())
             .args([
                 "--input-type=module",
                 "--eval",
@@ -49,10 +75,10 @@ impl Worker {
             ])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .spawn()
+            .group_spawn()
             .map_err(|e| format!("DuckDB worker requires Node.js 22+ and npm: {e}"))?;
-        let mut stdin = child.stdin.take().unwrap();
-        let stdout = BufReader::new(child.stdout.take().unwrap());
+        let mut stdin = child.inner().stdin.take().unwrap();
+        let stdout = BufReader::new(child.inner().stdout.take().unwrap());
         let (input, requests) = mpsc::channel::<Vec<u8>>();
         let (replies, output) = mpsc::sync_channel(1);
         std::thread::spawn(move || {
@@ -71,6 +97,7 @@ impl Worker {
         });
         Ok(Self {
             child,
+            staging: Some(staging),
             input,
             output,
         })
@@ -289,7 +316,7 @@ impl DuckDb {
         };
         // Only put a worker back after consuming a complete response. A late
         // reply after cancellation or timeout must never reach the next call.
-        let worker = if let Some(mut worker) = slot.take()
+        let mut worker = if let Some(mut worker) = slot.take()
             && worker
                 .child
                 .try_wait()
@@ -301,6 +328,11 @@ impl DuckDb {
             Worker::start()?
         };
         let answers = worker.exchange(request, runner)?;
+        if let Some(staging) = worker.staging.take() {
+            staging
+                .close()
+                .map_err(|e| format!("Cannot clear DuckDB staging: {e}"))?;
+        }
         runner.remaining()?;
         if answers.len() != count {
             return Err("Missing local answers.".into());
@@ -377,6 +409,7 @@ impl DuckDb {
             let dax = runnable
                 .iter()
                 .map(|(_, case)| {
+                    runner.remaining()?;
                     Query::prepare(Dax::Query(&case.query), &functions)
                         .map(|q| q.dax().to_owned())
                         .map_err(|d| d.message)
@@ -386,7 +419,9 @@ impl DuckDb {
                 .iter()
                 .map(|(_, case)| expected_types(case))
                 .collect();
+            runner.remaining()?;
             let checks = checks::inspect(model, run.fixtures, semantics, &dax);
+            runner.remaining()?;
             let request = json!({"model":compiler_model(model)?, "semantics":semantics, "queries":dax,
                 "schemas":schemas, "checks":checks, "isolated":self.isolated,
                 "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows});

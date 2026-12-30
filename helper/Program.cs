@@ -11,7 +11,7 @@ static class Program
     // Never relay provider exceptions or connection details across the pipe.
     public static string Describe(Exception e) => e switch
     {
-        InvalidDataException => e.Message,
+        InvalidDataException or Hosted.CreateRejected or Hosted.KeptConflict => e.Message,
         JsonException json => $"Invalid fixture JSON at {json.Path}, line {json.LineNumber}.",
         OperationCanceledException or TimeoutException => "Fixture cancelled or timed out.",
         HttpRequestException http => $"Power BI REST request failed ({http.StatusCode}).",

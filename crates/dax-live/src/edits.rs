@@ -166,9 +166,15 @@ impl<'a> Edits<'a> {
                 .extend(table.columns.iter().map(|c| c.name.to_lowercase()));
             for m in &table.measures {
                 self.model_names.insert(m.name.to_lowercase());
-                if m.kpi_target.is_some() {
-                    self.model_names
-                        .insert(format!("_{} goal", m.name.to_lowercase()));
+                for (suffix, body) in [
+                    ("goal", &m.kpi_target),
+                    ("status", &m.kpi_status),
+                    ("trend", &m.kpi_trend),
+                ] {
+                    if body.is_some() {
+                        self.model_names
+                            .insert(format!("_{} {suffix}", m.name.to_lowercase()));
+                    }
                 }
             }
         }

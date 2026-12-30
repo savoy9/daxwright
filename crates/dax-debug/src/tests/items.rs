@@ -278,6 +278,45 @@ fn consumed_item_keeps_the_iterator_and_closes_every_capture() {
 }
 
 #[test]
+fn outer_identity_allows_a_verified_row_item_without_admitting_filter_changes() {
+    let mut m = model();
+    extra(&mut m, "Same", "SELECTEDMEASURE()");
+    extra(
+        &mut m,
+        "Overall",
+        "CALCULATE(SELECTEDMEASURE(),REMOVEFILTERS(Dispatch[Depot]))",
+    );
+    let q = card(r#"SUMX(VALUES(Dispatch[Sku]),CALCULATE([Wrapped],Scenario[Choice]="Triple"))"#)
+        .replace(
+            r#"{"East"},Dispatch[Depot]"#,
+            r#"{"Same"},Scenario[Choice]"#,
+        );
+    let mut a = analyze_query(&m, &q, &cell(0)).unwrap();
+    let call = a
+        .calls
+        .iter()
+        .find(|c| c.reference == "[Wrapped]")
+        .unwrap()
+        .start;
+    a.apply_items(&m, &[(0, vec!["Same"]), (call, vec!["Triple"])], false);
+    let p = a.plan(&node(&a, "SELECTEDMEASURE()*3").path).unwrap();
+    let guard = p
+        .dax
+        .split_once(r#""__dwreached", IGNORE("#)
+        .unwrap()
+        .1
+        .split_once(r#", "__dwroot""#)
+        .unwrap()
+        .0;
+    assert!(guard.contains("\"Same\""), "{guard}");
+    assert!(!guard.contains("\"Overall\""));
+    assert!(
+        p.dax
+            .contains(r#"EXACT(SELECTEDVALUE('Scenario'[Choice]),"Triple")"#)
+    );
+}
+
+#[test]
 fn item_at_a_row_call_checks_the_transition_and_keeps_the_original_path() {
     let m = model();
     let q = card(r#"SUMX(VALUES(Dispatch[Sku]),CALCULATE([Wrapped],Scenario[Choice]="Triple"))"#);

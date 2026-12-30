@@ -261,7 +261,12 @@ impl<'a> ReferenceIndex<'a> {
                         .push(body.site(qualifier, Evidence::Binding));
                     object("column", Some(home), name)
                 }
-                Some(Target::Measure(m) | Target::KpiGoal(m)) => {
+                Some(
+                    Target::Measure(m)
+                    | Target::KpiGoal(m)
+                    | Target::KpiStatus(m)
+                    | Target::KpiTrend(m),
+                ) => {
                     if let Some((q, _)) = tree.qualified_name(r.node) {
                         self.uses
                             .entry(table(&m.table))

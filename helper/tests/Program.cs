@@ -94,6 +94,38 @@ const string original = """
             "tablePermissions":[{"name":"T","filterExpression":"T[K] < 2"}]}]}}
 """;
 static TOM.Database Parse(string json) => TOM.JsonSerializer.DeserializeDatabase(json, null, AS.CompatibilityMode.PowerBI);
+const string measures = """
+{"name":"Original","compatibilityLevel":1604,"model":{"tables":[
+  {"name":"Metrics","measures":[{"name":"Total","expression":"1"}],
+   "partitions":[{"name":"Metrics","source":{"type":"m","expression":"error \"Do not load\""}}]},
+  {"name":"Derived","columns":[{"name":"DaxwrightEmpty","type":"calculated","expression":"1","dataType":"int64"}],
+   "partitions":[{"name":"Derived","source":{"type":"m","expression":"error \"Do not load\""}}]}
+]}}
+""";
+var noInputs = Parse(FixtureModel.Generate(Parse(measures), [], "New", "owner").ToJsonString()).Model.Tables;
+var measureTable = noInputs["Metrics"];
+Check(measureTable.Measures["Total"].Expression == "1" &&
+    measureTable.Partitions.Single().Source is TOM.CalculatedPartitionSource empty &&
+    !empty.Expression.Contains("Do not load") && measureTable.Columns.Single().IsHidden,
+    "measure-only tables need no input and keep no source");
+Check(noInputs["Derived"].Columns["DaxwrightEmpty"] is TOM.CalculatedColumn &&
+    noInputs["Derived"].Columns.OfType<TOM.CalculatedTableColumn>().Single().IsHidden,
+    "hidden placeholder must not replace calculated columns");
+Refuses(() => FixtureModel.Generate(Parse(measures), [new("Metrics", [], [])], "New", "owner"), "Metrics:");
+
+const string parameters = """
+{"name":"Original","compatibilityLevel":1604,"model":{"tables":[
+  {"name":"Choices","columns":[
+    {"name":"Label","type":"calculatedTableColumn","dataType":"string","sourceColumn":"[Value1]",
+     "relatedColumnDetails":{"groupByColumns":[{"groupingColumn":"Field"}]}},
+    {"name":"Field","type":"calculatedTableColumn","dataType":"string","sourceColumn":"[Value2]","isHidden":true}],
+   "partitions":[{"name":"Choices","source":{"type":"calculated","expression":"{(\"Label\", \"Field\")}"}}]}
+]}}
+""";
+var choices = Parse(FixtureModel.Generate(Parse(parameters), [], "New", "owner").ToJsonString()).Model.Tables["Choices"];
+Check(choices.Columns["Label"].RelatedColumnDetails.GroupByColumns.Single().GroupingColumn == choices.Columns["Field"],
+    "field parameter grouping survives disconnection");
+
 Input[] data = [new("T", [new("K","integer")], []), new("U", [new("Ref","integer")], [[new("blank", default)]])];
 var dir = Directory.CreateTempSubdirectory();
 try
@@ -123,6 +155,93 @@ try
     Refuses(() => Hosted.VerifyKind(kept, null), "lifetime");
     Refuses(() => Hosted.VerifyKind(kept, "other"), "lifetime");
     Refuses(() => kept.Verify(kept.Group, intent.Name, null, Guid.NewGuid(), kept.Owner.ToString("N")), "identity");
+    var hosted = Path.Combine(dir.FullName, "hosted");
+    static void MissingModel(Ledger ledger) => Hosted.Resolve(() => null, _ => { });
+    using (var pending = new Ledger(hosted, intent.Run, intent))
+    {
+        var primary = new InvalidDataException("Create failed.");
+        try
+        {
+            Hosted.Cleanup(pending, primary, MissingModel);
+            throw new Exception("Expected unconfirmed cleanup");
+        }
+        catch (InvalidDataException e)
+        {
+            Check(e.Message.Contains(primary.Message) && e.Message.Contains("Create outcome unknown") &&
+                  e.Message.Contains($"cleanup --fixture {intent.Run:N}"), "preserve create error and recovery instructions");
+        }
+    }
+    using (var unresolved = new Ledger(hosted, intent.Run))
+    {
+        Check(unresolved.Id == null && unresolved.Intent == intent, "retain unresolved intent");
+        unresolved.Complete();
+    }
+    var known = Guid.NewGuid();
+    var successor = kept with { Generation = Guid.NewGuid(), Owner = Guid.NewGuid() };
+    using (var previous = new Ledger(hosted, kept.Run, kept))
+    {
+        Hosted.VerifyRebuild(previous, kept.Name, known);
+        Check(previous.Id == null, "candidate alone cannot bind an ID");
+        Refuses(() => Hosted.VerifyRebuild(previous, kept.Name, Guid.Empty), "original");
+        Refuses(() => Hosted.VerifyRebuild(previous, successor.Name, known), "original");
+        previous.Bind(known);
+        Refuses(() => Hosted.VerifyRebuild(previous, kept.Name, Guid.NewGuid()), "original");
+        previous.Complete();
+    }
+    using (var rejected = new Ledger(hosted, kept.Run, kept))
+        Hosted.Cleanup(rejected, new Hosted.CreateRejected(), _ => throw new Exception("Definitive rejection must not delete"));
+    using (var retry = new Ledger(hosted, successor.Run, successor))
+    {
+        try
+        {
+            Hosted.Cleanup(retry, new TimeoutException("private provider details"), MissingModel);
+            throw new Exception("Expected unknown create outcome");
+        }
+        catch (InvalidDataException e)
+        {
+            Check(e.Message.Contains("timed out") && e.Message.Contains("fixture remove sample") &&
+                  !e.Message.Contains("private provider details"), "safe timeout and recovery instructions");
+        }
+    }
+    using (var recovery = new Ledger(hosted, successor.Run))
+    {
+        Check(recovery.Intent == successor && recovery.Id == null, "keep the unknown generation for recovery");
+        recovery.Complete();
+    }
+    var nextId = Guid.NewGuid();
+    using (Ledger.LockKept(hosted, kept.Run))
+    {
+        using (var old = new Ledger(hosted, kept.Run, kept))
+        {
+            old.Bind(known);
+            old.Complete();
+        }
+        try { using var other = Ledger.LockKept(hosted, kept.Run); throw new Exception("Unlocked between generations"); }
+        catch (IOException) { }
+        using var next = new Ledger(hosted, successor.Run, successor);
+        next.Bind(nextId);
+        var ours = ("sample", successor.Name, nextId.ToString());
+        var rival = ("sample", kept.Name, known.ToString());
+        Hosted.VerifyGeneration("sample", successor.Name, nextId, [ours, ("another", "other", known.ToString())]);
+        foreach (var observations in new[] { new[] { ours, rival }, [rival], [("sample", successor.Name, known.ToString())] })
+        {
+            try
+            {
+                Hosted.VerifyGeneration("sample", successor.Name, nextId, observations);
+                throw new Exception("Accepted a competing or changed generation");
+            }
+            catch (Hosted.KeptConflict conflict)
+            {
+                Hosted.Cleanup(next, conflict, _ => throw new Exception("Automatic delete during conflict"));
+            }
+        }
+    }
+    using (Ledger.LockKept(hosted, kept.Run))
+    using (var recovery = new Ledger(hosted, kept.Run))
+    {
+        Check(recovery.Intent == successor && recovery.Id == nextId, "retain the successor's removal authority");
+        recovery.Complete();
+    }
     var local = new Intent("", Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), true);
     var project = new DesktopProject(Path.Combine(dir.FullName, "models"), local);
     var definition = FixtureModel.Generate(source, data, local.Name, local.Owner.ToString("N"));

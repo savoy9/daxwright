@@ -102,13 +102,13 @@ fn only_unavailable(codes: impl IntoIterator<Item = Option<u32>>) -> bool {
 macro_rules! projection {
     ($($field:ident: $name:ident { $($key:ident: $ty:ty),+ $(,)? })+) => {
         $(
-            #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
+            #[cfg_attr(test, derive(Default, serde::Serialize, serde::Deserialize))]
             pub(super) struct $name {
                 $(pub $key: $ty,)+
             }
         )+
 
-        #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
+        #[cfg_attr(test, derive(Default, serde::Serialize, serde::Deserialize))]
         pub(super) struct Rows {
             $(pub $field: Vec<$name>,)+
             pub coverage: Vec<Coverage>,

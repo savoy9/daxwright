@@ -257,7 +257,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         let live = name != "lookup";
         assert_eq!(
             tool["annotations"],
-            json!({"readOnlyHint":name != "profile","openWorldHint":live})
+            json!({"readOnlyHint":!matches!(name,"profile"|"test"),"openWorldHint":live})
         );
         if live {
             assert_eq!(

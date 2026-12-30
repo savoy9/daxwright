@@ -209,6 +209,10 @@ fn divide_skips_the_alternate_result_for_a_blank_numerator() {
     let a = analyze(&fixture(), &card("DIVIDE(BLANK(),0,7)"), &cell(0)).unwrap();
     let plan = a.plan(&node(&a, "7").path).unwrap();
     assert!(plan.dax.contains("NOT ISBLANK(BLANK()) && (0)=0"));
+    assert!(
+        plan.dax
+            .contains("IF(([__dwran0]) == 1, ([__dwchild0]) == __dwcaptured, TRUE())")
+    );
 }
 
 #[test]
@@ -387,10 +391,49 @@ fn batch_binds_each_path_to_its_own_native_columns_in_any_order() {
         "probe-unreached"
     );
     assert_eq!(samples[0].value, Ok(Scalar(Integer(21))));
+    replay[0].rows[0][5] = Integer(-1);
+    let samples = compare(&replay).unwrap();
+    assert_eq!(
+        samples[1].value.as_ref().unwrap_err().code,
+        "probe-calculation-context"
+    );
+    assert_eq!(samples[0].value, Ok(Scalar(Integer(21))));
     replay[0].columns[4].name = "other".into();
     assert_eq!(compare(&replay).unwrap_err().code, "probe-column");
     replay[0].columns[4].name = replay[0].columns[9].name.clone();
     assert!(compare(&replay).is_err());
+}
+
+#[test]
+fn unchanged_nan_is_not_evidence_of_drift() {
+    let a = analyze(&fixture(), &card("0/0"), &cell(0)).unwrap();
+    let plan = a.plan(&a.nodes[0].path).unwrap();
+    let nan = Double(f64::NAN);
+    let original = [set(&["[v]"], vec![vec![nan.clone()]])];
+    let actual = [set(
+        &[
+            "[v]",
+            "[__dwvalue]",
+            "[__dwreached]",
+            "[__dwroot]",
+            "[__dwsentinel]",
+            "[__dwrebuilt]",
+        ],
+        vec![vec![
+            nan.clone(),
+            nan.clone(),
+            Integer(1),
+            nan.clone(),
+            Integer(7),
+            nan,
+        ]],
+    )];
+    assert_eq!(
+        plan.compare(&original, &actual, &cell(0), 0)
+            .unwrap_err()
+            .code,
+        "probe-nan"
+    );
 }
 
 #[test]

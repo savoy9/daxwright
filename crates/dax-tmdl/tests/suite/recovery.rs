@@ -141,6 +141,18 @@ measure G = 4
 }
 
 #[test]
+fn uppercase_flags_are_properties_and_cannot_have_children() {
+    assert_eq!(
+        errors("table T\n\tannotation x = y\n\tISHIDDEN\n"),
+        ["3 property-after-object"]
+    );
+    assert_eq!(
+        errors("table T\n\tISHIDDEN\n\t\tcolumn C\n"),
+        ["3 unexpected-indentation"]
+    );
+}
+
+#[test]
 fn an_unterminated_fence_does_not_take_the_next_fenced_measure() {
     let source = "\
 table T
