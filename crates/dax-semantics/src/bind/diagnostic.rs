@@ -39,6 +39,7 @@ impl Binder<'_> {
         self.diagnostics.push(Diagnostic {
             code,
             severity,
+            query_local: code == "unknown-member" && self.query_local_member(id),
             span: span.start as usize..span.end() as usize,
             message,
             suggestion,

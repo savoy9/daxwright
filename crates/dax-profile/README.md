@@ -55,7 +55,8 @@ minus the candidate median total. Use one of:
   least three complete runs per side, identical typed result sets throughout,
   a median saving greater than both the sum of the two total-time ranges and
   17 ms, and a complete [equivalence check](../dax-test/) with zero tolerance
-  and no difference found. No hint means no recommendation.
+  and no difference found. Every requested context must match at least one
+  row. No hint means no recommendation.
 
 `--edits` uses the same query-scoped definitions for changes and dependents
 as `run`. Differences in descriptions or display folders keep the deployed
@@ -64,7 +65,11 @@ must be deployed separately. Profiling never writes to the model.
 With edits, metadata reads precede warm-up and follow trace deletion and
 any equivalence check. They count against the deadline, not the timings.
 A model change discards the entire profile and asks for a rerun. A partition
-refresh marker alone does not. Without edits there is no extra metadata check.
+refresh marker alone does not. Without edits, only comparisons eligible
+for an `--equiv` hint check the model before and after profiling. If the
+check fails or the model changes, timings remain available without a hint.
+The optional equivalence check leaves at least two seconds or the observed
+connection and metadata setup time, whichever is longer, for closing checks.
 
 Queries run **one at a time** on one connection. As each result finishes,
 a separate reader collects its trace events in issue order while the next
@@ -89,8 +94,10 @@ Use `--rank` or make **one** `profile` call:
 
 Use one `EVALUATE` with the same named projections as `without`. The
 profiler follows the result through variables, `TOPN`, `FILTER` and
-`CALCULATETABLE`. It leaves grouping keys, filters and unnamed columns in
-place. Each omission is a separate statement, not a second result set.
+`CALCULATETABLE`. If a reference binds to an output (for example, a `TOPN`
+sort key), `--rank` skips that omission and `--without` refuses it. The
+profiler leaves grouping keys, filters and unnamed columns in place.
+Each omission is a separate statement, not a second result set.
 Removal can change which rows survive. If two outputs use the same work,
 neither omission may save time. **Do not sum the savings.**
 
@@ -113,7 +120,11 @@ Each pass times the original and each variant once. Passes reverse order,
 rotating the starting point between pairs. Six outputs cost **28 queries**
 by default: seven warm-ups and three passes of seven. Each extra pass
 costs seven more. Raise `maxQueries` above 32 for wider reports or more
-runs. A tight budget reserves one measured pass before adding more warm-ups.
+runs. A tight budget reserves all requested passes for as many versions as
+fit, marking remaining outputs untried. For example, with eight outputs
+and default settings, the baseline and seven omissions fit. If even one
+complete comparison cannot fit, the profiler reserves a single measured
+pass before adding more warm-ups.
 Compact MCP reports include `engine.profile.used` (`queries`, `rows`,
 `timeMs`); full reports use `engine.used` and include each column's `runs`.
 
@@ -170,8 +181,9 @@ or omitted scans, columns, query text or operators. There is no replay DAX
 or result data.
 
 - `totalMs` and `cpuMs` come from QueryEnd, not client wall time. `seMs`
-  accounts for overlap separately within VertiPaq and DirectQuery, preserving
-  the time before the first and after the last scan. `feMs` is the remainder.
+  counts overlapping VertiPaq and DirectQuery work only once. Storage
+  intervals extending more than 16 ms outside the query fail the run.
+  `feMs` is the remainder, including time between scans.
   `vertipaqCpuMs` does not count source waits as CPU. Timings can genuinely
   round to zero; the observed clock step was about 17 ms.
 - `scans` counts outer scans, batches and source queries, not internal scans.
@@ -205,7 +217,8 @@ a memory measurement.
 
 `plan.topOperators` lists up to five physical operators by descending
 `#Records`, with ties in plan order. `line` counts nonempty physical lines
-from one. `moreOperators: true` means lower-ranked entries were omitted.
+from one. `moreOperators: true` means some counted operators were omitted,
+including names longer than 128 bytes or missing a `:` separator.
 Compare the largest record counts with the size of your result; a large
 intermediate result can explain expensive formula engine work.
 

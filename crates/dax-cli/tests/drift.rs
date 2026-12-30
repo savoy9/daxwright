@@ -205,6 +205,23 @@ fn pair<'a>(left: &'a str, right: &'a str) -> dax_test::Request<'a> {
 
 #[test]
 #[ignore = "requires the synthetic service model"]
+fn fixture_schema_survives_the_switch_from_readback_to_case_session() {
+    let config = config();
+    let target = config.dev_model().unwrap();
+    let changed = "Fixture changed after readback.";
+    let start_cases = || {
+        let mut runner = dax_live::Runner::new(dax_test::DEFAULT_BUDGET);
+        let mut schema = runner.preflight(&Execution::from(target), |owner| {
+            owner.with_catalog(target, |r, s, _| r.replays(s, changed))
+        })?;
+        runner.with_catalog(target, |r, s, _| schema.check(r, s))
+    };
+    during(Change::Refresh, start_cases).unwrap();
+    assert_eq!(during(Change::Measure, start_cases).unwrap_err(), changed);
+}
+
+#[test]
+#[ignore = "requires the synthetic service model"]
 fn comparisons_and_suites_discard_results_on_measure_change() {
     let config = config();
     let target = config.dev_model().unwrap();

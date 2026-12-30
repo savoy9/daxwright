@@ -234,6 +234,30 @@ fn sampled_match_reports_omissions_but_three_values_can_be_exhaustive() {
     let note = limits(7).unwrap();
     assert!(note.contains("T[K]: 3/7") && note.contains("4 skipped") && note.contains("--filter"));
     assert!(limits(3).is_none());
+    let mut queries = [side(3), side(3)];
+    queries[1].result_sets[2].rows[2][0] = Integer(9);
+    let contexts = ["total", "blank T[K]", "T[K]"].map(str::to_owned);
+    let pair = compare("test", 0, &queries, &contexts, 0.).unwrap();
+    assert_eq!(pair.coverage[2].matched, 2);
+    assert!(
+        sample_limits(&["T[K]".into()], &pair, &queries)
+            .unwrap()
+            .is_none()
+    );
+    queries[1].result_sets[0].rows[0][1] = Integer(6);
+    let pair = compare("test", 0, &queries, &contexts, 0.).unwrap();
+    let note = sample_limits(&["T[K]".into()], &pair, &queries)
+        .unwrap()
+        .unwrap();
+    assert!(note.contains("3/6") && note.contains("3 skipped") && note.contains("right"));
+    queries[0].result_sets.clear();
+    let rejected = compare("test", 0, &queries, &contexts, 0.).unwrap();
+    assert!(
+        sample_limits(&["T[K]".into()], &rejected, &queries)
+            .unwrap()
+            .unwrap()
+            .contains("first 3")
+    );
 }
 
 #[test]
@@ -256,6 +280,43 @@ fn generation_follows_active_relationships_and_keeps_blank_groups() {
         ..request()
     };
     assert!(plan(&live, &explicit).unwrap().columns[0].contains("[K]"));
+}
+
+#[test]
+fn edits_cannot_change_the_comparison_context() {
+    let live = model();
+    let edited = LAB.replace("SUM(Sales[K])", "0");
+    let folder = load_tmdl([("lab.tmdl", edited.as_str())]);
+    let mut input = Request {
+        left: "[M]",
+        candidate: Candidate::Edits(&folder),
+        filters: vec!["FILTER(Sales, [N] > 0)"],
+        ..request()
+    };
+    assert!(plan(&live, &input).is_err());
+    input.filters = vec!["Sales[K] > 0"];
+    assert!(plan(&live, &input).is_ok());
+    input.query =
+        Some("EVALUATE CALCULATETABLE(ROW(\"value\", [__equiv]), FILTER(Sales, [N] > 0))");
+    assert!(plan(&live, &input).is_err());
+}
+
+#[test]
+fn debug_sampling_checks_the_subject_not_its_callers() {
+    let base = LAB.replace("N = [M]", "N = [M] + RAND()");
+    let edited = base.replace("SUM(Sales[K])", "0");
+    let folder = load_tmdl([("lab.tmdl", edited.as_str())]);
+    let live = LiveModel {
+        model: load_tmdl([("lab.tmdl", base.as_str())]).model,
+        unavailable: vec![],
+    };
+    let input = Request {
+        left: "[M]",
+        candidate: Candidate::Edits(&folder),
+        ..request()
+    };
+    assert!(plan(&live, &input).is_err());
+    debug_pair(&live, &input).unwrap();
 }
 
 #[test]

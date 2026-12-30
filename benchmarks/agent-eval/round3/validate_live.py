@@ -131,7 +131,10 @@ def check(task):
         error = None if case == "correct" else "value"
         if task == "speed" and case in ("unchanged", "decoy"):
             error = "speed"
-        if score["passed"] != (error is None) or score["errors"] != [error, error]:
+        errors = [error, error]
+        if task == "ledger" and case == "audit_only":
+            errors[1] = "engine_rejected"  # Posted isn't available under that name in the holdout.
+        if score["passed"] != (error is None) or score["errors"] != errors:
             raise RuntimeError(f"Unexpected control outcome {task}/{label}: {score}")
         if label == "query:correct" and task == "speed":
             for pair in score["timing"]:

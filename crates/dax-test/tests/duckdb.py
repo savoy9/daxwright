@@ -79,9 +79,11 @@ def time_intelligence(root):
     def args(cases, inputs=data):
         return [write(root, "period-tests.json", {"cases": cases}), "--model", folder, "--fixtures", inputs]
 
-    run(args([*safe, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
+    rank = hosted.case("rank", 'EVALUATE ROW("v",VAR d=ALL(Dates[Stamp]) VAR g=ALL(Gaps[Stamp]) RETURN RANKX(g,1))', 1)
+    run(args([*safe, rank, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
                            "01-31", "02-01", "02-29", table="Dates")]))
     unsafe = [
+        "CALCULATE(RANKX(ALL(Dates[Stamp]),CALCULATE(SUM(Dates[Yr])),,ASC,DENSE),Dates[Mo]=202402)",
         "COUNTROWS(DATESYTD('Dates Cal'))",
         "[Nested]",
         "CALCULATE(TOTALYTD([Days],Dates[Stamp]),Dates[Mo]=202402)",
@@ -94,7 +96,7 @@ def time_intelligence(root):
          "expect": {"error": ".+"}} for i, expr in enumerate(unsafe)]]), code=2)
     assert mixed["tests"]["comparisons"] == 1, mixed
     assert mixed["tests"]["cases"][0]["verdict"] == "passed"
-    for case, reason in zip(mixed["tests"]["cases"][1:], ["calendar"] * 5 + ["stored date"], strict=True):
+    for case, reason in zip(mixed["tests"]["cases"][1:], ["calendar"] * 6 + ["stored date"], strict=True):
         assert case["verdict"] == "notRun" and reason in case["message"], case
     tables[1]["rows"][0][0] = hosted.cell("dateTime", None)
     blank = write(root, "period-blank.json", {"tables": tables})
@@ -104,12 +106,59 @@ def time_intelligence(root):
                    for c in result["tests"]["cases"]), result
 
 
+def date_keys(root):
+    folder = root / "date-keys"
+    (folder / "tables").mkdir(parents=True)
+    (folder / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1604\n")
+    tables = [hosted.table("T", {"X": "integer"}, [("1",)])]
+    (folder / "tables" / "T.tmdl").write_text(
+        "table T\n\tcolumn X\n\t\tdataType: int64\n\t\tsourceColumn: X\n"
+        '\n\tpartition T = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n')
+    cases = []
+    # Power BI Import clears the year for either flag, not for the category alone.
+    for name, marked, flag in [("Dates", True, "isKey"), ("Bare", False, "isUnique"), ("Plain", True, "")]:
+        text = f"table {name}\n" + ("\tdataCategory: Time\n" if marked else "")
+        text += "\n\tcolumn Stamp\n\t\tdataType: dateTime\n\t\tsourceColumn: Stamp\n"
+        if flag:
+            text += f"\t\t{flag}\n"
+        text += "\n\tcolumn Yr\n\t\tdataType: int64\n\t\tsourceColumn: Yr\n"
+        text += f'\n\tpartition {name} = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n'
+        (folder / "tables" / f"{name}.tmdl").write_text(text)
+        tables.append(hosted.table(name, {"Stamp": "dateTime", "Yr": "integer"},
+                                   [("2023-12-31T00:00:00", "2023"), ("2024-01-01T00:00:00", "2024")]))
+        query = (f'EVALUATE ROW("v",CALCULATE(CALCULATE(COUNTROWS({name}),'
+                 f'{name}[Stamp]=DATE(2024,1,1)),{name}[Yr]=2023))')
+        cases.append({"id": name, "kind": "fixture", "input": {"query": query},
+                      "expect": {"value": hosted.cell("integer", "1" if flag else None)}})
+    (folder / "model.tmdl").write_text("model Model\n\tculture: en-US\n" +
+                                       "".join(f"\nref table {t['name']}" for t in tables))
+    # The physical count compares equal in Power BI, unlike a query-scoped DATATABLE.
+    cases.append({"id": "offset", "kind": "fixture",
+                  "input": {"query": 'EVALUATE ROW("v",DATE(2024,1,1)+COUNTROWS(T)/1000000 == DATE(2024,1,1)+26/25920000)'},
+                  "expect": {"value": hosted.cell("boolean", True)}})
+    cases.extend({"id": name, "kind": "fixture", "input": {"query": query}, "expect": {"error": ".+"}}
+                 for name, query in [
+                     ("variable", 'EVALUATE ROW("v",VAR d=ALL(Dates[Stamp]) VAR e=d RETURN RANKX(e,1))'),
+                     ("table", 'DEFINE TABLE d=ALL(Bare[Stamp]) EVALUATE ROW("v",RANKX(d,1))'),
+                 ])
+    result, = run([write(root, "key-tests.json", {"cases": cases}), "--model", folder,
+                   "--fixtures", write(root, "key-data.json", {"tables": tables})], code=2)
+    *keys, offset, variable, table = result["tests"]["cases"]
+    assert all(c["verdict"] == "passed" for c in keys), result
+    assert offset["verdict"] == "notRun" and "clock ticks" in offset["message"], offset
+    assert all(c["verdict"] == "notRun" and "RANKX" in c["message"] for c in (variable, table)), result
+
+
 def fixture(root):
     for name in ("base", "lake", "edit", "typed"):
         folder = root / name
         hosted.stage(folder, name == "lake", False)
         if name != "typed":
             (folder / "functions.tmdl").write_text("function 'Lab.Twice' = (n : NUMERIC VAL) => n * 2\n")
+        else:
+            lines = folder / "tables" / "Lines.tmdl"
+            lines.write_text(lines.read_text() + '\n\tmeasure Fail = ERROR("invalid dispatch")\n'
+                             '\n\tmeasure Half = DIVIDE(CURRENCY(900719925474)+CURRENCY(0.1234),2.0)\n')
         if name == "edit":
             lines = folder / "tables" / "Lines.tmdl"
             lines.write_text(lines.read_text().replace("DISTINCTCOUNT(Lines[OrderID])", "COUNTROWS(Lines)"))
@@ -148,6 +197,12 @@ def fixture(root):
                                    "rows": [[{"kind": "blank"}, hosted.cell("string", "")]]}}},
             {"id": "error", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",ERROR("invalid dispatch"))'},
              "expect": {"error": "invalid dispatch"}},
+            {"id": "measureError", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",[Fail])'},
+             "expect": {"error": "invalid dispatch"}},
+            {"id": "queryError", "kind": "fixture",
+             "input": {"query": 'DEFINE FUNCTION Throw = (x : NUMERIC) => ERROR("invalid ""dispatch""") '
+                                'MEASURE Lines[Bad] = Throw(1) EVALUATE ROW("v",[Bad])'},
+             "expect": {"error": 'invalid "dispatch"'}},
             {"id": "types", "kind": "fixture",
              "input": {"query": 'EVALUATE ROW("c",MAX(Samples[Money]),"i",MAX(Samples[Whole]),'
                                 '"s","","b",MAX(Samples[NoText]),"d",MAX(Samples[Stamp]))'},
@@ -167,7 +222,7 @@ def fixture(root):
                   [*args(cases(2, 10, 3)), "--edits", root / "edit"], args(typed, "typed"))
     assert [r["tests"]["semantics"] for r in replies] == [
         "import", "import", "import", "directlake", "directlake", "import", "import", "import"]
-    assert [r["tests"]["comparisons"] for r in replies] == [4] * 7 + [8]
+    assert [r["tests"]["comparisons"] for r in replies] == [4] * 7 + [10]
     print("Clean, orphan, repaired, Direct Lake, both overrides, edited measure, exact types")
 
     parameters = write(root, "parameters.json", {"cases": [
@@ -180,15 +235,56 @@ def fixture(root):
     assert bound["verdict"] == "notRun" and "parameters" in bound["message"], bound
     assert plain["verdict"] == "passed" and mixed["tests"]["comparisons"] == 1, mixed
 
+    indirect = write(root, "indirect.json", {"cases": [
+        # An unused measure containing the same literal cannot authorize a computed message.
+        {"id": "computed", "kind": "fixture",
+         "input": {"query": 'DEFINE MEASURE Lines[Unused]=ERROR("invalid dispatch") '
+                            'EVALUATE ROW("v",ERROR("invalid " & "dispatch"))'},
+         "expect": {"error": "invalid dispatch"}},
+        {"id": "generated", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",DIVIDE(SQRT(-1),2))'},
+         "expect": {"error": ".+"}},
+        {"id": "indirect", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",[Half] > 0)'},
+         "expect": {"error": ".+"}},
+    ]})
+    refused, = run(args(indirect, "typed"), code=2)
+    computed, generated, half = refused["tests"]["cases"]
+    assert computed["verdict"] == generated["verdict"] == half["verdict"] == "notRun", refused
+    assert "precision" in half["message"], refused
+
+    inputs = deepcopy(hosted.DATA)
+    inputs[3]["rows"] = inputs[3]["rows"][:2]
+    for row, text in zip(inputs[3]["rows"], ["2", "bad"], strict=True):
+        row[5] = hosted.cell("string", text)
+    division = write(root, "division.json", {"cases": [
+        {"id": str(i), "kind": "fixture", "input": {"query": q}, "expect": {"error": ".+"}}
+        for i, q in enumerate([
+            'EVALUATE ROW("v",DIVIDE(CURRENCY(1),0,950000000000000.5))',
+            'EVALUATE ROW("v",DIVIDE(CURRENCY(1),0,-950000000000000.5)<0)',
+            'DEFINE MEASURE Lines[SplitAmount]=CURRENCY(900719925474)+CURRENCY(0.0997) '
+            'EVALUATE SELECTCOLUMNS({1,2},"x",IF([Value]=1,[SplitAmount],0)/2.0)',
+            'DEFINE MEASURE Lines[SplitAmount]=CURRENCY(900719925474)+CURRENCY(0.0997) '
+            'EVALUATE SELECTCOLUMNS({1,2},"x",DIVIDE(IF([Value]=1,[SplitAmount],0),2.0))',
+            'EVALUATE SELECTCOLUMNS(Samples,"v",IF(Samples[Flag],DIVIDE(CURRENCY(1),VALUE(Samples[Phrase])),0))',
+            'EVALUATE SELECTCOLUMNS(Samples,"v",SWITCH(Samples[Flag],TRUE(),CURRENCY(1)/VALUE(Samples[Phrase]),0))',
+        ])]})
+    result, = run(args(division, "typed", write(root, "division-data.json", {"tables": inputs})), code=2)
+    assert all(c["verdict"] == "notRun" and "currency" in c["message"] for c in result["tests"]["cases"]), result
+    run(args(write(root, "unused-alternative.json", {"cases": [
+        {"id": "unused", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",DIVIDE(CURRENCY(1),2,950000000000000.5))'},
+         "expect": {"value": hosted.cell("double", "0.5")}},
+    ]}), "typed"))
+
     unsafe = write(root, "unsupported.json", {"cases": [
         {"id": str(i), "kind": "fixture", "input": {"query": f'EVALUATE ROW("v",{expr})'},
          "expect": {"error": ".+"}} for i, expr in enumerate([
              "(CURRENCY(900719925474099)+CURRENCY(0.1234))/2",
+             # Power BI compares these halves equal; the local DOUBLE intermediate does not.
+             "(CURRENCY(900719925474)+CURRENCY(0.1234))/2 == (CURRENCY(900719925474)+CURRENCY(0.1236))/2",
              "MIN(/* physical */ 'Samples'[Stamp])+0.000001 == MIN(Samples[Stamp])+26/25920000",
              "FIRSTDATE(Samples[Stamp])"])]})
     for refused in run(args(unsafe), args(unsafe, "lake"), code=2):
         assert refused["status"] == "refused" and refused["tests"]["comparisons"] == 0
-        for case, reason in zip(refused["tests"]["cases"], ["precision", "physical MIN", "time intelligence"], strict=True):
+        for case, reason in zip(refused["tests"]["cases"], ["precision"] * 2 + ["physical MIN", "time intelligence"], strict=True):
             assert case["verdict"] == "notRun" and reason in case["message"], case
             print("REFUSED:", case["message"])
     mistyped = write(root, "mistyped.json", {"cases": [
@@ -244,6 +340,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         fixture(Path(folder))
         time_intelligence(Path(folder))
+        date_keys(Path(folder))
         examples = Path(__file__).resolve().parents[1] / "examples"
         run([examples / "sales-tests.json", "--model", examples / "sales.json"])
         print("Sales recipe: both original cases passed")

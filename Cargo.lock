@@ -235,8 +235,8 @@ dependencies = [
 
 [[package]]
 name = "dax-analysis"
-version = "0.4.0"
-source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.4.0#ebf735f964317998a4ec0f13e13ebc89a6d09a78"
+version = "0.5.0"
+source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
 dependencies = [
  "dax-core",
  "xxhash-rust",
@@ -273,8 +273,8 @@ dependencies = [
 
 [[package]]
 name = "dax-core"
-version = "0.4.0"
-source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.4.0#ebf735f964317998a4ec0f13e13ebc89a6d09a78"
+version = "0.5.0"
+source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
 
 [[package]]
 name = "dax-debug"
@@ -290,8 +290,8 @@ dependencies = [
 
 [[package]]
 name = "dax-editor"
-version = "0.4.0"
-source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.4.0#ebf735f964317998a4ec0f13e13ebc89a6d09a78"
+version = "0.5.0"
+source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
 dependencies = [
  "dax-analysis",
  "dax-core",

@@ -54,6 +54,7 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
 pub fn check_with_visibility(load: &Load, input: Input<'_>, visible_only: bool) -> CommandResult {
     let mut report = Report {
         diagnostics: load_diagnostics(load),
+        visible_only,
         ..Default::default()
     };
     if !load.has_errors() {
@@ -78,20 +79,6 @@ pub fn check_with_visibility(load: &Load, input: Input<'_>, visible_only: bool) 
             }
         }
         report.cycles();
-    }
-    if visible_only {
-        for d in &mut report.diagnostics {
-            if matches!(
-                d.code.as_str(),
-                "unknown-member" | "unknown-table" | "unknown-name" | "unknown-function"
-            ) {
-                d.severity = Severity::Warning;
-                d.message =
-                    "Cannot verify this name. It may be hidden or absent from the visible schema."
-                        .into();
-                d.fix = None;
-            }
-        }
     }
     let outcome = if load.has_errors() {
         Outcome::Refused {
@@ -138,6 +125,7 @@ enum Measure {
 #[derive(Default)]
 struct Report {
     diagnostics: Vec<Diagnostic>,
+    visible_only: bool,
     incomplete: bool,
     assistance_truncated: bool,
     edges: HashMap<Measure, Vec<(Measure, SourceSpan)>>,
@@ -174,14 +162,29 @@ impl Report {
             return;
         }
         for d in &b.diagnostics {
+            let hidden = self.visible_only
+                && !d.query_local
+                && matches!(
+                    d.code,
+                    "unknown-member" | "unknown-table" | "unknown-name" | "unknown-function"
+                );
             self.diagnostics.push(Diagnostic {
                 code: d.code.into(),
-                severity: severity(d.severity),
+                severity: if hidden {
+                    Severity::Warning
+                } else {
+                    severity(d.severity)
+                },
                 span: span(TextSpan {
                     start: d.span.start as u32,
                     length: d.span.len() as u32,
                 }),
-                message: d.message.clone(),
+                message: if hidden {
+                    "Cannot verify this name. It may be hidden or absent from the visible schema."
+                        .into()
+                } else {
+                    d.message.clone()
+                },
                 fix: None,
             });
         }
@@ -232,7 +235,20 @@ impl Report {
             for (i, arg) in tree.argument_slots(call).enumerate() {
                 let Some(arg) = arg else { continue };
                 let role = crate::bind::formal(f, i, count).map(|j| f.arguments[j].kind);
-                if role != Some(Kind::Scalar) || f.iteration() != Iteration::None {
+                let check_rows = match f.iteration() {
+                    Iteration::None => role == Some(Kind::Scalar),
+                    // A table expression is evaluated before the iterator
+                    // supplies a row. A bare column here is a shape error.
+                    Iteration::Rows { table, .. } if i == table => {
+                        role == Some(Kind::Table)
+                            && !matches!(
+                                b.target(arg),
+                                Some(Target::Column { .. } | Target::QueryColumn(_))
+                            )
+                    }
+                    _ => false,
+                };
+                if !check_rows {
                     skip_rows.insert(arg);
                 }
                 if matches!(role, Some(Kind::Reference | Kind::Measure)) {
@@ -248,7 +264,7 @@ impl Report {
                         format!("A Boolean filter in {} cannot use a measure directly. Use FILTER or calculate the value in a variable first.", f.name),
                     );
                 }
-                if let Some(expected) = wrong_type(b, f, i, arg) {
+                if let Some(expected) = wrong_type(b, f, i, arg, role) {
                     self.error(
                         "argument-type",
                         span(tree.trimmed_span(arg)),
@@ -265,6 +281,8 @@ impl Report {
                     kind,
                     SourceKind::Expression
                         | SourceKind::Measure
+                        | SourceKind::FormatStringExpression
+                        | SourceKind::CalculationItem
                         | SourceKind::Query
                         | SourceKind::CalculatedTable
                 ) && !ancestors().any(|a| {
@@ -294,12 +312,16 @@ impl Report {
                     }
                     continue;
                 }
-                Some(Target::Column { table, name }) => {
+                Some(Target::Column { .. } | Target::QueryColumn(_)) => {
                     if rowless() {
+                        let column = match b.target(id) {
+                            Some(Target::Column { table, name }) => format!("'{table}'[{name}]"),
+                            _ => tree.trimmed_span(id).text(text).to_owned(),
+                        };
                         self.error(
                             "no-row-context",
                             span(tree.trimmed_span(id)),
-                            format!("'{table}'[{name}] needs a current row or an aggregation."),
+                            format!("{column} needs a current row or an aggregation."),
                         );
                     }
                     continue;
@@ -505,13 +527,29 @@ fn bad_count(f: &Function, count: usize) -> Option<String> {
     Some(format!("{} expects {expected}; got {count}.", f.name))
 }
 
-fn wrong_type(b: &Bindings, f: &Function, index: usize, arg: NodeId) -> Option<&'static str> {
+fn wrong_type(
+    b: &Bindings,
+    f: &Function,
+    index: usize,
+    arg: NodeId,
+    role: Option<Kind>,
+) -> Option<&'static str> {
     // Do not infer types from scalar values or assume a table can't coerce
     // to a scalar. Only reject unambiguous shape mismatches.
+    let node = b.syntax.nodes[arg.index()].kind;
+    // Skipping WINDOW's FromType can shift an axis pair into To's position.
+    if matches!(node, N::AxisPair | N::SortDirection)
+        && !f.arguments.iter().take(index + 1).any(|a| a.skippable)
+    {
+        match role {
+            Some(Kind::Scalar) => return Some("a scalar expression"),
+            Some(Kind::Column) => return Some("a column reference"),
+            _ => {}
+        }
+    }
     if index != 0 {
         return None;
     }
-    let node = b.syntax.nodes[arg.index()].kind;
     match f.name {
         "SUM" | "AVERAGE" | "COUNT" | "DISTINCTCOUNT" | "COUNTBLANK" | "COUNTA"
             if matches!(
@@ -526,7 +564,10 @@ fn wrong_type(b: &Bindings, f: &Function, index: usize, arg: NodeId) -> Option<&
         }
         "COUNTROWS" | "SUMX" | "AVERAGEX" | "FILTER" | "ADDCOLUMNS" | "SELECTCOLUMNS"
             if node == N::LiteralExpression
-                || matches!(b.target(arg), Some(Target::Column { .. })) =>
+                || matches!(
+                    b.target(arg),
+                    Some(Target::Column { .. } | Target::QueryColumn(_))
+                ) =>
         {
             Some("a table")
         }

@@ -10,6 +10,7 @@ pub(super) enum Operation {
     Call(&'static str, usize),
     ColumnCall(&'static str, String, String),
     Binary(String),
+    Unary(String),
     Measure,
     Variable(NodeId),
     Syntax(N),
@@ -37,9 +38,27 @@ struct Collector<'a> {
     query: &'a Body<'a>,
     overrides: HashSet<String>,
     active: HashSet<String>,
-    volatile_measures: HashMap<String, bool>,
-    volatile_variables: HashMap<(Option<String>, Id), bool>,
+    definitions: HashMap<Dependency, Stability>,
     visited: usize,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Dependency {
+    Measure(String),
+    Function(String),
+    Local(Option<String>, Id),
+}
+
+const MISSING_BODY: &str =
+    "Measure expression unavailable. Reading deployed definitions requires Write permission.";
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+enum Stability {
+    #[default]
+    Stable,
+    Unknown,
+    Missing,
+    Volatile,
 }
 
 #[derive(Default)]
@@ -51,7 +70,7 @@ struct Path {
     table_input: bool,
     keep_filter: Option<Id>,
     unsupported: bool,
-    volatile: bool,
+    stability: Stability,
     partial: bool,
     inline_scalar: bool,
 }
@@ -62,8 +81,7 @@ pub(super) fn collect(model: &Model, q: &Body<'_>, out: &mut Analysis) -> Result
         query: q,
         overrides: HashSet::new(),
         active: HashSet::new(),
-        volatile_measures: HashMap::new(),
-        volatile_variables: HashMap::new(),
+        definitions: HashMap::new(),
         visited: 0,
     };
     for id in q
@@ -75,7 +93,7 @@ pub(super) fn collect(model: &Model, q: &Body<'_>, out: &mut Analysis) -> Result
     }
     let target = out.visual.target;
     let path = &mut Path::default();
-    path.volatile = out.visual.filters.iter().any(|&id| ctx.volatile(q, id, 0));
+    path.stability = ctx.context_stability(q, &out.visual.filters);
     if matches!(
         q.target(target),
         Some(Target::QueryMeasure(_) | Target::Measure(_))
@@ -103,6 +121,28 @@ fn declaration(q: &Body<'_>, id: Id) -> Result<(String, String, Id)> {
     Ok((q.name(table), q.name(name), d.initializer.ok_or_else(fail)?))
 }
 
+// For named projections the binder gives us the label, not its value.
+// Follow just the matching expression, not all its siblings in the row.
+fn column_producer(b: &Body<'_>, decl: Id) -> Option<Id> {
+    let tree = &b.bindings.syntax;
+    if b.kind(decl) == N::ColumnDefinition {
+        return tree.declaration(decl)?.initializer;
+    }
+    let producer =
+        std::iter::successors(Some(decl), |id| tree.nodes[id.index()].parent).find(|&id| {
+            matches!(
+                b.kind(id),
+                N::CallExpression | N::TableConstructorExpression
+            )
+        })?;
+    if producer == decl || b.kind(producer) == N::TableConstructorExpression {
+        return Some(producer);
+    }
+    let mut slots = tree.argument_slots(producer);
+    slots.find(|&slot| slot == Some(decl))?;
+    slots.next()?
+}
+
 impl Collector<'_> {
     // Check the *consumer* even when probing its table argument. A plain
     // COUNTROWS consumes that table directly. For an X iterator, changing
@@ -123,114 +163,181 @@ impl Collector<'_> {
             return false;
         };
         rows::Source::table(self.model, b, input).is_some_and(|s| s.preserves_pair(pair))
-            && b.preorder(body).all(|n| match b.target(n) {
-                Some(Target::Measure(m)) => {
-                    let Some(e) = self
-                        .model
-                        .tables
-                        .iter()
-                        .find(|t| t.name == m.table)
-                        .and_then(|t| t.measures.iter().find(|v| v.name == m.name))
-                        .and_then(|v| v.expression.as_ref())
-                    else {
-                        return false;
-                    };
-                    let source = Body {
-                        text: e.text(),
-                        bindings: bind(self.model, e.text(), SourceKind::Measure, Some(&m.table)),
-                        source: Source::Dax,
-                        expression: Some(e),
-                    };
-                    source.root().is_ok_and(|root| {
-                        source.preorder(root).all(|arg| {
-                            !matches!(
-                                source.target(arg),
-                                Some(Target::Measure(_) | Target::QueryMeasure(_))
-                            ) && simple_scalar(&source, arg)
-                        })
-                    })
-                }
-                Some(Target::QueryMeasure(_)) => false,
-                _ => simple_scalar(b, n),
+            && self.grouped_scalar(b, body)
+            && b.preorder(input).all(|id| {
+                // The predicate and ranking expressions choose which rows
+                // reach the consumer, even when the keys are unchanged.
+                let table = match b.call(id) {
+                    "FILTER" => 0,
+                    "TOPN" => 1,
+                    _ => return true,
+                };
+                b.args(id)
+                    .iter()
+                    .enumerate()
+                    .all(|(i, &arg)| i == table || self.grouped_scalar(b, arg))
             })
     }
 
-    fn volatile(&mut self, b: &Body<'_>, root: Id, depth: usize) -> bool {
-        if depth > 32 {
-            return true;
-        }
-        b.preorder(root).any(|id| match b.target(id) {
-            Some(Target::Builtin(name)) => {
-                lookup(name).is_some_and(|f| f.volatility() == Volatility::Volatile)
-            }
-            Some(Target::Variable(decl)) if *decl != id => {
-                let key = (
-                    match &b.source {
-                        Source::Model { object, .. } => Some(object.clone()),
-                        _ => None,
-                    },
-                    *decl,
-                );
-                if let Some(&v) = self.volatile_variables.get(&key) {
-                    return v;
-                }
-                self.volatile_variables.insert(key.clone(), true);
-                let v = b
-                    .bindings
-                    .syntax
-                    .declaration(*decl)
-                    .and_then(|d| d.initializer)
-                    .is_some_and(|init| self.volatile(b, init, depth + 1));
-                self.volatile_variables.insert(key, v);
-                v
-            }
-            Some(Target::QueryMeasure(decl)) => {
-                let Ok((_, name, init)) = declaration(self.query, *decl) else {
-                    return true;
-                };
-                let key = format!("query:{name}");
-                if let Some(&v) = self.volatile_measures.get(&key) {
-                    return v;
-                }
-                self.volatile_measures.insert(key.clone(), true);
-                let v = self.volatile(self.query, init, depth + 1);
-                self.volatile_measures.insert(key, v);
-                v
-            }
+    fn grouped_scalar(&self, b: &Body<'_>, body: Id) -> bool {
+        b.preorder(body).all(|n| match b.target(n) {
             Some(Target::Measure(m)) => {
-                let key = format!("model:{}", m.name);
-                if let Some(&v) = self.volatile_measures.get(&key) {
-                    return v;
+                // A copied model expression would bind to the query
+                // override instead of the deployed measure checked here.
+                if self.overrides.contains(&m.name.to_lowercase()) {
+                    return false;
                 }
-                self.volatile_measures.insert(key.clone(), true);
                 let Some(e) = self
                     .model
                     .tables
                     .iter()
                     .find(|t| t.name == m.table)
-                    .and_then(|t| t.measures.iter().find(|c| c.name == m.name))
-                    .and_then(|c| c.expression.as_ref())
+                    .and_then(|t| t.measures.iter().find(|v| v.name == m.name))
+                    .and_then(|v| v.expression.as_ref())
                 else {
-                    return true;
+                    return false;
                 };
-                let body = Body {
+                let source = Body {
                     text: e.text(),
                     bindings: bind(self.model, e.text(), SourceKind::Measure, Some(&m.table)),
-                    source: Source::Model {
-                        table: Some(m.table.clone()),
-                        object: m.name.clone(),
-                        property: "measure.expression".into(),
-                    },
+                    source: Source::Dax,
                     expression: Some(e),
                 };
-                let v = body
-                    .root()
-                    .is_ok_and(|r| self.volatile(&body, r, depth + 1));
-                self.volatile_measures.insert(key, v);
-                v
+                source.root().is_ok_and(|root| {
+                    source.preorder(root).all(|arg| {
+                        !matches!(
+                            source.target(arg),
+                            Some(Target::Measure(_) | Target::QueryMeasure(_))
+                        ) && simple_scalar(&source, arg)
+                    })
+                })
             }
-            _ => false,
+            Some(Target::QueryMeasure(_)) => false,
+            _ => simple_scalar(b, n),
         })
+    }
+
+    fn context_stability(&mut self, b: &Body<'_>, roots: &[Id]) -> Stability {
+        roots
+            .iter()
+            .map(|&id| self.volatility(b, id, 0))
+            .max()
+            .unwrap_or_default()
+    }
+
+    fn volatility(&mut self, b: &Body<'_>, root: Id, depth: usize) -> Stability {
+        use Stability::*;
+        if depth > 32 {
+            return Volatile;
+        }
+        let mut result = Stable;
+        for id in b.preorder(root) {
+            if b.kind(id) == N::CallExpression
+                && !matches!(
+                    b.target(id),
+                    Some(Target::Function(_) | Target::QueryFunction(_))
+                )
+            {
+                match lookup(b.call(id)).map(|f| f.volatility()) {
+                    Some(Volatility::Volatile) => return Volatile,
+                    Some(Volatility::Stable) => (),
+                    _ => result = result.max(Unknown),
+                }
+            }
+            let Some(target) = b.target(id) else { continue };
+            let key = match target {
+                Target::Measure(m) => Dependency::Measure(m.name.clone()),
+                Target::Function(name) => Dependency::Function(name.clone()),
+                Target::Variable(decl)
+                | Target::QueryMeasure(decl)
+                | Target::QueryFunction(decl)
+                | Target::QueryColumn(decl)
+                    if *decl != id =>
+                {
+                    let owner = match &b.source {
+                        Source::Model {
+                            object, property, ..
+                        } => Some(format!("{property}:{object}")),
+                        _ => None,
+                    };
+                    Dependency::Local(owner, *decl)
+                }
+                _ => continue,
+            };
+            let state = if let Some(&cached) = self.definitions.get(&key) {
+                cached
+            } else {
+                // A cycle cannot establish stability.
+                self.definitions.insert(key.clone(), Volatile);
+                let state = match &key {
+                    Dependency::Local(_, decl) => {
+                        let init = if matches!(target, Target::QueryColumn(_)) {
+                            column_producer(b, *decl)
+                        } else {
+                            b.bindings
+                                .syntax
+                                .declaration(*decl)
+                                .and_then(|d| d.initializer)
+                        };
+                        init.map_or(Volatile, |init| self.volatility(b, init, depth + 1))
+                    }
+                    Dependency::Measure(_) | Dependency::Function(_) => {
+                        self.model_volatility(target, depth + 1)
+                    }
+                };
+                self.definitions.insert(key, state);
+                state
+            };
+            result = result.max(state);
+            if result == Volatile {
+                return Volatile;
+            }
+        }
+        result
+    }
+
+    fn model_volatility(&mut self, target: &Target, depth: usize) -> Stability {
+        let (expression, kind, table, object, property) = match target {
+            Target::Measure(m) => (
+                self.model
+                    .tables
+                    .iter()
+                    .find(|t| t.name == m.table)
+                    .and_then(|t| t.measures.iter().find(|c| c.name == m.name))
+                    .and_then(|m| m.expression.as_ref()),
+                SourceKind::Measure,
+                Some(m.table.clone()),
+                &m.name,
+                "measure.expression",
+            ),
+            Target::Function(name) => (
+                self.model
+                    .functions
+                    .iter()
+                    .find(|f| &f.name == name)
+                    .and_then(|f| f.expression.as_ref()),
+                SourceKind::UdfBody,
+                None,
+                name,
+                "function.expression",
+            ),
+            _ => unreachable!(),
+        };
+        let Some(e) = expression else {
+            return Stability::Missing;
+        };
+        let body = Body {
+            text: e.text(),
+            bindings: bind(self.model, e.text(), kind, table.as_deref()),
+            source: Source::Model {
+                table,
+                object: object.clone(),
+                property: property.into(),
+            },
+            expression: Some(e),
+        };
+        body.root()
+            .map_or(Stability::Volatile, |r| self.volatility(&body, r, depth))
     }
 
     fn measure(
@@ -266,12 +373,10 @@ impl Collector<'_> {
                     .find(|t| t.name == id.table)
                     .and_then(|t| t.measures.iter().find(|m| m.name == id.name))
                     .ok_or_else(missing)?;
-                let e = measure.expression.as_ref().ok_or_else(|| {
-                    caller.unknown(
-                        reference,
-                        "Measure expression unavailable. Reading deployed definitions requires Write permission.",
-                    )
-                })?;
+                let e = measure
+                    .expression
+                    .as_ref()
+                    .ok_or_else(|| caller.unknown(reference, MISSING_BODY))?;
                 model_body = Body {
                     text: e.text(),
                     bindings: bind(self.model, e.text(), SourceKind::Measure, Some(&id.table)),
@@ -468,10 +573,15 @@ impl Collector<'_> {
                     N::BinaryExpression => {
                         Operation::Binary(items::operator(b, id).unwrap_or_default().into())
                     }
+                    N::PrefixUnaryExpression => Operation::Unary(
+                        items::operator(b, id)
+                            .unwrap_or_default()
+                            .to_ascii_uppercase(),
+                    ),
                     kind => Operation::Syntax(kind),
                 }
             };
-            out.operations.insert(handle.clone(), operation);
+            out.operations.push(operation);
             path.ids.push(handle);
             let mut frames = path.frames.clone();
             let partial_table = table
@@ -521,9 +631,12 @@ impl Collector<'_> {
                             || !children.iter().all(|child| child.independent_of(s)))
                 })
             });
+            let volatility = self.volatility(b, id, 0).max(path.stability);
             let refusal = if problem.is_some() {
                 problem
-            } else if path.volatile || self.volatile(b, id, 0) {
+            } else if volatility == Stability::Missing {
+                Some(b.unknown(id, MISSING_BODY))
+            } else if volatility == Stability::Volatile {
                 Some(b.reject(
                     id,
                     "probe-volatile",
@@ -603,10 +716,7 @@ impl Collector<'_> {
                 None
             };
             let at = out.nodes.len();
-            if b.preorder(id).any(|arg| {
-                b.kind(arg) == N::CallExpression
-                    && lookup(b.call(arg)).is_none_or(|f| f.volatility() == Volatility::Unknown)
-            }) {
+            if volatility == Stability::Unknown {
                 out.unclassified.insert(at);
             }
             path.parent = Some(at);
@@ -636,7 +746,11 @@ impl Collector<'_> {
         }
         path.ids.pop();
         let demand = if b.kind(id) == N::VariableExpression {
-            variable_demand(b, id, &children)
+            variable_demand(b, id, &children, |filters| {
+                out.visual.grouping.as_ref().is_some_and(|groups| {
+                    !groups.columns.is_empty() && groups.partial_context(self.model, b, filters)
+                })
+            })
         } else {
             HashMap::new()
         };
@@ -645,7 +759,7 @@ impl Collector<'_> {
             let (iterator, unsupported, len) = (path.iterator, path.unsupported, path.frames.len());
             let table_input = path.table_input;
             let keep_filter = path.keep_filter;
-            let volatile = path.volatile;
+            let stability = path.stability;
             let partial = path.partial;
             let inline = path.inline_scalar;
             let role = function
@@ -671,25 +785,27 @@ impl Collector<'_> {
                 {
                     path.partial |= groups.partial_context(self.model, b, &args[1..]);
                 }
-                path.volatile |= match (effect, i) {
+                path.stability = path.stability.max(match (effect, i) {
                     (Some(FilterEffect::Calculate | FilterEffect::Period), 0) => {
-                        args[1..].iter().any(|&a| self.volatile(b, a, 0))
+                        self.context_stability(b, &args[1..])
                     }
                     _ => match function.map(|f| f.iteration()) {
                         Some(Iteration::Rows { table, expressions })
                             if expressions.contains(&i) =>
                         {
-                            args.get(table).is_some_and(|&a| self.volatile(b, a, 0))
+                            args.get(table)
+                                .map(|&a| self.volatility(b, a, 0))
+                                .unwrap_or_default()
                         }
-                        _ => false,
+                        _ => Stability::Stable,
                     },
-                };
+                });
             }
             let slot = matches!(name, "CALCULATE" | "CALCULATETABLE") && i > 0;
             let filter = slot || (name == "KEEPFILTERS" && keep_filter.is_some());
             path.keep_filter = (slot && b.call(child) == "KEEPFILTERS").then_some(id);
             if path.keep_filter.is_some() {
-                path.volatile |= args[1..].iter().any(|&arg| self.volatile(b, arg, 0));
+                path.stability = path.stability.max(self.context_stability(b, &args[1..]));
             }
             path.table_input = (i == 0 && row_support.table_input)
                 || (filter
@@ -745,7 +861,7 @@ impl Collector<'_> {
                 path.unsupported = true;
             }
             let frame = if let Some((frame, tests)) = branch(b, id, &children, i) {
-                path.volatile |= tests.iter().any(|&test| self.volatile(b, test, 0));
+                path.stability = path.stability.max(self.context_stability(b, &tests));
                 if iterator && name == "IF" {
                     path.frames.push(Frame::CheckRows);
                 }
@@ -765,8 +881,13 @@ impl Collector<'_> {
                             match demand.get(&decl) {
                                 None => path.unsupported = true,
                                 Some(Demand::Always) => (),
-                                Some(Demand::When { marker, check_rows }) => {
-                                    path.volatile |= self.volatile(b, id, 0);
+                                Some(Demand::When {
+                                    marker,
+                                    check_rows,
+                                    partial,
+                                }) => {
+                                    path.stability = path.stability.max(self.volatility(b, id, 0));
+                                    path.partial |= partial;
                                     if iterator && *check_rows {
                                         path.frames.push(Frame::CheckRows);
                                     }
@@ -825,7 +946,7 @@ impl Collector<'_> {
             path.table_input = table_input;
             path.keep_filter = keep_filter;
             path.unsupported = unsupported;
-            path.volatile = volatile;
+            path.stability = stability;
             path.partial = partial;
             path.inline_scalar = inline;
         }
@@ -902,8 +1023,8 @@ fn branch(b: &Body<'_>, id: Id, args: &[Id], i: usize) -> Option<(Frame, Vec<Id>
         }
         (Guard::IfError, 1) => format!("ISERROR({first})"),
         (Guard::Divide, 2) => {
-            tests[0] = args[1];
-            format!("({})=0", b.raw(args[1]))
+            tests.push(args[1]);
+            format!("NOT ISBLANK({first}) && ({})=0", b.raw(args[1]))
         }
         (Guard::SelectedValue, 1) => format!("NOT HASONEVALUE({first})"),
         (Guard::ContainsRow, 1) => format!("NOT ISEMPTY({first})"),
@@ -948,13 +1069,22 @@ pub(super) const MAX_CONDITIONAL_USES: usize = 16;
 
 enum Demand {
     Always,
-    When { marker: String, check_rows: bool },
+    When {
+        marker: String,
+        check_rows: bool,
+        partial: bool,
+    },
 }
 
 // Walk backwards from RETURN. One eager use suffices. Otherwise every use
 // needs a marker: a missing path could be the only one taken. Only markers,
 // never the initializer, cross context transitions on the way to a use.
-fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand> {
+fn variable_demand(
+    b: &Body<'_>,
+    id: Id,
+    children: &[Id],
+    partial_context: impl Fn(&[Id]) -> bool,
+) -> HashMap<Id, Demand> {
     let mut uses = HashMap::new();
     for n in b.preorder(id) {
         if let Some(Target::Variable(decl)) = b.target(n) {
@@ -964,6 +1094,7 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
     let mut demand = HashMap::new();
     let mut guards: HashMap<Id, Vec<String>> = HashMap::new();
     let mut row_guards = HashSet::new();
+    let mut partial_guards = HashSet::new();
     let declarations: Vec<_> = b.bindings.syntax.declarations(id).collect();
     for (i, &root) in children.iter().enumerate().rev() {
         if let Some(decl) = declarations.get(i)
@@ -971,8 +1102,8 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
         {
             continue;
         }
-        let mut pending = vec![(root, Vec::new(), false, false)];
-        while let Some((n, frames, conditional, in_if)) = pending.pop() {
+        let mut pending = vec![(root, Vec::new(), false, false, false)];
+        while let Some((n, frames, conditional, in_if, partial)) = pending.pop() {
             if let Some(Target::Variable(decl)) = b.target(n) {
                 if !conditional {
                     demand.insert(*decl, Demand::Always);
@@ -984,6 +1115,9 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
                         }
                     }
                     guards.entry(*decl).or_default().push(marker);
+                    if partial {
+                        partial_guards.insert(*decl);
+                    }
                     if in_if && i == declarations.len() {
                         row_guards.insert(*decl);
                     }
@@ -1017,6 +1151,7 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
                 }
                 let mut path = frames.clone();
                 let mut guarded = conditional;
+                let mut split = partial;
                 if let Some((frame, _)) = branch(b, n, &args, i) {
                     guarded = true;
                     path.push(frame);
@@ -1029,8 +1164,15 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
                     })
                 {
                     path.push(transition(b, n, arg));
+                    split |= b.call(n) == "CALCULATE" && partial_context(&args[1..]);
                 }
-                pending.push((arg, path, guarded, in_if || (b.call(n) == "IF" && i > 0)));
+                pending.push((
+                    arg,
+                    path,
+                    guarded,
+                    in_if || (b.call(n) == "IF" && i > 0),
+                    split,
+                ));
             }
         }
     }
@@ -1044,7 +1186,14 @@ fn variable_demand(b: &Body<'_>, id: Id, children: &[Id]) -> HashMap<Id, Demand>
             } else {
                 format!("COALESCE({})", markers.join(","))
             };
-            demand.insert(decl, Demand::When { marker, check_rows });
+            demand.insert(
+                decl,
+                Demand::When {
+                    marker,
+                    check_rows,
+                    partial: partial_guards.contains(&decl),
+                },
+            );
         }
     }
     demand

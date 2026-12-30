@@ -107,14 +107,15 @@ and Build.
 
 Only the administrator-required error on `TMSCHEMA_MODEL` switches the
 loader to [visible names](src/visible.rs). One XMLA DAX request projects
-tables, group precedence, columns and measures. No definitions are inferred
+tables, group precedence, columns with visible types, and measure names. No definitions are inferred
 from missing rows or blank fields. `LiveModel::visible_only()` distinguishes
 this projection from a full load. Don't use it to infer dependencies,
 relationships, security rules, calendars, functions or calculation items.
 The restricted projection isn't cached. Full loads add no metadata requests.
 
-The restricted path checks `MDSCHEMA_CUBES.LAST_SCHEMA_UPDATE` around
-model-dependent work. A full data refresh left it unchanged; editing and
+The restricted path checks the base cube's `MDSCHEMA_CUBES.LAST_SCHEMA_UPDATE`
+around model-dependent work. Perspective rows name a `BASE_CUBE_NAME` and
+do not count as additional cubes. A full data refresh left it unchanged; editing and
 then restoring a measure changed it twice. A missing, ambiguous or changed
 stamp refuses the result. This is a drift check, not a transaction.
 

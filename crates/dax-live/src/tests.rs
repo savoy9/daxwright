@@ -108,6 +108,22 @@ fn live(text: &str) -> crate::LiveModel {
 }
 
 #[test]
+fn separator_in_names_cannot_hide_a_move_between_tables() {
+    let original = "table A\n\tmeasure 'B|C' = 1\ntable 'A|B'\n";
+    let candidate = folder("table A\ntable 'A|B'\n\tmeasure C = 1\n");
+    assert!(crate::Edits::between(&live(original), &candidate).is_err());
+}
+
+#[test]
+fn edits_reserve_generated_kpi_goal_names() {
+    let base = "table T\n\tmeasure K = 1\n\t\tkpi\n\t\t\ttargetExpression = 2\n\tmeasure M = 0\n";
+    let candidate = folder(&base.replace("M = 0", "M = [_K Goal]"));
+    let edits = crate::Edits::between(&live(base), &candidate).unwrap();
+    let query = "DEFINE MEASURE T[_K Goal] = 3 EVALUATE { [M] }";
+    assert!(crate::Query::prepare(crate::Dax::Query(query), &edits).is_err());
+}
+
+#[test]
 fn preview_compares_column_constraints_with_tom_defaults() {
     let base = "table T\n\tcolumn K\n\t\tdataType: int64\n\tmeasure M = 1\n";
     let defaults = base.replace("int64", "int64\n\t\tisNullable\n\t\tisUnique: false");

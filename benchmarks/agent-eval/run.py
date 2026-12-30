@@ -76,12 +76,15 @@ def trial(name, args, options, snapshot, output):
         answer = agent.stdout.strip()
         fenced = re.fullmatch(r"```(?:dax)?\s*\n(.*?)\n```", answer, re.I | re.S)
         expression = (fenced[1] if fenced else answer).strip()
+        if expression:
+            (output / f"{name}.dax").write_text(expression, encoding="utf-8")
         if not expression:
             failure = "no_answer"
+        elif (candidate := grade.candidate(expression)) is None:
+            failure = "invalid_expression"
         else:
-            (output / f"{name}.dax").write_text(expression, encoding="utf-8")
             try:
-                rows = grade.desktop(args.port, grade.query(task, expression))
+                rows = grade.desktop(args.port, grade.query(task, candidate))
             except (subprocess.SubprocessError, json.JSONDecodeError):
                 failure = "grader_error"
             else:

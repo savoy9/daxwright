@@ -206,7 +206,9 @@ two different cases:
   same-table keys include **both columns or neither** and whose scalar body
   cannot change filters except through that row transition. Simple
   aggregate measures qualify; explicit body filters, nested iterators and
-  unproven measure calls do not. Check the consumer even for its table
+  unproven measure calls do not. Apply the same check to `FILTER` predicates
+  and `TOPN` ranking expressions in the input. A copied model body must not
+  capture a query override. Check the consumer even for its table
   argument. Renamed outputs, level filters and calculation groups do not
   qualify for this exception.
 - A unique parent such as `SUMMARIZE(Dispatch,Dispatch[Depot],Dispatch[Sku])`
@@ -362,7 +364,9 @@ gives the checked count of visible values, including blank. Zero yields
 `noValues`, one `blankOperand`, and more than one `multipleValues`.
 Only a blank `RELATED` **key** with nonblank foreign
 keys on every captured input and an unambiguous active many-to-one
-relationship identifies a missing match. Nullable attributes alone do not.
+relationship identifies a missing match. An alternate key between the same
+tables leaves a gap because `USERELATIONSHIP` can change which key applies.
+Nullable attributes alone do not prove a missing match.
 Unsupported propagation, including opaque item transformations, leaves a gap.
 
 ### Reproduce the findings
@@ -524,12 +528,14 @@ Without an eager use, it checks each conditional use in its own context
 path is not a skipped path: if even one use is unaccounted for, the
 initializer is refused. In iterators the separate row check follows direct
 uses in `RETURN` through `IF` arms and `CALCULATE`, keeping skipped inputs
-separate from reached blanks. Unused definitions and demand through an
+separate from reached blanks. A partly grouped filter in a conditional
+use also limits the initializer probe. Unused definitions and demand through an
 unproven row context still have no certified value.
 
 The engine checks reachability for `&&`, `||`, `AND`, `OR`, `IF`, `IFERROR`,
 `SWITCH` tests and results, `COALESCE`, `SELECTEDVALUE`, single-value
-`CONTAINSROW` and literal `DIVIDE` fallbacks outside iterators. `IF.EAGER`
+`CONTAINSROW` and literal `DIVIDE` fallbacks outside iterators. A blank
+numerator skips the `DIVIDE` fallback even for a zero denominator. `IF.EAGER`
 arguments and `LOOKUPVALUE` search and alternate values run in the caller.
 A thrown error is not a scalar value. An unreached step is not a blank.
 
@@ -537,8 +543,9 @@ Period calculations such as `TOTALYTD` retain the call around argument zero;
 explicit date-set bounds run in the caller. A filter modifier or date table
 can supply context without being a selectable scalar or supported table.
 Omitted arguments stay omitted; dynamic formats do not replace
-native values. A returned expression containing an unclassified function is
-`degraded`. An argument whose context or reachability is unknown is refused
+native values. A returned expression depending on an unclassified function is
+`degraded`. Dependency checks follow measures, variables, computed query
+columns and user-defined functions. An argument whose context or reachability is unknown is refused
 locally. Unknown tuple lineage still blocks row probes. A changed original
 result invalidates even an otherwise stable sibling.
 

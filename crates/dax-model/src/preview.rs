@@ -27,7 +27,7 @@ impl Preview {
     }
 
     pub fn calculated_set(&mut self, table: &str, name: &str, expression: &str, dynamic: bool) {
-        let key = format!("set|{table}|{name}");
+        let key = crate::facts::path(&["set", table, name]);
         if expression.trim().is_empty() {
             self.unreadable.push(format!("{key}.expression"));
         }

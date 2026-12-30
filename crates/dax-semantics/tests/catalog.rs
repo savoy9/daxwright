@@ -4,6 +4,15 @@ use dax_semantics::{
 use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
+fn ambiguous_repeat_groups_need_syntax() {
+    // Two group keys and a name/value pair, or one key, one filter and a pair.
+    assert!(lookup("SUMMARIZECOLUMNS").unwrap().argument(1, 4).is_none());
+    let summarize = lookup("SUMMARIZE").unwrap();
+    assert_eq!(summarize.argument(0, 5).unwrap().kind, Kind::Table);
+    assert!(summarize.argument(2, 5).is_none());
+}
+
+#[test]
 fn service_calls_supply_the_two_non_discover_signatures() {
     let hash = lookup("hash").unwrap();
     assert_eq!(hash.returns, Return::Scalar);
@@ -327,5 +336,9 @@ fn unknown_is_not_stable_or_context_neutral() {
     assert_eq!(remote.volatility(), Volatility::Unknown);
     assert_eq!(remote.implicit_context(), ImplicitContext::Unknown);
     assert_eq!(lookup("RAND").unwrap().volatility(), Volatility::Volatile);
+    assert_eq!(
+        lookup("DATEVALUE").unwrap().volatility(),
+        Volatility::Volatile
+    );
     assert_eq!(lookup("SUM").unwrap().volatility(), Volatility::Stable);
 }

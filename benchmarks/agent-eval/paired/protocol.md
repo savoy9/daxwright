@@ -104,7 +104,11 @@ uv run --no-project python benchmarks\agent-eval\paired\pilot.py --pilot --out $
 positive and two targeted negative controls. The offline recording is
 fingerprinted against model text and control queries. Replay does not grade
 new answers. The pilot verifies the live positive against the recording
-again and checks the CLI version and binary digest on resume. Inspect the
+again. The current runner pins the effective task prompts, CLI version and
+binary digest on resume; older locks without prompts cannot be resumed.
+For numeric `test` cases, supply `kind` (`integer` or `double`) alongside
+`expected`; JSON number spelling does not specify the measure type. For
+blank, pass `expected: null`. Inspect the
 helper's deletion confirmations; if interrupted, use its printed run ID
 with `daxwright cleanup --fixture <run-id>` and confirm removal before
 continuing. Never publish the private output or connection details.

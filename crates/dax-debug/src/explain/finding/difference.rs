@@ -15,7 +15,7 @@ pub(super) fn pair_filters(left: &mut Analysis, right: &mut Analysis, shared_tem
     {
         return;
     }
-    let op = |a: &Analysis, i: usize| a.operations.get(a.nodes[i].path.last()?).cloned();
+    let op = |a: &Analysis, i: usize| a.operations.get(i).cloned();
     let keep = Some(Operation::Call("KEEPFILTERS", 1));
     let Some(at) = (0..plain.nodes.len()).find(|&i| op(kept, i) == keep && op(plain, i) != keep)
     else {
