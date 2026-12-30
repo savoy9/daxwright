@@ -1,12 +1,10 @@
-use crate::{load, read_folder, refused};
+use crate::{git, load, read_folder, refused};
 use dax_contract::impact::{Analysis, Gap, ImpactReport, Object};
 use dax_contract::{Outcome, Severity, Source};
 use dax_model::Load;
 use dax_semantics::impact::{ReferenceIndex, changes, select};
 use dax_semantics::load_diagnostics;
 use std::{path::Path, process::ExitCode};
-
-mod git;
 
 const USAGE: &str = "Expected impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder>]...";
 
