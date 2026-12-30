@@ -5,6 +5,14 @@ use crate::Return;
 // between join inputs so branching recursion is bounded too.
 pub(super) const SHAPE_BUDGET: usize = 64;
 
+fn kpi_parts(name: &str) -> Option<(&str, &str)> {
+    let (base, suffix) = name.strip_prefix('_')?.rsplit_once(' ')?;
+    ["Goal", "Status", "Trend"]
+        .iter()
+        .any(|s| same(suffix, s))
+        .then_some((base, suffix))
+}
+
 fn inferred_columns(t: &dax_model::Table) -> bool {
     t.columns.is_empty()
         && t.partitions
@@ -114,10 +122,10 @@ impl Binder<'_> {
                     })
                 }),
         );
-        if matched.is_some() || !name.starts_with('_') {
+        if matched.is_some() {
             return matched;
         }
-        let (base, suffix) = name[1..].rsplit_once(' ')?;
+        let (base, suffix) = kpi_parts(name)?;
         unique(
             self.model
                 .tables
@@ -183,6 +191,20 @@ impl Binder<'_> {
                         }),
                 )
             })
+    }
+
+    pub(super) fn possible_kpi(&self, member: NodeId, name: &str) -> bool {
+        let Some((base, _)) = kpi_parts(name) else {
+            return false;
+        };
+        let table = self.tree.nodes[member.index()]
+            .parent
+            .and_then(|p| self.tree.qualified_name(p))
+            .map(|(q, _)| self.value(q));
+        self.model.tables.iter().any(|t| {
+            table.as_ref().is_none_or(|q| same(q, &t.name))
+                && t.measures.iter().any(|m| same(base, &m.name))
+        })
     }
 
     pub(super) fn query_local_member(&self, member: NodeId) -> bool {

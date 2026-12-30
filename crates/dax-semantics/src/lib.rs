@@ -16,7 +16,9 @@ pub mod impact;
 mod model_lookup;
 
 pub use bind::*;
-pub use check::{Input, check, check_with_visibility, file_span, load_diagnostics};
+pub use check::{
+    Coverage, Input, check, check_with_coverage, check_with_visibility, file_span, load_diagnostics,
+};
 pub use model_lookup::lookup_model;
 
 /// Iterate in canonical (uppercase, ASCII) name order.

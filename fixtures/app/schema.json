@@ -1,0 +1,77 @@
+{
+  "tables": [
+    {
+      "name": "Dispatch",
+      "isHidden": false,
+      "isCalculationGroup": false
+    },
+    {
+      "name": "Parts",
+      "isHidden": false,
+      "isCalculationGroup": false
+    }
+  ],
+  "columns": [
+    {
+      "table": "Dispatch",
+      "name": "Fee",
+      "dataType": "Number",
+      "isKey": false,
+      "isHidden": false
+    },
+    {
+      "table": "Dispatch",
+      "name": "Sku",
+      "dataType": "int64",
+      "isKey": false,
+      "isHidden": false
+    },
+    {
+      "table": "Dispatch",
+      "name": "Units",
+      "dataType": "int64",
+      "isKey": false,
+      "isHidden": false
+    },
+    {
+      "table": "Parts",
+      "name": "Part",
+      "dataType": "string",
+      "sortByColumn": "Sku",
+      "isKey": false,
+      "isHidden": false
+    },
+    {
+      "table": "Parts",
+      "name": "Sku",
+      "dataType": "int64",
+      "isKey": true,
+      "isHidden": true
+    }
+  ],
+  "relationships": [
+    {
+      "fromTable": "Dispatch",
+      "fromColumn": "Sku",
+      "toTable": "Parts",
+      "toColumn": "Sku",
+      "fromCardinality": "Many",
+      "toCardinality": "One",
+      "crossFilterBehavior": "OneDirection",
+      "isActive": true
+    }
+  ],
+  "measures": [
+    {
+      "table": "Dispatch",
+      "name": "Total Fee",
+      "dataType": "Number"
+    },
+    {
+      "table": "Dispatch",
+      "name": "Total Units",
+      "dataType": "int64"
+    }
+  ],
+  "caseSensitive": false
+}

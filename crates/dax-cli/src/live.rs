@@ -3,7 +3,7 @@
 use crate::load;
 use dax_contract::{Budget, Cell, CommandResult, NodeId, Outcome};
 use dax_live::{Dax, Execution, Parameters, Runner};
-use dax_semantics::Input;
+use dax_semantics::{Coverage, Input};
 use std::path::Path;
 
 #[derive(Default)]
@@ -175,10 +175,10 @@ fn check(
 pub fn check_input(
     load: &dax_model::Load,
     input: Check<'_>,
-    visible_only: bool,
+    coverage: Coverage,
     parameters: &Parameters,
 ) -> CommandResult {
-    let check = |input| dax_semantics::check_with_visibility(load, input, visible_only);
+    let check = |input| dax_semantics::check_with_coverage(load, input, coverage);
     let (mut result, errors) = match input {
         Check::One(Input::Model) if !parameters.is_empty() => {
             return crate::refused("Parameters require query or expression input.".into());
@@ -253,7 +253,12 @@ fn check_loaded(
         model: live.model,
         diagnostics: Vec::new(),
     };
-    let mut result = check_input(&loaded, input, visible_only, parameters);
+    let coverage = if visible_only {
+        Coverage::Visible
+    } else {
+        Coverage::Full
+    };
+    let mut result = check_input(&loaded, input, coverage, parameters);
     if let Err(reason) = runner.remaining() {
         return runner.finish(Err(reason));
     }
@@ -278,7 +283,7 @@ fn check_loaded(
     result
 }
 
-fn add_check_note(result: &mut CommandResult, note: String) {
+pub(crate) fn add_check_note(result: &mut CommandResult, note: String) {
     match &mut result.outcome {
         Outcome::Ok { .. } => {
             result.outcome = Outcome::Degraded {

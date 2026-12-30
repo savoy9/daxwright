@@ -16,6 +16,7 @@ mod preview;
 mod query;
 mod rows;
 mod run;
+mod schema;
 mod visible;
 
 pub use cache::ServiceCache;
@@ -24,6 +25,7 @@ pub use parameters::Parameters;
 pub use query::{Dax, Query};
 pub use rows::Catalog;
 pub use run::{Cancellation, DEFAULT_BUDGET, Replays, Runner, Sessions, TypedResult, run};
+pub use schema::Schema;
 #[cfg(test)]
 mod tests;
 

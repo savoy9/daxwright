@@ -1,6 +1,13 @@
 use super::*;
 
 impl Binder<'_> {
+    pub(super) fn allows_calendar(&self, id: NodeId) -> bool {
+        matches!(
+            self.roles.get(&id),
+            Some(Kind::Calendar | Kind::DateSet | Kind::Reference)
+        )
+    }
+
     pub(super) fn diagnose(
         &mut self,
         id: NodeId,
@@ -40,6 +47,16 @@ impl Binder<'_> {
             code,
             severity,
             query_local: code == "unknown-member" && self.query_local_member(id),
+            outside_schema: match code {
+                "unknown-function" => Some("model function"),
+                "unknown-table" | "unknown-name" if self.allows_calendar(id) => {
+                    Some("possible calendar")
+                }
+                "unknown-member" if self.possible_kpi(id, name) => {
+                    Some("possible generated KPI measure")
+                }
+                _ => None,
+            },
             span: span.start as usize..span.end() as usize,
             message,
             suggestion,
