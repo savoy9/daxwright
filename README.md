@@ -23,7 +23,7 @@ output, [check what changed](docs/releases/v0.2.0.md#changes-for-callers).
 | [`impact`](docs/commands.md#trace-change-impact) | Find model and `.dax` query callers, or compare TMDL with another folder or Git revision offline. | CLI only, build from source |
 | [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. | Both |
 | [`lint`](docs/commands.md#lint-dax) | Flag risky DAX in models and app queries offline, using built-in rules or your team's YAML patterns. | CLI (including `.dax` files) and MCP `check` with `lint: true` |
-| [`format`](docs/commands.md#format-dax) | Format `.dax` queries or expressions offline, or check for differences without writing. `sum(T[C])+1` becomes `SUM ( T[C] ) + 1`. | CLI only, build from source |
+| [`format`](docs/commands.md#format-dax) | Format DAX in a TMDL model, `.dax` queries or individual expressions offline. Use `--check` to report differences without writing. | CLI only, build from source |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |
 | [`equiv`](docs/commands.md#compare-a-rewrite) | Compare measures or [whole queries](docs/commands.md#compare-whole-queries) and replay a mismatch. | Both |
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |

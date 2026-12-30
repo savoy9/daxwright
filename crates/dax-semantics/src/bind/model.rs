@@ -12,9 +12,46 @@ pub struct BoundExpression<'a> {
     pub bindings: Bindings,
 }
 
+/// A model DAX body and its owner, before parsing or binding.
+pub struct ModelExpression<'a> {
+    pub expression: &'a Expression,
+    pub kind: SourceKind,
+    pub table: Option<&'a str>,
+    pub object: &'a str,
+    pub property: &'static str,
+}
+
 /// Visit every DAX body, excluding partitions in other languages. Parse on
 /// demand so callers need not keep all the model's syntax trees resident.
 pub fn bind_model<'a>(model: &'a Model) -> impl Iterator<Item = BoundExpression<'a>> {
+    model_expressions(model).map(move |body| {
+        let ModelExpression {
+            expression,
+            kind,
+            table,
+            object,
+            property,
+        } = body;
+        let measure = table
+            .filter(|_| kind == SourceKind::Measure)
+            .map(|table| MeasureId {
+                table: table.into(),
+                name: object.into(),
+            });
+        BoundExpression {
+            expression,
+            kind,
+            table,
+            object,
+            property,
+            measure,
+            bindings: bind(model, expression.text(), kind, table),
+        }
+    })
+}
+
+/// Enumerate the same expressions and source kinds for syntax-only tools.
+pub fn model_expressions<'a>(model: &'a Model) -> impl Iterator<Item = ModelExpression<'a>> {
     use SourceKind::*;
     let mut inputs = Vec::new();
     for t in &model.tables {
@@ -137,19 +174,12 @@ pub fn bind_model<'a>(model: &'a Model) -> impl Iterator<Item = BoundExpression<
     inputs
         .into_iter()
         .filter_map(move |(table, kind, body, object, property)| {
-            let expression = body.as_ref()?;
-            let measure = table.filter(|_| kind == Measure).map(|table| MeasureId {
-                table: table.into(),
-                name: object.into(),
-            });
-            Some(BoundExpression {
-                expression,
+            Some(ModelExpression {
+                expression: body.as_ref()?,
                 kind,
                 table,
                 object,
                 property,
-                measure,
-                bindings: bind(model, expression.text(), kind, table),
             })
         })
 }
