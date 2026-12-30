@@ -8,8 +8,7 @@ the exit tests and the evidence so far. A command can be available before
 every test in its phase has passed.
 
 **Still open:** [permission and performance checks](#still-unknown), workspace
-discovery, storage statistics and TMDL export. The [formatter](commands.md#format-dax)
-handles queries and expressions, not yet [DAX inside TMDL](https://github.com/savoy9/daxwright/issues/75).
+discovery, storage statistics and TMDL export.
 The [agent pilot](../benchmarks/agent-eval/pilot.md) tested the grader without
 Daxwright. It doesn't establish gains in agent speed, cost or accuracy.
 
@@ -116,7 +115,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 |---|---|
 | `check` | What errors can be found without running this DAX? |
 | `lint` | Which DAX or relationships merit review under the team's rules? |
-| [`format`](commands.md#format-dax) | How would a standalone query or expression look under the team's formatting rules? |
+| [`format`](commands.md#format-dax) | Which model expressions or standalone queries need formatting? |
 | `lookup` | Where is this table, column or measure defined in TMDL? |
 | [`impact`](commands.md#trace-change-impact) | Which model objects and `.dax` queries depend on this object or changed between model versions? |
 | `run` | What does this query return? |

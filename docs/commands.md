@@ -15,7 +15,7 @@ in your client no longer prevents `check` from reading live metadata.
 |---|---|---|
 | [Check a model, expression or query](#check-dax) | `check` | Yes |
 | [Lint DAX and relationships offline](#lint-dax) | `lint` | Folder `check` with `lint: true` |
-| [Format queries and expressions offline](#format-dax) | `format` | No |
+| [Format model DAX, queries and expressions offline](#format-dax) | `format` | No |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Trace change impact](#trace-change-impact) | `impact` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
@@ -202,12 +202,17 @@ describe text, not the parameter values.
 
 ## Format DAX
 
-`format` is CLI only. A file holds a whole DAX query.
-A folder selects `.dax` files recursively. Both
-forms write in place. For a single expression use `--expression`. Text
-arguments and standard input write only DAX to standard output.
+`format` is CLI only. Give it a `.dax` query, a TMDL model folder or a
+single `.tmdl` file. For TMDL support, [build from source](../README.md#build-from-source)
+using `main` instead of the `v0.2.0` tag. A folder
+selects **both** kinds recursively, treating all its TMDL as one model.
+Files are formatted in place. Text arguments and standard input write
+only DAX to standard output.
 
 ```powershell
+daxwright format $model --check
+daxwright format $model --git HEAD
+daxwright format $model --against previous/definition
 daxwright format src/queries/orders.dax
 daxwright format src/queries --check
 daxwright format src/queries --git HEAD
@@ -223,18 +228,31 @@ The [DaxParse formatter](https://github.com/savoy9/DaxParse-RS/blob/v0.5.0/docs/
 changes spacing, line breaks and keyword and known function casing. It
 keeps comments and `@name` parameters, reparses its output and checks the
 tokens before returning text. This is not a semantic check or a lint fix.
-It does not edit TMDL.
 
-`--git <revision>` compares working files with committed files under the
-same path, ignoring LF versus CRLF checkout differences. `--against <folder>`
-compares the same relative paths in another folder (the same filename for a
-single file). Both select new and changed files, including untracked files,
-and format the whole selected query, not just edited lines.
+In TMDL, `measure Total = sum(T[C])+1` becomes `measure Total = SUM ( T[C] ) + 1`.
+The formatter uses the same DAX bodies as offline `check`, including calculated
+columns and tables, functions, calculation groups, role filters, detail rows,
+KPIs, data coverage and dynamic format strings. Supply the full folder when
+declarations or references span files. Existing blocks stay indented or fenced;
+an inline expression that needs several lines gets a fenced block, switching
+an explicit `expression:` to `expression =` if necessary. Before
+replacing a file, `format` rereads each edit and checks that all bytes outside
+the edits match, including M code, descriptions, properties and annotations.
 
-`--check` writes nothing and lists inputs that need formatting on standard
+`--git <revision>` compares against committed files under the input path;
+`--against <folder>` compares against an earlier folder. Both include new
+and untracked inputs. In a model folder the unit is **one expression**,
+matched by table, object and property, even across files. Changing a measure's
+format string won't reformat its value. Queries are compared by relative path
+and formatted as whole files. A single file uses the same filename in the
+baseline. Git checkout differences between LF and CRLF don't count.
+
+`--check` writes nothing and lists files and model objects that need formatting on standard
 error. Exit codes: 0 for success, 1 for differences in check mode, 2 for
-errors. A syntax error reports the input, line and column. An invalid or
-unwritable file stays unchanged; other files can still be formatted. Only
+errors. A DAX syntax error reports the input, line and column (relative to
+the expression for model DAX). Invalid expressions stay unchanged; valid
+siblings can still be formatted. A TMDL load error stops model edits. A
+failed round trip or write leaves that file unchanged. Only
 changed files are replaced. UTF-8 input keeps its optional BOM, line ending
 style and presence or absence of a final newline.
 

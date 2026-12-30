@@ -258,6 +258,7 @@ dependencies = [
  "dax-profile",
  "dax-semantics",
  "dax-test",
+ "dax-tmdl",
  "schemars",
  "serde",
  "serde_json",
