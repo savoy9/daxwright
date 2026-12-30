@@ -15,6 +15,9 @@ queries. It speeds up large reads, not necessarily small queries. If
 connections request compressed text XML (`Xpress`) instead. No request is
 replayed to switch formats. Binary can preserve a double's `-0`
 where text returns `0`; they compare equal in row keys and values.
+For XMLA `xsd:float`, text now rounds to single precision before widening
+to a double, just like binary XML. For example, `0.1` becomes
+`0.10000000149011612`. This does not change `xsd:double` values.
 
 The MCP server keeps up to eight idle service connections. Checkout is
 exclusive and requires less than a minute idle and the same Azure CLI token,
@@ -53,9 +56,11 @@ until replaced or the process exits. View As uses fresh options.
 ## What is read
 
 The [projection](src/rows.rs) selects fields from 19 typed TMSCHEMA readers
-in `xmla-rs` v0.7.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
+in `xmla-rs` v0.8.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
 Discover reads ID, PartitionID and Expression only when referenced. Object IDs
-join the rowsets, not names or row positions. Numeric enum decoding shares
+join the rowsets across the full unsigned 64-bit range, not names or row
+positions. The binding cache is in memory only. Test snapshots store query
+results, not XMLA object IDs. Numeric enum decoding shares
 the TOM values used by `dax-model`. Levels and calculation items use ordinals.
 Item ordinals may have gaps; unspecified ordinals (-1) retain their relative
 row order. Blank optional KPI bodies and permission filters mean no expression.
@@ -130,7 +135,8 @@ repeatable `--role <name>` and single `--as-user <UPN>`. With either option:
 
 - The driver verifies the user and exact requested role set when opening the
   query session. Match spelling and case. If the engine silently drops an
-  unknown role, the whole connection fails. Session loss ends the invocation;
+  unknown role or cannot confirm the role set unambiguously, the whole
+  connection fails. Session loss ends the invocation;
   start again to verify a fresh session. Never retry as the caller.
 - One verified session runs all DAX, including `DEFINE` overrides, sampling
   and replays. Both Desktop and the service accepted `DEFINE MEASURE` under

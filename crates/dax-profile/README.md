@@ -167,8 +167,10 @@ An oversized report falls back to compact without query text, with
 
 Each call creates and deletes its own trace. Eligible service calls reuse
 an [exclusive profiling session](../dax-live/), never an active trace.
-The MCP server serializes profiles of the same target, including cache
-clears. Waiting counts against the time budget. Other clients or workloads
+The MCP server serializes profiles, including cache clears, by Desktop
+port or service model name. Equal model names wait even across workspaces
+so an ID-qualified URL cannot bypass a profile using the plain URL.
+Waiting counts against the time budget. Other clients or workloads
 can still affect timings. `notifications/cancelled` or closing stdin
 stops the series without a reply. No further event waits start after
 cancellation is observed, but a wait already in progress can take up to
@@ -230,6 +232,10 @@ Compare the largest record counts with the size of your result; a large
 intermediate result can explain expensive formula engine work.
 
 ## Recovering a trace
+
+After a series, Daxwright explicitly stops the trace and waits for the
+subscriber to exit. If deletion fails, the command reports the failure
+and keeps the local ownership record for cleanup.
 
 Run `daxwright cleanup @target` from the same local account. Read
 `engine.cleanup.traces.removed` and `.active`. `--id <trace ID>` narrows

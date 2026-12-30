@@ -1,6 +1,7 @@
 //! Read-only XMLA metadata and bounded DAX execution.
 
 use dax_contract::Identity;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use xmla_rs::{AccessToken, ConnectOptions, Connection, Encoding, Error};
 
@@ -282,17 +283,27 @@ impl<'a> Target<'a> {
         sign_in: impl Fn() -> login::SignIn + Send + Sync + 'static,
     ) -> Result<Connection, Error> {
         match self {
-            Self::Service { workspace, model } => Connection::service(
-                workspace,
-                model,
-                move || {
-                    sign_in()
-                        .login()
-                        .map(|(token, _)| AccessToken::new(token))
-                        .map_err(login::SignInError)
-                },
-                &options,
-            ),
+            Self::Service { workspace, model } => {
+                // The driver redacts provider errors. Retain only our local
+                // sign-in diagnostic for this open, never Azure CLI output.
+                let reason = Arc::new(OnceLock::new());
+                let local_error = reason.clone();
+                let token = move || match sign_in().login() {
+                    Ok((token, _)) => Ok(AccessToken::new(token)),
+                    Err(why) => {
+                        local_error.get_or_init(|| why);
+                        Err(login::FAILED)
+                    }
+                };
+                Connection::service(workspace, model, token, &options).map_err(|error| {
+                    match (error, reason.get()) {
+                        (Error::Token(_), Some(why)) => {
+                            Error::Token(Box::new(login::SignInError(why.clone())))
+                        }
+                        (error, _) => error,
+                    }
+                })
+            }
             #[cfg(windows)]
             Self::Desktop(port) => Connection::desktop(port, &options),
             #[cfg(not(windows))]

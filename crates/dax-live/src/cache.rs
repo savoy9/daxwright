@@ -13,14 +13,20 @@ pub struct ServiceCache {
     idle: Mutex<Vec<(Key, Instant, Sessions)>>,
     login: Mutex<LoginState>,
     refreshed: Condvar,
-    profiles: Mutex<Vec<(String, String)>>,
+    profiles: Mutex<Vec<ProfileTarget>>,
     available: Condvar,
+}
+
+#[derive(Clone, PartialEq)]
+enum ProfileTarget {
+    Desktop(u16),
+    Service(String),
 }
 
 /// Do not overlap measurements or cache clears on the same model.
 pub struct ProfileSlot<'a> {
     cache: &'a ServiceCache,
-    model: (String, String),
+    model: ProfileTarget,
 }
 
 impl Drop for ProfileSlot<'_> {
@@ -185,7 +191,7 @@ impl Execution<'_> {
                 let connection = self
                     .target
                     .connect_options(options(timeout), move || sign_in.clone())
-                    .map_err(trace_error)?;
+                    .map_err(|e| trace_error(self.target, e))?;
                 return Ok((Sessions::new(connection, false), None));
             }
             return self
@@ -217,7 +223,7 @@ impl Execution<'_> {
         )
         .map_err(|e| {
             if trace {
-                trace_error(e)
+                trace_error(self.target, e)
             } else {
                 failure("XMLA connection", e)
             }
@@ -229,9 +235,15 @@ impl Execution<'_> {
     }
 }
 
-fn trace_error(e: Error) -> String {
+fn trace_error(target: Target<'_>, e: Error) -> String {
     match e {
         Error::Token(_) => failure("XMLA connection", e),
+        #[cfg(not(windows))]
+        Error::InvalidInput(_) if matches!(target, Target::Desktop(_)) => {
+            "Power BI Desktop requires Windows".into()
+        }
+        // InvalidInput can include the supplied address. Keep trace errors private.
+        Error::InvalidInput(_) if matches!(target, Target::Service { .. }) => "Check the workspace address and model name. If the workspace name is ambiguous, append \" - <workspace object ID>\" to the address.".into(),
         _ => "Cannot connect to the model. Check the address, sign-in and permissions.".into(),
     }
 }
@@ -284,13 +296,10 @@ impl ServiceCache {
         runner: &crate::Runner,
     ) -> Result<ProfileSlot<'_>, String> {
         let model = match target {
-            Target::Desktop(port) => (String::new(), port.to_string()),
-            Target::Service { workspace, model } => (
-                percent_encoding::percent_decode_str(workspace.trim().trim_end_matches('/'))
-                    .decode_utf8_lossy()
-                    .to_lowercase(),
-                model.to_lowercase(),
-            ),
+            Target::Desktop(port) => ProfileTarget::Desktop(port),
+            // The driver resolves workspace aliases only after we take the slot.
+            // Serialize equal model names, but never share sessions across URLs.
+            Target::Service { model, .. } => ProfileTarget::Service(model.to_lowercase()),
         };
         let mut active = self.profiles.lock().unwrap();
         while active.contains(&model) {
@@ -422,6 +431,44 @@ mod tests {
     }
 
     #[test]
+    fn trace_connections_keep_the_workspace_fix_without_echoing_input() {
+        let target = Target::Service {
+            workspace: "private-address",
+            model: "M",
+        };
+        let hint = trace_error(
+            target,
+            Error::InvalidInput("ambiguous workspace name".into()),
+        );
+        assert!(hint.contains(" - <workspace object ID>"));
+        let invalid = trace_error(
+            target,
+            Error::InvalidInput("malformed private-address".into()),
+        );
+        assert!(!invalid.contains("private-address"));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn desktop_trace_reports_the_platform_requirement() {
+        let target = Execution::from(Target::Desktop(1));
+        let result = target.acquire(Duration::from_secs(1), 1000, true);
+        assert!(matches!(result, Err(why) if why.contains("requires Windows")));
+    }
+
+    #[test]
+    fn service_open_preserves_local_sign_in_failures_despite_driver_redaction() {
+        let target = Execution::from(Target::Service {
+            workspace: "powerbi://api.powerbi.com/v1.0/myorg/Example",
+            model: "M",
+        });
+        for trace in [false, true] {
+            let result = target.acquire(Duration::ZERO, 0, trace);
+            assert!(matches!(result, Err(why) if why.contains(crate::run::TIMEOUT)));
+        }
+    }
+
+    #[test]
     fn sign_in_waiters_can_stop_independently_and_share_one_refresh() {
         use crate::Cancellation;
         use std::sync::mpsc;
@@ -471,6 +518,27 @@ mod tests {
         );
         drop(slot);
         assert!(cache.profile_slot(Target::Desktop(1), &runner).is_ok());
+    }
+
+    #[test]
+    fn qualified_and_plain_addresses_share_the_profile_slot() {
+        let cache = ServiceCache::default();
+        let runner = crate::Runner::new(crate::DEFAULT_BUDGET);
+        let plain = "powerbi://api.powerbi.com/v1.0/myorg/Example";
+        let qualified =
+            "powerbi://api.powerbi.com/v1.0/myorg/Example - 00000000-0000-0000-0000-000000000001";
+        let target = |workspace, model| Target::Service { workspace, model };
+        let _slot = cache.profile_slot(target(plain, "M"), &runner).unwrap();
+        let _other = cache
+            .profile_slot(target(qualified, "Other"), &runner)
+            .unwrap();
+        let short = crate::Runner::new(dax_contract::Budget {
+            time_ms: 5,
+            ..crate::DEFAULT_BUDGET
+        });
+        assert!(
+            matches!(cache.profile_slot(target(qualified, "m"), &short), Err(why) if why == crate::run::TIMEOUT)
+        );
     }
 
     #[test]

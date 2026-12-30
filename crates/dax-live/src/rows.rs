@@ -7,11 +7,20 @@ use xmla_rs::{
     tmschema::{self as tm, MetadataRow},
 };
 
-type Id = i64;
+pub(super) type Id = u64;
 type Ref = Option<Id>;
 type Text = Option<String>;
 type Number = Option<i64>;
 type Flag = Option<bool>;
+
+// Raw Discover represents unsignedLong values above i64::MAX as decimals.
+pub(super) fn raw_id(value: &Value) -> Option<Id> {
+    match value {
+        Value::Integer(n) => (*n).try_into().ok(),
+        Value::Decimal(n) if n.is_integer() => (*n).try_into().ok(),
+        _ => None,
+    }
+}
 
 /// Compatibility evidence for one XMLA catalog, not the TMSCHEMA_MODEL name.
 #[derive(Clone, PartialEq)]
@@ -165,8 +174,8 @@ projection! {
         description: Text, expression: Text, format_string_definition_id: Ref }
     selections: CalculationExpression { id: Id, calculation_group_id: Id, selection_mode: Number,
         expression: Text, format_string_definition_id: Ref }
-    formats: FormatStringDefinition { id: Id, object_id: Id, object_type: Id, expression: Text }
-    details: DetailRowsDefinition { id: Id, object_id: Id, object_type: Id, expression: Text }
+    formats: FormatStringDefinition { id: Id, object_id: Id, object_type: i64, expression: Text }
+    details: DetailRowsDefinition { id: Id, object_id: Id, object_type: i64, expression: Text }
     kpis: Kpi { id: Id, measure_id: Id, target_expression: Text, status_expression: Text, trend_expression: Text }
     roles: Role { id: Id, name: String, model_permission: Number }
     table_permissions: TablePermission { id: Id, role_id: Id, table_id: Id, filter_expression: Text, metadata_permission: Number }
@@ -232,26 +241,40 @@ fn coverage(c: &mut Connection) -> Result<Vec<Coverage>, String> {
     let (id, parent, expression) = (column("ID")?, column("PartitionID")?, column("Expression")?);
     set.rows
         .iter()
-        .map(
-            |row| match (row.get(id), row.get(parent), row.get(expression)) {
-                (
-                    Some(Value::Integer(id)),
-                    Some(Value::Integer(partition_id)),
-                    Some(Value::Text(text)),
-                ) => Ok(Coverage {
-                    id: *id,
-                    partition_id: *partition_id,
+        .map(|row| {
+            match (
+                row.get(id).and_then(raw_id),
+                row.get(parent).and_then(raw_id),
+                row.get(expression),
+            ) {
+                (Some(id), Some(partition_id), Some(Value::Text(text))) => Ok(Coverage {
+                    id,
+                    partition_id,
                     expression: text.clone(),
                 }),
                 _ => Err(format!("{NAME}: missing or invalid partition coverage")),
-            },
-        )
+            }
+        })
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn raw_discover_ids_must_be_exact_unsigned_integers() {
+        let decimal = |text: &str| Value::Decimal(text.parse().unwrap());
+        assert_eq!(raw_id(&Value::Integer(42)), Some(42));
+        assert_eq!(raw_id(&decimal("18446744073709551615")), Some(u64::MAX));
+        for value in [
+            Value::Integer(-1),
+            decimal("1.5"),
+            decimal("18446744073709551616"),
+        ] {
+            assert_eq!(raw_id(&value), None);
+        }
+    }
 
     #[test]
     fn compatibility_only_exempts_features_below_their_minimum() {

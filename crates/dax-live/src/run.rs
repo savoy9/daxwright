@@ -454,6 +454,7 @@ impl Sessions {
 pub struct Runner {
     cancellation: Cancellation,
     connected: bool,
+    preflight_identity: Option<dax_contract::Identity>,
     parameters: Parameters,
     start: Instant,
     report: EngineReport,
@@ -475,6 +476,7 @@ impl Runner {
         Self {
             cancellation: Cancellation::default(),
             connected: false,
+            preflight_identity: None,
             parameters: Parameters::default(),
             start: Instant::now(),
             report: EngineReport {
@@ -978,7 +980,10 @@ impl Runner {
         if self.connected || self.report.used.queries != 0 {
             return Err("Setup must precede query execution.".into());
         }
-        self.report.identity = execution.identity.clone();
+        // Setup charges queries as the owner. Pin the requested identity for
+        // the next open, but don't report it until the driver confirms it.
+        self.preflight_identity = execution.identity.clone();
+        self.report.identity = None;
         let mut setup = Self::new(self.report.budget);
         setup.start = self.start;
         let result = work(&mut setup);
@@ -1320,13 +1325,18 @@ impl Runner {
                     .into(),
             );
         }
-        if self.report.used.queries != 0 && self.report.identity != execution.identity {
+        let expected = self
+            .preflight_identity
+            .as_ref()
+            .or(self.report.identity.as_ref());
+        if self.report.used.queries != 0 && expected != execution.identity.as_ref() {
             return Err("Cannot change the query identity during an invocation.".into());
         }
         self.cancellation = execution.cancellation.clone();
         let (mut sessions, key) =
             execution.acquire(self.remaining()?, self.report.budget.time_ms, false)?;
         self.parameters = execution.parameters;
+        self.preflight_identity = None;
         self.report.identity = execution.identity;
         self.connected = true;
         let result = self.remaining().and_then(|_| work(self, &mut sessions));
@@ -1549,6 +1559,26 @@ mod tests {
             handle
                 .interruptible::<()>(Duration::from_secs(1), || panic!(), || panic!())
                 .is_err()
+        );
+    }
+
+    #[test]
+    fn failed_view_as_after_owner_setup_never_reports_an_unverified_identity() {
+        let target = crate::Target::Service {
+            workspace: "invalid",
+            model: "T",
+        };
+        let restricted = target.view_as(vec!["East".into()], None);
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        runner
+            .preflight(&restricted, |setup| setup.begin())
+            .unwrap();
+        let switched = runner.with_connection(target, |_, _| Ok(()));
+        assert!(switched.unwrap_err().contains("identity"));
+        let failed = runner.with_connection(restricted, |_, _| Ok(()));
+        assert!(
+            matches!(runner.finish(failed).outcome, Outcome::Refused { reason, engine: Some(usage) }
+            if reason.starts_with("XMLA impersonation:") && usage.identity.is_none())
         );
     }
 

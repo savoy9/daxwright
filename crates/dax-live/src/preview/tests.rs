@@ -142,6 +142,42 @@ fn capture(extra: &mut Extra, name: &str, fields: &[&str], rows: &[Vec<Value>]) 
 }
 
 #[test]
+fn unsigned_discover_ids_join_to_columns_and_calculated_sets() {
+    let id = Value::Decimal(u64::MAX.into());
+    let mut extra = Extra::new(1705);
+    capture(
+        &mut extra,
+        tm::Column::ROWSET,
+        &[
+            "ID",
+            "ExpressionContext",
+            "AlternateOfID",
+            "RelatedColumnDetailsID",
+        ],
+        &[vec![id.clone(), Integer(2), Blank, Blank]],
+    )
+    .unwrap();
+    assert_eq!(extra.contexts[&u64::MAX], Some(2));
+    let fields = ["TableID", "Name", "Expression", "IsDynamic"];
+    let mut preview = Preview::default();
+    sets(
+        &mut preview,
+        &BTreeMap::from([(u64::MAX, "T")]),
+        |name| fields.iter().position(|&f| f == name),
+        &[vec![
+            id,
+            Text("S".into()),
+            Text("{1}".into()),
+            Boolean(true),
+        ]],
+    )
+    .unwrap();
+    let mut expected = Preview::default();
+    expected.calculated_set("T", "S", "{1}", true);
+    assert_eq!(preview.fields, expected.fields);
+}
+
+#[test]
 fn supplemental_ids_resolve_to_the_same_settings_as_tmdl() {
     let load = dax_model::load_tmdl([(
         "model.tmdl",
