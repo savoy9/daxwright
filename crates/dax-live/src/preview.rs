@@ -1,7 +1,7 @@
 //! Edit-only settings. Resolve IDs before discarding the binding rows. Do not
 //! request shared M, provider details, refresh policies or role membership.
 use crate::rows::Rows;
-use dax_model::Preview;
+use dax_model::{Preview, facts};
 use std::collections::BTreeMap;
 use xmla_rs::{
     Connection, DiscoverRequest, Rowset, Value,
@@ -139,7 +139,7 @@ impl Extra {
             p.put(
                 "model",
                 "defaultMeasure",
-                &format!("{}|{}", table(m.table_id)?, m.name),
+                &facts::path(&[table(m.table_id)?, &m.name]),
             );
         }
         for t in &rows.tables {
@@ -170,7 +170,7 @@ impl Extra {
                 "column",
                 "name",
             )?;
-            let path = format!("{}|{name}", table(col.table_id)?);
+            let path = facts::path(&[table(col.table_id)?, name]);
             let key = format!("column|{path}");
             required(col.is_nullable, &key, "isNullable")?;
             required(col.is_unique, &key, "isUnique")?;
@@ -206,7 +206,11 @@ impl Extra {
             reader.sets(p, &tables)?;
         }
         for v in reader.read::<tm::Variation>()? {
-            let key = format!("variation|{}|{}", column(v.column_id)?, v.name);
+            let key = format!(
+                "variation|{}|{}",
+                column(v.column_id)?,
+                facts::path(&[&v.name])
+            );
             p.put(
                 &key,
                 "isDefault",
@@ -229,7 +233,7 @@ impl Extra {
                 p.put(
                     &key,
                     "defaultHierarchy",
-                    &format!("{}|{}", table(h.table_id)?, h.name),
+                    &facts::path(&[table(h.table_id)?, &h.name]),
                 );
             }
             if let Some(id) = present(v.default_column_id) {
@@ -306,7 +310,7 @@ impl Extra {
                     "calendarColumnGroup",
                     "calendar",
                 )?;
-                let key = format!("calendar|{}|{}", table(cal.table_id)?, cal.name);
+                let key = facts::path(&["calendar", table(cal.table_id)?, &cal.name]);
                 let unit = label(g.time_unit, UNITS, &key, "timeUnit")?;
                 let mut primary = None;
                 let mut associated = Vec::new();

@@ -27,7 +27,7 @@ fn preview_facts(model: &Model) -> Result<facts::Facts, String> {
         // Refresh can replace a single folder partition with many service ranges.
         for p in &t.partitions {
             if source_backed(p.kind) {
-                facts.remove(&format!("partition|{}|{}", t.name, p.name));
+                facts.remove(&facts::path(&["partition", &t.name, &p.name]));
             }
         }
         // Calculated table columns map to the output of a DAX expression.
@@ -35,7 +35,7 @@ fn preview_facts(model: &Model) -> Result<facts::Facts, String> {
             for c in &t.columns {
                 if !c.is_calculated_table_column && c.expression.is_none() {
                     facts
-                        .get_mut(&format!("column|{}|{}", t.name, c.name))
+                        .get_mut(&facts::path(&["column", &t.name, &c.name]))
                         .expect("extracted column")
                         .remove("sourceColumn");
                 }
@@ -52,13 +52,13 @@ fn comparable(model: &Model) -> Result<facts::Facts, String> {
         for p in &t.partitions {
             if p.kind == PartitionKind::M {
                 facts
-                    .get_mut(&format!("partition|{}|{}", t.name, p.name))
+                    .get_mut(&facts::path(&["partition", &t.name, &p.name]))
                     .expect("extracted partition")
                     .remove("expression");
             }
         }
         for c in &t.columns {
-            let key = format!("column|{}|{}", t.name, c.name);
+            let key = facts::path(&["column", &t.name, &c.name]);
             let fields = facts.get_mut(&key).expect("extracted column");
             if c.is_unique {
                 fields.insert("isUnique".into(), "true".into());
@@ -159,18 +159,25 @@ pub struct Edits<'a> {
 }
 
 impl<'a> Edits<'a> {
+    fn reserve_names(&mut self, model: &Model) {
+        for table in &model.tables {
+            self.model_names.insert(table.name.to_lowercase());
+            self.model_names
+                .extend(table.columns.iter().map(|c| c.name.to_lowercase()));
+            for m in &table.measures {
+                self.model_names.insert(m.name.to_lowercase());
+                if m.kpi_target.is_some() {
+                    self.model_names
+                        .insert(format!("_{} goal", m.name.to_lowercase()));
+                }
+            }
+        }
+    }
+
     /// A compiler without a function catalog needs the model functions in DEFINE.
     pub fn model_functions(model: &'a Model) -> Result<Self, String> {
         let mut edits = Self::default();
-        for table in &model.tables {
-            edits.model_names.insert(table.name.to_lowercase());
-            edits
-                .model_names
-                .extend(table.columns.iter().map(|c| c.name.to_lowercase()));
-            edits
-                .model_names
-                .extend(table.measures.iter().map(|m| m.name.to_lowercase()));
-        }
+        edits.reserve_names(model);
         for f in &model.functions {
             if !edits.model_names.insert(f.name.to_lowercase()) {
                 return Err("Duplicate model function.".into());
@@ -186,6 +193,15 @@ impl<'a> Edits<'a> {
 
     pub fn definition_count(&self) -> usize {
         self.definitions.len()
+    }
+
+    /// Includes unchanged definitions reissued because they depend on an edit.
+    pub fn overrides(&self, target: &Target) -> bool {
+        self.definitions.iter().any(|d| match target {
+            Target::Measure(m) => d.table == Some(m.table.as_str()) && d.name == m.name,
+            Target::Function(name) => d.table.is_none() && d.name == name,
+            _ => false,
+        })
     }
 
     /// All query-scoped measure definitions, including transitive callers.
@@ -252,7 +268,7 @@ impl<'a> Edits<'a> {
             }
             for r in bindings.syntax.references(text) {
                 let dependency = match bindings.target(r.node) {
-                    Some(Target::Measure(m)) => format!("measure|{}|{}", m.table, m.name),
+                    Some(Target::Measure(m)) => facts::path(&["measure", &m.table, &m.name]),
                     Some(Target::Function(name)) => format!("function|{name}"),
                     None | Some(Target::Unresolved | Target::Unknown | Target::Ambiguous) => {
                         return Err(format!(
@@ -284,16 +300,12 @@ impl<'a> Edits<'a> {
                 continue;
             }
             let owner = if let Some(m) = &body.measure {
-                format!("measure|{}|{}", m.table, m.name)
+                facts::path(&["measure", &m.table, &m.name])
             } else if body.kind == SourceKind::UdfBody {
                 format!("function|{}", body.object)
             } else {
-                let key = format!(
-                    "{}|{}|{}",
-                    body.property,
-                    body.table.unwrap_or_default(),
-                    body.object
-                );
+                let key =
+                    facts::path(&[body.property, body.table.unwrap_or_default(), body.object]);
                 fixed.insert(key.clone());
                 key
             };
@@ -323,13 +335,10 @@ impl<'a> Edits<'a> {
                 }
             }
         }
+        self.reserve_names(model);
         for table in &model.tables {
-            self.model_names.insert(table.name.to_lowercase());
-            self.model_names
-                .extend(table.columns.iter().map(|c| c.name.to_lowercase()));
             for m in &table.measures {
-                self.model_names.insert(m.name.to_lowercase());
-                let key = format!("measure|{}|{}", table.name, m.name);
+                let key = facts::path(&["measure", &table.name, &m.name]);
                 if added.contains(&key)
                     && (m.is_hidden || m.data_type.is_some() || m.format_string.is_some())
                 {

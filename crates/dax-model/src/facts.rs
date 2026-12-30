@@ -7,6 +7,24 @@ use core::fmt::Debug;
 type Fields = BTreeMap<String, String>;
 pub type Facts = BTreeMap<String, Fields>;
 
+/// Join name components without letting a literal separator change the path.
+pub fn path(parts: &[&str]) -> String {
+    let mut out = String::new();
+    for (i, part) in parts.iter().enumerate() {
+        if i != 0 {
+            out.push('|');
+        }
+        for c in part.chars() {
+            match c {
+                '~' => out.push_str("~0"),
+                '|' => out.push_str("~1"),
+                _ => out.push(c),
+            }
+        }
+    }
+    out
+}
+
 fn value(fields: &mut Fields, key: &str, text: &str) {
     if !text.is_empty() {
         fields.insert(key.into(), text.into());
@@ -42,7 +60,7 @@ fn named(facts: &mut Facts, key: String) -> Result<&mut Fields, String> {
 fn endpoint(column: &Option<ColumnRef>) -> String {
     column
         .as_ref()
-        .map_or_else(|| "|".into(), |c| format!("{}|{}", c.table, c.column))
+        .map_or_else(|| "|".into(), |c| path(&[&c.table, &c.column]))
 }
 
 pub fn extract(m: &Model) -> Result<Facts, String> {
@@ -55,7 +73,7 @@ pub fn extract(m: &Model) -> Result<Facts, String> {
     value(
         named(&mut facts, "order|tables".into())?,
         "value",
-        &names.join("|"),
+        &path(&names),
     );
     for t in &m.tables {
         table(&mut facts, t)?;
@@ -100,16 +118,13 @@ pub fn extract(m: &Model) -> Result<Facts, String> {
         let f = named(&mut facts, format!("role|{}", role.name))?;
         enumeration(f, "permission", role.permission);
         for t in &role.tables {
-            let f = named(
-                &mut facts,
-                format!("tablePermission|{}|{}", role.name, t.table),
-            )?;
+            let f = named(&mut facts, path(&["tablePermission", &role.name, &t.table]))?;
             expression(f, "expression", &t.filter);
             enumeration(f, "metadata", t.metadata);
             for c in &t.columns {
                 let f = named(
                     &mut facts,
-                    format!("columnPermission|{}|{}|{}", role.name, t.table, c.column),
+                    path(&["columnPermission", &role.name, &t.table, &c.column]),
                 )?;
                 enumeration(f, "metadata", c.metadata);
             }
@@ -137,7 +152,7 @@ fn table(facts: &mut Facts, t: &Table) -> Result<(), String> {
             .map(|c| c.name.as_str())
             .collect();
         names.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
-        names.join("|")
+        path(&names)
     };
     value(f, "keys", &names(|c| c.is_key));
     value(
@@ -146,7 +161,7 @@ fn table(facts: &mut Facts, t: &Table) -> Result<(), String> {
         &names(|c| c.is_calculated_table_column),
     );
     for c in &t.columns {
-        let f = named(facts, format!("column|{name}|{}", c.name))?;
+        let f = named(facts, path(&["column", name, &c.name]))?;
         value(
             f,
             "description",
@@ -179,7 +194,7 @@ fn table(facts: &mut Facts, t: &Table) -> Result<(), String> {
         expression(f, "expression", &c.expression);
     }
     for m in &t.measures {
-        let f = named(facts, format!("measure|{name}|{}", m.name))?;
+        let f = named(facts, path(&["measure", name, &m.name]))?;
         value(
             f,
             "description",
@@ -207,20 +222,27 @@ fn table(facts: &mut Facts, t: &Table) -> Result<(), String> {
         expression(f, "kpiTrend", &m.kpi_trend);
     }
     for h in &t.hierarchies {
-        let f = named(facts, format!("hierarchy|{name}|{}", h.name))?;
+        let f = named(facts, path(&["hierarchy", name, &h.name]))?;
         flag(f, "isHidden", h.is_hidden);
         let levels: Vec<_> = h
             .levels
             .iter()
-            .map(|l| format!("{}={}", l.name, l.column.as_deref().unwrap_or_default()))
+            .map(|l| {
+                let component = |name: &str| path(&[name]).replace('=', "~2");
+                format!(
+                    "{}={}",
+                    component(&l.name),
+                    component(l.column.as_deref().unwrap_or_default())
+                )
+            })
             .collect();
         value(f, "levels", &levels.join("|"));
     }
     for c in &t.calendars {
-        named(facts, format!("calendar|{name}|{}", c.name))?;
+        named(facts, path(&["calendar", name, &c.name]))?;
     }
     for p in &t.partitions {
-        let f = named(facts, format!("partition|{name}|{}", p.name))?;
+        let f = named(facts, path(&["partition", name, &p.name]))?;
         if p.kind != PartitionKind::M {
             enumeration(f, "kind", p.kind);
         }
@@ -243,7 +265,7 @@ fn table(facts: &mut Facts, t: &Table) -> Result<(), String> {
             }
         }
         for (ordinal, i) in g.items.iter().enumerate() {
-            let f = named(facts, format!("calcItem|{name}|{}", i.name))?;
+            let f = named(facts, path(&["calcItem", name, &i.name]))?;
             value(f, "ordinal", &ordinal.to_string());
             value(
                 f,

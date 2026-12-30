@@ -18,6 +18,7 @@ pub(super) struct Shape {
     open: bool,
     /// Shape clauses and visual calculations cannot fall back to model measures.
     pub(super) visual_scope: bool,
+    pub(super) model_columns: bool,
 }
 
 struct Field {
@@ -69,6 +70,26 @@ impl Shape {
 }
 
 impl Binder<'_> {
+    // Shapes are collected before references are bound (including forward
+    // DEFINE references). An unnamed projection points to its source argument
+    // until that argument has been resolved in its original scope.
+    pub(super) fn projection(&self, mut source: NodeId) -> Option<Target> {
+        for _ in 0..SHAPE_BUDGET {
+            match self.targets.get(&source) {
+                Some(Target::QueryColumn(next))
+                    if self.refs.contains_key(next) && self.roles.contains_key(next) =>
+                {
+                    source = *next;
+                }
+                Some(t @ (Target::Column { .. } | Target::QueryColumn(_) | Target::Unresolved)) => {
+                    return Some(t.clone());
+                }
+                _ => return None,
+            }
+        }
+        Some(Target::Unresolved)
+    }
+
     fn measure(&self, name: &str, table: Option<&str>) -> Option<Target> {
         if let Some(target) = self.definition(name, N::MeasureDefinition) {
             return table
@@ -189,7 +210,7 @@ impl Binder<'_> {
                             q,
                             table
                                 .and_then(|t| self.table(t))
-                                .unwrap_or(Target::QueryTable(scope)),
+                                .unwrap_or(Target::Unresolved),
                         );
                     }
                     return self.diagnose(member, name, target, "unknown-member", None);
@@ -231,17 +252,27 @@ impl Binder<'_> {
             }
             self.targets.insert(q, qualifier);
             let column = self.column(table, name);
-            if variation {
-                column
-            } else {
-                column.or_else(|| self.measure(name, Some(table)))
+            match column {
+                None | Some(Target::Unresolved) if !variation => {
+                    self.measure(name, Some(table)).or(column)
+                }
+                _ => column,
             }
         } else if variation {
             home.and_then(|t| self.column(t, name))
         } else {
             let column = || home.and_then(|t| self.column(t, name));
             let measure = || self.measure(name, None);
-            if matches!(self.roles.get(&id), Some(Kind::Column | Kind::GroupBy)) {
+            if matches!(
+                self.roles.get(&id),
+                Some(
+                    Kind::Column
+                        | Kind::GroupBy
+                        | Kind::TableOrColumnRef
+                        | Kind::ColumnOrTable
+                        | Kind::DateSet
+                )
+            ) {
                 column().or_else(measure)
             } else {
                 measure().or_else(column)
@@ -288,7 +319,10 @@ impl Binder<'_> {
                 .callee(id)
                 .and_then(|c| self.builtin(c))
                 .is_none_or(|f| {
-                    !matches!(f.returns, Return::Scalar | Return::Never | Return::Modifier)
+                    !matches!(
+                        f.returns,
+                        Return::Scalar | Return::Never | Return::Modifier | Return::Clause
+                    )
                 }),
             N::IdentifierName
             | N::QuotedName
@@ -336,6 +370,7 @@ impl Binder<'_> {
                         .collect(),
                     open: inferred_columns(t),
                     visual_scope: false,
+                    model_columns: true,
                 }
             }
             _ => Shape::unknown(),
@@ -408,11 +443,61 @@ impl Binder<'_> {
         }
     }
 
+    pub(super) fn string_literal(&self, n: NodeId) -> bool {
+        self.kind(n) == N::LiteralExpression
+            && self
+                .tree
+                .children(n)
+                .first()
+                .and_then(|c| c.token())
+                .is_some_and(|t| self.tree.tokens[t.index()].kind == TokenKind::StringLiteralToken)
+    }
+
+    pub(super) fn grouping_row(&self, args: &[Option<NodeId>]) -> Shape {
+        let mut row = Shape::default();
+        for &n in args.iter().flatten() {
+            self.project(&mut row, n);
+        }
+        row
+    }
+
+    fn project(&self, row: &mut Shape, n: NodeId) {
+        let n = self.unwrapped(n);
+        if let Some(r) = self.refs.get(&n)
+            && matches!(r.kind, R::Column | R::Measure)
+        {
+            row.columns.push(Field {
+                name: r.name.to_string(),
+                table: r.qualifier.as_deref().map(str::to_owned),
+                target: Target::QueryColumn(n),
+            });
+        } else {
+            row.open = true;
+        }
+    }
+
+    fn summary_filter(&self, n: NodeId) -> bool {
+        match self.kind(n) {
+            N::IdentifierName
+            | N::QuotedName
+            | N::TableConstructorExpression
+            | N::VariableExpression => true,
+            N::CallExpression => self
+                .tree
+                .callee(n)
+                .and_then(|c| self.builtin(c))
+                .is_some_and(|f| {
+                    matches!(f.returns, Return::Table | Return::TableRef) || f.name == "NONVISUAL"
+                }),
+            _ => false,
+        }
+    }
+
     fn call_shape(&self, id: NodeId, budget: usize) -> Shape {
         let Some(f) = self.tree.callee(id).and_then(|c| self.builtin(c)) else {
             return Shape::unknown();
         };
-        let args: Vec<_> = self.tree.argument_slots(id).collect();
+        let args = self.call_arguments(id, Some(f));
         let input = |i: usize| {
             args.get(i)
                 .copied()
@@ -446,6 +531,7 @@ impl Binder<'_> {
                 for arg in args.into_iter().flatten() {
                     let other = self.shape(arg, per_input);
                     row.open |= other.open;
+                    row.model_columns |= other.model_columns;
                     if matches!(f.name, "NATURALINNERJOIN" | "NATURALLEFTOUTERJOIN") {
                         for field in other.columns {
                             if row.named(&field.name, field.table.as_deref()).is_none() {
@@ -459,12 +545,12 @@ impl Binder<'_> {
                 return row;
             }
             "VALUES" | "DISTINCT" | "ALL" | "ALLSELECTED" | "ALLNOBLANKROW" | "FILTERS" => {
-                if !args
-                    .first()
-                    .copied()
-                    .flatten()
-                    .is_some_and(|n| matches!(self.kind(n), N::QualifiedName | N::BracketedName))
-                {
+                if !args.first().copied().flatten().is_some_and(|n| {
+                    matches!(
+                        self.kind(self.unwrapped(n)),
+                        N::QualifiedName | N::BracketedName
+                    )
+                }) {
                     return input(0);
                 }
             }
@@ -481,43 +567,13 @@ impl Binder<'_> {
                 i += 1;
                 continue;
             };
-            if self.kind(n) == N::LiteralExpression
-                && self
-                    .tree
-                    .children(n)
-                    .first()
-                    .and_then(|c| c.token())
-                    .is_some_and(|t| {
-                        self.tree.tokens[t.index()].kind == TokenKind::StringLiteralToken
-                    })
-            {
+            if self.string_literal(n) {
                 row.alias(self.value(n), n);
                 i += 2;
                 continue;
             }
-            if let Some(r) = self.refs.get(&n)
-                && matches!(r.kind, R::Column | R::Measure)
-            {
-                let table = r.qualifier.as_deref();
-                let target = table
-                    .and_then(|t| self.model.tables.iter().find(|m| same(&m.name, t)))
-                    .and_then(|t| {
-                        t.columns
-                            .iter()
-                            .find(|c| same(&c.name, &r.name))
-                            .map(|c| Target::Column {
-                                table: t.name.clone(),
-                                name: c.name.clone(),
-                            })
-                    })
-                    .unwrap_or(Target::QueryColumn(n));
-                row.columns.push(Field {
-                    name: r.name.to_string(),
-                    table: table.map(str::to_owned),
-                    target,
-                });
-            } else if f.name != "DATATABLE" {
-                row.open = true;
+            if f.name != "DATATABLE" && !(f.name == "SUMMARIZECOLUMNS" && self.summary_filter(n)) {
+                self.project(&mut row, n);
             }
             i += 1;
         }

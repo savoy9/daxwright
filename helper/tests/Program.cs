@@ -50,6 +50,19 @@ Check(bound.DataSources.Count == 0 && bound.Expressions.Count == 0 &&
     bound.Tables.All(t => t.Partitions.Single().Source is TOM.MPartitionSource && t.Partitions.Single().Mode == TOM.ModeType.Import),
     "source-free import");
 Check(import.Matches(bound, ready: false) && !import.Matches(bound), "unprocessed is not current");
+foreach (var mutate in new Action<TOM.Table>[] {
+    t => t.Columns["Price"].IsHidden = true,
+    t => t.Columns["RowId"].IsKey = true,
+    t => t.Columns["Price"].RelatedColumnDetails = new TOM.RelatedColumnDetails {
+        GroupByColumns = { new TOM.GroupByColumn { GroupingColumn = t.Columns["Area"] } }
+    },
+    t => t.Measures["Total"].DetailRowsDefinition = new TOM.DetailRowsDefinition { Expression = "Orders" },
+})
+{
+    var modified = import.Bind().Model;
+    mutate(modified.Tables["Orders"]);
+    Check(!import.Matches(modified, ready: false), "reject changed grouping, keys, visibility or detail rows");
+}
 var m = (TOM.MPartitionSource)bound.Tables["Region"].Partitions[0].Source;
 Check(m.Expression.Contains("東") && m.Expression.Contains("a\"\"#(#)(lf)"), "literal M text");
 m.Expression = "error \"different\"";

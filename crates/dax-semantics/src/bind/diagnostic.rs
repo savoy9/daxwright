@@ -39,6 +39,12 @@ impl Binder<'_> {
         self.diagnostics.push(Diagnostic {
             code,
             severity,
+            query_local: code == "unknown-member"
+                && self.tree.ancestors_and_self(id).any(|scope| {
+                    self.rows
+                        .get(&scope)
+                        .is_some_and(|row| row.visual_scope && !row.model_columns)
+                }),
             span: span.start as usize..span.end() as usize,
             message,
             suggestion,

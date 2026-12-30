@@ -92,6 +92,17 @@ pub(super) fn refusals(
         .filter(|t| !t.calendars.is_empty())
         .map(|t| t.name.as_str())
         .collect();
+    let rank_tables: HashSet<_> = model
+        .tables
+        .iter()
+        .filter(|t| {
+            !t.calendars.is_empty()
+                || t.columns.iter().any(|c| {
+                    (c.is_key || c.is_unique) && c.data_type == Some(dax_model::DataType::DateTime)
+                })
+        })
+        .map(|t| t.name.as_str())
+        .collect();
     let mut dates = HashMap::new();
     let mut inspect = |b: &Bindings, text: &str| {
         let mut deps = Dependencies::default();
@@ -117,6 +128,23 @@ pub(super) fn refusals(
                 }
                 _ => continue,
             };
+            if name == "RANKX" && !rank_tables.is_empty() {
+                // Candidate pruning in the pinned compiler doesn't clear the
+                // other calendar filters that context transition replaces.
+                let candidate = b.syntax.nodes[r.node.index()]
+                    .parent
+                    .and_then(|call| b.syntax.arguments(call).next());
+                if candidate.is_some_and(|input| {
+                    b.syntax.references(text).any(|reference| {
+                        matches!(b.target(reference.node), Some(Target::Column {table, ..} | Target::Table(table))
+                            if rank_tables.contains(table.as_str()))
+                            && (reference.node == input || b.syntax.ancestors(reference.node).any(|id| id == input))
+                    })
+                }) {
+                    deps.reason = Some("RANKX over calendar or date-key columns requires Power BI.".into());
+                    break;
+                }
+            }
             let Some(slot) = lookup(name)
                 .unwrap()
                 .arguments

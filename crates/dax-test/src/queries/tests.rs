@@ -103,6 +103,22 @@ fn unordered_bags_and_tied_keys_preserve_multiplicity() {
 }
 
 #[test]
+fn signed_zero_does_not_change_grain() {
+    let a = set(vec![vec![Double(-0.), Integer(1)]]);
+    let b = set(vec![vec![Double(0.), Integer(2)]]);
+    assert_eq!(
+        compare(&a, &b, TYPES, &[], &["[k]".into()]).unwrap(),
+        [Rows]
+    );
+    let a = set(vec![
+        vec![Double(-0.), Integer(1)],
+        vec![Double(0.), Integer(1)],
+    ]);
+    let b = set(vec![vec![Double(0.), Integer(2)]; 2]);
+    assert_eq!(compare(&a, &b, TYPES, &[], &[]).unwrap(), [Rows]);
+}
+
+#[test]
 fn no_scalar_coercion_or_rounding() {
     for (x, y) in [
         (Blank, Integer(0)),

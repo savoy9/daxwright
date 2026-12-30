@@ -114,7 +114,9 @@ impl Loader {
             [table, name] if table.to_lowercase() == t.name.to_lowercase() => Some(name),
             _ => None,
         };
-        let column = name.and_then(|name| t.find("column", name));
+        let column = name
+            .filter(|_| dax_tmdl::is_reference(field.value.text()))
+            .and_then(|name| t.find("column", name));
         if column.is_none() {
             self.error(
                 "unknown-column",
@@ -128,7 +130,8 @@ impl Loader {
     fn endpoint(&mut self, root: &Object, r: &Object, key: &str) -> Option<ColumnRef> {
         let field = r.fields.get(key)?;
         let path = split_path(field.value.text());
-        if let [table, column] = path.as_slice()
+        if dax_tmdl::is_reference(field.value.text())
+            && let [table, column] = path.as_slice()
             && let Some(t) = root.find("table", table)
             && let Some(c) = t.find("column", column)
         {

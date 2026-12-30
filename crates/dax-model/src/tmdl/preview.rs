@@ -2,7 +2,11 @@ use super::*;
 use alloc::string::ToString;
 
 fn reference(text: &str) -> String {
-    split_path(text).join("|")
+    let parts = split_path(text);
+    match parts.as_slice() {
+        [table, member] => facts::path(&[table, member]),
+        _ => parts.join("|"),
+    }
 }
 
 impl Object {
@@ -61,7 +65,7 @@ impl Object {
             );
         }
         for c in self.all("column") {
-            let key = format!("column|{table}|{}", c.name);
+            let key = facts::path(&["column", table, &c.name]);
             if let Some(context) = c
                 .text("expressioncontext")
                 .filter(|v| !v.eq_ignore_ascii_case("standard"))
@@ -69,7 +73,7 @@ impl Object {
                 p.put(&key, "expressionContext", &context.to_ascii_lowercase());
             }
             for v in c.all("variation") {
-                let key = format!("variation|{table}|{}|{}", c.name, v.name);
+                let key = facts::path(&["variation", table, &c.name, &v.name]);
                 p.put(&key, "isDefault", &v.flag("isdefault").to_string());
                 v.references(
                     p,
@@ -97,7 +101,7 @@ impl Object {
             }
         }
         for cal in self.all("calendar") {
-            let key = format!("calendar|{table}|{}", cal.name);
+            let key = facts::path(&["calendar", table, &cal.name]);
             for group in cal.all("calendarcolumngroup") {
                 let unit = group
                     .text("timeunit")

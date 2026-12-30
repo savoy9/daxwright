@@ -163,6 +163,8 @@ fn compiler_model(model: &Model) -> Result<Json, String> {
             _ => None,
         };
         let mut columns = Vec::new();
+        let mut keys = 0;
+        let mut date_key = false;
         for c in &table.columns {
             let ty = match c.data_type {
                 Some(DataType::String) => "string",
@@ -179,10 +181,22 @@ fn compiler_model(model: &Model) -> Result<Json, String> {
             } else {
                 None
             };
+            // Power BI clears other filters for a unique DateTime column even
+            // without a Time category. The compiler requires both key and Time.
+            let key = c.is_key || (ty == "datetime" && c.is_unique);
+            if key {
+                keys += 1;
+                date_key |= ty == "datetime";
+            }
             columns.push(
-                json!({"name":c.name, "type":ty, "key":c.is_key, "nullable":c.is_nullable,
+                json!({"name":c.name, "type":ty, "key":key, "nullable":c.is_nullable,
                 "source":source, "dax":body(&c.expression), "formatString":c.format_string,
                 "sortBy":c.sort_by_column}),
+            );
+        }
+        if date_key && keys > 1 {
+            return Err(
+                "Local fixtures cannot represent multiple keys including a date key.".into(),
             );
         }
         let mut measures = Vec::new();
@@ -190,7 +204,10 @@ fn compiler_model(model: &Model) -> Result<Json, String> {
             let expr = body(&m.expression).ok_or("Missing measure expression.")?;
             measures.push(json!({"name":m.name,"dax":expr,"formatString":m.format_string}));
         }
-        tables.push(json!({"name":table.name, "columns":columns, "measures":measures,"dax":dax,"calculationGroup":group}));
+        tables.push(
+            json!({"name":table.name, "columns":columns, "measures":measures,
+                "dataCategory":date_key.then_some("Time"), "dax":dax,"calculationGroup":group}),
+        );
     }
     let mut relationships = Vec::new();
     for r in &model.relationships {

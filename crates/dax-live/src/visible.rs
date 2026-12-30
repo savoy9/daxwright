@@ -1,7 +1,7 @@
 //! Name binding for a caller denied access to the model definition.
 
 use crate::LiveModel;
-use dax_model::{CalculationGroup, Column, Measure, Model, Table};
+use dax_model::{CalculationGroup, Column, DataType, Measure, Model, Table};
 use std::collections::HashMap;
 use xmla_rs::{Connection, DiscoverRequest, Value};
 
@@ -22,12 +22,25 @@ pub(super) fn stamp(c: &mut Connection) -> Result<Value, String> {
     let cubes = c
         .discover(&DiscoverRequest::new("MDSCHEMA_CUBES").restrict("CUBE_SOURCE", "1"))
         .map_err(|e| crate::failure("Read visible schema version", e))?;
-    schema_time(&cubes.rows, cubes.column_index("LAST_SCHEMA_UPDATE"))
+    schema_time(
+        &cubes.rows,
+        cubes.column_index("LAST_SCHEMA_UPDATE"),
+        cubes.column_index("BASE_CUBE_NAME"),
+    )
 }
 
-fn schema_time(rows: &[Vec<Value>], column: Option<usize>) -> Result<Value, String> {
-    let missing = "Cannot verify the model schema: expected one MDSCHEMA_CUBES.LAST_SCHEMA_UPDATE.";
-    let [row] = rows else {
+fn schema_time(
+    rows: &[Vec<Value>],
+    column: Option<usize>,
+    base: Option<usize>,
+) -> Result<Value, String> {
+    let missing = "Cannot verify the model schema: expected one base cube with MDSCHEMA_CUBES.LAST_SCHEMA_UPDATE.";
+    // Perspectives have the same CUBE_SOURCE but name their base cube.
+    let base = base.ok_or(missing)?;
+    let mut cubes = rows
+        .iter()
+        .filter(|row| row.get(base) == Some(&Value::Blank));
+    let (Some(row), None) = (cubes.next(), cubes.next()) else {
         return Err(missing.into());
     };
     match row.get(column.ok_or(missing)?) {
@@ -38,7 +51,7 @@ fn schema_time(rows: &[Vec<Value>], column: Option<usize>) -> Result<Value, Stri
 
 // One metadata request. Do not request bodies, source text, IDs or data rows.
 const NAMES: &str = r#"EVALUATE SELECTCOLUMNS(INFO.VIEW.TABLES(), "T", [Name], "G", [CalculationGroupPrecedence])
-EVALUATE SELECTCOLUMNS(FILTER(INFO.VIEW.COLUMNS(), [Type] <> "RowNumber"), "T", [Table], "C", [Name])
+EVALUATE SELECTCOLUMNS(FILTER(INFO.VIEW.COLUMNS(), [Type] <> "RowNumber"), "T", [Table], "C", [Name], "D", [DataType])
 EVALUATE SELECTCOLUMNS(INFO.VIEW.MEASURES(), "T", [Table], "M", [Name])"#;
 
 pub(super) fn load(c: &mut Connection) -> Result<LiveModel, String> {
@@ -84,7 +97,7 @@ fn decode(result: &xmla_rs::QueryResult) -> Result<LiveModel, String> {
     }
     for (set, column) in [(columns, true), (measures, false)] {
         for row in &set.rows {
-            let [Value::Text(table), Value::Text(name)] = row.as_slice() else {
+            let [Value::Text(table), Value::Text(name), rest @ ..] = row.as_slice() else {
                 return Err(invalid.into());
             };
             let parent = &mut model.tables[*index.get(table).ok_or(invalid)?];
@@ -92,15 +105,29 @@ fn decode(result: &xmla_rs::QueryResult) -> Result<LiveModel, String> {
                 return Err(invalid.into());
             }
             if column {
+                let [Value::Text(kind)] = rest else {
+                    return Err(invalid.into());
+                };
                 parent.columns.push(Column {
                     name: name.clone(),
+                    data_type: match kind.as_str() {
+                        "Text" => Some(DataType::String),
+                        "Integer" => Some(DataType::Int64),
+                        "Number" => Some(DataType::Double),
+                        "Currency" => Some(DataType::Decimal),
+                        "Date" => Some(DataType::DateTime),
+                        "True/False" => Some(DataType::Boolean),
+                        _ => None,
+                    },
                     ..Default::default()
                 });
-            } else {
+            } else if rest.is_empty() {
                 parent.measures.push(Measure {
                     name: name.clone(),
                     ..Default::default()
                 });
+            } else {
+                return Err(invalid.into());
             }
         }
     }
@@ -126,17 +153,17 @@ mod tests {
                 vec![Text("Scale".into()), Integer(5)],
             ],
             [
-                ("Dispatch", "Depot"),
-                ("Dispatch", "Sku"),
-                ("Dispatch", "Units"),
-                ("Dispatch", "Rate"),
-                ("Dates", "Day"),
-                ("Dates", "Number"),
-                ("Dates", "Day label"),
-                ("Scale", "Scale"),
-                ("Scale", "Ordinal"),
+                ("Dispatch", "Depot", "Text"),
+                ("Dispatch", "Sku", "Text"),
+                ("Dispatch", "Units", "Integer"),
+                ("Dispatch", "Rate", "Currency"),
+                ("Dates", "Day", "Date"),
+                ("Dates", "Number", "Integer"),
+                ("Dates", "Day label", "Text"),
+                ("Scale", "Scale", "Text"),
+                ("Scale", "Ordinal", "Integer"),
             ]
-            .map(|(t, c)| vec![Text(t.into()), Text(c.into())])
+            .map(|(t, c, d)| vec![Text(t.into()), Text(c.into()), Text(d.into())])
             .into(),
             vec![
                 vec![Text("Dispatch".into()), Text("Total Units".into())],
@@ -164,6 +191,12 @@ mod tests {
         let dispatch = &live.model.tables[0];
         assert_eq!(dispatch.measures.len(), 1);
         assert_eq!(dispatch.measures[0].name, "Total Units");
+        assert_eq!(dispatch.columns[2].data_type, Some(DataType::Int64));
+        assert_eq!(dispatch.columns[3].data_type, Some(DataType::Decimal));
+        assert_eq!(
+            live.model.tables[1].columns[0].data_type,
+            Some(DataType::DateTime)
+        );
         assert!(dispatch.measures[0].expression.is_none());
         assert!(!dispatch.columns.iter().any(|c| c.name == "Fee"));
         assert_eq!(
@@ -193,8 +226,9 @@ mod tests {
         let mut rows = vec![vec![
             date("2025-01-01T01:00:03"),
             date("2025-01-01T01:00:00"),
+            Blank,
         ]];
-        let read = |rows: &[Vec<Value>]| schema_time(rows, Some(1));
+        let read = |rows: &[Vec<Value>]| schema_time(rows, Some(1), Some(2));
         let before = read(&rows).unwrap();
         rows[0][0] = date("2025-01-01T01:20:00");
         assert_eq!(read(&rows).unwrap(), before);
@@ -203,6 +237,13 @@ mod tests {
         rows.push(rows[0].clone());
         assert!(read(&rows).is_err());
         rows.pop();
+        rows.insert(
+            0,
+            vec![Blank, date("2024-01-01T01:00:00"), Text("Model".into())],
+        );
+        assert_eq!(read(&rows).unwrap(), rows[1][1]);
+        assert!(read(&rows[..1]).is_err());
+        rows.remove(0);
         rows[0][1] = Blank;
         assert!(read(&rows).is_err());
     }

@@ -564,6 +564,18 @@ fn iterator_items_reject_damaged_rows_even_when_the_root_cancels() {
 
 #[test]
 #[ignore = "needs the calculation-item DispatchLab on DAX_PORT"]
+fn inline_measure_call_checks_the_item_in_its_own_context() {
+    let q = r#"EVALUATE SUMMARIZECOLUMNS(TREATAS({"Triple"},Scenario[Choice]),"v",IGNORE([Wrapped]+2))"#;
+    let report = ok(explain(target(), q, &cell(0), None, None, EXPLAIN_BUDGET).outcome);
+    let steps = report.nodes.as_ref().unwrap();
+    for (expr, expected) in [("SELECTEDMEASURE()*3", 126), ("[Total Units]", 21)] {
+        let n = steps.iter().find(|n| n.expression == expr).unwrap();
+        assert_eq!(*read(&report, n), Integer(expected));
+    }
+}
+
+#[test]
+#[ignore = "needs the calculation-item DispatchLab on DAX_PORT"]
 fn iterator_items_empty_average_uses_the_engines_item_type() {
     let q = r#"DEFINE MEASURE Dispatch[Score]=AVERAGEX(VALUES(Dispatch[Sku]),[Total Units]+12)
         EVALUATE SUMMARIZECOLUMNS(TREATAS({"Absent"},Dispatch[Depot]),
@@ -573,6 +585,23 @@ fn iterator_items_empty_average_uses_the_engines_item_type() {
     assert_eq!(*read(&report, &nodes[0]), Integer(5));
     assert_eq!(*read(&report, &nodes[1]), Blank);
     for n in &nodes[2..] {
+        checked_rows(&report, n, &[], 1);
+    }
+    let stacked = q.replace(
+        r#"TREATAS({"Plus"},Scenario[Choice])"#,
+        r#"TREATAS({"Triple"},Scenario[Choice]),TREATAS({"Add"},'Offset'[Choice])"#,
+    );
+    let native = |q: &str| {
+        let report = ok(dax_live::run(target(), Dax::Query(q), None, DEFAULT_BUDGET).outcome);
+        report.queries[0].result_sets[0].rows[0][0].clone()
+    };
+    let lower = stacked.replace(r#"TREATAS({"Triple"},Scenario[Choice]),"#, "");
+    let report = ok(explain(target(), &stacked, &cell(0), None, None, EXPLAIN_BUDGET).outcome);
+    let nodes = report.nodes.as_ref().unwrap();
+    assert_eq!(*read(&report, &nodes[0]), native(&stacked));
+    assert_eq!(*read(&report, &nodes[1]), native(&lower));
+    assert_eq!(*read(&report, &nodes[2]), Blank);
+    for n in &nodes[3..] {
         checked_rows(&report, n, &[], 1);
     }
 }
@@ -602,6 +631,17 @@ fn iterator_items_check_the_transitioned_selection_on_every_row() {
     let inline = r#"EVALUATE SUMMARIZECOLUMNS(TREATAS({"Triple"},Scenario[Choice]),
         "v",IGNORE(SUMX(VALUES(Dispatch[Sku]),[Wrapped]+1)))"#;
     let report = ok(check(inline).outcome);
+    checked_rows(
+        &report,
+        &report.nodes.as_ref().unwrap()[0],
+        &oracle.queries[0].result_sets[0].rows,
+        1,
+    );
+    let changed = inline.replace(
+        "[Wrapped]",
+        r#"CALCULATE([Wrapped],Scenario[Choice]="Plus")"#,
+    );
+    let report = ok(check(&changed).outcome);
     checked_rows(
         &report,
         &report.nodes.as_ref().unwrap()[0],

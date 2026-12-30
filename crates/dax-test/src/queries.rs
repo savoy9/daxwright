@@ -1,5 +1,5 @@
 //! Compare complete XMLA rowsets, not scalar projections or sampled prefixes.
-use crate::compare::{Tolerance, rows};
+use crate::compare::{Tolerance, normalized, rows};
 use dax_contract::{
     Budget, CommandResult, Comparison, Coverage, Difference, DifferenceKind, QueryPair, ResultSet,
     ScalarType, Value, Verdict,
@@ -354,9 +354,9 @@ fn grain(data: &[Vec<Value>], keys: &[usize]) -> Result<BTreeMap<String, (usize,
     let mut counts = BTreeMap::new();
     for (i, row) in data.iter().enumerate() {
         let values: Vec<_> = if keys.is_empty() {
-            row.iter().collect()
+            row.iter().map(normalized).collect()
         } else {
-            keys.iter().map(|&k| &row[k]).collect()
+            keys.iter().map(|&k| normalized(&row[k])).collect()
         };
         let key = serde_json::to_string(&values).map_err(|e| e.to_string())?;
         counts.entry(key).or_insert((0, i)).0 += 1;

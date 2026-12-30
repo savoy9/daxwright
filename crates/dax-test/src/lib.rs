@@ -136,7 +136,7 @@ fn run(
                     continue;
                 }
                 let pair = compare::compare(subject, left, queries, &contexts, request.tolerance)?;
-                if left == 0 && !pair.coverage.is_empty() {
+                if left == 0 {
                     report
                         .skipped
                         .extend(sample_limits(&report.columns, &pair, queries)?);
@@ -193,28 +193,36 @@ fn sample_limits(
     pair: &dax_contract::QueryPair,
     queries: &[dax_contract::QueryResult],
 ) -> Result<Option<String>, String> {
+    if pair.coverage.is_empty() {
+        return Ok((!columns.is_empty()).then(|| {
+            "Nonblanks: only the first 3 values per column are sampled; counts unavailable.".into()
+        }));
+    }
     let mut limits = Vec::new();
     for (i, column) in columns.iter().enumerate() {
         let count = |side: usize| {
-            let total = &queries[side].result_sets[0];
-            match total.rows.first().and_then(|row| row.get(i + 1)) {
+            let sets = &queries[side].result_sets;
+            let sampled = sets[1 + columns.len() + i].rows.len();
+            let total = match sets[0].rows.first().and_then(|row| row.get(i + 1)) {
                 Some(dax_contract::Value::Integer(n)) => usize::try_from(*n).ok(),
                 Some(dax_contract::Value::Blank) => Some(0),
                 _ => None,
             }
-            .ok_or("Missing grouping column count.")
+            .ok_or("Missing grouping column count.")?;
+            Ok::<_, String>((sampled, total))
         };
         let (a, b) = (count(pair.left)?, count(pair.right)?);
-        let matched = pair.coverage[1 + columns.len() + i].matched;
-        if a != b {
-            limits.push(format!(
-                "{column}: {matched} matched of {a} left, {b} right"
-            ));
-        } else if matched < a {
-            limits.push(format!(
-                "{column}: {matched}/{a} sampled, {} skipped",
-                a - matched
-            ));
+        for (side, (sampled, total)) in [(" left", a), (" right", b)] {
+            if sampled < total {
+                let label = if a == b { "" } else { side };
+                limits.push(format!(
+                    "{column}{label}: {sampled}/{total} sampled, {} skipped",
+                    total - sampled
+                ));
+            }
+            if a == b {
+                break;
+            }
         }
     }
     Ok((!limits.is_empty()).then(|| {

@@ -131,23 +131,27 @@ impl Run<'_> {
                 let execution = target
                     .view_as(self.identity.roles.clone(), self.identity.user.clone())
                     .cancellable(cancel.clone());
-                runner.preflight(&execution, |setup| {
+                let mut schema = runner.preflight(&execution, |setup| {
                     setup.with_catalog(
                         Execution::from(target).cancellable(cancel.clone()),
                         |r, s, _| {
                             r.verify_annotation(s, "DaxwrightFixtureOwner", marker)?;
-                            fixtures.verify(self.base, r, s)
+                            let schema = r.replays(s, CHANGED)?;
+                            fixtures.verify(self.base, r, s)?;
+                            Ok(schema)
                         },
                     )
                 })?;
                 let start = std::time::Instant::now();
                 let status = runner.with_catalog(execution, |runner, sessions, _| {
                     runner.verify_annotation(sessions, "DaxwrightFixtureOwner", marker)?;
+                    schema.check(runner, sessions)?;
                     work(&mut Live {
                         runner,
                         sessions,
                         edits,
-                    })
+                    })?;
+                    schema.finish(runner, sessions)
                 });
                 eprintln!("fixture tests: {} ms", start.elapsed().as_millis());
                 status?;
@@ -257,7 +261,45 @@ impl Suite {
     }
 }
 
+#[test]
+fn existing_target_binds_only_selected_cases_but_checks_the_whole_catalog() {
+    let input = r#"{"cases":[
+        {"id":"a","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}}},
+        {"id":"b","kind":"fixture","input":{"measure":{"name":"[Hidden]"}},"expect":{"error":"failed"}}
+    ]}"#;
+    let load = dax_model::load_tmdl([("T.tmdl", "table T\n\tmeasure M = 1\n")]);
+    let selected = &["a".to_string()];
+    assert!(Suite::parse(input, &load, selected).is_err());
+    let catalog = |text: &str| serde_json::from_str::<Catalog>(text).unwrap();
+    for visible in [true, false] {
+        let suite = catalog(input)
+            .select_existing(selected)
+            .unwrap()
+            .bind(&load, &[], visible)
+            .unwrap();
+        assert_eq!(suite.cases.len(), 1);
+    }
+    for bad in [
+        input.replace("\"b\"", "\"a\""),
+        input.replace("failed", ".*"),
+    ] {
+        assert!(catalog(&bad).select_existing(selected).is_err());
+    }
+}
+
 impl Catalog {
+    fn select_existing(mut self, selected: &[String]) -> Result<Self, String> {
+        self.validate_ids(selected)?;
+        if !selected.is_empty() {
+            for case in self.cases.iter().filter(|c| !selected.contains(&c.id)) {
+                case.validate_expectation()
+                    .map_err(|e| format!("{}: {e}", case.id))?;
+            }
+            self.cases.retain(|c| selected.contains(&c.id));
+        }
+        Ok(self)
+    }
+
     pub fn run_existing(
         self,
         selected: &[String],
@@ -265,8 +307,7 @@ impl Catalog {
         edits: Option<&Load>,
         budget: Budget,
     ) -> Result<CommandResult, String> {
-        let catalog = self;
-        catalog.validate_ids(selected)?;
+        let catalog = self.select_existing(selected)?;
         let mut unsupported = false;
         let mut report = TestReport {
             semantics: None,
@@ -280,7 +321,6 @@ impl Catalog {
             cases: catalog
                 .cases
                 .iter()
-                .filter(|s| selected.is_empty() || selected.contains(&s.id))
                 .map(|s| {
                     let reason = if s.kind == TestKind::Fixture {
                         unsupported = true;
@@ -307,7 +347,7 @@ impl Catalog {
                     let visible_only = live.visible_only();
                     let (suite, edits) = match edits {
                         Some(folder) => (
-                            catalog.bind(folder, selected, false)?,
+                            catalog.bind(folder, &[], false)?,
                             Edits::between(&live, folder)?,
                         ),
                         None => (
@@ -316,7 +356,7 @@ impl Catalog {
                                     model: live.model,
                                     diagnostics: vec![],
                                 },
-                                selected,
+                                &[],
                                 visible_only,
                             )?,
                             Edits::default(),

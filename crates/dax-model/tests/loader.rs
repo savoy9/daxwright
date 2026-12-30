@@ -1,6 +1,50 @@
 use dax_model::{Expression, Severity, load_tmdl};
 
 #[test]
+fn relationship_endpoints_do_not_alias_across_separators() {
+    let facts = |from: &str| {
+        let input = format!(
+            "table A\n\tcolumn 'B|C'\ntable 'A|B'\n\tcolumn C\ntable D\n\tcolumn Id\nrelationship r\n\tfromColumn: {from}\n\ttoColumn: D.Id\n"
+        );
+        let load = load_tmdl([("tables", input.as_str())]);
+        assert!(!load.has_errors(), "{:?}", load.diagnostics);
+        dax_model::facts::extract(&load.model).unwrap()
+    };
+    assert_ne!(facts("A.'B|C'"), facts("'A|B'.C"));
+}
+
+#[test]
+fn unclosed_quoted_references_do_not_bind() {
+    let input = "table T\n\tcolumn C\n\tcolumn D\n\t\tsortByColumn: 'C\nrelationship r\n\tfromColumn: T.'C\n\ttoColumn: T.C\n";
+    let load = load_tmdl([("tables", input)]);
+    assert!(load.has_errors());
+    assert!(load.model.tables[0].columns[1].sort_by_column.is_none());
+    assert!(load.model.relationships[0].from.is_none());
+    assert!(load.model.relationships[0].to.is_some());
+}
+
+#[test]
+fn generated_names_are_referenceable_and_must_be_unique() {
+    let input = "table ''\n\tcolumn ''\n\tcolumn D\n\t\tsortByColumn: Column\ntable Other\n\tcolumn ID\nrelationship r\n\tfromColumn: Table.Column\n\ttoColumn: Other.ID\n";
+    let load = load_tmdl([
+        ("tables", input),
+        ("partial", "table ''\n\tcolumn ''\n\t\tisHidden\n"),
+    ]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    assert!(load.model.tables[0].columns[0].is_hidden);
+    assert_eq!(
+        load.model.tables[0].columns[1].sort_by_column.as_deref(),
+        Some("Column")
+    );
+    assert_eq!(
+        load.model.relationships[0].from.as_ref().unwrap().table,
+        "Table"
+    );
+    let duplicate = load_tmdl([("tables", "table T\n\tcolumn ''\n\tcolumn Column\n")]);
+    assert!(duplicate.has_errors());
+}
+
+#[test]
 fn tom_database_identity_and_language_are_not_model_properties() {
     let load = load_tmdl([(
         "database.tmdl",

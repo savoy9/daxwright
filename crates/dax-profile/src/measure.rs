@@ -136,7 +136,7 @@ fn check_metrics(
         return Err(METRICS);
     }
     match field("vertipaqJobCpuTimeMs")? {
-        Some(n) if vp_count == 0 || n.abs_diff(timings.vertipaq_cpu_ms) > 16 => {
+        Some(n) if (vp_count == 0 && n != 0) || n.abs_diff(timings.vertipaq_cpu_ms) > 16 => {
             return Err(STORAGE);
         }
         None if timings.vertipaq_cpu_ms != 0 => return Err(STORAGE),
@@ -148,6 +148,7 @@ fn check_metrics(
         "externalQueryExecutionTimeMs",
     ] {
         if let Some(ms) = field(key)?
+            && ms != 0
             && (timings.scans == vp_count as u64 || ms > timings.direct_query_ms + 16)
         {
             return Err(STORAGE);
@@ -178,8 +179,7 @@ pub fn measure(
     let metrics = one(ExecutionMetrics)?.text.ok_or(METRICS)?;
     let mut plan = Plan::default();
     let mut work = HashMap::<&str, Work>::new();
-    let mut vp = Vec::new();
-    let mut dq = Vec::new();
+    let mut storage = Vec::new();
     let mut source_query_ms = Vec::new();
     let mut scans = Vec::new();
     let mut cpu = 0;
@@ -220,14 +220,14 @@ pub fn measure(
                     }
                     _ => return Err(STORAGE),
                 }
-                vp.push(time);
+                storage.push(time);
                 let text = e.text.ok_or(STORAGE)?;
                 scans.push((scan(text, time.ms, Some(cost), false), text));
             }
             DirectQueryEnd => {
                 let time = e.interval()?;
                 source_query_ms.push(time.ms);
-                dq.push(time);
+                storage.push(time);
                 let text = e.text.unwrap_or_default();
                 scans.push((
                     scan(
@@ -265,18 +265,19 @@ pub fn measure(
         cache_hits: hits,
         direct_query_ms: source_query_ms.iter().sum(),
     };
-    check_metrics(metrics, &timings, vp.len(), rows)?;
+    let vp_count = storage.len() - source_query_ms.len();
+    check_metrics(metrics, &timings, vp_count, rows)?;
     // Preserve the formula engine time outside the first and last scan.
     // Keep sub-millisecond precision until the two outer gaps have been added.
-    let all = vp.iter().chain(&dq);
-    if let (Some(first), Some(last)) =
-        (all.clone().map(|i| i.start).min(), all.map(|i| i.end).max())
-    {
-        if first > query.end + 16_000 || last < query.start - 16_000 {
+    if let (Some(first), Some(last)) = (
+        storage.iter().map(|i| i.start).min(),
+        storage.iter().map(|i| i.end).max(),
+    ) {
+        if first < query.start.saturating_sub(16_000) || last > query.end.saturating_add(16_000) {
             return Err(STORAGE);
         }
         let edges = ((first - query.start).max(0) + (query.end - last).max(0)) as u64 / 1000;
-        timings.se_ms = (elapsed(&mut vp) + elapsed(&mut dq)).min(query.ms.saturating_sub(edges));
+        timings.se_ms = elapsed(&mut storage).min(query.ms.saturating_sub(edges));
         timings.fe_ms -= timings.se_ms;
     }
     let mut warnings = vec![];

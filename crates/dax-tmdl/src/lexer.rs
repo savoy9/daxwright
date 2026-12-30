@@ -190,6 +190,11 @@ fn keyword_len(text: &str) -> usize {
         .unwrap_or(text.len())
 }
 
+/// Whether the entire property value is a well-formed object reference.
+pub fn is_reference(text: &str) -> bool {
+    !text.is_empty() && scan_name(text) == (text.len(), None)
+}
+
 /// End of the name at the start of `text`, and what is wrong with it.
 fn scan_name(text: &str) -> (usize, Option<Code>) {
     let mut at = 0;

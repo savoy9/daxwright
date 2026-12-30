@@ -116,6 +116,7 @@ struct Object {
     fields: BTreeMap<String, Field>,
     children: Vec<Object>,
     index: BTreeMap<(String, String), usize>,
+    generated: BTreeMap<(String, String), usize>,
 }
 
 impl Object {
@@ -128,7 +129,8 @@ impl Object {
     }
 
     fn find(&self, kind: &str, name: &str) -> Option<&Self> {
-        let i = self.index.get(&(kind.into(), name.to_lowercase()))?;
+        let key = (kind.into(), name.to_lowercase());
+        let i = self.index.get(&key).or_else(|| self.generated.get(&key))?;
         self.children.get(*i)
     }
 
@@ -342,10 +344,24 @@ impl Loader {
         } else {
             None
         };
-        let index = parent.index.entry((key.clone(), name.to_lowercase()));
+        let declared = (key.clone(), name.to_lowercase());
+        if parent.generated.contains_key(&declared) {
+            self.error(
+                "duplicate-object",
+                at,
+                format!("{} {name} conflicts with a generated name", n.keyword()),
+            );
+            return;
+        }
+        let index = parent.index.entry(declared);
         let i = match index {
             Entry::Vacant(slot) => {
                 let i = *slot.insert(parent.children.len());
+                if let Some(name) = &generated {
+                    parent
+                        .generated
+                        .insert((key.clone(), name.to_lowercase()), i);
+                }
                 parent.children.push(Object {
                     kind: key,
                     name: generated.unwrap_or_else(|| name.into_owned()),
