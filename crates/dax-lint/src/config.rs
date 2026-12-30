@@ -29,10 +29,14 @@ pub struct Rules {
 
 fn entries(yaml: &str) -> Result<Mapping, String> {
     let mut map: Mapping = from_str(yaml).map_err(|e| e.to_string())?;
-    let rules = map.remove("rules").ok_or("expected a rules: map")?;
+    let format = map.remove("format");
+    let rules = map
+        .remove("rules")
+        .or_else(|| format.map(|_| Value::Null))
+        .ok_or("expected a rules: map")?;
     if let Some(key) = map.keys().next() {
         return Err(format!(
-            "unexpected top-level key {key:?}; expected only rules"
+            "unexpected top-level key {key:?}; expected rules or format"
         ));
     }
     match rules {

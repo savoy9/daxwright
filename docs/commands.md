@@ -15,6 +15,7 @@ in your client no longer prevents `check` from reading live metadata.
 |---|---|---|
 | [Check a model, expression or query](#check-dax) | `check` | Yes |
 | [Lint DAX and relationships offline](#lint-dax) | `lint` | Folder `check` with `lint: true` |
+| [Format queries and expressions offline](#format-dax) | `format` | No |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Trace change impact](#trace-change-impact) | `impact` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
@@ -193,6 +194,61 @@ equivalence recommendation. Scalar `equiv` and
 For bound queries the driver withholds engine messages that can quote
 values; use the error code and source span when available. Query IDs
 describe text, not the parameter values.
+
+## Format DAX
+
+[Build from source](../README.md#build-from-source) to use `format`. A file
+holds a whole DAX query. A folder selects `.dax` files recursively. Both
+forms write in place. For a single expression use `--expression`. Text
+arguments and standard input write only DAX to standard output.
+
+```powershell
+daxwright format src/queries/orders.dax
+daxwright format src/queries --check
+daxwright format src/queries --git HEAD
+daxwright format src/queries --against previous/queries
+'evaluate {1+2}' | daxwright format -
+daxwright format --expression 'sum(T[C])+1'
+```
+
+The last command prints `SUM ( T[C] ) + 1`. Use `--expression -` for an
+expression on standard input, `--query <DAX>` for query text or `--query -`
+as a synonym for `-`. No model, parameter values or engine are required.
+The [DaxParse formatter](https://github.com/savoy9/DaxParse-RS/blob/v0.5.0/docs/format.md)
+changes spacing, line breaks and keyword and known function casing. It
+keeps comments and `@name` parameters, reparses its output and checks the
+tokens before returning text. This is not a semantic check or a lint fix.
+It does not edit TMDL.
+
+`--git <revision>` compares working files with committed files under the
+same path, ignoring LF versus CRLF checkout differences. `--against <folder>`
+compares the same relative paths in another folder (the same filename for a
+single file). Both select new and changed files, including untracked files,
+and format the whole selected query, not just edited lines.
+
+`--check` writes nothing and lists inputs that need formatting on standard
+error. Exit codes: 0 for success, 1 for differences in check mode, 2 for
+errors. A syntax error reports the input, line and column. An invalid or
+unwritable file stays unchanged; other files can still be formatted. Only
+changed files are replaced. UTF-8 input keeps its optional BOM, line ending
+style and presence or absence of a final newline.
+
+Use the same `daxlint.yaml` as [lint](#lint-dax). Discovery starts in the
+input folder, the file's parent or the current directory for text, and
+stops at the Git root (no parent search outside Git). `--config <file>`
+overrides discovery. Each command ignores the other's section. All three
+settings are optional; these are the defaults:
+
+```yaml
+format:
+  line_width: 100
+  compact_parentheses: false
+  leading_commas: false
+```
+
+Width is a positive target, not a hard limit. Set `compact_parentheses`
+to `true` for `SUM(T[C])` instead of `SUM ( T[C] )`, or `leading_commas`
+to `true` to put commas at the start of continuation lines.
 
 ## Lint DAX
 

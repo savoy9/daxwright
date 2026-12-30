@@ -1,4 +1,8 @@
-use crate::{USAGE, dax_input, load, optional_model, parameters, query_files};
+use crate::{
+    USAGE,
+    config::{self, CONFIG, input_folder},
+    dax_input, load, optional_model, parameters, query_files,
+};
 use dax_contract::{CommandResult, Outcome};
 use dax_lint::Rules;
 use dax_live::Dax;
@@ -6,59 +10,9 @@ use dax_model::Load;
 use dax_semantics::Input;
 use std::{fs, io::Write, path::Path};
 
-const CONFIG: &str = "daxlint.yaml";
-
-fn read(path: &Path) -> Result<Rules, String> {
-    let meta = fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    if !meta.is_file() {
-        return Err(format!(
-            "Expected a regular configuration file: {}",
-            path.display()
-        ));
-    }
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    Rules::parse(&text).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn discover(folder: &Path, parents: bool) -> Result<Rules, String> {
-    let folder = folder
-        .canonicalize()
-        .map_err(|e| format!("{}: {e}", folder.display()))?;
-    let mut root = folder.as_path();
-    if parents {
-        for dir in folder.ancestors() {
-            if dir.join(".git").try_exists().map_err(|e| e.to_string())? {
-                root = dir;
-                break;
-            }
-        }
-    }
-    for dir in folder.ancestors() {
-        let path = dir.join(CONFIG);
-        if path
-            .try_exists()
-            .map_err(|e| format!("{}: {e}", path.display()))?
-        {
-            return read(&path);
-        }
-        if dir == root {
-            break;
-        }
-    }
-    Rules::parse("rules: {}")
-}
-
 pub fn offline(folder: &Path, input: Input<'_>) -> Result<CommandResult, String> {
     let model = load(folder)?;
-    Ok(discover(folder, false)?.lint(&model, input, folder))
-}
-
-fn input_folder(path: &Path) -> &Path {
-    if !path.is_file() {
-        path
-    } else {
-        path.parent().unwrap_or(Path::new(""))
-    }
+    Ok(config::load(folder, None, false, Rules::parse)?.lint(&model, input, folder))
 }
 
 pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
@@ -122,11 +76,7 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
             tests: None,
         }));
     }
-    let rules = match config {
-        Some(path) => read(path)?,
-        None if config_root.as_os_str().is_empty() => discover(Path::new("."), true)?,
-        None => discover(config_root, true)?,
-    };
+    let rules = config::load(config_root, config, true, Rules::parse)?;
     if let Some(name) = rule {
         print!("{}", rules.definition(name)?);
         return Ok(None);

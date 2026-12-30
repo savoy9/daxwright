@@ -42,6 +42,7 @@ fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
     for name in [
         "check",
         "lint",
+        "format",
         "lookup",
         "impact",
         "match",

@@ -7,6 +7,9 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, fs};
 
+mod config;
+mod format;
+mod git;
 mod impact;
 mod lint;
 mod live;
@@ -21,6 +24,8 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright lint <folder|query.dax> [--config <file>] [--rule <name> | --init]
        daxwright lint <TMDL folder> [--config <file>] (--expression <DAX|-> | --query <DAX|->)
        daxwright lint [<TMDL folder>] --file <query.dax|folder> [--config <file>] [--parameters <JSON>]
+       daxwright format <query.dax|folder> [--git <revision> | --against <folder>] [--check] [--config <file>]
+       daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder>]...
        daxwright match <file|->... [--against <file|->...] [--format json|text]
@@ -90,6 +95,9 @@ fn help(args: &[String]) -> bool {
             "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition."
         ),
         "match" => println!("\n{MATCH}"),
+        "format" => println!(
+            "\nFormat .dax queries in place, or read a query from stdin (-) and write to stdout. --check reports differences without writing. Settings come from daxlint.yaml."
+        ),
         "impact" => println!(
             "\nOffline references to [Measure], Table[Column], a table, function or relationship. Use a kind: prefix for ambiguous names. Compare the first folder to an older model with --against or --git. Repeat --queries for folders of .dax files."
         ),
@@ -128,6 +136,11 @@ fn main() -> ExitCode {
         std::panic::set_hook(Box::new(|_| {
             eprintln!("Internal error. Check ownership records before retrying cleanup.")
         }));
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "format"
+    {
+        return format::command(rest);
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "impact"
@@ -225,19 +238,23 @@ fn dax_input<'a>(
     let Some((flag, value)) = dax else {
         return Ok(Input::Model);
     };
-    let text = if value == "-" {
-        io::stdin()
-            .read_to_string(stdin)
-            .map_err(|e| format!("stdin: {e}"))?;
-        stdin.as_str()
-    } else {
-        value
-    };
+    let text = read_dax(value, stdin)?;
     Ok(if flag == "--query" {
         Input::Query(text)
     } else {
         Input::Expression(text)
     })
+}
+
+fn read_dax<'a>(value: &'a str, stdin: &'a mut String) -> Result<&'a str, String> {
+    if value == "-" {
+        io::stdin()
+            .read_to_string(stdin)
+            .map_err(|e| format!("stdin: {e}"))?;
+        Ok(stdin.as_str())
+    } else {
+        Ok(value)
+    }
 }
 
 fn run(args: &[String]) -> Result<CommandResult, String> {
@@ -593,6 +610,21 @@ fn read_folder(
     extension: &str,
     files: &mut Vec<(String, String)>,
 ) -> io::Result<()> {
+    visit_files(folder, extension, &mut |path| {
+        let name = path
+            .to_str()
+            .ok_or_else(|| io::Error::other("Non-UTF-8 file path"))?;
+        let text = read_text(path).map_err(|e| io::Error::new(e.kind(), format!("{name}: {e}")))?;
+        files.push((name.into(), text));
+        Ok(())
+    })
+}
+
+fn visit_files(
+    folder: &Path,
+    extension: &str,
+    visit: &mut impl FnMut(&Path) -> io::Result<()>,
+) -> io::Result<()> {
     let mut entries = fs::read_dir(folder)?
         .map(|entry| {
             let entry = entry?;
@@ -609,17 +641,12 @@ fn read_folder(
     entries.sort();
     for (directory, path) in entries {
         if directory {
-            read_folder(&path, extension, files)?;
+            visit_files(&path, extension, visit)?;
         } else if path
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
         {
-            let name = path
-                .to_str()
-                .ok_or_else(|| io::Error::other("Non-UTF-8 file path"))?;
-            let text =
-                read_text(&path).map_err(|e| io::Error::new(e.kind(), format!("{name}: {e}")))?;
-            files.push((name.into(), text));
+            visit(&path)?;
         }
     }
     Ok(())
