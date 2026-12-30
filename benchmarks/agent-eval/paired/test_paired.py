@@ -94,6 +94,9 @@ class Isolation(unittest.TestCase):
             self.assertEqual(cases[2]["expect"]["value"]["value"], "5")
             with self.assertRaises(ValueError):
                 tools.suite([{"measure": "[Billed]", "expected": 5.5, "kind": "integer"}], "test")
+            for number in (10**309, -(10**309), float("inf")):
+                with self.subTest(number=number), self.assertRaisesRegex(ValueError, "finite"):
+                    tools.suite([{"measure": "[Billed]", "expected": number, "kind": "double"}], "test")
 
     @unittest.skipUnless(os.name == "nt", "Windows holds a process's working directory open")
     def test_timeout_releases_the_trial_even_with_a_child_process(self):

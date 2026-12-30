@@ -69,13 +69,40 @@ class Controls(unittest.TestCase):
                  "Path('started').touch(); time.sleep(5); Path('late').touch()")
         parent = ("import subprocess, sys, time; "
                   f"subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(6)")
-        with workspace() as work:
-            _, failure = run_until_answer([sys.executable, "-c", parent], work, 1)
+        with workspace() as work, patch("spend.time") as clock:
+            # Trigger the deadline only once the child installed its signal handler.
+            clock.sleep = time.sleep
+            clock.monotonic.side_effect = lambda: time.monotonic() + (20 if (work / "started").exists() else 0)
+            _, failure = run_until_answer([sys.executable, "-c", parent], work, 10, grace=.1)
             self.assertEqual(failure, "timeout")
             self.assertTrue((work / "started").exists())
             self.assertFalse((work / "late").exists())
             (work / "started").unlink()
             work.rmdir()
+
+    @unittest.skipUnless(os.name == "nt", "Windows job lifetime")
+    def test_crashed_runner_closes_the_job(self):
+        child = ("import time; from pathlib import Path; Path('started').touch(); "
+                 "time.sleep(.8); Path('late').touch()")
+        runner = (f"import os, sys, time; sys.path.insert(0, {str(ROOT)!r})\n"
+                  "from launcher import launch\nfrom pathlib import Path\n"
+                  f"with launch([sys.executable, '-c', {child!r}]):\n"
+                  "    while not Path('started').exists(): time.sleep(.01)\n"
+                  "    os._exit(3)")
+        with workspace() as work:
+            proc = subprocess.run([sys.executable, "-c", runner], cwd=work, timeout=10)
+            self.assertEqual(proc.returncode, 3)
+            time.sleep(1)
+            self.assertFalse((work / "late").exists())
+
+    def test_accepted_answer_allows_usage_to_flush(self):
+        script = ("import signal, time; from pathlib import Path; "
+                  "signal.signal(getattr(signal, 'SIGBREAK', signal.SIGTERM), signal.SIG_IGN); "
+                  "Path('answer.json').touch(); time.sleep(1.5); Path('usage.json').touch()")
+        with workspace() as work:
+            _, failure = run_until_answer([sys.executable, "-c", script], work, 5)
+            self.assertIsNone(failure)
+            self.assertTrue((work / "usage.json").exists())
 
     def test_files_gate_stops_before_buying_ledger(self):
         for outcome in ({"patch_passed": True}, {"failure": "no_submission"}):

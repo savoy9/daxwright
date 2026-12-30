@@ -35,6 +35,7 @@ RETURN IF ( x <> "", 'Dispatch'[Fee], [Measure] ) /* ( */'''
                 result = run.trial("name", args, [], snapshot, Path(tmp))
                 desktop.assert_not_called()
                 self.assertEqual(result["failure"], "invalid_expression")
+                self.assertEqual((Path(tmp) / "name.dax").read_text(encoding="utf-8"), good + suffix)
 
     def test_fresh_agent_gets_only_one_task_and_its_answer_is_graded(self):
         folders = []

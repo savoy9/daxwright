@@ -18,13 +18,22 @@ def wait_empty(process, active, seconds):
 
 
 @contextmanager
-def windows_job(command, **options):
+def windows_job(command, grace=10, **options):
     import ctypes as ct
     from ctypes.wintypes import DWORD, HANDLE, LARGE_INTEGER
 
     class Accounting(ct.Structure):
         _fields_ = [("times", LARGE_INTEGER * 4), ("page_faults", DWORD),
                     ("total", DWORD), ("active", DWORD), ("terminated", DWORD)]
+
+    class BasicLimits(ct.Structure):
+        _fields_ = [("times", LARGE_INTEGER * 2), ("flags", DWORD),
+                    ("working_set", ct.c_size_t * 2), ("process_limit", DWORD),
+                    ("affinity", ct.c_size_t), ("priority", DWORD), ("scheduling", DWORD)]
+
+    class ExtendedLimits(ct.Structure):
+        _fields_ = [("basic", BasicLimits), ("io", ct.c_ulonglong * 6),
+                    ("memory", ct.c_size_t * 4)]
 
     kernel = ct.WinDLL("kernel32", use_last_error=True)
     kernel.CreateJobObjectW.restype = HANDLE
@@ -44,6 +53,10 @@ def windows_job(command, **options):
             "if sys.stdin.buffer.read(1) == b'x':\n"
             "    sys.exit(subprocess.call(sys.argv[1:], stdin=subprocess.DEVNULL))")
     try:
+        limits = ExtendedLimits()
+        limits.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if not kernel.SetInformationJobObject(job, 9, ct.byref(limits), ct.sizeof(limits)):
+            raise ct.WinError(ct.get_last_error())
         with subprocess.Popen([sys.executable, "-c", gate, *command], stdin=subprocess.PIPE,
                               creationflags=subprocess.CREATE_NEW_PROCESS_GROUP, **options) as process:
             if not kernel.AssignProcessToJobObject(job, HANDLE(process._handle)):
@@ -56,7 +69,7 @@ def windows_job(command, **options):
                 try:
                     if process.poll() is None:
                         process.send_signal(signal.CTRL_BREAK_EVENT)
-                        wait_empty(process, active, 1)
+                        wait_empty(process, active, grace)
                 finally:
                     if active():
                         if not kernel.TerminateJobObject(job, 1):
@@ -68,8 +81,30 @@ def windows_job(command, **options):
 
 
 @contextmanager
-def process_group(command, **options):
-    with subprocess.Popen(command, start_new_session=True, stdin=subprocess.DEVNULL, **options) as process:
+def adopt_orphans():
+    # PID 1 in a container need not reap zombies. Temporarily adopt the
+    # launcher's orphans so the runner can reap its own group after exit.
+    if sys.platform != "linux":
+        yield
+        return
+    import ctypes as ct
+
+    prctl = ct.CDLL(None, use_errno=True).prctl
+    previous = ct.c_int()
+    get_subreaper, set_subreaper = 37, 36
+    if prctl(get_subreaper, ct.byref(previous), 0, 0, 0) or prctl(set_subreaper, 1, 0, 0, 0):
+        raise OSError(ct.get_errno(), "Cannot adopt CLI descendants")
+    try:
+        yield
+    finally:
+        if prctl(set_subreaper, previous.value, 0, 0, 0):
+            raise OSError(ct.get_errno(), "Cannot restore child subreaper setting")
+
+
+@contextmanager
+def process_group(command, grace=10, **options):
+    with adopt_orphans(), subprocess.Popen(
+            command, start_new_session=True, stdin=subprocess.DEVNULL, **options) as process:
         def send(sig):
             try:
                 os.killpg(process.pid, sig)
@@ -77,13 +112,23 @@ def process_group(command, **options):
             except ProcessLookupError:
                 return False
 
+        def active():
+            # wait_empty has already reaped the launcher. Never wait on a
+            # child outside this trial's private process group.
+            try:
+                while os.waitpid(-process.pid, os.WNOHANG)[0]:
+                    pass
+            except ChildProcessError:
+                pass
+            return send(0)
+
         try:
             yield process
         finally:
             send(signal.SIGTERM)
-            if not wait_empty(process, lambda: send(0), 1):
+            if not wait_empty(process, active, grace):
                 send(signal.SIGKILL)
-                if not wait_empty(process, lambda: send(0), 10):
+                if not wait_empty(process, active, 10):
                     raise RuntimeError("CLI process group shutdown unconfirmed")
 
 

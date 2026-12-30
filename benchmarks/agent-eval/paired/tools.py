@@ -1,7 +1,6 @@
 """A capability-limited stdio MCP server. The agent never receives a shell or path API."""
 
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -111,7 +110,7 @@ def suite(cases, model):
             kind = case.get("kind")
             if kind not in ("integer", "double") or type(value) not in (int, float):
                 raise ValueError("Supply a number and its kind (integer or double), or null for blank.")
-            if isinstance(value, float) and not math.isfinite(value):
+            if not -sys.float_info.max <= value <= sys.float_info.max:
                 raise ValueError("Expected a finite number.")
             if kind == "integer":
                 if not -(2**63) <= value < 2**63 or value != int(value):
