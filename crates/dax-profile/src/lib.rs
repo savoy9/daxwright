@@ -7,7 +7,7 @@ mod series;
 mod summary;
 
 use dax_contract::{
-    Budget, CommandResult, Outcome, Verdict,
+    Budget, CommandResult, Outcome,
     profile::{Cache, Cleanup, Profile, Run, Series},
 };
 use dax_live::{Cancellation, Execution, Runner, ServiceCache, Target};
@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use xmla_rs::{Connection, Rowset, trace::ActivityId};
 
 /// Safe to report even when MCP suppresses a cancelled tool's reply.
-pub const TRACE_DELETE_FAILED: &str = "Trace deletion failed. Run daxwright cleanup on this model.";
+pub const TRACE_DELETE_FAILED: &str = "Trace cleanup unconfirmed. Check trace permissions and run daxwright cleanup on this model after in-flight work settles.";
 
 pub const DEFAULT_BUDGET: Budget = Budget {
     queries: 32,
@@ -50,10 +50,6 @@ pub struct Request<'a> {
     pub runs: u32,
     pub cache: Cache,
     pub details: bool,
-}
-
-fn clear_cache(connection: &mut Connection) -> Result<(), String> {
-    connection.clear_cache().map_err(|_| "Could not clear this model's cache. Clearing it may require more permissions than querying. No cold measurement taken.".into())
 }
 
 const REJECTED_OUTPUT: &str =
@@ -100,75 +96,84 @@ fn time_queries(
     }
     let mut comparable = matches!(request.comparison, Comparison::Equiv { .. });
     let mut first: Option<Vec<Rowset>> = None;
-    ownership::traced(runner, connection, |runner, connection, trace| {
-        let cache = request.cache;
-        let details = request.details;
-        let runs = series::run(
-            request.runs,
-            queries.len(),
-            cache,
-            cancellation,
-            |index| {
-                if cache == Cache::Cold {
-                    runner.check_query_budget()?;
-                    runner.trace_admin(connection, clear_cache)?;
-                }
-                let id = ActivityId::new_v4();
-                let result = if rank && index != 0 {
-                    runner
-                        .try_trace_query(connection, &queries[index].1, id)?
-                        .ok_or(REJECTED_OUTPUT)?
-                } else {
-                    runner.trace_query(connection, &queries[index].1, id)?
-                };
-                // ExecutionMetrics does not sum rows across EVALUATE statements.
-                let rows = (result.len() == 1).then(|| result[0].rows.len());
-                if comparable {
-                    if let Some(original) = &first {
-                        comparable = *original == result;
-                    } else {
-                        first = Some(result);
+    ownership::traced(
+        runner,
+        connection,
+        cancellation,
+        |runner, connection, trace| {
+            let cache = request.cache;
+            let details = request.details;
+            let deadline = runner.deadline();
+            let cutoff = runner.profile_cutoff();
+            let runs = series::run(
+                request.runs,
+                queries.len(),
+                cache,
+                cancellation,
+                |index| {
+                    if cache == Cache::Cold {
+                        runner.clear_profile_cache(connection)?;
                     }
-                }
-                let deadline = Instant::now() + runner.remaining()?.min(Duration::from_secs(30));
-                Ok(series::Pending { id, rows, deadline })
-            },
-            |pending| {
-                let series::Pending { id, rows, deadline } = pending;
-                let timeout = deadline
-                    .checked_duration_since(Instant::now())
-                    .ok_or("Trace deadline elapsed.")?;
-                let events = trace.query_events(id, timeout).map_err(|_| {
-                    if Instant::now() >= deadline {
-                        "Trace deadline elapsed."
+                    let id = ActivityId::new_v4();
+                    let result = if rank && index != 0 {
+                        runner
+                            .try_trace_query(connection, &queries[index].1, id)?
+                            .ok_or(REJECTED_OUTPUT)?
                     } else {
-                        "Trace lost or incomplete. Check trace permissions and the timeout."
-                    }
-                })?;
-                let projected = events.iter().map(measure::Event::from).collect::<Vec<_>>();
-                Ok(
-                    measure::measure(&projected, cache, rows, details).unwrap_or_else(|reason| {
-                        Run::Failed {
-                            cache,
-                            reason: reason.into(),
+                        runner.trace_query(connection, &queries[index].1, id)?
+                    };
+                    // ExecutionMetrics does not sum rows across EVALUATE statements.
+                    let rows = (result.len() == 1).then(|| result[0].rows.len());
+                    if comparable {
+                        if let Some(original) = &first {
+                            comparable = *original == result;
+                        } else {
+                            first = Some(result);
                         }
-                    }),
-                )
-            },
-        );
-        for (index, run) in runs {
-            let version = queries[index].0;
-            let runs = if version == 0 {
-                &mut profile.baseline.runs
-            } else if rank {
-                &mut columns[version - 1].runs
-            } else {
-                &mut profile.candidate.as_mut().unwrap().runs
-            };
-            runs.push(run);
-        }
-        Ok(())
-    })?;
+                    }
+                    Ok(series::Pending { id, rows })
+                },
+                |pending| {
+                    let series::Pending { id, rows } = pending;
+                    let events = trace
+                    .query_events_until(id, deadline, || {
+                        cancellation.is_cancelled() || Instant::now() >= cutoff
+                    })
+                    .map_err(
+                        |_| "Trace lost or incomplete. Check trace permissions and the timeout.",
+                    )?
+                    .ok_or_else(|| {
+                        if cancellation.is_cancelled() {
+                            "Request cancelled."
+                        } else {
+                            "Trace wait interrupted by the profile time budget."
+                        }
+                    })?;
+                    let projected = events.iter().map(measure::Event::from).collect::<Vec<_>>();
+                    Ok(
+                        measure::measure(&projected, cache, rows, details).unwrap_or_else(
+                            |reason| Run::Failed {
+                                cache,
+                                reason: reason.into(),
+                            },
+                        ),
+                    )
+                },
+            );
+            for (index, run) in runs {
+                let version = queries[index].0;
+                let runs = if version == 0 {
+                    &mut profile.baseline.runs
+                } else if rank {
+                    &mut columns[version - 1].runs
+                } else {
+                    &mut profile.candidate.as_mut().unwrap().runs
+                };
+                runs.push(run);
+            }
+            Ok(())
+        },
+    )?;
     summary::summarize(&mut profile.baseline);
     if rank {
         profile.ranking = Some(summary::rank(
@@ -186,18 +191,12 @@ fn time_queries(
     Ok((profile, comparable))
 }
 
-fn hint_time_ms(remaining: Duration, opening: Duration) -> Option<u32> {
-    // Allow at least the observed connection and metadata setup time for closing checks.
-    let reserve = opening.max(Duration::from_secs(2));
-    remaining.checked_sub(reserve)?.as_millis().try_into().ok()
-}
-
 fn check_rewrite(
     runner: &mut Runner,
     target: Execution<'_>,
     request: &Request<'_>,
     opening: Duration,
-) -> Option<dax_contract::Comparison> {
+) -> Option<usize> {
     let Comparison::Equiv { left, right } = request.comparison else {
         return None;
     };
@@ -206,16 +205,12 @@ fn check_rewrite(
         (None, Some(folder)) => dax_test::Candidate::Edits(folder),
         _ => return None,
     };
-    let report = runner.report();
-    let budget = Budget {
-        queries: report.budget.queries - report.used.queries,
-        rows: report.budget.rows - report.used.rows,
-        time_ms: hint_time_ms(runner.remaining().ok()?, opening)?,
-    };
-    if budget.queries < 4 || budget.rows == 0 || budget.time_ms == 0 {
+    let mut check = runner.profile_check(opening.max(Duration::from_secs(2)))?;
+    if check.report().budget.queries < 4 || check.report().budget.rows == 0 {
         return None;
     }
-    let result = dax_test::equiv(
+    let result = dax_test::compare(
+        &mut check,
         target,
         &dax_test::Request {
             left,
@@ -225,45 +220,15 @@ fn check_rewrite(
             filters: vec![],
             tolerance: 0.0,
         },
-        budget,
     );
-    let used = match &result.outcome {
-        Outcome::Refused { engine, .. } => engine.as_ref()?.used,
-        Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => engine.as_ref()?.used,
-    };
-    runner.charge_usage(used).ok()?;
-    let Outcome::Ok {
-        engine: Some(engine),
-    } = result.outcome
-    else {
-        return None;
-    };
-    if result.truncated || !result.diagnostics.is_empty() {
-        return None;
-    }
-    engine.comparison
+    runner.charge_profile_check(check).ok()?;
+    result.ok()?.matched_contexts()
 }
 
-fn rewrite_hint(comparison: &dax_contract::Comparison, verified: bool) -> Option<String> {
-    if !verified || comparison.verdict != Verdict::NoDifferenceFound || comparison.pairs.is_empty()
-    {
-        return None;
-    }
-    let mut n = 0;
-    for pair in &comparison.pairs {
-        if pair.coverage.is_empty() {
-            return None;
-        }
-        for context in &pair.coverage {
-            if context.matched == 0 {
-                return None;
-            }
-            n += context.matched;
-        }
-    }
-    Some(format!(
+fn rewrite_hint(n: usize) -> String {
+    format!(
         "Prefer the candidate for this query. Its median improvement exceeded both runs' combined ranges and timer resolution. No difference found in {n} contexts; evidence, not proof."
-    ))
+    )
 }
 
 pub fn profile(target: Target<'_>, request: Request<'_>, budget: Budget) -> CommandResult {
@@ -408,7 +373,9 @@ pub fn profile_with_cache(
         Ok(result) => result,
         Err(reason) => return runner.finish(Err(reason)),
     };
-    profile.hint = comparison.as_ref().and_then(|c| rewrite_hint(c, verified));
+    profile.hint = comparison
+        .filter(|_| verified && runner.is_clean())
+        .map(rewrite_hint);
     let incomplete = profile.ranking.as_ref().is_some_and(|r| !r.complete);
     let failed = if incomplete && let Err(reason) = runner.remaining() {
         Some(reason)
@@ -417,7 +384,7 @@ pub fn profile_with_cache(
             incomplete.then(|| "Partial ranking. Check column reasons and the query budget.".into())
         })
     };
-    let truncated = incomplete || profile.baseline.runs.len() < request.runs as usize
+    let truncated = runner.truncated() || incomplete || profile.baseline.runs.len() < request.runs as usize
         || profile.candidate.as_ref().is_some_and(|c| c.runs.len() < request.runs as usize)
         || runs(&profile).any(|run| {
         matches!(run, Run::Measured { top_scans, timings, plan, .. } if timings.scans > top_scans.len() as u64 || plan.more_operators || top_scans.iter().any(|s| s.more_columns || s.query_truncated))
@@ -540,46 +507,12 @@ fn degraded_cleanup_keeps_removed_ids() {
 }
 
 #[test]
-fn rewrite_requires_matches_in_each_requested_context() {
-    use dax_contract::{Coverage, QueryPair};
-
-    let context = |name: &str, matched| Coverage {
-        context: name.into(),
-        matched,
-        both_blank: 0,
-        tolerated: 0,
-    };
-    let mut comparison = dax_contract::Comparison {
-        verdict: Verdict::NoDifferenceFound,
-        summary: String::new(),
-        tolerance: 0.0,
-        columns: vec![],
-        skipped: vec![],
-        pairs: vec![QueryPair {
-            subject: "expressions".into(),
-            left: 0,
-            right: 1,
-            coverage: vec![context("total", 1), context("groups", 2)],
-            differences: 0,
-            first_differences: vec![],
-        }],
-    };
-    assert!(
-        rewrite_hint(&comparison, true)
-            .unwrap()
-            .contains("3 contexts")
-    );
-    assert!(rewrite_hint(&comparison, false).is_none());
-    comparison.pairs[0].coverage[1].matched = 0;
-    assert!(rewrite_hint(&comparison, true).is_none());
-}
-
-#[test]
 fn optional_hint_cannot_use_the_whole_closing_deadline() {
-    let opening = Duration::from_secs(4);
-    assert!(hint_time_ms(Duration::from_millis(500), Duration::ZERO).is_none());
-    assert!(hint_time_ms(Duration::from_secs(3), opening).is_none());
-    assert_eq!(hint_time_ms(Duration::from_secs(30), opening), Some(26_000));
+    let runner = Runner::new(DEFAULT_BUDGET);
+    let reserve = Duration::from_secs(4);
+    let check = runner.profile_check(reserve).unwrap();
+    assert_eq!(check.deadline() + reserve, runner.deadline());
+    assert!(runner.profile_check(Duration::from_secs(120)).is_none());
 }
 
 #[test]

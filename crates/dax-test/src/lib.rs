@@ -63,6 +63,47 @@ fn prepare(runner: &mut Runner, request: &Request<'_>) -> Result<(), String> {
     Ok(())
 }
 
+pub struct ComparisonResult {
+    comparison: Comparison,
+    cut: bool,
+    clean: bool,
+}
+
+impl ComparisonResult {
+    /// A partial comparison is useful in a report, never as rewrite evidence.
+    pub fn matched_contexts(&self) -> Option<usize> {
+        if self.cut || !self.clean || self.comparison.verdict != Verdict::NoDifferenceFound {
+            return None;
+        }
+        let mut count = 0;
+        for pair in &self.comparison.pairs {
+            if pair.coverage.is_empty() || pair.differences != 0 {
+                return None;
+            }
+            for context in &pair.coverage {
+                if context.matched == 0 {
+                    return None;
+                }
+                count += context.matched;
+            }
+        }
+        (count > 0).then_some(count)
+    }
+}
+
+pub fn compare(
+    runner: &mut Runner,
+    target: Execution<'_>,
+    request: &Request<'_>,
+) -> Result<ComparisonResult, String> {
+    let (comparison, cut) = run(runner, target, request)?;
+    Ok(ComparisonResult {
+        comparison,
+        cut,
+        clean: runner.is_clean(),
+    })
+}
+
 fn run(
     runner: &mut Runner,
     target: Execution<'_>,
@@ -276,11 +317,11 @@ pub fn equiv<'a>(
     budget: Budget,
 ) -> CommandResult {
     let mut runner = Runner::new(budget);
-    let (comparison, cut) = match run(&mut runner, target.into(), request) {
+    let result = match compare(&mut runner, target.into(), request) {
         Err(reason) => return runner.finish(Err(reason)),
-        Ok(pair) => pair,
+        Ok(result) => result,
     };
-    finish(runner, comparison, cut)
+    finish(runner, result.comparison, result.cut)
 }
 
 fn finish(runner: Runner, comparison: Comparison, cut: bool) -> CommandResult {

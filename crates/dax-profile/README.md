@@ -31,10 +31,20 @@ resident columns or measure their first load. A failed clear fails the run.
 
 `--runs` accepts 1 to 100 per version. The default budget is 32 queries,
 100,000 rows and 120,000 ms, including warm-ups and any equivalence check.
-Override it with `--max-queries`, `--max-rows` and `--timeout-ms`. The driver
-buffers each query result before the row check. Cache clears, trace setup
-and each cleanup deletion share the command deadline. The driver cannot
-interrupt every step of setup or deletion, so these can overrun the deadline.
+Override it with `--max-queries`, `--max-rows` and `--timeout-ms`.
+
+**On `main`, not in 0.2.0:** `profile` streams rows. At the cap it requests
+cancellation immediately, without reading ahead to see if that was the
+last row. The interrupted query has no timing, even if final events arrive.
+Allow more rows than the whole series returns. A capped warm-up refuses
+the profile; a capped measured run keeps earlier verified timings. An
+incomplete equivalence check cannot produce a hint.
+
+Queueing, trace discovery and readiness, cache clears, queries, event waits
+and trace stop share one deadline. Queries and event waits leave the last
+10% (up to two seconds) for cleanup. The deadline bounds the client's wait
+for trace operations, not work in flight. The row cap limits rows read,
+not work the engine has done. Neither is a wall-clock guarantee.
 An overdue or failed session close degrades a completed report rather than
 discarding it. The driver trace stops after five minutes; raising the command
 timeout does not extend the trace.
@@ -149,8 +159,7 @@ one comparison:
 `runs`, `maxQueries` and `maxRows` follow the CLI. Warm runs are the
 default. **`clearCache: true` affects everyone using the model.** The
 default `timeoutMs` is 45,000 to leave room for cleanup before a one-minute
-client deadline. This isn't a hard wall-clock limit: connecting, waiting
-for trace events and stopping the trace can take extra time. With a slow
+client deadline. With a slow
 query, reduce `runs` or raise both timeouts. A `degraded` result keeps
 valid measurements; check `measured`, `failed`, `reason` and `truncated`.
 
@@ -172,9 +181,14 @@ port or service model name. Equal model names wait even across workspaces
 so an ID-qualified URL cannot bypass a profile using the plain URL.
 Waiting counts against the time budget. Other clients or workloads
 can still affect timings. `notifications/cancelled` or closing stdin
-stops the series without a reply. No further event waits start after
-cancellation is observed, but a wait already in progress can take up to
-30 seconds. The worker stops the trace before exiting. If deletion fails
+stops the series without a reply. On `main` (not 0.2.0), cancellation
+also interrupts an event wait in progress. Missing events do not imply
+zero work. Trace discovery and subscription readiness may still wait
+until the deadline. A cancellation just before the driver registers a
+query can miss it. Power BI cancels a whole session. If the driver
+reports uncertain dispatch ordering or a lost Cancel reply, the session
+is closed, not pooled. See [driver cancellation limits](https://github.com/savoy9/xmla-rs/issues/23).
+The worker attempts to stop the trace before exiting. If deletion fails
 after cancellation, the server writes a recovery message to stderr. After
 a forced shutdown or failed deletion, use CLI recovery.
 
@@ -234,8 +248,15 @@ intermediate result can explain expensive formula engine work.
 ## Recovering a trace
 
 After a series, Daxwright explicitly stops the trace and waits for the
-subscriber to exit. If deletion fails, the command reports the failure
-and keeps the local ownership record for cleanup.
+subscriber to exit. On `main` (not 0.2.0), if creation or deletion times
+out and the trace may still exist, the command reports unconfirmed cleanup
+and keeps the local ownership record. A startup error after the ID is
+saved can mean either a rejected Create or a failed subscription to an
+existing trace. The [driver cannot distinguish those refusals](https://github.com/savoy9/xmla-rs/issues/23),
+so the engine error appears before the cleanup warning in both cases.
+A pending create can finish after an early cleanup check; a pending
+delete may already have succeeded.
+Recheck after work in flight settles.
 
 Run `daxwright cleanup @target` from the same local account. Read
 `engine.cleanup.traces.removed` and `.active`. `--id <trace ID>` narrows

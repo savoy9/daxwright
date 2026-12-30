@@ -8,6 +8,7 @@ use dax_model::Load;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 use xmla_rs::tmschema::{Measure, Model, Partition};
+use xmla_rs::trace::ActivityId;
 use xmla_rs::{ColumnType, Connection, Error, ResultEvent, ServerMessage, Value as Cell};
 
 pub const DEFAULT_BUDGET: Budget = Budget {
@@ -461,6 +462,8 @@ pub struct Runner {
     diagnostics: Vec<Diagnostic>,
     warnings: Vec<String>,
     truncated: bool,
+    profile_check: bool,
+    profile_session_failed: bool,
     rejected: Option<QueryResult>,
     last_types: Vec<Vec<ColumnType>>,
 }
@@ -499,6 +502,8 @@ impl Runner {
             diagnostics: Vec::new(),
             warnings: Vec::new(),
             truncated: false,
+            profile_check: false,
+            profile_session_failed: false,
             rejected: None,
             last_types: Vec::new(),
         }
@@ -536,12 +541,52 @@ impl Runner {
         }));
     }
 
+    pub fn deadline(&self) -> Instant {
+        self.start + Duration::from_millis(self.report.budget.time_ms.into())
+    }
+
     pub fn remaining(&self) -> Result<Duration, String> {
         self.cancellation.check()?;
-        Duration::from_millis(self.report.budget.time_ms.into())
-            .checked_sub(self.start.elapsed())
+        self.deadline()
+            .checked_duration_since(Instant::now())
             .filter(|d| !d.is_zero())
             .ok_or_else(|| TIMEOUT.into())
+    }
+
+    /// Leave the last tenth (up to two seconds) for stopping the trace.
+    pub fn profile_cutoff(&self) -> Instant {
+        let deadline = self.deadline();
+        deadline - ((deadline - self.start) / 10).min(Duration::from_secs(2))
+    }
+
+    pub fn profile_remaining(&self) -> Result<Duration, String> {
+        self.cancellation.check()?;
+        self.profile_cutoff()
+            .checked_duration_since(Instant::now())
+            .filter(|d| !d.is_zero())
+            .ok_or_else(|| "Profile time budget exhausted; reserving time for cleanup.".into())
+    }
+
+    /// Isolate comparison rows and diagnostics, but share the original clock.
+    pub fn profile_check(&self, reserve: Duration) -> Option<Self> {
+        let budget = self.report.budget;
+        let mut check = Self::new(Budget {
+            queries: budget.queries - self.report.used.queries,
+            rows: budget.rows - self.report.used.rows,
+            time_ms: budget
+                .time_ms
+                .checked_sub(reserve.as_millis().try_into().ok()?)?,
+        });
+        check.start = self.start;
+        check.cancellation = self.cancellation.clone();
+        check.profile_check = true;
+        check.remaining().ok()?;
+        Some(check)
+    }
+
+    pub fn charge_profile_check(&mut self, check: Self) -> Result<(), String> {
+        self.truncated |= check.truncated;
+        self.charge_usage(check.report.used)
     }
 
     fn engine_error(&mut self, query: &Query<'_>, error: Error) -> String {
@@ -645,6 +690,10 @@ impl Runner {
                         break;
                     }
                     self.report.used.rows += 1;
+                    if self.profile_check && self.report.used.rows == self.report.budget.rows {
+                        self.truncated = true;
+                        return Err("Profile row cap reached during comparison.".into());
+                    }
                     set.rows
                         .push(row.into_iter().map(scalar).collect::<Result<_, _>>()?);
                 }
@@ -694,6 +743,16 @@ impl Runner {
         connection: &mut Sessions,
         query: Query<'_>,
     ) -> Result<(), String> {
+        if self.profile_check {
+            let text = query.dax().to_owned();
+            let request = self.parameters.request(&text, &query.parameters)?;
+            return self.profile_stream(
+                &mut connection.query,
+                request,
+                ActivityId::new_v4(),
+                |runner, stream| runner.collect(query, stream.map(event)),
+            );
+        }
         self.execute_inner(connection, query, Rejection::Discard)
     }
 
@@ -841,12 +900,16 @@ impl Runner {
                 }
                 let before = self.replays(&mut sessions, CHANGED);
                 let (value, clean) = work(self, &mut sessions.query, None)?;
-                verified = before.and_then(|b| b.finish(self, &mut sessions)).is_ok();
-                return Ok((value, clean && verified));
+                verified = clean && before.and_then(|b| b.finish(self, &mut sessions)).is_ok();
+                return Ok((value, verified));
             }
             self.on_catalog(&mut sessions, target, |r, c, catalog| {
                 r.on_model(c, catalog, true, CHANGED, |r, c, live, _| {
-                    work(r, &mut c.query, Some(live))
+                    let value = work(r, &mut c.query, Some(live))?;
+                    if r.profile_session_failed {
+                        return Err("Cannot verify the edited model after a profile session failure. Run the profile again.".into());
+                    }
+                    Ok(value)
                 })
             })
         });
@@ -889,12 +952,77 @@ impl Runner {
         self.cancellation.timed(connection, self.remaining()?, work)
     }
 
+    pub fn clear_profile_cache(&mut self, connection: &mut Connection) -> Result<(), String> {
+        self.check_query_budget()?;
+        let result = self
+            .cancellation
+            .timed(connection, self.profile_remaining()?, |c| {
+                Ok(c.clear_cache())
+            });
+        self.profile_session_failed = match &result {
+            Ok(Ok(())) => false,
+            Ok(Err(Error::Server(e))) => e.is_session_lost(),
+            _ => true,
+        };
+        result?.map_err(|_| "Could not clear this model's cache. Clearing it may require more permissions than querying. No cold measurement taken.".into())
+    }
+
     fn preparation_warning(&mut self, query: &Query<'_>) {
         if let Some(warning) = &query.warning
             && !self.warnings.contains(warning)
         {
             self.warnings.push(warning.clone());
         }
+    }
+
+    fn profile_stream<T>(
+        &mut self,
+        connection: &mut Connection,
+        request: xmla_rs::Query<'_>,
+        activity: ActivityId,
+        read: impl FnOnce(
+            &mut Self,
+            &mut dyn Iterator<Item = xmla_rs::Result<ResultEvent>>,
+        ) -> Result<T, String>,
+    ) -> Result<T, String> {
+        self.check_query_budget()?;
+        let remaining = if self.profile_check {
+            Self::remaining
+        } else {
+            Self::profile_remaining
+        };
+        let cancel = connection.canceller();
+        let cancel_activity = || {
+            cancel.cancel_activity(activity).map_err(|_| {
+                "Profile cancellation unconfirmed. The session will not be reused.".to_owned()
+            })
+        };
+        let mut dispatched = false;
+        let result =
+            self.cancellation
+                .clone()
+                .interruptible(remaining(self)?, cancel_activity, || {
+                    remaining(self)?;
+                    self.report.used.queries += 1;
+                    dispatched = true;
+                    let mut stream = match connection.query_stream_with_activity(request, activity)
+                    {
+                        Ok(stream) => stream,
+                        Err(error) => return Ok(read(self, &mut std::iter::once(Err(error)))),
+                    };
+                    let result = read(self, &mut stream);
+                    if result.is_err() || self.truncated {
+                        cancel_activity()?;
+                    }
+                    Ok(result)
+                });
+        // A timer or Cancel failure invalidates the session even at the row cap.
+        // A confirmed row stop still permits the closing model check.
+        self.profile_session_failed = match &result {
+            Err(_) => dispatched,
+            Ok(read) => read.is_err() && !self.truncated,
+        };
+        result?
     }
 
     pub fn trace_query(
@@ -926,39 +1054,67 @@ impl Runner {
         skip_rejected: bool,
     ) -> Result<Option<Vec<xmla_rs::Rowset>>, String> {
         let request = self.parameters.request(query.dax(), &query.parameters)?;
-        self.begin()?;
-        let Some(result) = self
-            .cancellation
-            .timed(connection, self.remaining()?, |c| {
-                match c.query_with_activity(request, activity) {
-                    Ok(result) => Ok(Some(result)),
-                    Err(Error::Server(e)) if skip_rejected && query_rejection(&e) => Ok(None),
-                    Err(Error::Server(e)) if !query.parameters.is_empty() => {
-                        let detail = e.primary().map(|m| message(query, m, false));
-                        Err(match detail {
-                            Some(d) => {
-                                format!("{} DAX bytes {}..{}.", d.message, d.span.start, d.span.end)
-                            }
-                            None => {
-                                "Profile query failed. Check DAX, parameter types and model access."
-                                    .into()
-                            }
-                        })
-                    }
-                    Err(_) => Err("Profile query failed; check DAX and model access.".into()),
+        self.profile_stream(connection, request, activity, |runner, stream| {
+            runner.read_profile(query, stream, skip_rejected)
+        })
+    }
+
+    fn read_profile(
+        &mut self,
+        query: &Query<'_>,
+        stream: impl Iterator<Item = xmla_rs::Result<ResultEvent>>,
+        skip_rejected: bool,
+    ) -> Result<Option<Vec<xmla_rs::Rowset>>, String> {
+        const INCOMPLETE: &str =
+            "Incomplete query result or engine warning; measurement discarded.";
+        let mut sets = Vec::new();
+        let mut current = None;
+        for item in stream {
+            match item {
+                Ok(ResultEvent::RowsetStart(columns)) if current.is_none() => {
+                    current = Some(xmla_rs::Rowset {
+                        columns,
+                        rows: vec![],
+                    });
                 }
-            })?
-        else {
-            return Ok(None);
-        };
-        if !result.warnings.is_empty() || result.rowsets.len() != query.evaluations {
-            return Err("Incomplete query result or engine warning; measurement discarded.".into());
+                Ok(ResultEvent::Row(row)) => {
+                    let set = current.as_mut().ok_or(INCOMPLETE)?;
+                    self.charge_rows(1)?;
+                    if self.report.used.rows == self.report.budget.rows {
+                        self.truncated = true;
+                        return Err("Profile row cap reached; measurement discarded.".into());
+                    }
+                    if row.len() != set.columns.len() {
+                        return Err(INCOMPLETE.into());
+                    }
+                    set.rows.push(row);
+                }
+                Ok(ResultEvent::RowsetEnd) => sets.push(current.take().ok_or(INCOMPLETE)?),
+                Ok(_) => return Err(INCOMPLETE.into()),
+                Err(Error::Server(e))
+                    if skip_rejected && !e.is_cancelled() && query_rejection(&e) =>
+                {
+                    return Ok(None);
+                }
+                Err(Error::Server(e)) if !query.parameters.is_empty() => {
+                    return Err(match e.primary().map(|m| message(query, m, false)) {
+                        Some(d) => {
+                            format!("{} DAX bytes {}..{}.", d.message, d.span.start, d.span.end)
+                        }
+                        None => {
+                            "Profile query failed. Check DAX, parameter types and model access."
+                                .into()
+                        }
+                    });
+                }
+                Err(_) => return Err("Profile query failed; check DAX and model access.".into()),
+            }
         }
-        for set in &result.rowsets {
-            self.charge_rows(set.rows.len().try_into().map_err(|_| "Too many rows.")?)?;
+        if current.is_some() || sets.len() != query.evaluations {
+            return Err(INCOMPLETE.into());
         }
         self.preparation_warning(query);
-        Ok(Some(result.rowsets))
+        Ok(Some(sets))
     }
 
     /// Account for a separately bounded operation without retaining its results.
@@ -1083,6 +1239,13 @@ impl Runner {
 
     pub fn truncated(&self) -> bool {
         self.truncated
+    }
+
+    pub fn is_clean(&self) -> bool {
+        !self.truncated
+            && self.warnings.is_empty()
+            && self.diagnostics.is_empty()
+            && self.remaining().is_ok()
     }
 
     pub fn has_engine_warnings(&self) -> bool {
@@ -1507,6 +1670,29 @@ mod tests {
 
     #[cfg(feature = "live-tests")]
     #[test]
+    #[ignore = "requires a synthetic service model with editable metadata"]
+    fn exhausted_profile_budget_still_allows_the_closing_model_check() {
+        let target = Target::Service {
+            workspace: &std::env::var("DAX_WORKSPACE").unwrap(),
+            model: &std::env::var("DAX_MODEL").unwrap(),
+        };
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        let q = Query::prepare(Dax::Query("EVALUATE {1}"), &Edits::default()).unwrap();
+        let (rows, verified) = runner
+            .with_profile_connection(target, None, true, false, |r, c, _| {
+                let rows = r.trace_query(c, &q, ActivityId::new_v4())?;
+                let reason = r.trace_query(c, &q, ActivityId::new_v4()).unwrap_err();
+                assert!(reason.contains("query budget"));
+                Ok((rows, false))
+            })
+            .unwrap();
+        assert!(verified);
+        assert_eq!(rows[0].rows.len(), 1);
+        assert_eq!(runner.report().used.queries, 1);
+    }
+
+    #[cfg(feature = "live-tests")]
+    #[test]
     #[ignore = "requires a disposable synthetic service fixture with the Reader role"]
     fn reader_can_query_but_not_preview_edits() {
         const DAX: &str =
@@ -1845,6 +2031,56 @@ mod tests {
 
     fn query() -> Query<'static> {
         Query::prepare(Dax::Query(DAX), &Edits::default()).unwrap()
+    }
+
+    #[test]
+    fn profile_stops_on_the_cap_without_reading_a_boundary_or_returning_a_prefix() {
+        let mut runner = Runner::new(Budget {
+            rows: 3,
+            ..DEFAULT_BUDGET
+        });
+        runner.charge_rows(1).unwrap();
+        let mut stream = [
+            ResultEvent::RowsetStart(vec![]),
+            ResultEvent::Row(vec![]),
+            ResultEvent::RowsetEnd,
+            ResultEvent::RowsetStart(vec![]),
+            ResultEvent::Row(vec![]),
+            ResultEvent::RowsetEnd,
+        ]
+        .into_iter()
+        .map(Ok);
+        let reason = runner
+            .read_profile(&query(), &mut stream, true)
+            .unwrap_err();
+        assert!(reason.contains("row cap"));
+        assert_eq!(runner.report().used.rows, 3);
+        assert!(runner.truncated());
+        assert!(matches!(stream.next(), Some(Ok(ResultEvent::RowsetEnd))));
+        assert!(runner.report().queries.is_empty());
+    }
+
+    #[test]
+    fn profile_comparison_cannot_use_an_exactly_full_result() {
+        let runner = Runner::new(Budget {
+            rows: 3,
+            ..DEFAULT_BUDGET
+        });
+        let mut check = runner.profile_check(Duration::from_secs(2)).unwrap();
+        let mut stream = recorded();
+        assert!(check.collect(query(), &mut stream).is_err());
+        assert!(matches!(stream.next(), Some(Ok(Event::End))));
+        assert!(check.truncated() && check.report().queries.is_empty());
+    }
+
+    #[test]
+    fn a_bound_rank_candidate_cannot_hide_a_broken_stream() {
+        let q = Query::prepare(Dax::Query("EVALUATE ROW(\"n\", @n)"), &Edits::default()).unwrap();
+        for candidate in [true, false] {
+            let mut runner = Runner::new(DEFAULT_BUDGET);
+            let stream = std::iter::once(Err(Error::Protocol("broken stream".into())));
+            assert!(runner.read_profile(&q, stream, candidate).is_err());
+        }
     }
 
     #[test]

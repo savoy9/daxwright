@@ -1,12 +1,11 @@
 use dax_contract::profile::{Cache, Run};
 use dax_live::Cancellation;
-use std::{sync::mpsc, thread, time::Instant};
+use std::{sync::mpsc, thread};
 use xmla_rs::trace::ActivityId;
 
 pub struct Pending {
     pub id: ActivityId,
     pub rows: Option<usize>,
-    pub deadline: Instant,
 }
 
 pub fn run(
@@ -111,7 +110,6 @@ mod tests {
                 Ok(Pending {
                     id: ActivityId::new_v4(),
                     rows: None,
-                    deadline: Instant::now() + Duration::from_secs(1),
                 })
             },
             {
@@ -146,7 +144,6 @@ mod tests {
                 Ok(Pending {
                     id: ActivityId::new_v4(),
                     rows: None,
-                    deadline: Instant::now() + Duration::from_secs(1),
                 })
             },
             move |_| {
@@ -182,7 +179,6 @@ mod tests {
                 Ok(Pending {
                     id,
                     rows: Some(index),
-                    deadline: Instant::now() + Duration::from_secs(5),
                 })
             },
             {
