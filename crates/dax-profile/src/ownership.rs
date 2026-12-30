@@ -63,7 +63,8 @@ impl Lease {
             return Ok(());
         };
         drop(slot);
-        self.forget()?;
+        self.forget()
+            .map_err(|_| Error::InvalidInput(STATE.into()))?;
         Err(error)
     }
 }
@@ -221,6 +222,23 @@ pub fn cleanup(
 mod tests {
     use super::*;
     use xmla_rs::trace::ActivityId;
+
+    #[test]
+    fn failed_record_removal_at_cutoff_is_not_a_trace_permission_error() {
+        let dir = std::env::temp_dir().join(ActivityId::new_v4().to_string());
+        fs::create_dir(&dir).unwrap();
+        let mut lease = Lease::create(&dir, "record").unwrap();
+        lease.path = dir.join("missing");
+        let saved = Mutex::new(None);
+        let error = lease
+            .publish(&saved, &TraceCancellation::default(), Instant::now())
+            .unwrap_err();
+        let runner = Runner::new(crate::DEFAULT_BUDGET);
+        let reason = startup_failure(&runner, saved.into_inner().unwrap(), error);
+        fs::remove_file(dir.join("record")).unwrap();
+        fs::remove_dir(dir).unwrap();
+        assert_eq!(reason, STATE);
+    }
 
     #[test]
     fn a_late_id_callback_cannot_leave_a_record_after_cancellation() {
