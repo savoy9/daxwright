@@ -202,8 +202,8 @@ describe text, not the parameter values.
 
 ## Format DAX
 
-[Build from source](../README.md#build-from-source) to use `format`. A file
-holds a whole DAX query. A folder selects `.dax` files recursively. Both
+`format` is CLI only. A file holds a whole DAX query.
+A folder selects `.dax` files recursively. Both
 forms write in place. For a single expression use `--expression`. Text
 arguments and standard input write only DAX to standard output.
 
@@ -421,7 +421,7 @@ instead of DAX. Lookup does not return M or SQL partition expressions.
 
 ## Trace change impact
 
-[Build from source](../README.md#build-from-source) for this CLI-only command.
+`impact` is CLI only.
 No sign-in, model connection or app configuration is needed.
 
 ```powershell

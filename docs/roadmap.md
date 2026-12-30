@@ -8,8 +8,8 @@ the exit tests and the evidence so far. A command can be available before
 every test in its phase has passed.
 
 **Still open:** [permission and performance checks](#still-unknown), workspace
-discovery, storage statistics and TMDL export. The [ordered plan](https://github.com/savoy9/daxwright/issues/90)
-puts the [formatter](https://github.com/savoy9/daxwright/issues/75) after the linter.
+discovery, storage statistics and TMDL export. The [formatter](commands.md#format-dax)
+handles queries and expressions, not yet [DAX inside TMDL](https://github.com/savoy9/daxwright/issues/75).
 The [agent pilot](../benchmarks/agent-eval/pilot.md) tested the grader without
 Daxwright. It doesn't establish gains in agent speed, cost or accuracy.
 
@@ -103,7 +103,7 @@ Commands return JSON by default. The CLI and MCP server share one schema.
 `profile` keeps only a local trace ownership record for crash recovery.
 
 The [stdio MCP server](commands.md#register-the-mcp-server) exposes offline
-`lookup`, offline or live `check`, existing-model `test`, plus `run`, `equiv`, `probe`, `explain`, `diverge`,
+`lookup`, offline or live `check`, `test` on existing models or local DuckDB fixtures, plus `run`, `equiv`, `probe`, `explain`, `diverge`,
 `why_blank` and `profile` through the CLI operations. Each live call names a Desktop port
 or a service XMLA URL and model. Any model accessible to the signed-in user
 can be queried; teams specify which to use in their own agent guidance.
@@ -116,6 +116,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 |---|---|
 | `check` | What errors can be found without running this DAX? |
 | `lint` | Which DAX or relationships merit review under the team's rules? |
+| [`format`](commands.md#format-dax) | How would a standalone query or expression look under the team's formatting rules? |
 | `lookup` | Where is this table, column or measure defined in TMDL? |
 | [`impact`](commands.md#trace-change-impact) | Which model objects and `.dax` queries depend on this object or changed between model versions? |
 | `run` | What does this query return? |
