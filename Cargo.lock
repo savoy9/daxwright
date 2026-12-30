@@ -1631,8 +1631,8 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "xmla-rs"
-version = "0.9.0"
-source = "git+https://github.com/savoy9/xmla-rs.git?tag=v0.9.0#2c56ff36c2ce161f8797261f5983862268cb1cb8"
+version = "0.10.0"
+source = "git+https://github.com/savoy9/xmla-rs.git?tag=v0.10.0#b897cc647ddfe9333aa4a912156df22ac27f746f"
 dependencies = [
  "base64",
  "chrono",

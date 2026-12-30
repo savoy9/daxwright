@@ -8,7 +8,7 @@ use dax_model::Load;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 use xmla_rs::tmschema::{Measure, Model, Partition};
-use xmla_rs::trace::ActivityId;
+use xmla_rs::trace::{ActivityId, TraceCancellation};
 use xmla_rs::{ColumnType, Connection, Error, ResultEvent, ServerMessage, Value as Cell};
 
 pub const DEFAULT_BUDGET: Budget = Budget {
@@ -900,7 +900,9 @@ impl Runner {
                 }
                 let before = self.replays(&mut sessions, CHANGED);
                 let (value, clean) = work(self, &mut sessions.query, None)?;
-                verified = clean && before.and_then(|b| b.finish(self, &mut sessions)).is_ok();
+                verified = clean
+                    && !self.profile_session_failed
+                    && before.and_then(|b| b.finish(self, &mut sessions)).is_ok();
                 return Ok((value, verified));
             }
             self.on_catalog(&mut sessions, target, |r, c, catalog| {
@@ -915,7 +917,9 @@ impl Runner {
         });
         let close = match (cache, key) {
             (Some(cache), Some(key))
-                if matches!(result, Ok((_, true))) && self.remaining().is_ok() =>
+                if matches!(result, Ok((_, true)))
+                    && !self.profile_session_failed
+                    && self.remaining().is_ok() =>
             {
                 cache.put(key, sessions);
                 None
@@ -991,6 +995,10 @@ impl Runner {
         } else {
             Self::profile_remaining
         };
+        // Reserve before the timer can see the ID, even for a comparison query.
+        let pending = connection
+            .prepare_activity(activity)
+            .map_err(|e| failure("Prepare profile query", e))?;
         let cancel = connection.canceller();
         let cancel_activity = || {
             cancel.cancel_activity(activity).map_err(|_| {
@@ -1005,8 +1013,9 @@ impl Runner {
                     remaining(self)?;
                     self.report.used.queries += 1;
                     dispatched = true;
-                    let mut stream = match connection.query_stream_with_activity(request, activity)
-                    {
+                    let stream = connection.query_stream_with_activity(request, activity);
+                    drop(pending);
+                    let mut stream = match stream {
                         Ok(stream) => stream,
                         Err(error) => return Ok(read(self, &mut std::iter::once(Err(error)))),
                     };
@@ -1535,7 +1544,10 @@ impl Runner {
         let metadata = sessions.metadata.take();
         let close = match (execution.cache, key) {
             (Some(cache), Some(key))
-                if result.is_ok() && !self.truncated && !self.cancellation.is_cancelled() =>
+                if result.is_ok()
+                    && !self.profile_session_failed
+                    && !self.truncated
+                    && !self.cancellation.is_cancelled() =>
             {
                 cache.put(key, sessions);
                 None
@@ -1570,12 +1582,17 @@ pub struct Cancellation(Arc<Mutex<CancelState>>);
 
 #[derive(Default)]
 struct CancelState {
-    cancelled: bool,
+    trace: TraceCancellation,
     active: Option<mpsc::Sender<()>>,
     result_bytes: Option<usize>,
 }
 
 impl Cancellation {
+    /// Share this invocation's cancellation with the trace startup worker.
+    pub fn trace_signal(&self) -> TraceCancellation {
+        self.0.lock().unwrap().trace.clone()
+    }
+
     /// Limit collected XMLA results across all replays sharing this handle.
     pub fn with_result_limit(bytes: usize) -> Self {
         Self(Arc::new(Mutex::new(CancelState {
@@ -1586,7 +1603,7 @@ impl Cancellation {
 
     pub fn cancel(&self) {
         let mut state = self.0.lock().unwrap();
-        state.cancelled = true;
+        state.trace.cancel();
         if let Some(active) = state.active.take() {
             // A disconnected timer already sent Cancel on the deadline.
             let _ = active.send(());
@@ -1594,7 +1611,7 @@ impl Cancellation {
     }
 
     pub fn is_cancelled(&self) -> bool {
-        self.0.lock().unwrap().cancelled
+        self.0.lock().unwrap().trace.is_cancelled()
     }
 
     pub(super) fn check(&self) -> Result<(), String> {
@@ -1631,7 +1648,7 @@ impl Cancellation {
             let (signal, wait) = mpsc::channel();
             {
                 let mut state = self.0.lock().unwrap();
-                if state.cancelled {
+                if state.trace.is_cancelled() {
                     return Err("Request cancelled.".into());
                 }
                 state.active = Some(signal);
@@ -1806,6 +1823,17 @@ mod tests {
             })
         });
         result.unwrap();
+    }
+
+    #[test]
+    fn client_cancel_reaches_a_trace_start_already_waiting_or_about_to_start() {
+        let handle = Cancellation::with_result_limit(4096);
+        let waiting = handle.trace_signal();
+        let client = handle.clone();
+        std::thread::spawn(move || client.cancel()).join().unwrap();
+        assert!(waiting.is_cancelled());
+        assert!(handle.trace_signal().is_cancelled());
+        assert!(!Cancellation::default().trace_signal().is_cancelled());
     }
 
     #[test]

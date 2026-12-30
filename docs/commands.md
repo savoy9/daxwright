@@ -934,6 +934,8 @@ total rows you expect, including warm-ups. Reaching the cap requests
 cancellation without reading another row and discards that run's timing.
 Trace startup, event waits and stop use one deadline, including queue time.
 This bounds the client's wait for trace operations, not work in flight.
+MCP cancellation interrupts startup and event waits. If it wins before
+query registration, Daxwright sends no query.
 If trace cleanup is unconfirmed, [retry cleanup](../crates/dax-profile/#recovering-a-trace)
 after outstanding work settles.
 
