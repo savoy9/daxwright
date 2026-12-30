@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 from pathlib import Path
@@ -9,11 +11,22 @@ from unittest.mock import patch
 
 import judge
 import pilot
+import report
+import tools
 from scenarios import measures, stage
 from tools import ARMS, Trial
 
 
 class Controls(unittest.TestCase):
+    def test_export_counts_unsubmitted_callers_as_not_preserved(self):
+        stream = io.StringIO()
+        rows = [dict(task=task, model="demo", arm="files", seconds=1, calls={}, failure=failure)
+                for task, failure in (("callers", "timeout"), ("callers", "no_submission"),
+                                      ("easy", "timeout"))]
+        report.write(rows, stream)
+        self.assertEqual([r["dependents"] for r in csv.DictReader(stream.getvalue().splitlines())],
+                         ["False", "False", ""])
+
     def test_replay_every_intervention(self):
         data = judge.load()
         data["responses"]["callers"][0]["unchanged_contract_code"] = "engine_rejected"
@@ -42,6 +55,45 @@ class Isolation(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
         stage(Path("definition"), "easy")
+
+    def test_timeout_before_tools_list_stops_the_pilot(self):
+        with patch("pilot.execute", side_effect=subprocess.TimeoutExpired("stub", 1)), \
+                patch("pilot.partial_usage", return_value={"partial": True}):
+            with self.assertRaisesRegex(RuntimeError, "startup"):
+                pilot.agent(Path("definition"), "easy", "demo", "files", None, Path("unready"))
+            self.assertFalse(Path("unready/run.json").exists())
+
+    def test_resume_checks_effective_prompts(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.dict(os.environ, EVAL_BINARY=str(Path(sys.executable).resolve())), \
+                patch("sys.argv", ["pilot.py", "--pilot", "--out", folder]), \
+                patch("pilot.subprocess.check_output", return_value="stub"), \
+                patch("pilot.block", return_value=[]) as block:
+            pilot.main()
+            with patch.dict(pilot.REQUESTS, easy="Different task"):
+                with self.assertRaisesRegex(RuntimeError, "inputs"):
+                    pilot.main()
+            self.assertEqual(block.call_count, len(pilot.TASKS))
+
+    def test_native_refusal_survives_the_stdio_adapter(self):
+        request = {"id": 1, "method": "tools/call", "params": {"name": "check"}}
+        response = {"isError": True, "content": [{"type": "text", "text": "Budget exhausted"}]}
+        with patch("tools.native", return_value=response), \
+                patch("sys.stdin", io.StringIO(json.dumps(request))), patch("sys.stdout", io.StringIO()) as out:
+            tools.serve(Trial("daxwright", "fixed", measures("easy")))
+        self.assertEqual(json.loads(out.getvalue())["result"], response)
+
+    def test_native_scalar_kind_does_not_depend_on_number_spelling(self):
+        with patch.dict(os.environ, EVAL_BINARY="stub", EVAL_WORKSPACE="fixture"), \
+                patch("tools.subprocess.run", return_value=subprocess.CompletedProcess([], 0, stdout="ok")):
+            tools.suite([{"measure": "[Billed]", "expected": n, "kind": kind}
+                         for kind, n in (("double", 5), ("double", 5.0), ("integer", 5.0))], "test")
+            cases = json.loads(Path("cases.json").read_text())["cases"]
+            self.assertEqual([c["expect"]["value"]["kind"] for c in cases],
+                             ["double", "double", "integer"])
+            self.assertEqual(cases[2]["expect"]["value"]["value"], "5")
+            with self.assertRaises(ValueError):
+                tools.suite([{"measure": "[Billed]", "expected": 5.5, "kind": "integer"}], "test")
 
     @unittest.skipUnless(os.name == "nt", "Windows holds a process's working directory open")
     def test_timeout_releases_the_trial_even_with_a_child_process(self):

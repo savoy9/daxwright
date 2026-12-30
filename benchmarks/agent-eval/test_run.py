@@ -19,6 +19,23 @@ class DesktopSample(unittest.TestCase):
 
 
 class Trials(unittest.TestCase):
+    def test_quoted_names_strings_and_comments_are_not_declarations(self):
+        body = '''VAR x = "MEASURE )" // )
+RETURN IF ( x <> "", 'Dispatch'[Fee], [Measure] ) /* ( */'''
+        self.assertIn(body, grade.candidate(body))
+
+    def test_an_answer_cannot_append_a_query_definition(self):
+        snapshot = grade.load()
+        args = run.argparse.Namespace(model="demo", tools=None, port=1)
+        good = grade.CONTROLS["name"]["good"]
+        for suffix in ("\nMEASURE Dispatch[Extra] = 1", ") MEASURE Dispatch[Extra] = (1"):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as tmp, \
+                    patch("run.subprocess.run", return_value=CompletedProcess([], 0, stdout=good + suffix)), \
+                    patch("grade.desktop") as desktop:
+                result = run.trial("name", args, [], snapshot, Path(tmp))
+                desktop.assert_not_called()
+                self.assertEqual(result["failure"], "invalid_expression")
+
     def test_fresh_agent_gets_only_one_task_and_its_answer_is_graded(self):
         folders = []
         snapshot = grade.load()

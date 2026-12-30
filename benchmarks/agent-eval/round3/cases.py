@@ -84,12 +84,23 @@ def columns(task, seed, shifted):
     return result
 
 
+def holdout_names(task, shifted):
+    # Let the engine bind virtual columns normally, but make any dependency on
+    # a forbidden physical column fail to bind on the second grading version.
+    if task != "ledger" or not shifted:
+        return {}
+    return {name: "Holdout" + name for name in columns(task, 0, False)
+            if name not in ("Code", "Amount")}
+
+
 def stage(folder, task, seed=None, shifted=False):
     """The helper receives a calculated Import partition; agents get no partition source."""
     (folder / "tables").mkdir(parents=True)
     for name in ("database.tmdl", "model.tmdl"):
         shutil.copyfile(scenarios.LAB / name, folder / name)
     cols = columns(task, seed if seed is not None else 0, shifted)
+    names = holdout_names(task, shifted)
+    cols = {names.get(name, name): body for name, body in cols.items()}
     text = "table Dispatch\n"
     for name, body in MEASURES[task].items():
         text += f"\n\tmeasure '{name}' = {body}\n"

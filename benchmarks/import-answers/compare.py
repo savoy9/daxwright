@@ -31,8 +31,9 @@ def cell(value, kind):
     if kind == "DateTime":
         stamp = datetime.fromisoformat(value)
         # ADOMD transports milliseconds; DuckDB transports microseconds. DAX uses 300 ticks/s.
-        value = (stamp.toordinal(), (stamp.hour * 3600 + stamp.minute * 60 + stamp.second) * 300
-                 + round(stamp.microsecond * 300 / 1_000_000))
+        ticks = (stamp.hour * 3600 + stamp.minute * 60 + stamp.second) * 300
+        carry, ticks = divmod(ticks + round(stamp.microsecond * 300 / 1_000_000), 86400 * 300)
+        value = stamp.toordinal() + carry, ticks
     elif kind == "Double" and value not in ("Infinity", "-Infinity", "NaN"):
         value = Decimal(str(float(value)))
     elif kind in ("Int64", "HUGEINT", "INTEGER", "SMALLINT", "TINYINT"):

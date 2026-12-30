@@ -77,8 +77,12 @@ def write(rows, stream):
     writer.writerow(["task", "model", "arm", "result", "status", "dependents", "seconds",
                      "input", "output", "nano_aiu", "partial", *tools])
     for r in rows:
+        # Archived unsubmitted callers runs predate the explicit False field.
+        dependents = r.get("dependents")
+        if r["task"] == "callers" and r["failure"] in ("timeout", "no_submission"):
+            dependents = False
         writer.writerow([r["task"], r["model"], r["arm"], r["failure"] or "pass",
-                         r.get("status"), r.get("dependents"), r["seconds"], r.get("input"),
+                         r.get("status"), dependents, r["seconds"], r.get("input"),
                          r.get("output"), r.get("nano_aiu"), r.get("partial", False),
                          *(r["calls"].get(t, 0) for t in tools)])
 

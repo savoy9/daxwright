@@ -1,13 +1,13 @@
 """External correctness and timing oracles. No access from the trial server."""
 
 from contextlib import contextmanager
+from decimal import Decimal
 import json
 import os
-import re
 from statistics import median
 import subprocess
 
-from cases import MEASURES, REPORT, ROWS, assignment, stage
+from cases import MEASURES, REPORT, ROWS, assignment, holdout_names, stage
 from lab import workspace
 from scenarios import validate
 from service import connect, fixture
@@ -42,7 +42,7 @@ def reference(task, seed):
     return {}
 
 
-def hidden(task, seed):
+def hidden(task, seed, shifted=False):
     groups = ["Lane"]
     filters = ["Dispatch[Lane]=99", "Dispatch[Lane] IN {2,4,5}, Dispatch[Units] IN {1,3,7}",
                "Dispatch[Units]=0"]
@@ -64,7 +64,10 @@ def hidden(task, seed):
     queries.append("EVALUATE UNION(" + ", ".join(cards) + ") ORDER BY [card]")
     if task == "speed":
         queries.append(REPORT + " ORDER BY Dispatch[Lane]")
-    return "\n".join(queries)
+    query = "\n".join(queries)
+    for name, renamed in holdout_names(task, shifted).items():
+        query = query.replace(f"Dispatch[{name}]", f"Dispatch[{renamed}]")
+    return query
 
 
 def equal(expected, actual):
@@ -118,12 +121,12 @@ def grade(task, seed, answers):
     """Fresh models, never an agent's cache. Share results only for identical scripted patches."""
     scores = {}
     for label, answer in answers.items():
-        evidence = task != "ledger" or sorted(map(int, answer["codes"].split(","))) == assignment(task, seed)
+        evidence = task != "ledger" or sorted(map(Decimal, answer["codes"].split(","))) == assignment(task, seed)
         scores[label] = dict(status=answer["status"], evidence_passed=evidence, errors=[], timing=[])
     for shifted in (False, True):
         cache = {}
         with model(task, seed, shifted) as (target, _), connect(target) as execute:
-            query = hidden(task, seed)
+            query = hidden(task, seed, shifted)
             ref = reference(task, seed)
             expected = execute((define(task, ref) if ref else "") + query)
             if "error" in expected or expected["truncated"] or not all(t["rows"] for t in expected["results"]):
@@ -134,9 +137,6 @@ def grade(task, seed, answers):
                 if code not in cache:
                     error = equal(expected["results"], execute(code + query))
                     name, = edits
-                    if not error and task == "ledger" and re.search(
-                            r"\[(?!Amount\]|Code\])", edits[name], re.I):
-                        error = "contract"
                     timing = None
                     if not error and task == "speed":
                         timing = measure(target, edits)
