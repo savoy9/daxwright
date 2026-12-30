@@ -68,9 +68,15 @@ fn content(mut result: CommandResult, full: bool) -> Value {
                 {
                     continue;
                 }
-                reply = compact::project(reply);
-                if !matches!(reply, McpResult::Full(_)) {
-                    continue;
+                // Never turn an oversized full comparison into a truncated match.
+                let matched = matches!(&result.outcome,
+                    Outcome::Ok {engine:Some(e)} | Outcome::Degraded {engine:Some(e), ..}
+                    if e.comparison.as_ref().is_some_and(|c| c.verdict == dax_contract::Verdict::NoDifferenceFound));
+                if !matched {
+                    reply = compact::project(reply);
+                    if !matches!(reply, McpResult::Full(_)) {
+                        continue;
+                    }
                 }
             }
             McpResult::Compact(result) => {

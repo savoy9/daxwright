@@ -24,7 +24,7 @@ output, [check what changed](docs/releases/v0.2.0.md#changes-for-callers).
 | [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. | Both |
 | [`lint`](docs/commands.md#lint-dax) | Flag risky DAX in models and app queries offline, using built-in rules or your team's YAML patterns. | CLI (including `.dax` files) and MCP `check` with `lint: true` |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |
-| [`equiv`](docs/commands.md#compare-a-rewrite) | Compare a measure with its rewrite under sampled filters and replay any mismatch. | Both |
+| [`equiv`](docs/commands.md#compare-a-rewrite) | Compare measures or [whole queries](docs/commands.md#compare-whole-queries) and replay a mismatch. | Both |
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |
 | [`fixture`](crates/dax-test/#kept-import-fixtures) | Deploy a seeded synthetic Import model for repeated measurements, list it or remove it. **This writes a kept model to your workspace.** | CLI only |
 | [`test`](docs/commands.md#run-a-test-suite) | Check expected results on an existing model or run [synthetic rows in DuckDB](crates/dax-test/#duckdb-fixtures) without sign-in. **Hosted fixtures write a temporary model to your workspace.** | Both; snapshots and Power BI fixture setup CLI only |

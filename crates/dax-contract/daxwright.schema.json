@@ -890,6 +890,13 @@
     "Difference": {
       "type": "object",
       "properties": {
+        "detail": {
+          "description": "Whole-query example, including schema differences with no result rows.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "kind": {
           "$ref": "#/$defs/DifferenceKind"
         },
@@ -931,7 +938,13 @@
         "missingRow",
         "type",
         "value",
-        "engineError"
+        "engineError",
+        "resultSets",
+        "columnNames",
+        "columnTypes",
+        "grain",
+        "rows",
+        "order"
       ]
     },
     "EngineReport": {

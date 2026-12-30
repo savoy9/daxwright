@@ -1,7 +1,8 @@
 # Test DAX without deploying changes
 
-`test` checks explicit expectations. `equiv` compares two versions over
-generated filter contexts. Power BI is the reference. For small synthetic
+`test` checks explicit expectations. `equiv` compares measures over generated
+filter contexts or [whole queries](../../docs/commands.md#compare-whole-queries)
+over supplied parameters and filters. Power BI is the reference. For small synthetic
 tests, [DuckDB](#duckdb-fixtures) can run locally without Power BI. Neither
 command writes to a dev model. For larger data or repeated
 measurements, [keep an imported fixture](#kept-import-fixtures) instead.

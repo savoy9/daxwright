@@ -478,6 +478,9 @@ pub struct Coverage {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Difference {
     pub kind: DifferenceKind,
+    /// Whole-query example, including schema differences with no result rows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
     /// A rejected Execute has no reliable EVALUATE index.
     pub result_set: Option<usize>,
     /// Row indices in the two replays; absent for a missing row.
@@ -492,6 +495,12 @@ pub enum DifferenceKind {
     Type,
     Value,
     EngineError,
+    ResultSets,
+    ColumnNames,
+    ColumnTypes,
+    Grain,
+    Rows,
+    Order,
 }
 
 /// A rejected or interrupted request can consume budget without producing an answer.

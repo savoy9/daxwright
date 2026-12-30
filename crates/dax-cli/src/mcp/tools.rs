@@ -339,9 +339,8 @@ impl LocalTest {
 #[serde(rename_all = "camelCase")]
 struct Comparison {
     left: String,
-    /// Omit only with edits:true for a deployed [measure]
+    /// Omit for edits:true
     right: Option<String>,
-    /// Up to 4 Table[Column] names
     #[serde(default)]
     columns: Vec<String>,
     #[serde(default)]
@@ -367,9 +366,15 @@ impl Comparison {
 }
 
 #[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 struct Equiv {
     /// Absolute, doubles only
     tolerance: Option<f64>,
+    #[serde(default)]
+    queries: bool,
+    #[serde(default)]
+    #[schemars(with = "Vec<Object>")]
+    parameter_sets: Vec<Parameters>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -502,7 +507,7 @@ pub(super) fn list(offline: bool) -> Value {
         lookup,
         tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
         tool("test",r#"Startup .json or {cases:[{id:"a",kind:"dev model",input:{query:"EVALUATE {@p}"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. For kind:"fixture" use duckdb, TMDL, optional import/directlake. First use installs via npm/Git."#,schema::<Call<Test>>(),true),
-        tool("equiv","Compare scalars. Only ok means no sampled difference; see skipped.",schema::<Call<Comparison,Equiv>>(),true),
+        tool("equiv","Compare scalars or queries:true for whole queries (columns=keys, parameterSets x filters).",schema::<Call<Comparison,Equiv>>(),true),
         tool("probe","List steps with node:\"list\", then pass one engine.nodes path for its value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a cell's tree or subtree.",schema::<Call<Visual,Explain>>(),true),
         tool("diverge","Trace the first equiv difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),
@@ -545,6 +550,10 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
             continue;
         }
         let (valid, form) = match name.as_str() {
+            "parameterSets" => (
+                Vec::<Parameters>::deserialize(value).is_ok(),
+                "an array of typed parameter maps",
+            ),
             "parameters" => (
                 Parameters::deserialize(value).is_ok(),
                 r#"a name-to-scalar map, e.g. {p:{kind:"integer",value:"42"}}. Use string, integer, currency (ten-thousandths), double, boolean, dateTime or blank."#,
@@ -816,17 +825,27 @@ pub(super) fn call(
         }
         "equiv" => {
             let Call { live, input, extra } = parse::<Call<Comparison, Equiv>>(args)?;
-            let pair = input.pair(live.edits)?;
-            execute(
-                live,
+            let op = if extra.queries {
+                if live.edits || input.query.is_some() || extra.tolerance.is_some() {
+                    return Err("For queries:true supply left and right without edits, query template or tolerance.".into());
+                }
+                Operation::Queries(dax_test::queries::Request {
+                    left: &input.left,
+                    right: input.right.as_deref().ok_or("Supply both queries.")?,
+                    keys: input.columns,
+                    filters: input.filters.iter().map(String::as_str).collect(),
+                    parameter_sets: extra.parameter_sets,
+                })
+            } else {
+                if !extra.parameter_sets.is_empty() {
+                    return Err("Use queries:true with parameterSets.".into());
+                }
                 Operation::Equiv {
-                    pair,
+                    pair: input.pair(live.edits)?,
                     tolerance: extra.tolerance,
-                },
-                Parameters::default(),
-                input.max_queries,
-                None,
-            )
+                }
+            };
+            execute(live, op, Parameters::default(), input.max_queries, None)
         }
         "diverge" => {
             let Call { live, input, extra } = parse::<Call<Comparison, Diverge>>(args)?;

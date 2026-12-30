@@ -139,7 +139,7 @@ diagnostics. The separate [MCP](#register-the-mcp-server) reply size limit still
 
 ## Query files and parameters
 
-Use `--file` instead of `--query` with `check`, `run`, `profile`, `probe`,
+Use `--file` instead of `--query` with `check`, `run`, `equiv --compare`, `profile`, `probe`,
 `explain` or `why_blank`. A live target needs no local model, app project
 or interaction config. For example, if `src/queries/orders/top.dax`
 contains `EVALUATE TOPN(@n, Dispatch, Dispatch[Units], DESC)`:
@@ -156,7 +156,8 @@ against one model. `span.source` has `kind: "daxFile"` and `path`; byte
 offsets count from the start of that file. A folder uses the union of its
 parameter names. A name unused anywhere in the folder is an error.
 Each side of `profile --compare` or `--compare-file` must use the same
-supplied names. These comparisons time queries, not their result equality.
+supplied names. These comparisons time queries; use [whole-query `equiv`](#compare-whole-queries)
+with the same inputs to check results without trace permission.
 
 Use the same `parameters` object in MCP (send query text, not a path) and
 [on a test case](../crates/dax-test/#run-a-suite). Names omit `@` and
@@ -186,7 +187,7 @@ Power BI receives XMLA parameters, not interpolated text. Generated
 replays bind only the names still present. `profile --equiv` checks bindings
 against both queries after expanding `[__equiv]`, so parameters can appear
 in the scalar expressions. With bindings it omits the separate scalar
-equivalence recommendation. `equiv` and
+equivalence recommendation. Scalar `equiv` and
 `diverge` do not take bindings. DuckDB reports parameterized cases as
 `notRun`. Keep command history, results, snapshots and traces private.
 For bound queries the driver withholds engine messages that can quote
@@ -693,6 +694,61 @@ to target a specific rate. On `degraded` (1), inspect
 it includes result rows, replay queries and possibly model definitions.
 See [sampling, budgets and replay](../crates/dax-test/README.md).
 
+### Compare whole queries
+
+Use the same query inputs as `profile --compare`. Mix text (`--query`,
+`--compare`) and UTF-8 files (`--file`, `--compare-file`); `-` reads one
+query from stdin. No TMDL folder or trace is needed.
+
+```powershell
+daxwright equiv --desktop 12345 --query 'EVALUATE {1,2,2}' --compare 'EVALUATE {2,1,2}'
+daxwright equiv --desktop 12345 --file original.dax --compare-file candidate.dax `
+  --parameters '{"n":{"kind":"integer","value":"1"}}' `
+  --parameters '{"n":{"kind":"integer","value":"10"}}' `
+  --column 'Dispatch[Depot]' --filter 'Dispatch[Units] > 0' --filter 'Dispatch[Units] = 0'
+```
+
+The first pair agrees: order is unspecified and duplicates count. The second
+runs six pairs. Each parameter set runs unfiltered, then once **per filter**
+(not all filters together). Both queries must use every supplied name.
+Each filter wraps each `EVALUATE` table in `CALCULATETABLE` with `KEEPFILTERS`;
+`DEFINE`, `ORDER BY` and `START AT` stay outside. This does not rewrite
+interactions or check whether the filter reaches the data.
+
+`engine.comparison.pairs[].subject` identifies the one-based parameter set
+and filter without printing bindings. Inspect `coverage` for counts and
+`firstDifferences` for the dimension, example and zero-based result/row
+indices. Compare all `EVALUATE` results in sequence:
+
+- Column names (including case and position) and declared XMLA types must
+  agree even on empty results. A name mismatch stops row pairing in that set.
+- Repeat `--column` for a composite key using exact output labels, e.g.
+  `[Id]`. Grain compares counts per key, including missing and repeated keys.
+  Without keys it compares row count and duplicate group sizes. Rows always
+  compare as a multiset of typed values, with no tolerance or blank coercion.
+- `ORDER BY` must name projected columns. Changing or dropping sort keys
+  changes the order contract. With the same keys and rows, only a different
+  key sequence counts; ties can move freely. Project computed keys first.
+- For 2 to 256 distinct text spellings (at most 64 KiB together, no carriage
+  returns), Power BI groups bound strings using `==` in the same session.
+  Outside those limits the summary discloses byte-exact comparison.
+
+Defaults are 16 queries, 1,000 rows and 30 seconds in total, including one
+extra query and one row per spelling for the text check when needed. Raise
+`--max-queries`, `--max-rows` or `--timeout-ms` for larger cases. Incomplete
+results, engine warnings and unsupported comparisons refuse rather than
+matching a prefix. Agreement is evidence for these cases, not proof.
+
+Over MCP call `equiv` with `queries: true`, query text in `left` and `right`,
+and optional `columns`, `filters` and `parameterSets`. For example:
+
+```json
+{"target":{"desktop":12345},"queries":true,"left":"EVALUATE {@n}","right":"EVALUATE {ABS(@n)}","parameterSets":[{"n":{"kind":"integer","value":"1"}},{"n":{"kind":"integer","value":"-1"}}]}
+```
+
+Only the second case differs. Query comparison does not take `edits`,
+`tolerance` or a scalar `query` template.
+
 ## Profile a query
 
 ```powershell
@@ -795,7 +851,8 @@ startup folder against the matching live model.
 As on the CLI, changed definitions and their callers are scoped to the query.
 Nothing is deployed. Keep the same target, identity and edits across steps.
 
-For `equiv`, supply **either** `left` and `right` (scalar DAX strings)
+For [whole queries](#compare-whole-queries), use `queries: true`.
+For scalar `equiv`, supply **either** `left` and `right` (scalar DAX strings)
 **or** a deployed measure such as `"left":"[Billed]"` and `"edits":true`
 without `right`. Only `ok` means no difference was found in the tested
 contexts. `tolerance` is absolute and applies only to doubles. Repeat the
@@ -831,7 +888,8 @@ as the CLI. Read `engine.queries[0].resultSets` for `run`. Debugger replay
 indices still address `engine.queries`; an empty `{}` has no displayed data.
 `equiv` keeps coverage and counts for the entire comparison, but only rows
 cited by `firstDifferences`. Its `leftRow` and `rightRow` index the returned
-rows, not the original result order. Refusals retain usage but omit attempted
+rows, not the original result order. A full match exceeding 64 KiB refuses;
+request compact results or use the CLI instead. Refusals retain usage but omit attempted
 DAX by default.
 
 To reproduce, repeat the same arguments with **`"full":true`** for the CLI
