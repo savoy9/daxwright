@@ -1,16 +1,19 @@
 # Daxwright roadmap
 
-**0.2.0 alpha.** You can check and [lint DAX offline](commands.md#lint-dax), test edits against Power BI, investigate a
+**0.3.0 alpha.** You can check and [lint DAX offline](commands.md#lint-dax), test edits against Power BI, investigate a
 visual cell, profile a query and match saved queries across models offline.
-On `main`, [check an app's query folder against a saved schema](commands.md#check-app-queries-without-signing-in)
-without a sign-in or local TMDL.
+You can [format DAX inside TMDL](commands.md#format-dax) offline.
+[Check app queries
+against saved schemas](commands.md#check-app-queries-without-signing-in)
+without a sign-in or local model definitions.
 The [command reference](commands.md) covers
 what you can run now. The [phases](#phases) below describe the order of work,
 the exit tests and the evidence so far. A command can be available before
 every test in its phase has passed.
 
-**Still open:** [permission and performance checks](#still-unknown), workspace
-discovery, storage statistics and TMDL export.
+**Still open:** [permission and performance checks](#still-unknown).
+Supply the live target explicitly. There is no general workspace browser,
+storage inventory or live-to-TMDL export in this release.
 The [agent pilot](../benchmarks/agent-eval/pilot.md) tested the grader without
 Daxwright. It doesn't establish gains in agent speed, cost or accuracy.
 
@@ -58,7 +61,7 @@ Two assumptions in the first draft were wrong:
 
 | Crate | Purpose |
 |---|---|
-| `dax-tmdl` | Read TMDL with source positions and recover from errors. Editing is planned. |
+| `dax-tmdl` | Read TMDL with source positions and recover from errors. The CLI uses those positions to edit DAX without rewriting the rest of the file. |
 | `dax-contract` | Rust types and [JSON Schema](../crates/dax-contract/daxwright.schema.json) shared by the CLI and MCP server. |
 | `dax-model` | Load tables, columns, measures, relationships, calculation groups and functions from TMDL. BIM is planned. |
 | [dax-live](../crates/dax-live/) | Read model metadata and run queries over XMLA. |
@@ -67,7 +70,7 @@ Two assumptions in the first draft were wrong:
 | [dax-test](../crates/dax-test/) | Measure tests, fixtures, snapshots and equivalence comparisons. |
 | [dax-debug](../crates/dax-debug/) | Probe generation and refusal rules for `probe`, `explain`, `diverge` and `why_blank`. |
 | [dax-profile](../crates/dax-profile/) | Timings, scans and cache use from trace events. |
-| [dax-cli](commands.md) | The `daxwright` binary and stdio MCP server. |
+| [dax-cli](commands.md) | The `daxwright` binary and stdio MCP server, including CLI-only formatting and project resolution. |
 
 `dax-tmdl`, `dax-model` and `dax-semantics` do no I/O, so `dax-interact` could later use them in WASM.
 
@@ -76,7 +79,7 @@ Two assumptions in the first draft were wrong:
 - `daxwright` pins release tags of `xmla-rs` and of `dax-core` and `dax-analysis` from DaxParse-RS.
 - A driver change lands in `xmla-rs` first, gets a tag, and then `daxwright` updates its pin. For local work, a Cargo path override avoids waiting for a tag.
 
-**Optional .NET helper.** The [helper](../helper/) uses TOM to rewrite complete TMDL and manage Desktop and hosted fixture models. Rust keeps validation, query planning, execution, comparison and reporting. Offline checks and existing-model tests need no .NET. Planned uses include TMDL export, VertiPaq storage statistics through the MIT-licensed VertiPaq Analyzer library and a fallback if a service change breaks the Rust driver.
+**Optional .NET helper.** The [helper](../helper/) uses TOM to rewrite complete TMDL for synthetic fixtures and manage Desktop and hosted fixture models. Rust keeps validation, query planning, execution, comparison and reporting. Formatting, offline checks and existing-model tests need no .NET.
 
 ## Engine access
 
@@ -84,8 +87,8 @@ Two assumptions in the first draft were wrong:
 |---|---|---|
 | **XMLA from Rust, service** | Premium, Fabric and Embedded capacity | Queries, metadata, traces |
 | **XMLA from Rust, local** | Power BI Desktop on Windows, using your Windows sign-in | Queries, metadata and tracing. Independent timing comparisons used the service |
-| **REST** | The service | Workspace lookup and deletion by ID for hosted fixtures. General discovery is planned |
-| **.NET helper** (optional) | Desktop and hosted fixtures | Fixture generation and lifetime; export, storage statistics and fallback planned |
+| **REST** | The service | Resolve a specified workspace and delete verified fixture models by ID |
+| **.NET helper** (optional) | Desktop and hosted fixtures | Fixture generation, readback and lifetime |
 
 - **Plain Pro workspaces are out of scope** for engine commands, because Microsoft's documentation says XMLA needs a capacity. `check` still works on their TMDL files. PPU is untested.
 - **Finding the service address** depends on calls outside the published XMLA protocol. The driver handles these calls. The .NET fallback is not implemented.
@@ -134,9 +137,6 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `match` | Which query shapes recur in saved queries or Performance Analyzer captures, and how do their timings differ? |
 | `cleanup` | Which abandoned traces did this local account remove, or which fixture model did it confirm absent? |
 | `fixture` | Which kept synthetic Import models are deployed, current or ready to remove? |
-| `find` (planned) | Which workspaces and models can I reach? |
-| `stats` (planned) | Which tables and columns use the most storage? |
-| `export` (planned) | What is the TMDL of this live model? |
 
 Shared rules:
 
@@ -243,6 +243,9 @@ Five experiments settled the questions in "What the experiments decided". See "S
 ### Phase 2: `check`
 
 Available offline on TMDL files or against live metadata without running the supplied DAX.
+For app queries, `schema` saves visible names and types, not TMDL.
+[`check --project --strict`](commands.md#check-a-dax-interact-project)
+checks each selected query against its configured schema and scalar defaults.
 Live checks default to [30 seconds](commands.md#check-dax). For some syntax
 errors, `check` suggests a verified insertion but doesn't edit the source.
 See [coverage and known gaps](../crates/dax-semantics/#checking).
@@ -258,7 +261,8 @@ See [coverage and known gaps](../crates/dax-semantics/#checking).
 ### Phase 3: `run`, `test` and `equiv`
 
 - Batching and budgets. Live tools use the caller's access unless asked to [test as a role or user](../crates/dax-live/README.md#query-identity) with `--role` or `--as-user` (`roles` and `asUser` over MCP). Tracing does not support View As.
-- `find`, the REST helper (planned; supply the target explicitly today)
+- Supply a Desktop port or service workspace URL and model. `fixture list` lists kept fixtures in a specified workspace, not every accessible model.
+- `test --project` can inherit scalar defaults and expected output columns for `queryFile` cases, not the live target.
 - Testing undeployed edits, as described in "How edited measures are tested"
 - [Typed JSON cases](../crates/dax-test/#run-a-suite) beside the model: a measure and filters or a query, with scalar, table, expected error, structure or snapshot assertions. Check bindings and input types offline before authentication.
 - Every case names its kind: **fixture**, using made-up rows kept in Git, or **dev model**, querying an existing development model. [Fixture management](../crates/dax-test/#fixtures-and-targets) checks typed inputs, stale schema, keys and relationships offline. Choose Desktop, hosted or [local DuckDB](../crates/dax-test/#duckdb-fixtures) independently of the fixture cases.
@@ -296,11 +300,10 @@ The debugger builds on these steps:
 ### Phase 5: `profile` and optimization hints
 
 - Total, formula engine, storage engine and CPU time, scans and cache hits, with every run and the median
-- The most expensive scans, with the columns they read. Query plans are summarised, never returned whole: one was 658,000 characters.
+- The most expensive scans, with recognized columns for VertiPaq only. [Estimated scan bytes](../crates/dax-profile/#inspect-a-slow-scan) aren't the storage size of a table or column. Query plans are summarised, never returned whole: one was 658,000 characters.
 - Direct warnings, starting with row-by-row callbacks, which were never answered from the cache
 - Comparison of two versions of a query, or a query with one measure removed
 - [Offline capture matching](commands.md#match-queries-offline) by the same versioned query IDs that `run` and `profile` report. Compare normalized text across models, not result equality.
-- Planned: `stats` and `export`, through the .NET helper
 
 The profiler must never report a lost measurement as a zero. `dscmd` did that in 15 of 110 runs. A run with missing events counts as failed.
 
@@ -308,14 +311,16 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 
 **Move on when:** timings match an independent recording of the same runs, a killed run leaves a trace that `cleanup` can find and remove, and missing events always fail the run.
 
-**[CLI and MCP profiling, CLI cleanup](../crates/dax-profile/) implemented.** Independent AMO listeners matched all seven timing and count fields on 15 service executions across five synthetic workloads. Cleanup protected a running trace and removed the exact abandoned trace after kills during startup and execution. Missing boundaries, plans, timing fields, unpaired events and discrepancies with reported work fail a run. There is no sequence number to prove the engine sent every optional event. Live DirectQuery validation and helper support for storage statistics and export remain open.
+**[CLI and MCP profiling, CLI cleanup](../crates/dax-profile/) implemented.** Independent AMO listeners matched all seven timing and count fields on 15 service executions across five synthetic workloads. Cleanup protected a running trace and removed the exact abandoned trace after kills during startup and execution. Missing boundaries, plans, timing fields, unpaired events and discrepancies with reported work fail a run. There is no sequence number to prove the engine sent every optional event. Live DirectQuery validation remains open.
 
 ### Later
 
 Kept fixtures on Desktop, incremental refresh and live Direct Lake fixtures.
 Local Direct Lake semantics do not provision a lake or measure its performance.
 
-Language server, applying mechanical lint fixes, model-wide safe rename, full model-level semantic diff and TMDL export without .NET.
+General workspace and model discovery (`find`), storage statistics (`stats`)
+and TMDL export from a live model (`export`) are possible future commands.
+Other work: language server, applying mechanical lint fixes, model-wide safe rename and full model-level semantic diff.
 The first offline [impact index](commands.md#trace-change-impact) compares
 binding-model properties and traces references. [Remaining impact work](https://github.com/savoy9/daxwright/issues/81)
 includes test suggestions, VPAX sizes and CI limits, changed query output
