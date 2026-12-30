@@ -77,6 +77,7 @@ pub enum Operation<'a> {
         pair: Pair<'a>,
         tolerance: Option<f64>,
     },
+    Queries(dax_test::queries::Request<'a>),
     Diverge {
         pair: Pair<'a>,
         cell: Option<Cell>,
@@ -106,7 +107,7 @@ impl Operation<'_> {
     ) -> Result<CommandResult, String> {
         let limits = limits.apply(match self {
             Self::Check(..) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
-            Self::Equiv { .. } | Self::Test { .. } => dax_test::DEFAULT_BUDGET,
+            Self::Equiv { .. } | Self::Test { .. } | Self::Queries(_) => dax_test::DEFAULT_BUDGET,
             Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
             _ => dax_debug::EXPLAIN_BUDGET,
         })?;
@@ -141,6 +142,7 @@ impl Operation<'_> {
             Self::Equiv { pair, tolerance } => {
                 dax_test::equiv(target, &pair.request(edits, tolerance)?, limits.budget)
             }
+            Self::Queries(request) => dax_test::queries::equiv(target, &request, limits.budget),
             Self::Diverge { pair, cell } => {
                 dax_debug::diverge(target, &pair.request(edits, None)?, cell.as_ref(), limits)
             }

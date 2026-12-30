@@ -5,6 +5,37 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 #[test]
+fn oversized_full_comparison_cannot_publish_a_truncated_match() {
+    let body = json!({"status":"ok","truncated":false,"diagnostics":[],
+        "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,
+            "queries":[{"dax":"x".repeat(MAX_RESULT),"resultSets":[]}],
+            "comparison":{"summary":"Evidence, not proof.","verdict":"noDifferenceFound",
+                "columns":[],"tolerance":0.0,"skipped":[],"pairs":[]}}});
+    let reply = content(serde_json::from_value(body).unwrap(), true);
+    assert_eq!(reply["structuredContent"]["status"], "refused");
+    assert_eq!(reply["structuredContent"]["truncated"], true);
+    assert!(!reply.to_string().contains("noDifferenceFound"));
+}
+
+#[test]
+fn query_equiv_checks_every_parameter_set_without_a_folder() {
+    let cancel = Cancellation::default();
+    cancel.cancel();
+    let (result, _) = tools::call(
+        None,
+        &dax_live::ServiceCache::default(),
+        &dax_test::suite::DuckDb::isolated(),
+        json!({"name":"equiv","arguments":{
+            "target":{"desktop":1},"queries":true,"left":"EVALUATE {@p}","right":"EVALUATE {@p}",
+            "columns":["[Value]"],"filters":["T[K] = 1"],"parameterSets":[{"p":{"kind":"integer","value":"1"}},{}]
+        }}),
+        cancel,
+    ).unwrap();
+    assert_eq!(result.diagnostics[0].code, "missing-parameter");
+    assert!(matches!(result.outcome,Outcome::Refused{reason,..} if reason.contains("set 2")));
+}
+
+#[test]
 fn live_check_without_a_folder_honors_cancellation_and_never_falls_back() {
     let cache = dax_live::ServiceCache::default();
     let call = |args| {

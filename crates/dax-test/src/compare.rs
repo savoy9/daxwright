@@ -306,6 +306,7 @@ pub(crate) fn compare(
                 &mut pair,
                 Difference {
                     kind: DifferenceKind::EngineError,
+                    detail: None,
                     result_set: None,
                     left_row: None,
                     right_row: None,
@@ -362,6 +363,7 @@ pub(crate) fn compare(
                 &mut pair,
                 Difference {
                     kind,
+                    detail: None,
                     result_set: Some(result_set),
                     left_row,
                     right_row,

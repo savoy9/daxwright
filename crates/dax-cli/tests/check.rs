@@ -102,6 +102,51 @@ fn query_files_keep_their_own_spans_and_share_only_the_supplied_values() {
         "@Amount"
     );
     let values = r#"{"amount":{"kind":"currency","value":"10000"}}"#;
+    let refused = command(
+        "equiv",
+        &[
+            "--desktop",
+            "1",
+            "--file",
+            path,
+            "--compare-file",
+            path,
+            "--parameters",
+            values,
+            "--parameters",
+            "{}",
+            "--filter",
+            "Dispatch[Units] > 0",
+        ],
+    );
+    assert_eq!(refused.diagnostics[0].code, "missing-parameter");
+    assert!(
+        matches!(refused.outcome, dax_contract::Outcome::Refused {reason,..} if reason.contains("set 2"))
+    );
+    let limited = command(
+        "equiv",
+        &[
+            "--desktop",
+            "1",
+            "--file",
+            path,
+            "--compare",
+            "EVALUATE {@Amount}",
+            "--parameters",
+            values,
+            "--parameters",
+            values,
+            "--filter",
+            "Dispatch[Units] > 0",
+            "--filter",
+            "Dispatch[Units] = 0",
+            "--max-queries",
+            "11",
+        ],
+    );
+    assert!(
+        matches!(limited.outcome, dax_contract::Outcome::Refused {reason,..} if reason.contains("12 executions"))
+    );
     assert_eq!(
         check(&[LAB, "--file", path, "--parameters", values])
             .outcome

@@ -120,7 +120,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | [`impact`](commands.md#trace-change-impact) | Which model objects and `.dax` queries depend on this object or changed between model versions? |
 | `run` | What does this query return? |
 | `test` | Do these measures still give the expected values? |
-| `equiv a b` | Do two measures agree across a set of filter contexts? |
+| `equiv` | Do two measures or [whole queries](commands.md#compare-whole-queries) agree across the tested cases? |
 | `probe` | What is this subexpression's value in this cell? |
 | `explain` | What is the value at each step of this measure? |
 | `diverge a b` | Which subexpression is the first to differ? |
