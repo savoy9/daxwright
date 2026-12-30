@@ -155,6 +155,274 @@ fn lookup_search_and_values_use_their_own_tables_in_every_context() {
 }
 
 #[test]
+fn lookup_relationships_require_the_right_direction_and_row() {
+    let model = "table Items\n\tcolumn K\n\tcolumn Label\n\tpartition Items = m\n\t\tmode: import\n\
+        table Sales\n\tcolumn K\n\tcolumn Other\n\tpartition Sales = m\n\t\tmode: import\n\
+        \tcolumn Label = LOOKUPVALUE(Items[Label], [K], [K])\n\
+        relationship r\n\tfromColumn: Sales.K\n\ttoColumn: Items.K\n";
+    let findings = |model: &str, input| {
+        run(model, input, "rules: {unqualified-column: off}")
+            .into_iter()
+            .filter(|d| d.code.starts_with("lookupvalue-"))
+            .map(|d| {
+                assert!(d.fix.is_none());
+                d.code
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(findings(model, Input::Model), ["lookupvalue-related"]);
+    assert_eq!(
+        findings(
+            model,
+            Input::Expression("SUMX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K]))")
+        ),
+        ["lookupvalue-related"]
+    );
+    assert_eq!(
+        findings(
+            model,
+            Input::Expression("RANKX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K]), 1)")
+        ),
+        ["lookupvalue-related"]
+    );
+    let override_model = format!(
+        "{model}relationship other\n\tfromColumn: Sales.Other\n\ttoColumn: Items.K\n\tisActive: false\n"
+    );
+    assert!(findings(&override_model, Input::Expression(
+        "CALCULATE(SUMX(Sales, LOOKUPVALUE(Items[Label], Items[K], Sales[K])), USERELATIONSHIP(Sales[Other], Items[K]))"
+    )).is_empty());
+    for expr in [
+        "RANKX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K]))",
+        "RANKX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K]), , DESC)",
+        "LOOKUPVALUE(Items[Label], Items[K], Sales[K])",
+        "SUMX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[Other]))",
+        "SUMX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K], 0))",
+        "SUMX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K], Items[Label], 1))",
+    ] {
+        assert!(
+            findings(model, Input::Expression(expr)).is_empty(),
+            "{expr}"
+        );
+    }
+    let fixed = || Input::Expression("LOOKUPVALUE(Items[Label], [K], 17)");
+    let both = format!("{model}\tcrossFilteringBehavior: bothDirections\n");
+    assert_eq!(findings(&both, fixed()), ["lookupvalue-filter"]);
+    assert_eq!(findings(&both, Input::Model), ["lookupvalue-related"]);
+    let extra = both.replace(
+        "Items[Label], [K], [K]",
+        "Items[Label], Items[Label], Sales[Other], Items[K], Sales[K]",
+    );
+    assert!(findings(&extra, Input::Model).is_empty());
+    let same = extra.replace(
+        "table Items\n",
+        "table Items\n\tcolumn Reference = LOOKUPVALUE(Items[Label], Items[K], 17)\n",
+    );
+    assert!(findings(&same, Input::Model).is_empty());
+    let other = both.replace("Items[Label], [K], [K]", "Items[Label], Items[K], 17");
+    assert_eq!(findings(&other, Input::Model), ["lookupvalue-filter"]);
+    assert!(
+        findings(
+            &both,
+            Input::Expression(
+                "CALCULATE(LOOKUPVALUE(Items[Label], [K], 17), ALLCROSSFILTERED(Items))"
+            )
+        )
+        .is_empty()
+    );
+    assert_eq!(
+        findings(
+            &both,
+            Input::Expression(
+                "CALCULATE(LOOKUPVALUE(Items[Label], [K], 17), REMOVEFILTERS(Items))"
+            )
+        ),
+        ["lookupvalue-filter"]
+    );
+    assert!(
+        findings(
+            &both,
+            Input::Expression(
+                "CALCULATE(LOOKUPVALUE(Items[Label], [K], 17), REMOVEFILTERS(Sales))"
+            )
+        )
+        .is_empty()
+    );
+    assert!(findings(&format!("{both}\tisActive: false\n"), fixed()).is_empty());
+    let many = format!("{model}\ttoCardinality: many\n");
+    assert!(findings(&many, fixed()).is_empty());
+    assert_eq!(
+        findings(
+            &many,
+            Input::Expression("LOOKUPVALUE(Sales[Other], Sales[K], 17)")
+        ),
+        ["lookupvalue-filter"]
+    );
+}
+
+#[test]
+fn directquery_depends_on_owner_not_lookup_table_or_measure_home() {
+    let model = "model Model\n\tdefaultMode: directQuery\n\
+        table Items\n\tcolumn K\n\tpartition Items = m\n\t\tmode: import\n\
+        \tcolumn Reverse = LOOKUPVALUE(Sales[K], Sales[K], 1)\n\
+        table Sales\n\tcolumn K\n\tpartition Sales = m\n\t\tmode: default\n\
+        \tcolumn Calc = LOOKUPVALUE(Items[K], Items[K], Sales[K])\n\
+        \tmeasure M = LOOKUPVALUE(Items[K], Items[K], 1)\n\
+        role Reader\n\tmodelPermission: read\n\ttablePermission Sales = Sales[K] = LOOKUPVALUE(Items[K], Items[K], 1)\n";
+    let ds = run(model, Input::Model, "rules: {}");
+    assert_eq!(ds.len(), 2, "{ds:?}");
+    for d in ds {
+        assert_eq!(d.code, "lookupvalue-directquery");
+        assert_eq!(d.severity, Severity::Warning);
+        assert!(d.fix.is_none());
+        assert!(model[d.span.start as usize..].starts_with("LOOKUPVALUE(Items"));
+    }
+    for change in ["", "\tpartition Sales = m\n\t\tmode: dual\n"] {
+        assert!(
+            run(
+                &model.replace("\tpartition Sales = m\n\t\tmode: default\n", change),
+                Input::Model,
+                "rules: {}"
+            )
+            .is_empty()
+        );
+    }
+}
+
+#[test]
+fn alternate_result_guidance_is_an_independent_pattern() {
+    let ds = run(
+        MODEL,
+        Input::Expression("IFERROR(LOOKUPVALUE(Sales[K], Sales[Amount], 1), 0)"),
+        "rules: {iferror: off}",
+    );
+    assert_eq!(ds.len(), 1);
+    assert_eq!(ds[0].code, "lookupvalue-iferror");
+    assert!(ds[0].fix.is_none());
+    assert!(codes("LOOKUPVALUE(Sales[K], Sales[Amount], 1, 0)").is_empty());
+}
+
+#[test]
+fn query_rules_follow_returned_columns_and_order_each_result_separately() {
+    let query = |text| {
+        run(MODEL, Input::Query(text), "rules: {}")
+            .into_iter()
+            .map(|d| {
+                assert!(d.fix.is_none());
+                d.code
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        query(
+            "DEFINE VAR dataSet = TOPN(@n, Sales, Sales[K]) EVALUATE dataSet ORDER BY Sales[K] EVALUATE dataSet"
+        ),
+        ["topn-order-by"]
+    );
+    assert_eq!(
+        query("EVALUATE VAR t = Sales RETURN t"),
+        ["unbounded-table"]
+    );
+    assert_eq!(
+        query("EVALUATE {(1, FORMAT(@n, \"0\"))}"),
+        ["format-output"]
+    );
+    assert_eq!(
+        query(
+            "EVALUATE SELECTCOLUMNS(ADDCOLUMNS(Sales, \"s\", FORMAT([Revenue], \"0\")), \"kept\", [s])"
+        ),
+        ["format-output"]
+    );
+    assert_eq!(
+        query("EVALUATE SUMMARIZE(Sales, Sales[K], \"x\", [Revenue])"),
+        ["summarize-extension"]
+    );
+    assert_eq!(
+        query(
+            "EVALUATE TOPN(5, ADDCOLUMNS(Sales, \"s\", FORMAT([Revenue], \"0\")), Sales[K]) ORDER BY Sales[K]"
+        ),
+        ["format-output"]
+    );
+    assert_eq!(
+        query("DEFINE MEASURE Sales[revenue] = 1 EVALUATE ROW(\"a\", [revenue])"),
+        ["shadowed-measure"]
+    );
+    assert_eq!(
+        query(
+            "DEFINE MEASURE Sales[Label] = FORMAT([Revenue], \"0\") EVALUATE ROW(\"a\", [Label])"
+        ),
+        ["format-output"]
+    );
+    for good in [
+        "EVALUATE ROW(\"n\", COUNTROWS(TOPN(2, Sales, Sales[K])))",
+        "EVALUATE FILTER(Sales, FORMAT(Sales[K], \"0\") = @p)",
+        "EVALUATE SUMMARIZE(Sales, Sales[K])",
+        "EVALUATE SELECTCOLUMNS(ADDCOLUMNS(Sales, \"x\", FORMAT([Revenue], \"0\")), \"K\", Sales[K])",
+        "EVALUATE ROW(\"x\", 1) EVALUATE ROW(\"y\", 2)",
+    ] {
+        assert!(query(good).is_empty(), "{good}");
+    }
+    let multi = run(
+        MODEL,
+        Input::Query("EVALUATE {1} EVALUATE {2} EVALUATE {3}"),
+        "rules: {multiple-evaluate: error}",
+    );
+    assert_eq!(multi.len(), 1);
+    assert_eq!(multi[0].severity, Severity::Error);
+    assert_eq!(multi[0].span.start, 13);
+    assert!(codes("COUNTROWS(SUMMARIZE(Sales, Sales[K], \"x\", 1))").is_empty());
+}
+
+#[test]
+fn query_measure_reuse_compares_name_and_normalized_body_not_file_text() {
+    let load = load_tmdl([("model.tmdl", MODEL)]);
+    let files = [
+        (
+            "q/a.dax",
+            "DEFINE MEASURE Sales[X] = 1 + 2 EVALUATE { [X] }",
+        ),
+        (
+            "q/b.dax",
+            "DEFINE MEASURE Sales[x] = 1+2 EVALUATE ROW(\"y\", [x])",
+        ),
+        (
+            "q/c.dax",
+            "DEFINE MEASURE Sales[x] = 1 + 3 EVALUATE { [x] }",
+        ),
+        (
+            "q/d.dax",
+            "DEFINE MEASURE Sales[Y] = 1 + 2 EVALUATE { [Y] }",
+        ),
+    ]
+    .map(|(p, t)| (p.to_string(), t.to_string()));
+    let lint = |yaml| {
+        Rules::parse(yaml)
+            .unwrap()
+            .lint_files(&load, &files, Path::new("q"))
+    };
+    let result = lint("rules: {}");
+    assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    assert_eq!(result.diagnostics.len(), 1, "{result:?}");
+    let d = &result.diagnostics[0];
+    assert_eq!(d.code, "repeated-query-measure");
+    assert_eq!(
+        d.span.source,
+        Source::DaxFile {
+            path: files[1].0.clone()
+        }
+    );
+    assert_eq!(
+        &files[1].1[d.span.start as usize..d.span.end as usize],
+        "Sales[x]"
+    );
+    assert!(d.message.contains("q/a.dax"));
+    assert!(
+        lint("rules: {repeated-query-measure: {ignore: [{file: b.dax, start: 15}]}}")
+            .diagnostics
+            .is_empty()
+    );
+}
+
+#[test]
 fn qualification_round_trips_a_quoted_property() {
     let mut model =
         "table 'A\"B'\n\tcolumn Amount\n\tmeasure M\n\t\texpression: \"SUM([Amount])\"\n"

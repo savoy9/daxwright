@@ -152,7 +152,7 @@ impl Rules {
                     .components()
                     .any(|c| !matches!(c, std::path::Component::Normal(_)))
         }) {
-            return Err("ignore.file must be relative to the model folder".into());
+            return Err("ignore.file must be relative to the input folder".into());
         }
         if map.contains_key("pattern") {
             let pattern =

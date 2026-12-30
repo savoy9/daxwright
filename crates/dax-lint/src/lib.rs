@@ -1,7 +1,9 @@
 //! Offline rules for DAX conventions, independent of validity checks.
 mod config;
 mod edits;
+mod lookupvalue;
 mod pattern;
+mod query;
 mod rules;
 
 pub use config::Rules;
@@ -22,6 +24,7 @@ struct Body<'a> {
     object: &'a str,
     property: &'a str,
     expression: Option<&'a Expression>,
+    file: Option<&'a str>,
 }
 
 impl Body<'_> {
@@ -32,7 +35,9 @@ impl Body<'_> {
             return file_span(&source);
         }
         SourceSpan {
-            source: if self.expression.is_some() {
+            source: if let Some(path) = self.file {
+                Source::DaxFile { path: path.into() }
+            } else if self.expression.is_some() {
                 Source::Model {
                     table: self.table.map(Into::into),
                     object: self.object.into(),
@@ -53,24 +58,47 @@ struct Run<'a> {
     folder: &'a Path,
     diagnostics: Vec<Diagnostic>,
     measures: HashMap<Vec<u8>, String>,
+    query_measures: HashMap<(String, Vec<u8>), String>,
     activated: HashSet<usize>,
     incomplete: bool,
     unknown_activation: bool,
 }
 
 impl Rules {
-    /// `folder` is the prefix of the loader's source paths for model-relative ignores.
-    pub fn lint(&self, load: &Load, input: Input<'_>, folder: &Path) -> CommandResult {
-        let mut run = Run {
+    fn start<'a>(&'a self, load: &'a Load, folder: &'a Path) -> Run<'a> {
+        Run {
             config: self,
             model: &load.model,
             folder,
             diagnostics: load_diagnostics(load),
             measures: HashMap::new(),
+            query_measures: HashMap::new(),
             activated: HashSet::new(),
             incomplete: false,
             unknown_activation: false,
-        };
+        }
+    }
+
+    /// Query declarations are local to a file. Only repeated definitions
+    /// are compared across files, in caller-supplied order.
+    pub fn lint_files(
+        &self,
+        load: &Load,
+        files: &[(String, String)],
+        folder: &Path,
+    ) -> CommandResult {
+        let mut run = self.start(load, folder);
+        if !load.has_errors() {
+            for (path, text) in files {
+                run.dax(text, SourceKind::Query, Some(path));
+            }
+        }
+        run.finish(load.has_errors())
+    }
+
+    /// `folder` is the prefix of the loader's source paths for model-relative ignores.
+    pub fn lint(&self, load: &Load, input: Input<'_>, folder: &Path) -> CommandResult {
+        let mut run = self.start(load, folder);
         if !load.has_errors() {
             match input {
                 Input::Model => {
@@ -83,34 +111,40 @@ impl Rules {
                             object: bound.object,
                             property: bound.property,
                             expression: Some(bound.expression),
+                            file: None,
                         });
                     }
                     run.relationships();
                 }
-                Input::Query(text) | Input::Expression(text) => {
-                    let kind = if matches!(input, Input::Query(_)) {
-                        SourceKind::Query
-                    } else {
-                        SourceKind::Expression
-                    };
-                    run.body(&Body {
-                        text,
-                        bindings: &bind(&load.model, text, kind, None),
-                        kind,
-                        table: None,
-                        object: "",
-                        property: "",
-                        expression: None,
-                    });
-                }
+                Input::Query(text) => run.dax(text, SourceKind::Query, None),
+                Input::Expression(text) => run.dax(text, SourceKind::Expression, None),
             }
         }
-        let outcome = if load.has_errors() {
+        run.finish(load.has_errors())
+    }
+}
+
+impl Run<'_> {
+    fn dax(&mut self, text: &str, kind: SourceKind, file: Option<&str>) {
+        self.body(&Body {
+            text,
+            bindings: &bind(self.model, text, kind, None),
+            kind,
+            table: None,
+            object: "",
+            property: "",
+            expression: None,
+            file,
+        });
+    }
+
+    fn finish(self, load_errors: bool) -> CommandResult {
+        let outcome = if load_errors {
             Outcome::Refused {
                 engine: None,
                 reason: "Cannot lint an incomplete model.".into(),
             }
-        } else if run
+        } else if self
             .diagnostics
             .iter()
             .any(|d| d.severity == Severity::Error)
@@ -119,22 +153,20 @@ impl Rules {
                 engine: None,
                 reason: "Lint found errors.".into(),
             }
-        } else if run.incomplete {
+        } else if self.incomplete {
             Outcome::Degraded {engine: None, reason: "Some DAX could not be parsed or fingerprinted. Run check for validity diagnostics.".into()}
         } else {
             Outcome::Ok { engine: None }
         };
         CommandResult {
             outcome,
-            diagnostics: run.diagnostics,
+            diagnostics: self.diagnostics,
             truncated: false,
             objects: None,
             tests: None,
         }
     }
-}
 
-impl Run<'_> {
     fn enabled(&self, name: &str) -> bool {
         self.config.rules[name].severity.is_some()
     }
@@ -144,7 +176,7 @@ impl Run<'_> {
         let Some(severity) = rule.severity else {
             return;
         };
-        if let Source::Tmdl { path } = &span.source
+        if let Source::Tmdl { path } | Source::DaxFile { path } = &span.source
             && let Ok(relative) = Path::new(path).strip_prefix(self.folder)
             && rule
                 .ignore
