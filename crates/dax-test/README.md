@@ -223,7 +223,7 @@ steps after checkout with `daxwright` on PATH and your fixture files in Git:
 ```
 
 Provide Node.js 22+, npm and Git. First use fetches the
-[tested dax-sql revision](https://github.com/djouallah/dax-sql/commit/9c94465b8ecb5adab73c126cf1857ff2f1f709e3)
+[tested dax-sql v0.7.0 revision](https://github.com/djouallah/dax-sql/commit/d1382d35253900de7eca7dfc08de519541aaf56a)
 ([MIT](LICENSE-dax-sql)) over HTTPS with Git, and installs
 `@duckdb/node-api@2.0.1-r.2` with its platform library via npm. No DuckDB code is
 linked into the CLI. Use a user-level npm registry or `npm_config_registry`
@@ -263,17 +263,15 @@ unmatched keys, checked again after edits. Direct Lake can expose a blank
 row even with complete keys. Neither option changes storage.
 
 The [Power BI Import replay](../../benchmarks/import-answers/README.md)
-matched all 2,636 requests whose SQL changed and all 18 key controls.
-It also records **15 known differences** elsewhere (11 wrong answers and
-four refusals). That compiler replay is independent of this runner's checks.
+matched 4,255 of 4,256 requests and all 18 key controls. A literal catalog
+name differed. That compiler replay is independent of this runner's checks.
 
 This is a local comparison, **not** a Power BI result. Confirm by changing
 the target to `local` or `hosted` and removing any semantics override.
 Only Power BI can record snapshots, test roles or users, or measure engine
 performance. Unsupported queries are `notRun`, not expected errors or
-passes. A calendar declaration no longer blocks the whole model. You can
-read or filter its columns normally. A time-intelligence call that names a
-calendar still needs Power BI, even through a chain of measures. Unused
+passes. A calendar declaration does not block the whole model. You can
+read or filter its columns normally. The runner follows measure references. Unused
 measures do not trigger this check. Calculated tables, calculated columns,
 calculation items and injected definitions are checked conservatively.
 
@@ -281,13 +279,21 @@ For Import fixtures, `FIRSTDATE`, `LASTDATE`, `DATESINPERIOD`, `DATESBETWEEN`,
 `PREVIOUSMONTH`, `DATESYTD`/`DATESQTD`/`DATESMTD` and
 `TOTALYTD`/`TOTALQTD`/`TOTALMTD` can run
 with a direct physical date column and no optional arguments. Use nonempty,
-nonblank midnight dates from 1901 onward, without key or uniqueness flags,
-on a table that isn't the one side of a relationship. On tables with calendars
-only return the classic date table directly, e.g.
+nonblank midnight dates in 1901-9998, without key or uniqueness flags,
+on a table that isn't the one side of a relationship.
+
+For a single calendar with a unique physical date and integer month,
+quarter and year as its only four primary columns, with no associated
+columns or key flags, the runner can use the day column as a filter,
+calculate the three basic totals by column **or calendar name**, and
+rank under a tagged period filter. For example,
+`CALCULATE(TOTALYTD([Days], Dates[Stamp]), Dates[Mo]=202402)` can count
+January days too. `RANKX` also works on a physical unique date key in
+the same date range without relationship blank rows. Other calendar shapes
+still require Power BI for these operations. Named calendar **tables**
+need Power BI even for the four groups above. You can still return a
+classic date table directly, e.g.
 `EVALUATE CALCULATETABLE(DATESYTD(Dates[Stamp]), Dates[Mo]=202402)`.
-Using that result as a filter or calculating a total can change which tags
-Power BI clears. `RANKX` over calendar or date-key tables also needs Power BI:
-the pinned compiler can prune candidates under the wrong filters.
 `DATEADD` only runs directly under `EVALUATE` because the
 selection may not be contiguous. Its intervals and those of `DATESINPERIOD`
 are `DAY`, `MONTH`, `QUARTER` or `YEAR`. Start `DATESINPERIOD` at a stored
@@ -295,14 +301,19 @@ date (for example `dt"2024-02-29"`) or `MAX` of the same column. These
 checks don't certify generated recipes or Direct Lake.
 See [the Import comparisons](../../docs/adr/0012-local-fixture-answers.md).
 
-The runner also rejects `TOPNSKIP` and metadata functions.
-Constant `DATE` offsets use Power BI's 300 ticks
+`TOPNSKIP` can page stored Import rows with a single sort column. Direct
+Lake, unsupported table expressions and count or skip arguments that read
+an outer row stay `notRun`. Metadata, identity, clock and random functions
+still require Power BI. Constant `DATE` offsets, including folded
+`DATE` + `TIME`, use Power BI's 300 ticks
 per second. The runner refuses arithmetic involving `MIN` and a physical
 date column in either mode: a fractional offset can survive locally even
 when Power BI rounds it. It also refuses currency results returned as
-doubles that cannot safely represent the signed ten-thousandths, currency
-division with a lossy intermediate, and `DIVIDE` alternatives that can
-overflow currency.
+doubles that cannot safely represent the signed ten-thousandths and DuckDB
+`VARIANT` columns. Fixed-decimal division now runs in ten-thousandths,
+including in selected `IF` and `SWITCH` branches. Quotients that still
+require a lossy intermediate and selected out-of-range floating-point
+`DIVIDE` alternatives stay `notRun`; unused alternatives can run.
 Checks can also reject unused definitions and cannot catch every implicit
 conversion, overflow, collation difference or rounding inside an expression.
 Only literal `ERROR` messages can satisfy a local error expectation.

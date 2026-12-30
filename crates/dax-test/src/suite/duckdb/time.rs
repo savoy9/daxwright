@@ -2,7 +2,7 @@
 use crate::suite::Fixtures;
 use dax_contract::Semantics;
 use dax_core::{NodeId, NodeKind};
-use dax_model::Model;
+use dax_model::{CalendarGroup, DataType, Model};
 use dax_semantics::{Bindings, Kind, Target, lookup};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -12,8 +12,7 @@ pub(super) struct Dependencies {
     pub measures: Vec<String>,
 }
 
-// A returned date table doesn't clear filters. The same call used as a
-// CALCULATE filter can clear other tagged columns in Power BI but not in SQL.
+// A returned classic date table doesn't need the calendar's clearing rules.
 fn projected(b: &Bindings, call: NodeId) -> bool {
     let tree = &b.syntax;
     let Some(result) = tree
@@ -28,16 +27,20 @@ fn projected(b: &Bindings, call: NodeId) -> bool {
             && tree.argument_slots(result).next() == Some(Some(call)))
 }
 
+fn possible_blank_row(model: &Model, table: &str) -> bool {
+    model
+        .relationships
+        .iter()
+        .any(|r| r.to.as_ref().is_some_and(|to| to.table == table))
+}
+
 fn physical_dates<'a>(
     model: &Model,
     fixtures: Option<&'a Fixtures>,
     table: &str,
     column: &str,
 ) -> Result<BTreeSet<&'a str>, &'static str> {
-    if model
-        .relationships
-        .iter()
-        .any(|r| r.to.as_ref().is_some_and(|to| to.table == table))
+    if possible_blank_row(model, table)
         || model.tables.iter().filter(|t| t.name == table).any(|t| {
             t.columns
                 .iter()
@@ -47,8 +50,74 @@ fn physical_dates<'a>(
         return Err("date keys and possible relationship blank rows require Power BI");
     }
     fixtures
-        .and_then(|f| f.modern_dates(table, column))
-        .ok_or("requires a nonblank physical date column at midnight from 1901 onward")
+        .and_then(|f| f.modern_dates(table, column, false))
+        .ok_or("requires a nonblank physical date column at midnight in 1901-9998")
+}
+
+pub(super) struct Calendar<'a> {
+    pub name: &'a str,
+    pub groups: &'a [CalendarGroup],
+    day: &'a str,
+}
+
+pub(super) type Calendars<'a> = HashMap<&'a str, Calendar<'a>>;
+
+// Pass exactly the bindings we verified. Partial groups would silently leave
+// filters in place (or remove the wrong ones) during context transition.
+pub(super) fn calendars<'a>(
+    model: &'a Model,
+    fixtures: Option<&Fixtures>,
+    semantics: Semantics,
+) -> Calendars<'a> {
+    let mut result = HashMap::new();
+    let (Some(preview), Some(fixtures), Semantics::Import) = (&model.preview, fixtures, semantics)
+    else {
+        return result;
+    };
+    for table in &model.tables {
+        let [cal] = table.calendars.as_slice() else {
+            continue;
+        };
+        let key = dax_model::facts::path(&["calendar", &table.name, &cal.name]);
+        let Some(groups) = preview.calendar_groups.get(&key) else {
+            continue;
+        };
+        if groups.len() != 4
+            || groups.iter().any(|g| !g.associated.is_empty())
+            || table.columns.iter().any(|c| c.is_key || c.is_unique)
+            || possible_blank_row(model, &table.name)
+        {
+            continue;
+        }
+        let primary = |unit: &str, ty| {
+            let group = groups.iter().find(|g| g.unit == unit)?;
+            table
+                .columns
+                .iter()
+                .find(|c| {
+                    c.name == group.primary && c.expression.is_none() && c.data_type == Some(ty)
+                })
+                .map(|c| c.name.as_str())
+        };
+        let Some(day) = primary("date", DataType::DateTime) else {
+            continue;
+        };
+        let periods: HashSet<_> = ["month", "quarter", "year"]
+            .into_iter()
+            .filter_map(|unit| primary(unit, DataType::Int64))
+            .collect();
+        if periods.len() == 3 && fixtures.modern_dates(&table.name, day, true).is_some() {
+            result.insert(
+                table.name.as_str(),
+                Calendar {
+                    name: &cal.name,
+                    groups,
+                    day,
+                },
+            );
+        }
+    }
+    result
 }
 
 fn period_start(
@@ -84,6 +153,7 @@ pub(super) fn inspector<'a>(
     model: &'a Model,
     fixtures: Option<&'a Fixtures>,
     semantics: Semantics,
+    calendars: &'a Calendars<'a>,
 ) -> impl FnMut(&Bindings, &str) -> Dependencies + 'a {
     let tagged: HashSet<_> = model
         .tables
@@ -95,9 +165,15 @@ pub(super) fn inspector<'a>(
         .tables
         .iter()
         .filter(|t| {
-            !t.calendars.is_empty()
+            (!t.calendars.is_empty() && !calendars.contains_key(t.name.as_str()))
                 || t.columns.iter().any(|c| {
-                    (c.is_key || c.is_unique) && c.data_type == Some(dax_model::DataType::DateTime)
+                    (c.is_key || c.is_unique)
+                        && c.data_type == Some(DataType::DateTime)
+                        && (semantics != Semantics::Import
+                            || possible_blank_row(model, &t.name)
+                            || fixtures
+                                .and_then(|f| f.modern_dates(&t.name, &c.name, true))
+                                .is_none())
                 })
         })
         .map(|t| t.name.as_str())
@@ -121,6 +197,20 @@ pub(super) fn inspector<'a>(
                     continue;
                 }
                 Some(Target::Calendar { .. }) => {
+                    // The call below checks eligibility and arity. Other uses
+                    // (e.g. NAMEOF) don't necessarily have a date argument.
+                    if let Some(call) = b
+                        .syntax
+                        .ancestors(r.node)
+                        .find(|id| b.syntax.nodes[id.index()].kind == NodeKind::CallExpression)
+                        && matches!(
+                            b.target(call),
+                            Some(Target::Builtin("TOTALYTD" | "TOTALQTD" | "TOTALMTD"))
+                        )
+                        && b.syntax.argument_slots(call).nth(1) == Some(Some(r.node))
+                    {
+                        continue;
+                    }
                     deps.reason =
                         Some("Named calendar time intelligence requires Power BI.".into());
                     return deps;
@@ -128,8 +218,6 @@ pub(super) fn inspector<'a>(
                 _ => continue,
             };
             if name == "RANKX" && !rank_tables.is_empty() {
-                // Candidate pruning in the pinned compiler doesn't clear the
-                // other calendar filters that context transition replaces.
                 let candidate = b.syntax.nodes[r.node.index()]
                     .parent
                     .and_then(|call| b.syntax.arguments(call).next());
@@ -176,10 +264,24 @@ pub(super) fn inspector<'a>(
                 .parent
                 .is_some_and(|id| b.syntax.nodes[id.index()].kind == NodeKind::EvaluateStatement);
             let reason = match operand {
+                Some(Target::Calendar { table, .. })
+                    if matches!(name, "TOTALYTD" | "TOTALQTD" | "TOTALMTD")
+                        && args.len() == 2
+                        && !args.contains(&None)
+                        && calendars.contains_key(table.as_str()) =>
+                {
+                    None
+                }
                 Some(Target::Calendar { .. }) => Some("named calendars require Power BI"),
-                Some(Target::Column { table, .. })
-                    if tagged.contains(table.as_str())
-                        && (required == 0 || slot != 0 || !projected(b, call)) =>
+                Some(Target::Column {
+                    table,
+                    name: column,
+                }) if tagged.contains(table.as_str())
+                    && (required == 0
+                        || ((slot != 0 || !projected(b, call))
+                            && !calendars
+                                .get(table.as_str())
+                                .is_some_and(|cal| cal.day == column))) =>
                 {
                     Some("calendar column filters require Power BI")
                 }

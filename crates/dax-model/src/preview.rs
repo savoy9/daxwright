@@ -1,11 +1,20 @@
 use crate::{String, Vec, facts::Facts};
-use alloc::format;
+use alloc::{collections::BTreeMap, format};
+
+#[derive(Clone, Debug)]
+pub struct CalendarGroup {
+    pub unit: String,
+    pub primary: String,
+    pub associated: Vec<String>,
+}
 
 /// Supplemental, name-keyed query settings. Source definitions stay out.
 #[derive(Clone, Debug, Default)]
 pub struct Preview {
     pub fields: Facts,
     pub unreadable: Vec<String>,
+    /// Resolved references, before formatting them for structural comparison.
+    pub calendar_groups: BTreeMap<String, Vec<CalendarGroup>>,
 }
 
 impl Preview {
@@ -24,6 +33,14 @@ impl Preview {
             &format!("calendarColumnGroup.{unit}"),
             &format!("{primary:?}{associated:?}"),
         );
+        self.calendar_groups
+            .entry(object.into())
+            .or_default()
+            .push(CalendarGroup {
+                unit: unit.into(),
+                primary: primary.into(),
+                associated,
+            });
     }
 
     pub fn calculated_set(&mut self, table: &str, name: &str, expression: &str, dynamic: bool) {

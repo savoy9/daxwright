@@ -51,14 +51,14 @@ def time_intelligence(root):
                      "\n\tcalendar 'Dates Cal'\n")
             for unit, col in [("date", "Stamp"), ("year", "Yr"), ("quarter", "Qtr"), ("month", "Mo")]:
                 text += f"\t\tcalendarColumnGroup = {unit}\n\t\t\tprimaryColumn: {col}\n"
-        columns = {"Stamp": "dateTime", "Yr": "integer", "Qtr": "integer", "Mo": "integer"}
+        columns = {"Stamp": "dateTime", "Yr": "integer", "Qtr": "integer", "Mo": "integer", "Flag": "integer"}
         for col, ty in columns.items():
             kind = "int64" if ty == "integer" else ty
             text += f"\n\tcolumn {col}\n\t\tdataType: {kind}\n\t\tsourceColumn: {col}\n"
         text += f'\n\tpartition {name} = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n'
         (folder / "tables" / f"{name}.tmdl").write_text(text)
         tables.append(hosted.table(name, columns, [
-            (f"2024-{day}T00:00:00", "2024", "20241", "2024" + day[:2])
+            (f"2024-{day}T00:00:00", "2024", "20241", "2024" + day[:2], "0" if day == "01-31" else "1")
             for day in ("01-31", "02-01", "02-29", "03-01")]))
     data = write(root, "period-data.json", {"tables": tables})
 
@@ -77,27 +77,53 @@ def time_intelligence(root):
     ]
 
     def args(cases, inputs=data):
-        return [write(root, "period-tests.json", {"cases": cases}), "--model", folder, "--fixtures", inputs]
+        return [write(root, "period-tests.json", {"cases": cases}), "--model", folder, "--fixtures", inputs,
+                "--max-queries", str(len(cases))]
 
     rank = hosted.case("rank", 'EVALUATE ROW("v",VAR d=ALL(Dates[Stamp]) VAR g=ALL(Gaps[Stamp]) RETURN RANKX(g,1))', 1)
-    run(args([*safe, rank, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
-                           "01-31", "02-01", "02-29", table="Dates")]))
+    tagged = [
+        hosted.case("rankMonth", 'EVALUATE ROW("v",CALCULATE(RANKX(ALL(Dates[Stamp]),'
+                    'CALCULATE(SUM(Dates[Yr])),,ASC,DENSE),Dates[Mo]=202402))', 2),
+        hosted.case("nested", 'EVALUATE ROW("v",[Nested])', 4),
+        hosted.case("filter", 'EVALUATE ROW("v",CALCULATE(CALCULATE([Days],DATESYTD(Dates[Stamp])),Dates[Mo]=202402))', 3),
+        hosted.case("period", 'EVALUATE ROW("v",CALCULATE(CALCULATE([Days],'
+                    'DATESINPERIOD(Dates[Stamp],dt"2024-02-29",-2,MONTH)),Dates[Mo]=202402))', 3),
+        hosted.case("unrelated", 'EVALUATE ROW("v",CALCULATE(TOTALYTD([Days],Dates[Stamp]),'
+                    'Dates[Mo]=202402,Dates[Flag]=1))', 2),
+        *[hosted.case(f"{kind}{fn}", f'EVALUATE ROW("v",CALCULATE({fn}([Days],{operand}),Dates[Mo]=202402))', count)
+          for kind, operand in [("classic", "Dates[Stamp]"), ("named", "'Dates Cal'")]
+          for fn, count in [("TOTALYTD", 3), ("TOTALQTD", 3), ("TOTALMTD", 2)]],
+    ]
+    page = {"id": "page", "kind": "fixture",
+            "input": {"query": "EVALUATE TOPNSKIP(2,1,Gaps,Gaps[Stamp],ASC) ORDER BY Gaps[Stamp]"},
+            "expect": {"table": {"columns": [{"name": f"Gaps[{k}]", "type": v} for k, v in columns.items()],
+                                 "rows": tables[1]["rows"][1:3]}}}
+    run(args([*safe, rank, page, *tagged, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
+                                                "01-31", "02-01", "02-29", table="Dates")]))
     unsafe = [
-        "CALCULATE(RANKX(ALL(Dates[Stamp]),CALCULATE(SUM(Dates[Yr])),,ASC,DENSE),Dates[Mo]=202402)",
         "COUNTROWS(DATESYTD('Dates Cal'))",
-        "[Nested]",
-        "CALCULATE(TOTALYTD([Days],Dates[Stamp]),Dates[Mo]=202402)",
-        'COUNTROWS(DATESINPERIOD(Dates[Stamp],dt"2024-02-29",-1,MONTH))',
-        "CALCULATE([Days],DATESYTD(Dates[Stamp]))",
+        "TOTALYTD([Days],'Dates Cal',Dates[Flag]=1)",
+        "COUNTROWS(DATEADD(Dates[Stamp],1,MONTH))",
+        'COUNTROWS(DATESINPERIOD(Dates[Stamp],dt"2024-02-15",-1,MONTH))',
         'COUNTROWS(DATESINPERIOD(Gaps[Stamp],dt"2024-02-15",-1,MONTH))',
+        "SUMX({1,2},COUNTROWS(TOPNSKIP([Value],1,Gaps,Gaps[Stamp],ASC)))",
+        "SUMX({1,2},COUNTROWS(TOPNSKIP(1,[Value],Gaps,Gaps[Stamp],ASC)))",
     ]
     mixed, = run(args([safe[0], *[
         {"id": f"bad{i}", "kind": "fixture", "input": {"query": f'EVALUATE ROW("v",{expr})'},
          "expect": {"error": ".+"}} for i, expr in enumerate(unsafe)]]), code=2)
     assert mixed["tests"]["comparisons"] == 1, mixed
     assert mixed["tests"]["cases"][0]["verdict"] == "passed"
-    for case, reason in zip(mixed["tests"]["cases"][1:], ["calendar"] * 6 + ["stored date"], strict=True):
+    reasons = ["calendar", "calendar", "contiguous", "stored date", "stored date", "compile", "compile"]
+    for case, reason in zip(mixed["tests"]["cases"][1:], reasons, strict=True):
         assert case["verdict"] == "notRun" and reason in case["message"], case
+    lake, = run([*args([page, *tagged]), "--semantics", "directlake"], code=2)
+    assert lake["tests"]["comparisons"] == 0, lake
+    dates_file = folder / "tables" / "Dates.tmdl"
+    dates_file.write_text(dates_file.read_text().replace("primaryColumn: Mo", "primaryColumn: Mo\n\t\t\tassociatedColumn: Flag"))
+    unsupported, = run(args([safe[0], *tagged]), code=2)
+    assert unsupported["tests"]["cases"][0]["verdict"] == "passed"
+    assert all(c["verdict"] == "notRun" for c in unsupported["tests"]["cases"][1:]), unsupported
     tables[1]["rows"][0][0] = hosted.cell("dateTime", None)
     blank = write(root, "period-blank.json", {"tables": tables})
     for result in run(args(safe[1:], blank), [*args(safe[1:]), "--semantics", "directlake"], code=2):
@@ -136,17 +162,16 @@ def date_keys(root):
     cases.append({"id": "offset", "kind": "fixture",
                   "input": {"query": 'EVALUATE ROW("v",DATE(2024,1,1)+COUNTROWS(T)/1000000 == DATE(2024,1,1)+26/25920000)'},
                   "expect": {"value": hosted.cell("boolean", True)}})
-    cases.extend({"id": name, "kind": "fixture", "input": {"query": query}, "expect": {"error": ".+"}}
-                 for name, query in [
-                     ("variable", 'EVALUATE ROW("v",VAR d=ALL(Dates[Stamp]) VAR e=d RETURN RANKX(e,1))'),
-                     ("table", 'DEFINE TABLE d=ALL(Bare[Stamp]) EVALUATE ROW("v",RANKX(d,1))'),
-                 ])
+    cases.extend([
+        hosted.case("variable", 'EVALUATE ROW("v",VAR d=ALL(Dates[Stamp]) VAR e=d RETURN RANKX(e,1))', 1),
+        hosted.case("table", 'DEFINE TABLE d=ALL(Bare[Stamp]) EVALUATE ROW("v",RANKX(d,1))', 1),
+    ])
     result, = run([write(root, "key-tests.json", {"cases": cases}), "--model", folder,
                    "--fixtures", write(root, "key-data.json", {"tables": tables})], code=2)
     *keys, offset, variable, table = result["tests"]["cases"]
     assert all(c["verdict"] == "passed" for c in keys), result
     assert offset["verdict"] == "notRun" and "clock ticks" in offset["message"], offset
-    assert all(c["verdict"] == "notRun" and "RANKX" in c["message"] for c in (variable, table)), result
+    assert all(c["verdict"] == "passed" for c in (variable, table)), result
 
 
 def fixture(root):
@@ -243,48 +268,60 @@ def fixture(root):
          "expect": {"error": "invalid dispatch"}},
         {"id": "generated", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",DIVIDE(SQRT(-1),2))'},
          "expect": {"error": ".+"}},
-        {"id": "indirect", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",[Half] > 0)'},
+        {"id": "variant", "kind": "fixture",
+         "input": {"query": 'EVALUATE SELECTCOLUMNS({1,2},"x",IF([Value]=1,CURRENCY(900719925474099)+CURRENCY(0.1234),"a"))'},
          "expect": {"error": ".+"}},
     ]})
     refused, = run(args(indirect, "typed"), code=2)
-    computed, generated, half = refused["tests"]["cases"]
-    assert computed["verdict"] == generated["verdict"] == half["verdict"] == "notRun", refused
-    assert "precision" in half["message"], refused
+    computed, generated, variant = refused["tests"]["cases"]
+    assert computed["verdict"] == generated["verdict"] == variant["verdict"] == "notRun", refused
+    assert "schema" in variant["message"], refused
 
     inputs = deepcopy(hosted.DATA)
     inputs[3]["rows"] = inputs[3]["rows"][:2]
     for row, text in zip(inputs[3]["rows"], ["2", "bad"], strict=True):
         row[5] = hosted.cell("string", text)
-    division = write(root, "division.json", {"cases": [
+    overflow = write(root, "overflow.json", {"cases": [
         {"id": str(i), "kind": "fixture", "input": {"query": q}, "expect": {"error": ".+"}}
         for i, q in enumerate([
             'EVALUATE ROW("v",DIVIDE(CURRENCY(1),0,950000000000000.5))',
             'EVALUATE ROW("v",DIVIDE(CURRENCY(1),0,-950000000000000.5)<0)',
-            'DEFINE MEASURE Lines[SplitAmount]=CURRENCY(900719925474)+CURRENCY(0.0997) '
-            'EVALUATE SELECTCOLUMNS({1,2},"x",IF([Value]=1,[SplitAmount],0)/2.0)',
-            'DEFINE MEASURE Lines[SplitAmount]=CURRENCY(900719925474)+CURRENCY(0.0997) '
-            'EVALUATE SELECTCOLUMNS({1,2},"x",DIVIDE(IF([Value]=1,[SplitAmount],0),2.0))',
-            'EVALUATE SELECTCOLUMNS(Samples,"v",IF(Samples[Flag],DIVIDE(CURRENCY(1),VALUE(Samples[Phrase])),0))',
-            'EVALUATE SELECTCOLUMNS(Samples,"v",SWITCH(Samples[Flag],TRUE(),CURRENCY(1)/VALUE(Samples[Phrase]),0))',
         ])]})
-    result, = run(args(division, "typed", write(root, "division-data.json", {"tables": inputs})), code=2)
-    assert all(c["verdict"] == "notRun" and "currency" in c["message"] for c in result["tests"]["cases"]), result
-    run(args(write(root, "unused-alternative.json", {"cases": [
-        {"id": "unused", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",DIVIDE(CURRENCY(1),2,950000000000000.5))'},
-         "expect": {"value": hosted.cell("double", "0.5")}},
-    ]}), "typed"))
+    result, = run(args(overflow, "typed"), code=2)
+    assert all(c["verdict"] == "notRun" and "execute" in c["message"] for c in result["tests"]["cases"]), result
+
+    def pair(name, query, ticks):
+        return {"id": name, "kind": "fixture", "input": {"query": query + " ORDER BY [v]"},
+                "expect": {"table": {"columns": [{"name": "[v]", "type": "currency"}],
+                                     "rows": [[hosted.cell("currency", t)] for t in ("0", ticks)]}}}
+
+    split = 'DEFINE MEASURE Lines[SplitAmount]=CURRENCY(900719925474)+CURRENCY(0.0997) EVALUATE SELECTCOLUMNS({1,2},"v",'
+    division = write(root, "division.json", {"cases": [
+        pair("slash", split + 'IF([Value]=1,[SplitAmount],0)/2.0)', "4503599627370498"),
+        pair("divide", split + 'DIVIDE(IF([Value]=1,[SplitAmount],0),2.0))', "4503599627370498"),
+        pair("if", 'EVALUATE SELECTCOLUMNS(Samples,"v",IF(Samples[Flag],DIVIDE(CURRENCY(1),VALUE(Samples[Phrase])),0))', "5000"),
+        pair("switch", 'EVALUATE SELECTCOLUMNS(Samples,"v",SWITCH(Samples[Flag],TRUE(),CURRENCY(1)/VALUE(Samples[Phrase]),0))', "5000"),
+        *[{"id": name, "kind": "fixture", "input": {"query": f'EVALUATE ROW("v",{expr})'},
+           "expect": {"value": hosted.cell(kind, expected)}} for name, expr, kind, expected in [
+            ("large", "(CURRENCY(900719925474099)+CURRENCY(0.1234))/2", "currency", "4503599627370495488"),
+            ("measure", "[Half]", "currency", "4503599627370618"),
+            ("equal", "[Half] == (CURRENCY(900719925474)+CURRENCY(0.1236))/2", "boolean", True),
+            ("unused", "DIVIDE(CURRENCY(1),2,950000000000000.5)", "currency", "5000"),
+            ("blank", "DIVIDE(CURRENCY(BLANK()),0,950000000000000.5)", "currency", None),
+            ("rounded", "DIVIDE(CURRENCY(1),0,1.23456)", "currency", "12346"),
+            ("time", 'DATE(2024,1,1)+TIME(1,2,3) == dt"2024-01-01T01:02:03"', "boolean", True),
+        ]],
+    ]})
+    run(args(division, "typed", write(root, "division-data.json", {"tables": inputs})))
 
     unsafe = write(root, "unsupported.json", {"cases": [
         {"id": str(i), "kind": "fixture", "input": {"query": f'EVALUATE ROW("v",{expr})'},
          "expect": {"error": ".+"}} for i, expr in enumerate([
-             "(CURRENCY(900719925474099)+CURRENCY(0.1234))/2",
-             # Power BI compares these halves equal; the local DOUBLE intermediate does not.
-             "(CURRENCY(900719925474)+CURRENCY(0.1234))/2 == (CURRENCY(900719925474)+CURRENCY(0.1236))/2",
              "MIN(/* physical */ 'Samples'[Stamp])+0.000001 == MIN(Samples[Stamp])+26/25920000",
              "FIRSTDATE(Samples[Stamp])"])]})
     for refused in run(args(unsafe), args(unsafe, "lake"), code=2):
         assert refused["status"] == "refused" and refused["tests"]["comparisons"] == 0
-        for case, reason in zip(refused["tests"]["cases"], ["precision"] * 2 + ["physical MIN", "time intelligence"], strict=True):
+        for case, reason in zip(refused["tests"]["cases"], ["physical MIN", "time intelligence"], strict=True):
             assert case["verdict"] == "notRun" and reason in case["message"], case
             print("REFUSED:", case["message"])
     mistyped = write(root, "mistyped.json", {"cases": [

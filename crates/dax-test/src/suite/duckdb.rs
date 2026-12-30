@@ -197,7 +197,7 @@ pub(super) fn expected_types(case: &Case) -> Json {
     )
 }
 
-fn compiler_model(model: &Model) -> Result<Json, String> {
+fn compiler_model(model: &Model, calendars: &time::Calendars<'_>) -> Result<Json, String> {
     let mut tables = Vec::new();
     for table in &model.tables {
         let group = table.calculation_group.as_ref().map(|g| json!({
@@ -258,8 +258,17 @@ fn compiler_model(model: &Model) -> Result<Json, String> {
             let expr = body(&m.expression).ok_or("Missing measure expression.")?;
             measures.push(json!({"name":m.name,"dax":expr,"formatString":m.format_string}));
         }
+        let calendar = calendars.get(table.name.as_str()).map(|cal| {
+            let groups = cal
+                .groups
+                .iter()
+                .map(|g| json!({"unit":g.unit, "primary":g.primary}))
+                .collect::<Vec<_>>();
+            json!({"name":cal.name, "groups":groups})
+        });
         tables.push(
             json!({"name":table.name, "columns":columns, "measures":measures,
+                "calendars":calendar.as_slice(),
                 "dataCategory":date_key.then_some("Time"), "dax":dax,"calculationGroup":group}),
         );
     }
@@ -448,9 +457,10 @@ impl DuckDb {
                 .map(|(_, case)| expected_types(case))
                 .collect();
             runner.remaining()?;
-            let checks = checks::inspect(model, run.fixtures, semantics, &dax);
+            let calendars = time::calendars(model, run.fixtures, semantics);
+            let checks = checks::inspect(model, run.fixtures, semantics, &calendars, &dax);
             runner.remaining()?;
-            let request = json!({"model":compiler_model(model)?, "semantics":semantics, "queries":dax,
+            let request = json!({"model":compiler_model(model, &calendars)?, "semantics":semantics, "queries":dax,
                 "schemas":schemas, "checks":checks, "isolated":self.isolated,
                 "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows});
             let answers = self.exchange(request, &runner, dax.len())?;

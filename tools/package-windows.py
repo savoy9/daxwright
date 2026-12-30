@@ -17,7 +17,7 @@ NOTICES = ("license", "licence", "copying", "copyright", "notice", "third-party-
 def notices(archive, packages):
     archive.write("LICENSE")
     archive.write("crates/dax-tmdl/THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md")
-    archive.write("crates/dax-test/LICENSE-dax-sql", "licenses/dax-sql-9c94465/LICENSE")
+    archive.write("crates/dax-test/LICENSE-dax-sql", "licenses/dax-sql-d1382d3/LICENSE")
     sysroot = subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()
     rust = Path(sysroot, "share/doc/rust")
     archive.write(rust / "COPYRIGHT-library.html", "licenses/rust/COPYRIGHT-library.html")
