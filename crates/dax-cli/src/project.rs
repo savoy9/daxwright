@@ -1,6 +1,6 @@
 //! Opt-in CLI adapter. Keep glob matching, validation and precedence in
 //! dax-interact's resolver; never rewrite the query or choose a live target.
-use crate::{read_query, read_text, schema};
+use crate::{read_text, require_query_path, schema};
 use dax_contract::{Diagnostic, ScalarType, Value};
 use dax_interact_core::{ProjectQuery, resolve_project};
 use dax_live::Parameters;
@@ -105,6 +105,7 @@ impl Project {
 
     pub fn query(&mut self, query: ProjectQuery) -> Result<Query<'_>, String> {
         let path = absolute(&self.root, Path::new(&query.path));
+        require_query_path(&path)?;
         let load: Option<&Load> = if let Some(name) = query.schema {
             let schema = absolute(&self.root, Path::new(&name));
             Some(match self.schemas.entry(schema) {
@@ -125,7 +126,10 @@ impl Project {
             .map_err(|e| format!("{}: {e}", query.path))?
             .unwrap_or(Json::Null);
         Ok(Query {
-            text: read_query(&path)?,
+            text: path
+                .canonicalize()
+                .and_then(|target| read_text(&target))
+                .map_err(|e| format!("Cannot read {}: {e}", path.display()))?,
             path: path.display().to_string(),
             load,
             strict: query.strict,
@@ -290,24 +294,87 @@ fn scalar(value: &Json, ty: Option<DataType>) -> Result<Value, String> {
         Json::Number(n) if ty == Some(DataType::Double) => {
             Ok(Value::Double(n.as_f64().ok_or(AMBIGUOUS)?))
         }
-        Json::Number(n) if ty == Some(DataType::Decimal) => {
-            let text = n.to_string();
-            let (whole, fraction) = text.split_once('.').ok_or(AMBIGUOUS)?;
-            let fraction = fraction.trim_end_matches('0');
-            if fraction.len() > 4 || !fraction.bytes().all(|b| b.is_ascii_digit()) {
-                return Err(AMBIGUOUS.into());
-            }
-            let scaled = format!("{whole}{fraction:0<4}");
-            Ok(Value::Currency(scaled.parse().map_err(|_| AMBIGUOUS)?))
-        }
+        Json::Number(n) if ty == Some(DataType::Decimal) => currency(n.as_str())
+            .map(Value::Currency)
+            .ok_or(AMBIGUOUS.into()),
         _ => Err(AMBIGUOUS.into()),
     }
+}
+
+// Move the decimal point to ten-thousandths. Strip insignificant zeros
+// before parsing so even a long mantissa can fit without rounding.
+fn currency(raw: &str) -> Option<i64> {
+    let (mantissa, exponent) = raw.split_once(['e', 'E']).unwrap_or((raw, "0"));
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = format!("{whole}{fraction}");
+    let significant = digits.trim_end_matches('0');
+    if significant.is_empty() || significant == "-" {
+        return Some(0);
+    }
+    let zeros = digits.len() - significant.len();
+    let shift = exponent
+        .parse::<i64>()
+        .ok()?
+        .checked_add(4 + zeros as i64 - fraction.len() as i64)?;
+    let factor = 10_i64.checked_pow(shift.try_into().ok()?)?;
+    significant.parse::<i64>().ok()?.checked_mul(factor)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn project_currency_scales_exponents_without_rounding() {
+        for (raw, expected) in [
+            ("1e-4", Some(1)),
+            ("1.25e2", Some(1_250_000)),
+            ("-92233720368547758080e-5", Some(i64::MIN)),
+            ("9.223372036854775808e14", None),
+            ("1.00000000000000000000000000001e-4", None),
+            ("1e100000", None),
+            ("1e-100000", None),
+        ] {
+            let value = serde_json::from_str(raw).unwrap();
+            assert_eq!(
+                scalar(&value, Some(DataType::Decimal)).ok(),
+                expected.map(Value::Currency),
+                "{raw}"
+            );
+        }
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn project_query_links_match_and_report_the_visible_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("alias.dax");
+        let target = dir.path().join("shared.txt");
+        fs::write(&target, "EVALUATE { @p }").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        #[cfg(windows)]
+        if let Err(e) = std::os::windows::fs::symlink_file(&target, &path) {
+            // Windows may require the Create symbolic links privilege.
+            if e.raw_os_error() == Some(1314) {
+                return;
+            }
+            panic!("{e}");
+        }
+        let mut project = Project {
+            root: dir.path().into(),
+            raw: r#"{"queries":{"alias.dax":{"parameters":{"p":{"kind":"scalar","default":1}}}}}"#
+                .into(),
+            schemas: HashMap::new(),
+        };
+        let file = project.selected().unwrap().pop().unwrap();
+        let query = project.query(file).unwrap();
+        assert_eq!(Path::new(&query.path), path);
+        assert_eq!(query.text, "EVALUATE { @p }");
+        assert!(query.bind(&mut Parameters::default()).is_empty());
+        assert!(crate::read_query(&path).is_err());
+    }
 
     #[test]
     fn sample_inventory_and_xmla_bindings_match_dax_interact() {

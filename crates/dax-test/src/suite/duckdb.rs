@@ -1,5 +1,5 @@
 //! Synthetic inputs only. The worker never receives a model path, M or connection details.
-use super::{Case, Expect, Mode, Reply, Run, Suite, scalar_type};
+use super::{Case, Expect, Mode, Reply, Run, StructureColumns, Suite, scalar_type};
 use command_group::{CommandGroup, GroupChild};
 use dax_contract::{
     CommandResult, Outcome, QueryResult, ResultSet, ScalarType, Semantics, TestKind, TestReport,
@@ -171,10 +171,21 @@ fn body(expr: &Option<Expression>) -> Option<&str> {
     expr.as_ref().map(Expression::text)
 }
 
-fn expected_types(case: &Case) -> Json {
+pub(super) fn expected_types(case: &Case) -> Json {
     let columns = match &case.expect {
         Expect::Value(v) => return json!(scalar_type(v)),
         Expect::Table { columns, .. } | Expect::Snapshot(columns) => columns.as_slice(),
+        Expect::Structure {
+            columns: StructureColumns::Projection(outputs),
+            ..
+        } => {
+            return json!(
+                outputs
+                    .iter()
+                    .filter_map(|output| output.ty.map(|ty| (&output.name, ty)))
+                    .collect::<BTreeMap<_, _>>()
+            );
+        }
         Expect::Structure { columns, .. } => columns.required(),
         Expect::Error(_) => return Json::Null,
     };

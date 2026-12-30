@@ -611,13 +611,18 @@ fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
 }
 
 fn read_query(path: &Path) -> Result<String, String> {
+    require_query_path(path)?;
+    read_text(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))
+}
+
+fn require_query_path(path: &Path) -> Result<(), String> {
     if !path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("dax"))
     {
         return Err(format!("Expected a .dax file: {}", path.display()));
     }
-    read_text(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))
+    Ok(())
 }
 
 fn query_files(path: &Path) -> Result<Vec<(String, String)>, String> {

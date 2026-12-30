@@ -754,6 +754,10 @@ mod tests {
         };
         let types = vec![ScalarType::Integer, ScalarType::String];
         assert_eq!(
+            duckdb::expected_types(&cases[0]),
+            serde_json::json!({"T[K]": "integer"})
+        );
+        assert_eq!(
             assess(&cases[0], &["T[K]", "[k]"], types.clone()),
             TestVerdict::Passed
         );
