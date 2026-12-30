@@ -12,6 +12,13 @@ mod compact;
 mod tests;
 mod tools;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Live,
+    Folder,
+    Schema,
+}
+
 const MAX_RESULT: usize = 64 * 1024;
 const MAX_COLLECTED: usize = 16 * 1024 * 1024;
 const MAX_ACTIVE: usize = 8;
@@ -236,7 +243,7 @@ fn send_reply(
 fn respond(
     phase: &mut Phase,
     calls: &Calls,
-    offline: bool,
+    mode: Mode,
     line: &str,
     start: impl FnOnce(Value, Value, Cancellation),
 ) -> Option<Value> {
@@ -274,7 +281,7 @@ fn respond(
                 "protocolVersion":version, "capabilities":{"tools":{}},
                 "serverInfo":{"name":"daxwright", "version":env!("CARGO_PKG_VERSION")}
             });
-            if !offline {
+            if mode == Mode::Live {
                 let limits = tools::LIMITS.map(|(field, max)| format!("{field}: {max}"));
                 result["instructions"] = json!(format!(
                     "Maximum tool budgets: {}. edits:true previews TMDL. asUser takes a UPN; Desktop requires roles.",
@@ -285,12 +292,12 @@ fn respond(
         }
         "initialize" => return Some(error(id, -32600, "Already initialized")),
         _ if !matches!(phase, Phase::Ready) => return Some(error(id, -32002, "Not initialized")),
-        "tools/list" => tools::list(offline),
-        "tools/call" if offline && !tools::offline_call(params) => {
+        "tools/list" => tools::list(mode),
+        "tools/call" if mode != Mode::Live && !tools::offline_call(params, mode) => {
             return Some(error(
                 id,
                 -32602,
-                "Offline mode allows only folder check and lookup.",
+                "Offline mode allows only the advertised offline tools and arguments.",
             ));
         }
         "tools/call" => match calls.start(id, params["name"] == "profile") {
@@ -306,7 +313,7 @@ fn respond(
 }
 
 fn serve_with(
-    offline: bool,
+    mode: Mode,
     mut lines: impl Iterator<Item = io::Result<String>>,
     write: impl Fn(Value) -> io::Result<()> + Send,
     call: impl Fn(Value, Cancellation) -> Result<(CommandResult, bool), String> + Sync,
@@ -325,7 +332,7 @@ fn serve_with(
                     .map_err(|_| io::Error::other("Worker failed"))??;
             }
             if let Some(response) =
-                respond(&mut phase, calls, offline, &line?, |id, params, cancel| {
+                respond(&mut phase, calls, mode, &line?, |id, params, cancel| {
                     workers.push(scope.spawn(move || {
                         let result = call(params, cancel);
                         send_reply(&id, calls, result, output, io::stderr())
@@ -348,17 +355,30 @@ fn serve_with(
 }
 
 pub fn serve(folder: Option<&Path>, offline: bool) -> io::Result<()> {
+    let mode = if !offline {
+        Mode::Live
+    } else if folder.is_some_and(crate::schema::is_schema) {
+        Mode::Schema
+    } else {
+        Mode::Folder
+    };
     let cache = dax_live::ServiceCache::default();
     let db = dax_test::suite::DuckDb::isolated();
     let result = serve_with(
-        offline,
+        mode,
         io::stdin().lock().lines(),
         |response| {
             let mut stdout = io::stdout().lock();
             writeln!(stdout, "{response}")?;
             stdout.flush()
         },
-        |params, cancel| tools::call(folder, &cache, &db, params, cancel),
+        |params, cancel| {
+            if mode == Mode::Schema {
+                tools::schema_check(folder.unwrap(), params)
+            } else {
+                tools::call(folder, &cache, &db, params, cancel)
+            }
+        },
     );
     let _ = cache.close();
     result

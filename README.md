@@ -21,7 +21,8 @@ and [what changed for callers](docs/releases/v0.2.0.md#changes-for-callers).
 |---|---|---|
 | [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in the model's text files (TMDL). | Both |
 | [`impact`](docs/commands.md#trace-change-impact) | Find model and `.dax` query callers, or compare TMDL with another folder or Git revision offline. | CLI only |
-| [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. | Both |
+| [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. On `main`, also check app queries against a [saved schema](docs/commands.md#check-app-queries-without-signing-in). | Both |
+| [`schema`](docs/commands.md#check-app-queries-without-signing-in) (on `main`) | Save visible model names and types for offline checks, or detect changes. | CLI only |
 | [`lint`](docs/commands.md#lint-dax) | Flag risky DAX in models and app queries offline, using built-in rules or your team's YAML patterns. | CLI (including `.dax` files) and MCP `check` with `lint: true` |
 | [`format`](docs/commands.md#format-dax) | Format `.dax` queries or individual expressions offline. On `main`, also format DAX inside TMDL models. Use `--check` to preview differences. | CLI only |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |

@@ -1,0 +1,2 @@
+EVALUATE
+SUMMARIZECOLUMNS(Parts[Part], "Units", [Total Units])

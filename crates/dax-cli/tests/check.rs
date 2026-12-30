@@ -41,6 +41,7 @@ fn non_utf8_arguments_are_json_input_errors() {
 fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
     for name in [
         "check",
+        "schema",
         "lint",
         "format",
         "lookup",
@@ -110,6 +111,114 @@ fn lint_discovers_sparse_rules_without_altering_check() {
 
 fn check(args: &[&str]) -> CommandResult {
     command("check", args)
+}
+
+const SCHEMA: &str = "../../fixtures/app/schema.json";
+
+#[test]
+fn app_queries_use_one_saved_schema_without_sign_in() {
+    let queries = "../../fixtures/app/queries";
+    let params = r#"{"n":{"kind":"integer","value":"2"}}"#;
+    let result = check(&[SCHEMA, "--file", queries, "--parameters", params]);
+    assert!(
+        matches!(result.outcome, dax_contract::Outcome::Degraded { engine: None, reason }
+        if reason.contains("measure expressions") && reason.contains("calendars"))
+    );
+    assert!(result.diagnostics.is_empty() && !result.truncated);
+
+    let path = "../../fixtures/app/typo.dax";
+    let result = check(&[
+        SCHEMA,
+        "--file",
+        "../../fixtures/app",
+        "--parameters",
+        params,
+    ]);
+    let [typo] = result.diagnostics.as_slice() else {
+        panic!("{result:?}")
+    };
+    assert_eq!(typo.code, "unknown-member");
+    assert_eq!(typo.severity, Severity::Warning);
+    let Source::DaxFile { path: found } = &typo.span.source else {
+        panic!()
+    };
+    assert_eq!(std::path::Path::new(found), std::path::Path::new(path));
+    assert_eq!((typo.span.start, typo.span.end), (24, 31));
+    assert_eq!(&std::fs::read_to_string(found).unwrap()[24..31], "[Unist]");
+
+    let missing = check(&[SCHEMA, "--file", queries]);
+    assert_eq!(missing.outcome.exit_code(), 2);
+    assert_eq!(missing.diagnostics[0].code, "missing-parameter");
+    let unused = check(&[SCHEMA, "--query", "EVALUATE Parts", "--parameters", params]);
+    assert_eq!(unused.outcome.exit_code(), 2);
+    assert_eq!(unused.diagnostics[0].code, "unused-parameter");
+    let scalar = check(&[SCHEMA, "--query", "EVALUATE [Total Units]"]);
+    assert_eq!(scalar.outcome.exit_code(), 2);
+    assert_eq!(scalar.diagnostics[0].code, "evaluate-table");
+    let function = check(&[SCHEMA, "--query", "EVALUATE { Lab.Twice(2) }"]);
+    assert_eq!(function.diagnostics[0].severity, Severity::Warning);
+    assert_eq!(function.diagnostics[0].code, "unknown-function");
+    assert_eq!(check(&[SCHEMA]).outcome.exit_code(), 2);
+    assert_eq!(check(&[SCHEMA, "--expression", "1"]).outcome.exit_code(), 2);
+}
+
+#[test]
+fn invalid_saved_schemas_refuse_before_binding_or_connecting() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("schema.json");
+    let path = file.to_str().unwrap();
+    let text = std::fs::read_to_string(SCHEMA).unwrap();
+    let mut positional: serde_json::Value = serde_json::from_str(&text).unwrap();
+    positional["tables"][0] = serde_json::json!(["Dispatch", false, false]);
+    for invalid in [
+        positional.to_string(),
+        text.replace("\"caseSensitive\": false", "\"truncated\": true"),
+        text.replace(
+            "\"caseSensitive\": false",
+            "\"caseSensitive\": false, \"caseSensitive\": true",
+        ),
+        text.replace(
+            "\"caseSensitive\": false",
+            "\"caseSensitive\": false, \"collation\":\"Latin1_General_CS_AS\"",
+        ),
+        text.replace("\"measures\":", "\"definitions\":"),
+        text.replace("\"Units\"", "\"SKU\""),
+        text.replace("\"Total Units\"", "\"total fee\""),
+        text.replace("\"Total Fee\"", "\"Fee\""),
+        text.replace("\"sortByColumn\": \"Sku\"", "\"sortByColumn\": \"Missing\""),
+        text.replace(
+            "\"isKey\": true",
+            "\"sortByColumn\": \"Part\", \"isKey\": true",
+        ),
+        text.replace("\"toColumn\": \"Sku\"", "\"toColumn\": \"Missing\""),
+        text.replace("\"OneDirection\"", "\"sideways\""),
+        text.replace("\"int64\"", "\"made-up\""),
+    ] {
+        std::fs::write(&file, invalid).unwrap();
+        let result = check(&[path, "--query", "EVALUATE [Total Units]"]);
+        assert!(
+            matches!(result.outcome, dax_contract::Outcome::Refused { engine: None, ref reason }
+            if reason.contains("Invalid schema")),
+            "{result:?}"
+        );
+        assert!(result.diagnostics.is_empty());
+    }
+    let args = ["--desktop", "1", "--output", path];
+    let result = command("schema", &args);
+    assert!(
+        matches!(result.outcome, dax_contract::Outcome::Refused { engine: None, reason }
+        if reason.contains("--case-sensitive"))
+    );
+    let before = std::fs::read(&file).unwrap();
+    let result = command(
+        "schema",
+        &[&args[..], &["--case-sensitive", "false", "--check"]].concat(),
+    );
+    assert!(matches!(
+        result.outcome,
+        dax_contract::Outcome::Refused { engine: None, .. }
+    ));
+    assert_eq!(std::fs::read(&file).unwrap(), before);
 }
 
 #[test]

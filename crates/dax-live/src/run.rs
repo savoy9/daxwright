@@ -1394,6 +1394,34 @@ impl Runner {
         self.with_model(target, false, crate::LOAD_CHANGED, |_, _, live, _| Ok(live))
     }
 
+    /// Export only the caller's INFO.VIEW projection, even for administrators.
+    pub fn schema(
+        &mut self,
+        target: crate::Target<'_>,
+        case_sensitive: bool,
+    ) -> Result<crate::Schema, String> {
+        self.with_catalog(target, |r, c, _| r.read_schema(c, case_sensitive))
+    }
+
+    fn read_schema(&self, c: &mut Sessions, case_sensitive: bool) -> Result<crate::Schema, String> {
+        let before = self
+            .cancellation
+            .timed(c.metadata(), self.remaining()?, visible::stamp)?;
+        let schema = self
+            .cancellation
+            .timed(c.metadata(), self.remaining()?, |c| {
+                crate::schema::read(c, case_sensitive)
+            })?;
+        if before
+            != self
+                .cancellation
+                .timed(c.metadata(), self.remaining()?, visible::stamp)?
+        {
+            return Err(crate::LOAD_CHANGED.into());
+        }
+        Ok(schema)
+    }
+
     /// Only release model-dependent results after checking the schema version
     /// and catalog on the same metadata session, including under View As.
     pub fn with_model<'a, T>(
@@ -1689,6 +1717,62 @@ mod tests {
         assert!(verified);
         assert_eq!(rows[0].rows.len(), 1);
         assert_eq!(runner.report().used.queries, 1);
+    }
+
+    #[cfg(feature = "live-tests")]
+    #[test]
+    #[ignore = "requires a disposable synthetic app with Reader denied Dispatch[Fee]"]
+    fn reader_schema() {
+        let target = crate::Target::Service {
+            workspace: &std::env::var("DAX_WORKSPACE").unwrap(),
+            model: &std::env::var("DAX_MODEL").unwrap(),
+        };
+        let mut runner = Runner::new(Budget {
+            time_ms: 120_000,
+            ..DEFAULT_BUDGET
+        });
+        runner
+            .with_connection(target.view_as(vec!["Reader".into()], None), |r, c| {
+                r.on_catalog(c, target, |r, c, catalog| {
+                    let schema = r.read_schema(c, false)?;
+                    let json = serde_json::to_string(&schema).unwrap();
+                    let saved = serde_json::from_str::<crate::Schema>(&json)
+                        .unwrap()
+                        .model()?;
+                    let dispatch = saved.tables.iter().find(|t| t.name == "Dispatch").unwrap();
+                    assert!(!dispatch.columns.iter().any(|c| c.name == "Fee"));
+                    assert!(dispatch.measures.iter().any(|m| m.name == "Total Units"));
+                    assert!(dispatch.measures.iter().all(|m| m.expression.is_none()));
+                    r.on_model(c, catalog, false, "Schema changed", |_, _, live, _| {
+                        assert!(live.visible_only());
+                        let check = |model, text| {
+                            let load = Load {
+                                model,
+                                diagnostics: vec![],
+                            };
+                            dax_semantics::check_with_visibility(
+                                &load,
+                                dax_semantics::Input::Query(text),
+                                true,
+                            )
+                            .diagnostics
+                        };
+                        for query in [
+                            "EVALUATE VALUES(Parts[Part])",
+                            "EVALUATE { [Total Units] }",
+                            "EVALUATE VALUES(Dispatch[Unist])",
+                            "EVALUATE { Lab.Twice(2) }",
+                        ] {
+                            assert_eq!(
+                                check(saved.clone(), query),
+                                check(live.model.clone(), query)
+                            );
+                        }
+                        Ok(())
+                    })
+                })
+            })
+            .unwrap();
     }
 
     #[cfg(feature = "live-tests")]

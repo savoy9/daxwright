@@ -127,6 +127,37 @@ do not count as additional cubes. A full data refresh left it unchanged; editing
 then restoring a measure changed it twice. A missing, ambiguous or changed
 stamp refuses the result. This is a drift check, not a transaction.
 
+### Saved schema evidence
+
+[`schema`](../../docs/commands.md#check-app-queries-without-signing-in)
+uses that same timestamp and catalog guard even for a writer. It requests
+only the fields in the shared format, including key, hidden and sort
+metadata, the calculation-group flag and relationship endpoints, cardinalities,
+direction and active state. It excludes system row-number columns.
+`DBSCHEMA_CATALOGS` under the read role did not report collation, so
+the caller must confirm case sensitivity.
+
+On a disposable two-table service model, the `reader_schema` live test
+ran all requests as an admin restricted to `Reader`. Object security hid
+`Dispatch[Fee]` and its measure. After a JSON round trip, the reader's
+live and saved checks gave identical diagnostics for a visible column,
+a measure, a misspelling and a model function. This is not a test of a
+separate Build-only login.
+
+The [app schema](../../fixtures/app/schema.json) came from the unrestricted
+projection of the same synthetic model. Passing those four projections to
+[`dax-interact schema import` at bf51c45](https://github.com/savoy9/dax-interact/tree/bf51c4589d046e4b22a952eab0ec92b4cee17ef8)
+produced identical bytes. Its `check --strict` accepted `by-part.dax`
+with Daxwright's output; `schema diff` found no changes. Daxwright checked
+the import against the same queries as a full live load:
+
+| Input | Full live check | Saved schema |
+|---|---|---|
+| Both files in `queries/`, with integer `n` | No findings | No findings; degraded because definitions are absent |
+| `typo.dax` | Error with a spelling suggestion | Same `unknown-member` span, warning without a fix because the reader may not see the column |
+| `EVALUATE { Lab.Twice(2) }` | Deployed function bound | `unknown-function` warning; the format has no functions |
+| `EVALUATE [Total Units]` | `evaluate-table` error | Same error: a known measure is scalar even without its expression |
+
 ## Query identity
 
 By default, the signed-in caller runs every request on one connection.

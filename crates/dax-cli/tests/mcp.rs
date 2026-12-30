@@ -54,6 +54,48 @@ fn session_with(options: &[&str], requests: &[Value]) -> Vec<Value> {
 }
 
 #[test]
+fn offline_schema_only_advertises_and_accepts_query_checks() {
+    let replies = session_with(
+        &["--offline", "../../fixtures/app/schema.json"],
+        &[
+            request(1, "tools/list", json!({})),
+            request(
+                2,
+                "tools/call",
+                json!({"name":"check","arguments":{
+                    "query":"EVALUATE TOPN(@n, Dispatch, Dispatch[Units])",
+                    "parameters":{"n":{"kind":"integer","value":"2"}}
+                }}),
+            ),
+            request(3, "tools/call", json!({"name":"lookup","arguments":{}})),
+            request(
+                4,
+                "tools/call",
+                json!({"name":"check","arguments":{"query":"EVALUATE Parts","target":{"desktop":1}}}),
+            ),
+            request(5, "tools/call", json!({"name":"check","arguments":{}})),
+        ],
+    );
+    let tools = replies[0]["result"]["tools"].as_array().unwrap();
+    assert_eq!(tools.len(), 1);
+    assert_eq!(tools[0]["inputSchema"]["required"], json!(["query"]));
+    assert_eq!(
+        tools[0]["inputSchema"]["properties"]
+            .as_object()
+            .unwrap()
+            .len(),
+        2
+    );
+    let result = &replies[1]["result"]["structuredContent"];
+    assert_eq!(result["status"], "degraded");
+    assert_eq!(result["diagnostics"], json!([]));
+    assert!(result.get("engine").is_none());
+    for reply in &replies[2..] {
+        assert_eq!(reply["error"]["code"], -32602);
+    }
+}
+
+#[test]
 fn offline_mode_limits_both_discovery_and_invocation() {
     let replies = session_with(
         &["--offline", LAB],

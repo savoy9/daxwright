@@ -2,6 +2,8 @@
 
 **0.2.0 alpha.** You can check and [lint DAX offline](commands.md#lint-dax), test edits against Power BI, investigate a
 visual cell, profile a query and match saved queries across models offline.
+On `main`, [check an app's query folder against a saved schema](commands.md#check-app-queries-without-signing-in)
+without a sign-in or local TMDL.
 The [command reference](commands.md) covers
 what you can run now. The [phases](#phases) below describe the order of work,
 the exit tests and the evidence so far. A command can be available before
@@ -14,7 +16,7 @@ Daxwright. It doesn't establish gains in agent speed, cost or accuracy.
 
 ## Goal
 
-Give coding agents a reliable way to change DAX in a Power BI semantic model: edit a measure, check it against the model, test it, find out why a value is wrong, and see what it costs to run. People use the same tools through the same CLI.
+Give coding agents a reliable way to change DAX in a Power BI semantic model or an app: edit a measure or query, check it against the model, test it, find out why a value is wrong, and see what it costs to run. People use the same tools through the same CLI.
 
 The loop we are building for:
 
@@ -107,13 +109,16 @@ The [stdio MCP server](commands.md#register-the-mcp-server) exposes offline
 or a service XMLA URL and model. Any model accessible to the signed-in user
 can be queried; teams specify which to use in their own agent guidance.
 Results and replay DAX return to the agent. Disable client logging. Only the startup
-folder can supply files for definitions, suites or query-scoped edits. Cancellation
+folder can supply files for definitions, suites or query-scoped edits.
+With a [saved schema](adr/0013-share-the-app-schema.md) instead of a folder,
+offline MCP checks query text only. Cancellation
 interrupts the active request without blocking other calls. The MCP response
 limit shortens lookup pages or explicitly refuses oversized evidence.
 
 | Command | Answers |
 |---|---|
 | `check` | What errors can be found without running this DAX? |
+| `schema` | Which names and types can I save for offline query checks, and has that projection changed? |
 | `lint` | Which DAX or relationships merit review under the team's rules? |
 | [`format`](commands.md#format-dax) | Which model expressions or standalone queries need formatting? |
 | `lookup` | Where is this table, column or measure defined in TMDL? |

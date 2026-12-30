@@ -5,6 +5,7 @@ The TMDL that `dax-tmdl` and `dax-model` are tested on, and what Microsoft's TOM
 | Path | Content |
 |---|---|
 | `hand/` | Hand-written models. `v*` are meant to be valid and `i*` contain a mistake. |
+| `app/` | [Synthetic app queries](../docs/commands.md#check-app-queries-without-signing-in), a deliberate typo and the [shared schema from two exporters](../crates/dax-live/README.md#saved-schema-evidence). |
 | `edge-cases.json` | Single table files, each testing one rule |
 | `model-cases.json` | Cases specific to model loading, including partial declarations and malformed properties |
 | `models.json` | Public models: repository, commit, path and license. `independent` is false for models a TMDL parser's author wrote as tests. |

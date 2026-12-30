@@ -278,7 +278,7 @@ fn check_loaded(
     result
 }
 
-fn add_check_note(result: &mut CommandResult, note: String) {
+pub(crate) fn add_check_note(result: &mut CommandResult, note: String) {
     match &mut result.outcome {
         Outcome::Ok { .. } => {
             result.outcome = Outcome::Degraded {

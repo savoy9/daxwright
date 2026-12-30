@@ -14,6 +14,7 @@ in your client no longer prevents `check` from reading live metadata.
 | Task | Command | MCP |
 |---|---|---|
 | [Check a model, expression or query](#check-dax) | `check` | Yes |
+| [Save or compare visible model metadata](#check-app-queries-without-signing-in) (on `main`) | `schema` | CLI only; offline MCP can check queries with the file |
 | [Lint DAX and relationships offline](#lint-dax) | `lint` | Folder `check` with `lint: true` |
 | [Format model DAX, queries and expressions offline](#format-dax) | `format` | No |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
@@ -142,6 +143,75 @@ query, expression or model body, counted before grouping. Beyond that it sets
 `truncated: true` and returns the remaining parser diagnostics in order,
 without grouping, extra hints or fixes. This limit cuts off assistance, not
 diagnostics. The separate [MCP](#register-the-mcp-server) reply size limit still applies.
+
+## Check app queries without signing in
+
+On `main` (build from source), an app can keep one [dax-interact schema
+file](https://github.com/savoy9/dax-interact/blob/main/docs/reference.md#import-a-model-schema)
+beside its queries. No TMDL, project config or Power BI connection is needed
+to check them. See the [synthetic app](../fixtures/app/).
+
+**Capture once with Read and Build.** Confirm the model's case sensitivity
+with its owner or collation settings. The reader's metadata doesn't reliably
+report it. Use `true` instead of `false` for case-sensitive values; this
+doesn't change DAX identifier matching.
+
+```sh
+daxwright schema --service "$WORKSPACE" "$MODEL" --case-sensitive false --output schema.json
+```
+
+Use `--desktop 12345` instead of `--service "$WORKSPACE" "$MODEL"` for
+Desktop. The command reads four `INFO.VIEW` projections over XMLA, sorts
+them and replaces the file atomically. `--timeout-ms` defaults to 30000.
+It writes no expressions, row values, addresses or identities. **Review
+the file before committing: names themselves can be sensitive.** It reflects
+what the person who saved it could see, including ordinary hidden objects.
+
+**Check offline.** Use a complete `.json` file from `schema` or
+`dax-interact schema import`. Supply `--query` or `--file` (one query or
+a folder), with [typed parameters](#query-files-and-parameters) as usual.
+For example, from `fixtures/app`:
+
+```sh
+daxwright check schema.json --query 'EVALUATE VALUES(Parts[Part])'
+daxwright check schema.json --file queries --parameters '{"n":{"kind":"integer","value":"2"}}'
+daxwright check schema.json --file typo.dax
+```
+
+The first two return `degraded` (1) with no diagnostics: only visible
+names were checked. The third reports `unknown-member` at bytes `[24,31)`
+of `typo.dax` (`[Unist]`). It's a warning, not proof of a typo. The schema
+may be stale or omit objects hidden from its reader. It has no measure
+expressions, model functions, calendars or calculation items. Definite
+errors such as missing parameters or `EVALUATE [Total Units]` still
+return `refused` (2). This never runs the query or checks its results.
+
+**Linux CI without credentials.** This Bash step accepts a names-only
+check but fails on any diagnostic, including the typo above. It uses `jq`
+and works with `set -e`. Point `--file` at the app's query folder.
+
+```sh
+status=0
+daxwright check schema.json --file queries --parameters '{"n":{"kind":"integer","value":"2"}}' >check.json || status=$?
+cat check.json
+test "$status" -eq 1 && jq -e '.status == "degraded" and .truncated == false and .diagnostics == []' check.json
+```
+
+**Check for drift in a signed-in job.** Use the same identity and case
+setting. `--check` compares the saved and live projections without writing;
+array order and whitespace don't matter. A difference refuses (2). Review
+and rerun without `--check` to refresh. This compares metadata, not model
+identity, data refreshes, expressions or a new case setting the owner hasn't
+reported. Other exporters may include system row-number columns or omit
+measure types; those also count as differences.
+
+```sh
+daxwright schema --service "$WORKSPACE" "$MODEL" --case-sensitive false --output schema.json --check
+```
+
+Missing arrays, missing import fields, duplicate names, conflicting types
+or broken references refuse. A consistent subset with no truncation marker
+cannot be distinguished from complete input offline.
 
 ## Query files and parameters
 
@@ -898,7 +968,10 @@ Follow the [README setup and access precautions](../README.md#register-the-mcp-s
 for Copilot CLI, including live-only and offline-only use. Other stdio
 clients launch `daxwright mcp [folder]` (MCP 2025-11-25 or 2025-06-18).
 `daxwright mcp --offline <TMDL folder>` exposes only folder `check` and
-`lookup` and rejects live calls. Folder reads are fresh on each call.
+`lookup` and rejects live calls. `daxwright mcp --offline schema.json`
+exposes only `check` with required `query` text and optional `parameters`
+against the [saved schema](#check-app-queries-without-signing-in).
+Both modes reread their input on each call.
 No tool accepts an arbitrary path. Example team guidance for `AGENTS.md` or a skill:
 
 > For this project query only the DispatchLab model in the Example development

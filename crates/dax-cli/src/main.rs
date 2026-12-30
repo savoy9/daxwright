@@ -16,11 +16,14 @@ mod live;
 mod matching;
 mod mcp;
 mod profile;
+mod schema;
 mod test;
 use live::{Check, Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>]
+       daxwright check <schema.json> (--query <DAX|-> | --file <query.dax|folder>) [--parameters <JSON>]
        daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--timeout-ms <ms>]
+       daxwright schema (--desktop <port> | --service <workspace URL> <model>) --case-sensitive <true|false> --output <schema.json> [--check] [--timeout-ms <ms>]
        daxwright lint <folder|query.dax> [--config <file>] [--rule <name> | --init]
        daxwright lint <TMDL folder> [--config <file>] (--expression <DAX|-> | --query <DAX|->)
        daxwright lint [<TMDL folder>] --file <query.dax|folder> [--config <file>] [--parameters <JSON>]
@@ -44,7 +47,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright fixture list --workspace <workspace URL>
        daxwright fixture remove <key> --workspace <workspace URL>
        daxwright mcp [folder]
-       daxwright mcp --offline <TMDL folder>
+       daxwright mcp --offline <TMDL folder|schema.json>
        daxwright --version";
 
 const MATCH: &str =
@@ -91,6 +94,9 @@ fn help(args: &[String]) -> bool {
         println!("       {form}");
     }
     match command.as_str() {
+        "schema" => println!(
+            "\nSave visible names and types for offline query checks. Confirm case sensitivity with the model owner. --check compares without writing. Review names before committing."
+        ),
         "lint" => println!(
             "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition."
         ),
@@ -329,7 +335,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     if !debug
         && !matches!(
             command.as_str(),
-            "check" | "run" | "equiv" | "profile" | "cleanup"
+            "check" | "schema" | "run" | "equiv" | "profile" | "cleanup"
         )
     {
         return Err(USAGE.into());
@@ -349,6 +355,9 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         (flag, _) if flag.starts_with("--") => return Err(USAGE.into()),
         _ => (None, args),
     };
+    if command == "schema" {
+        return schema::command(target.ok_or(USAGE)?, rest);
+    }
     if matches!(command.as_str(), "profile" | "cleanup") {
         return profile::run(command, target.ok_or(USAGE)?, rest);
     }
@@ -546,6 +555,9 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         Check::One(input)
     };
     match target {
+        None if schema::is_schema(Path::new(source)) => {
+            schema::check(Path::new(source), input, &bindings)
+        }
         None => Ok(live::check_input(
             &load(Path::new(source))?,
             input,

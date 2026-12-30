@@ -55,22 +55,40 @@ EVALUATE SELECTCOLUMNS(FILTER(INFO.VIEW.COLUMNS(), [Type] <> "RowNumber"), "T", 
 EVALUATE SELECTCOLUMNS(INFO.VIEW.MEASURES(), "T", [Table], "M", [Name])"#;
 
 pub(super) fn load(c: &mut Connection) -> Result<LiveModel, String> {
-    let result = c.query(NAMES).map_err(|e| {
+    decode(&query(c, NAMES)?)
+}
+
+pub(super) fn query(c: &mut Connection, dax: &str) -> Result<xmla_rs::QueryResult, String> {
+    let result = c.query(dax).map_err(|e| {
         crate::failure(
             "Read visible names with INFO.VIEW (requires Read and Build)",
             e,
         )
     })?;
-    decode(&result)
+    if !result.warnings.is_empty() {
+        return Err("Engine warning while reading INFO.VIEW metadata.".into());
+    }
+    Ok(result)
+}
+
+pub(super) fn data_type(kind: &str) -> Option<DataType> {
+    match kind.to_ascii_lowercase().as_str() {
+        "text" | "string" => Some(DataType::String),
+        "integer" | "int64" => Some(DataType::Int64),
+        "number" | "double" => Some(DataType::Double),
+        "currency" | "decimal" => Some(DataType::Decimal),
+        "date" | "datetime" | "date/time" => Some(DataType::DateTime),
+        "true/false" | "boolean" => Some(DataType::Boolean),
+        "binary" => Some(DataType::Binary),
+        "variant" => Some(DataType::Variant),
+        _ => None,
+    }
 }
 
 fn decode(result: &xmla_rs::QueryResult) -> Result<LiveModel, String> {
     let [tables, columns, measures] = result.rowsets.as_slice() else {
         return Err("Incomplete INFO.VIEW result.".into());
     };
-    if !result.warnings.is_empty() {
-        return Err("Engine warning while reading INFO.VIEW metadata.".into());
-    }
     let mut model = Model::default();
     let mut index = HashMap::new();
     let invalid = "Invalid or inconsistent INFO.VIEW metadata.";
@@ -110,15 +128,7 @@ fn decode(result: &xmla_rs::QueryResult) -> Result<LiveModel, String> {
                 };
                 parent.columns.push(Column {
                     name: name.clone(),
-                    data_type: match kind.as_str() {
-                        "Text" => Some(DataType::String),
-                        "Integer" => Some(DataType::Int64),
-                        "Number" => Some(DataType::Double),
-                        "Currency" => Some(DataType::Decimal),
-                        "Date" => Some(DataType::DateTime),
-                        "True/False" => Some(DataType::Boolean),
-                        _ => None,
-                    },
+                    data_type: data_type(kind),
                     ..Default::default()
                 });
             } else if rest.is_empty() {

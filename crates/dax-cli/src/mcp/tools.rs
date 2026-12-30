@@ -528,7 +528,33 @@ fn schema<T: JsonSchema>() -> Value {
     schema
 }
 
-pub(super) fn offline_call(params: &Value) -> bool {
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct SchemaQuery {
+    query: String,
+    #[serde(default)]
+    #[schemars(with = "Object")]
+    parameters: Parameters,
+}
+
+pub(super) fn schema_check(
+    path: &Path,
+    mut params: Value,
+) -> Result<(CommandResult, bool), String> {
+    let args = parse::<SchemaQuery>(params["arguments"].take())?;
+    let input = crate::live::Check::One(Input::Query(&args.query));
+    Ok((
+        crate::schema::check(path, input, &args.parameters).unwrap_or_else(refused),
+        true,
+    ))
+}
+
+pub(super) fn offline_call(params: &Value, mode: super::Mode) -> bool {
+    if mode == super::Mode::Schema {
+        return params["name"] == "check"
+            && params["arguments"].is_object()
+            && SchemaQuery::deserialize(&params["arguments"]).is_ok();
+    }
     match params["name"].as_str() {
         Some("lookup") => true,
         Some("check") => params.get("arguments").is_none_or(|args| {
@@ -541,18 +567,21 @@ pub(super) fn offline_call(params: &Value) -> bool {
     }
 }
 
-pub(super) fn list(offline: bool) -> Value {
+pub(super) fn list(mode: super::Mode) -> Value {
     let tool = |name: &str, description: &str, input: Value, live: bool| {
         json!({"name":name,"description":description,"inputSchema":input,
                "annotations":{"readOnlyHint":!matches!(name,"profile"|"test"),"openWorldHint":live}})
     };
+    if mode == super::Mode::Schema {
+        return json!({"tools":[tool("check", "Check a DAX query against saved visible names offline. Supply typed parameters. Missing names may be hidden or stale.", schema::<SchemaQuery>(), false)]});
+    }
     let lookup = tool(
         "lookup",
         "Find TMDL definitions. Page with offset.",
         schema::<Lookup>(),
         false,
     );
-    if offline {
+    if mode == super::Mode::Folder {
         let mut check = schema::<CheckArgs>();
         for field in LIVE_CHECK_FIELDS {
             check["properties"].as_object_mut().unwrap().remove(field);
@@ -695,7 +724,7 @@ fn argument_error<T: JsonSchema>(args: &Value) -> String {
         .map(String::as_str)
         .collect::<Vec<_>>()
         .join(", ");
-    for tool in list(false)["tools"].as_array().unwrap() {
+    for tool in list(super::Mode::Live)["tools"].as_array().unwrap() {
         for name in tool["inputSchema"]["properties"]
             .as_object()
             .unwrap()

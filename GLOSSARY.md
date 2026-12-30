@@ -8,6 +8,10 @@ Daxwright is a collection of DAX authoring tools for agentic development in Powe
 A Power BI semantic model: its tables, columns, measures, relationships, calculation groups and functions.
 _Avoid_: Dataset, cube, database
 
+**Saved schema**:
+The names, types and relationships visible to one reader at the time of capture, without model expressions or data.
+_Avoid_: Snapshot, model definition
+
 **Engine**:
 The Power BI process that evaluates DAX against a model, in the service or in local Desktop. It is the only source of values.
 _Avoid_: Server, backend, evaluator

@@ -33,7 +33,7 @@ fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
 
 #[test]
 fn oversized_execution_budgets_are_argument_errors_before_execution() {
-    let list = tools::list(false);
+    let list = tools::list(Mode::Live);
     for (field, max) in tools::LIMITS {
         for tool in list["tools"].as_array().unwrap() {
             if let Some(schema) = tool["inputSchema"]["properties"].get(field) {
@@ -429,7 +429,7 @@ fn disconnect_interrupts_profiles_and_io_errors_interrupt_all_work() {
             input.push(Err(io::Error::other("Disconnected")));
         }
         let result = serve_with(
-            false,
+            Mode::Live,
             input.into_iter(),
             |reply| {
                 assert_eq!(reply["id"], 0);
@@ -540,7 +540,7 @@ fn a_slow_call_does_not_block_ping_engine_errors_or_cancellation() {
     std::thread::scope(|s| {
         s.spawn(move || {
             serve_with(
-                false,
+                Mode::Live,
                 lines.iter().map(|v| Ok(v.to_string())),
                 |reply| {
                     output.send(reply).unwrap();
