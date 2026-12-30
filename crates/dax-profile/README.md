@@ -182,15 +182,17 @@ so an ID-qualified URL cannot bypass a profile using the plain URL.
 Waiting counts against the time budget. Other clients or workloads
 can still affect timings. `notifications/cancelled` or closing stdin
 stops the series without a reply. On `main` (not 0.2.0), cancellation
-also interrupts an event wait in progress. Missing events do not imply
-zero work. Trace discovery and subscription readiness may still wait
-until the deadline. A cancellation just before the driver registers a
-query can miss it. Power BI cancels a whole session. If the driver
-reports uncertain dispatch ordering or a lost Cancel reply, the session
-is closed, not pooled. See [driver cancellation limits](https://github.com/savoy9/xmla-rs/issues/23).
-The worker attempts to stop the trace before exiting. If deletion fails
-after cancellation, the server writes a recovery message to stderr. After
-a forced shutdown or failed deletion, use CLI recovery.
+interrupts trace startup and event waits without waiting for the deadline.
+If startup wins the race, Daxwright still stops the returned trace.
+Missing events do not imply zero work.
+
+Each query reserves its activity ID before the timer can cancel it. If
+cancellation wins registration, no query is sent. Once registered, Power BI
+cancels the whole session. Cancel can still reach the engine before the
+query. If ordering is uncertain or the Cancel reply is lost, Daxwright
+closes the session rather than pooling it. The trace has its own stop
+handle. If a trace may remain after cancellation, the server writes
+recovery instructions to stderr. See the [driver guide](https://github.com/savoy9/xmla-rs/blob/v0.10.0/docs/driver.md#profiling-with-a-deadline).
 
 ## Reading `engine.profile`
 
@@ -248,17 +250,20 @@ intermediate result can explain expensive formula engine work.
 ## Recovering a trace
 
 After a series, Daxwright explicitly stops the trace and waits for the
-subscriber to exit. On `main` (not 0.2.0), if creation or deletion times
-out and the trace may still exist, the command reports unconfirmed cleanup
-and keeps the local ownership record. A startup error after the ID is
-saved can mean either a rejected Create or a failed subscription to an
-existing trace. The [driver cannot distinguish those refusals](https://github.com/savoy9/xmla-rs/issues/23),
-so the engine error appears before the cleanup warning in both cases.
-A pending create can finish after an early cleanup check; a pending
-delete may already have succeeded.
+subscriber to exit. On `main` (not 0.2.0), cancellation before Create
+leaves no ownership record or cleanup warning. An explicit access denial
+on Create (`0x80070005`) reports the engine message and trace permission
+advice, not a cleanup problem.
+
+If Create may have run, Daxwright keeps the local ownership record and
+reports unconfirmed cleanup. This includes cancellation with a trace ID,
+a lost reply, other Create errors and failed subscriptions. The same
+applies if deletion cannot be confirmed. A pending Create can finish
+after an early cleanup check; a pending Delete may already have succeeded.
 Recheck after work in flight settles.
 
-Run `daxwright cleanup @target` from the same local account. Read
+Run `daxwright cleanup @target` from the same local account. It opens
+a fresh connection and uses one deadline for discovery and deletion. Read
 `engine.cleanup.traces.removed` and `.active`. `--id <trace ID>` narrows
 the search; it does not override ownership or an active lock. If a later
 deletion fails, the degraded, truncated report retains confirmed removals.
