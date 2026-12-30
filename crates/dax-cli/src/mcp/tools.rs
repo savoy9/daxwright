@@ -544,7 +544,7 @@ pub(super) fn schema_check(
     let args = parse::<SchemaQuery>(params["arguments"].take())?;
     let input = crate::live::Check::One(Input::Query(&args.query));
     Ok((
-        crate::schema::check(path, input, &args.parameters).unwrap_or_else(refused),
+        crate::schema::check(path, input, &args.parameters, false).unwrap_or_else(refused),
         true,
     ))
 }
@@ -806,7 +806,7 @@ pub(super) fn call(
                         crate::live::check_input(
                             &model,
                             crate::live::Check::One(input),
-                            false,
+                            dax_semantics::Coverage::Full,
                             &args.input.parameters,
                         )
                     })

@@ -174,7 +174,7 @@ For example, from `fixtures/app`:
 
 ```sh
 daxwright check schema.json --query 'EVALUATE VALUES(Parts[Part])'
-daxwright check schema.json --file queries --parameters '{"n":{"kind":"integer","value":"2"}}'
+daxwright check schema.json --file top.dax --parameters '{"n":{"kind":"integer","value":"2"}}'
 daxwright check schema.json --file typo.dax
 ```
 
@@ -186,16 +186,26 @@ expressions, model functions, calendars or calculation items. Definite
 errors such as missing parameters or `EVALUATE [Total Units]` still
 return `refused` (2). This never runs the query or checks its results.
 
-**Linux CI without credentials.** This Bash step accepts a names-only
-check but fails on any diagnostic, including the typo above. It uses `jq`
-and works with `set -e`. Point `--file` at the app's query folder.
+**CI without credentials.** Run this one command in Bash or PowerShell
+from `fixtures/app`, or point it at your app's schema and query folder:
 
 ```sh
-status=0
-daxwright check schema.json --file queries --parameters '{"n":{"kind":"integer","value":"2"}}' >check.json || status=$?
-cat check.json
-test "$status" -eq 1 && jq -e '.status == "degraded" and .truncated == false and .diagnostics == []' check.json
+daxwright check schema.json --file queries --strict
 ```
+
+`--strict` applies only to saved schemas. Exit **0** (`ok`) means the
+names-only gate passed, not that the query will run. The JSON includes a
+`schema-coverage` note. Exit **1** (`degraded`) means a table, column or
+measure couldn't be verified against the file (try `--file typo.dax`),
+or a parser limit prevented checking. Exit **2** (`refused`) covers errors
+such as invalid input or missing parameters. Truncated results never pass.
+
+An unknown function, a name that could be a calendar in that argument
+position, or a possible generated KPI measure for a known measure is
+reported as `Not checked` and doesn't fail the gate. If a name could be
+either a table or a calendar, the gate gives it the benefit of the doubt.
+A qualified column like `Parts[Missing]` still fails, even in a date
+function. Calculation item values and measure definitions aren't checked.
 
 **Check for drift in a signed-in job.** Use the same identity and case
 setting. `--check` compares the saved and live projections without writing;

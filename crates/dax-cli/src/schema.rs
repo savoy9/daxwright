@@ -1,7 +1,7 @@
 use crate::{Check, USAGE, live, read_text};
-use dax_contract::CommandResult;
+use dax_contract::{CommandResult, Diagnostic, Severity, Source, SourceSpan};
 use dax_live::{DEFAULT_BUDGET, Parameters, Runner, Schema, Target};
-use dax_semantics::Input;
+use dax_semantics::{Coverage, Input};
 use std::io::Write;
 use std::path::Path;
 
@@ -39,6 +39,7 @@ pub fn check(
     path: &Path,
     input: Check<'_>,
     parameters: &Parameters,
+    strict: bool,
 ) -> Result<CommandResult, String> {
     if matches!(input, Check::One(Input::Model | Input::Expression(_))) {
         return Err(
@@ -51,9 +52,30 @@ pub fn check(
             .map_err(|e| format!("Invalid schema {}: {e}", path.display()))?,
         diagnostics: vec![],
     };
-    let mut result = live::check_input(&load, input, true, parameters);
-    live::add_check_note(&mut result,
-        "Saved schema: cannot check measure expressions, model functions, calendars or calculation items. Names may be hidden or stale.".into());
+    const NOTE: &str = "Saved schema: cannot check measure expressions, model functions, calendars or calculation items. Names may be hidden or stale.";
+    if strict {
+        let source = match &input {
+            Check::Files(files) => Source::DaxFile {
+                path: files[0].0.clone(),
+            },
+            _ => Source::Dax,
+        };
+        let mut result = live::check_input(&load, input, Coverage::StrictSchema, parameters);
+        result.diagnostics.push(Diagnostic {
+            code: "schema-coverage".into(),
+            severity: Severity::Info,
+            span: SourceSpan {
+                source,
+                start: 0,
+                end: 0,
+            },
+            message: format!("Checked visible names only. {NOTE}"),
+            fix: None,
+        });
+        return Ok(result);
+    }
+    let mut result = live::check_input(&load, input, Coverage::Visible, parameters);
+    live::add_check_note(&mut result, NOTE.into());
     Ok(result)
 }
 

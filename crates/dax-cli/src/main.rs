@@ -21,7 +21,7 @@ mod test;
 use live::{Check, Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>]
-       daxwright check <schema.json> (--query <DAX|-> | --file <query.dax|folder>) [--parameters <JSON>]
+       daxwright check <schema.json> (--query <DAX|-> | --file <query.dax|folder>) [--parameters <JSON>] [--strict]
        daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--timeout-ms <ms>]
        daxwright schema (--desktop <port> | --service <workspace URL> <model>) --case-sensitive <true|false> --output <schema.json> [--check] [--timeout-ms <ms>]
        daxwright lint <folder|query.dax> [--config <file>] [--rule <name> | --init]
@@ -94,6 +94,9 @@ fn help(args: &[String]) -> bool {
         println!("       {form}");
     }
     match command.as_str() {
+        "check" => println!(
+            "\nWith a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
+        ),
         "schema" => println!(
             "\nSave visible names and types for offline query checks. Confirm case sensitivity with the model owner. --check compares without writing. Review names before committing."
         ),
@@ -379,8 +382,17 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let mut node = None;
     let mut roles = Vec::new();
     let mut user = None;
+    let mut strict = false;
     let mut rest = rest;
     while let [flag, tail @ ..] = rest {
+        if flag == "--strict" && command == "check" && !strict {
+            if target.is_some() || !schema::is_schema(Path::new(source)) {
+                return Err("--strict requires a saved schema.json.".into());
+            }
+            strict = true;
+            rest = tail;
+            continue;
+        }
         let expression = |s: &str| !s.starts_with("--") || s.contains(['\r', '\n']);
         if paired && expressions.is_none() && expression(flag) {
             let (right, tail) = match tail {
@@ -556,12 +568,12 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     };
     match target {
         None if schema::is_schema(Path::new(source)) => {
-            schema::check(Path::new(source), input, &bindings)
+            schema::check(Path::new(source), input, &bindings, strict)
         }
         None => Ok(live::check_input(
             &load(Path::new(source))?,
             input,
-            false,
+            dax_semantics::Coverage::Full,
             &bindings,
         )),
         Some(_) => execute(Operation::Check(input, &bindings)),

@@ -64,6 +64,7 @@ pub struct Diagnostic {
     pub code: &'static str,
     pub severity: Severity,
     pub(crate) query_local: bool,
+    pub(crate) outside_schema: Option<&'static str>,
     /// Half-open UTF-8 bytes in the input, suitable for `Expression::file_span`.
     pub span: Range<usize>,
     pub message: String,
@@ -389,6 +390,7 @@ impl Binder<'_> {
                                 code: "duplicate-variable",
                                 severity: Severity::Error,
                                 query_local: true,
+                                outside_schema: None,
                                 span: span.start as usize..span.end() as usize,
                                 message: format!("'{name}' is already declared in this scope."),
                                 suggestion: None,
@@ -683,8 +685,7 @@ impl Binder<'_> {
                 if let Some(target) = self.table(name) {
                     return self.diagnose(id, name, target, "unknown-table", None);
                 }
-                let calendar =
-                    matches!(role, Some(Kind::Calendar | Kind::DateSet | Kind::Reference));
+                let calendar = self.allows_calendar(id);
                 if calendar
                     && let Some(target) = unique(self.model.tables.iter().flat_map(|t| {
                         t.calendars.iter().filter(|c| same(name, &c.name)).map(|c| {

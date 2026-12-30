@@ -117,9 +117,9 @@ const SCHEMA: &str = "../../fixtures/app/schema.json";
 
 #[test]
 fn app_queries_use_one_saved_schema_without_sign_in() {
-    let queries = "../../fixtures/app/queries";
+    let top = "../../fixtures/app/top.dax";
     let params = r#"{"n":{"kind":"integer","value":"2"}}"#;
-    let result = check(&[SCHEMA, "--file", queries, "--parameters", params]);
+    let result = check(&[SCHEMA, "--file", top, "--parameters", params]);
     assert!(
         matches!(result.outcome, dax_contract::Outcome::Degraded { engine: None, reason }
         if reason.contains("measure expressions") && reason.contains("calendars"))
@@ -146,7 +146,7 @@ fn app_queries_use_one_saved_schema_without_sign_in() {
     assert_eq!((typo.span.start, typo.span.end), (24, 31));
     assert_eq!(&std::fs::read_to_string(found).unwrap()[24..31], "[Unist]");
 
-    let missing = check(&[SCHEMA, "--file", queries]);
+    let missing = check(&[SCHEMA, "--file", top]);
     assert_eq!(missing.outcome.exit_code(), 2);
     assert_eq!(missing.diagnostics[0].code, "missing-parameter");
     let unused = check(&[SCHEMA, "--query", "EVALUATE Parts", "--parameters", params]);
@@ -160,6 +160,88 @@ fn app_queries_use_one_saved_schema_without_sign_in() {
     assert_eq!(function.diagnostics[0].code, "unknown-function");
     assert_eq!(check(&[SCHEMA]).outcome.exit_code(), 2);
     assert_eq!(check(&[SCHEMA, "--expression", "1"]).outcome.exit_code(), 2);
+}
+
+#[test]
+fn strict_saved_schema_gates_the_query_folder_on_representable_names() {
+    let result = check(&[SCHEMA, "--file", "../../fixtures/app/queries", "--strict"]);
+    assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    assert!(!result.truncated);
+    let [note] = result.diagnostics.as_slice() else {
+        panic!("{result:?}")
+    };
+    assert_eq!(note.severity, Severity::Info);
+    assert!(
+        note.message.contains("visible names only") && note.message.contains("measure expressions")
+    );
+
+    let result = check(&[
+        SCHEMA,
+        "--strict",
+        "--file",
+        "../../fixtures/app",
+        "--parameters",
+        r#"{"n":{"kind":"integer","value":"2"}}"#,
+    ]);
+    assert_eq!(result.outcome.exit_code(), 1, "{result:?}");
+    let typo = &result.diagnostics[0];
+    assert_eq!(typo.code, "unknown-member");
+    assert_eq!(typo.severity, Severity::Warning);
+    let Source::DaxFile { path } = &typo.span.source else {
+        panic!()
+    };
+    assert_eq!(
+        std::path::Path::new(path),
+        std::path::Path::new("../../fixtures/app/typo.dax")
+    );
+    assert_eq!((typo.span.start, typo.span.end), (24, 31));
+    for query in [
+        "EVALUATE Missing",
+        "EVALUATE { [Missing] }",
+        "EVALUATE DATESYTD(Parts[Missing])",
+        "EVALUATE { Lab.Twice([Missing]) }",
+        "EVALUATE { Parts[_Total Units Goal] }",
+    ] {
+        let result = check(&[SCHEMA, "--query", query, "--strict"]);
+        assert_eq!(result.outcome.exit_code(), 1, "{query}: {result:?}");
+    }
+}
+
+#[test]
+fn strict_saved_schema_discloses_uncheckable_names_without_failing() {
+    for (query, kind) in [
+        ("EVALUATE { Lab.Twice(2) }", "model function"),
+        ("EVALUATE DATESWTD(Seasons)", "calendar"),
+        ("EVALUATE DATESYTD('Fiscal')", "calendar"),
+        ("EVALUATE { [_Total Units Goal] }", "KPI"),
+    ] {
+        let result = check(&[SCHEMA, "--query", query, "--strict"]);
+        assert_eq!(result.outcome.exit_code(), 0, "{query}: {result:?}");
+        let skipped = &result.diagnostics[0];
+        assert_eq!(skipped.severity, Severity::Info);
+        assert!(skipped.message.contains("Not checked") && skipped.message.contains(kind));
+        assert!(skipped.span.end > skipped.span.start);
+    }
+}
+
+#[test]
+fn strict_saved_schema_never_passes_truncation_or_invalid_input() {
+    let query = "EVALUATE {1 + }\n".repeat(33);
+    let result = check(&[SCHEMA, "--query", &query, "--strict"]);
+    assert!(result.truncated);
+    assert_eq!(result.outcome.exit_code(), 2);
+    assert_eq!(
+        check(&[SCHEMA, "--query", "EVALUATE { @n }", "--strict"])
+            .outcome
+            .exit_code(),
+        2
+    );
+    assert_eq!(
+        check(&[LAB, "--query", "EVALUATE Dispatch", "--strict"])
+            .outcome
+            .exit_code(),
+        2
+    );
 }
 
 #[test]

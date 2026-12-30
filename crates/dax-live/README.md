@@ -153,10 +153,14 @@ the import against the same queries as a full live load:
 
 | Input | Full live check | Saved schema |
 |---|---|---|
-| Both files in `queries/`, with integer `n` | No findings | No findings; degraded because definitions are absent |
+| `queries/by-part.dax` and `top.dax` with integer `n` | No findings | No findings; degraded because definitions are absent |
 | `typo.dax` | Error with a spelling suggestion | Same `unknown-member` span, warning without a fix because the reader may not see the column |
 | `EVALUATE { Lab.Twice(2) }` | Deployed function bound | `unknown-function` warning; the format has no functions |
 | `EVALUATE [Total Units]` | `evaluate-table` error | Same error: a known measure is scalar even without its expression |
+
+These are the default checks. The [strict CI gate](../../docs/commands.md#check-app-queries-without-signing-in)
+passes the valid queries and reports the function as not checked. The
+missing column fails the gate without claiming the live column is absent.
 
 ## Query identity
 

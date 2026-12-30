@@ -174,7 +174,7 @@ impl Schema {
             }
             if !matches!(
                 r.cross_filter_behavior.to_ascii_lowercase().as_str(),
-                "onedirection" | "bothdirections" | "single" | "both"
+                "onedirection" | "bothdirections" | "automatic" | "single" | "both"
             ) {
                 return Err("Invalid relationship crossFilterBehavior.".into());
             }
@@ -391,6 +391,12 @@ mod tests {
         imported.canonicalize();
         assert_eq!(schema, imported);
         assert_ne!(schema, decode(&result, true).unwrap());
+        result.rowsets[3].rows[0][6] = text("Automatic");
+        let automatic = decode(&result, false).unwrap();
+        let saved: Schema =
+            serde_json::from_str(&APP.replace("OneDirection", "Automatic")).unwrap();
+        saved.model().unwrap();
+        assert_eq!(automatic, saved);
         result.rowsets[1].rows.remove(0);
         assert!(decode(&result, false).is_err());
         result.rowsets.pop();

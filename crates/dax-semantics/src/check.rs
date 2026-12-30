@@ -52,9 +52,30 @@ pub fn check(load: &Load, input: Input<'_>) -> CommandResult {
 
 /// A name absent from the caller's projection may be hidden by permissions.
 pub fn check_with_visibility(load: &Load, input: Input<'_>, visible_only: bool) -> CommandResult {
+    check_with_coverage(
+        load,
+        input,
+        if visible_only {
+            Coverage::Visible
+        } else {
+            Coverage::Full
+        },
+    )
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum Coverage {
+    #[default]
+    Full,
+    Visible,
+    /// Require names that a saved schema can represent, not full definitions.
+    StrictSchema,
+}
+
+pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) -> CommandResult {
     let mut report = Report {
         diagnostics: load_diagnostics(load),
-        visible_only,
+        coverage,
         ..Default::default()
     };
     if !load.has_errors() {
@@ -99,7 +120,17 @@ pub fn check_with_visibility(load: &Load, input: Input<'_>, visible_only: bool) 
             engine: None,
             reason: "Parser limitation: skipped semantic checks for affected DAX.".into(),
         }
-    } else if visible_only {
+    } else if coverage == Coverage::StrictSchema && report.assistance_truncated {
+        Outcome::Refused {
+            engine: None,
+            reason: "Cannot pass a strict check with truncated diagnostics.".into(),
+        }
+    } else if coverage == Coverage::StrictSchema && report.missing {
+        Outcome::Degraded {
+            engine: None,
+            reason: "One or more names could not be verified against the saved schema.".into(),
+        }
+    } else if coverage == Coverage::Visible {
         Outcome::Degraded {
             engine: None,
             reason: "Checked against visible names only.".into(),
@@ -125,7 +156,8 @@ enum Measure {
 #[derive(Default)]
 struct Report {
     diagnostics: Vec<Diagnostic>,
-    visible_only: bool,
+    coverage: Coverage,
+    missing: bool,
     incomplete: bool,
     assistance_truncated: bool,
     edges: HashMap<Measure, Vec<(Measure, SourceSpan)>>,
@@ -162,15 +194,21 @@ impl Report {
             return;
         }
         for d in &b.diagnostics {
-            let hidden = self.visible_only
+            let hidden = self.coverage != Coverage::Full
                 && !d.query_local
                 && matches!(
                     d.code,
                     "unknown-member" | "unknown-table" | "unknown-name" | "unknown-function"
                 );
+            let skipped = d
+                .outside_schema
+                .filter(|_| hidden && self.coverage == Coverage::StrictSchema);
+            self.missing |= hidden && skipped.is_none();
             self.diagnostics.push(Diagnostic {
                 code: d.code.into(),
-                severity: if hidden {
+                severity: if skipped.is_some() {
+                    Severity::Info
+                } else if hidden {
                     Severity::Warning
                 } else {
                     severity(d.severity)
@@ -179,7 +217,9 @@ impl Report {
                     start: d.span.start as u32,
                     length: d.span.len() as u32,
                 }),
-                message: if hidden {
+                message: if let Some(kind) = skipped {
+                    format!("Not checked: {kind} outside the saved schema.")
+                } else if hidden {
                     "Cannot verify this name. It may be hidden or absent from the visible schema."
                         .into()
                 } else {
