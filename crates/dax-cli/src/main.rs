@@ -18,7 +18,8 @@ use live::{Check, Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>]
        daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--timeout-ms <ms>]
-       daxwright lint <TMDL folder> [--config <file>] [--expression <DAX|-> | --query <DAX|-> | --rule <name> | --init]
+       daxwright lint <folder|query.dax> [--config <file>] [--expression <DAX|-> | --query <DAX|-> | --rule <name> | --init]
+       daxwright lint [<TMDL folder>] --file <query.dax|folder> [--config <file>] [--parameters <JSON>]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder>]...
        daxwright match <file|->... [--against <file|->...] [--format json|text]
@@ -494,17 +495,21 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
 }
 
 fn load(folder: &Path) -> Result<Load, String> {
+    optional_model(folder)?.ok_or_else(|| format!("No TMDL files in {}.", folder.display()))
+}
+
+fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
     let mut files = Vec::new();
     read_folder(folder, "tmdl", &mut files)
         .map_err(|e| format!("Cannot load {}: {e}", folder.display()))?;
     if files.is_empty() {
-        return Err(format!("No TMDL files in {}.", folder.display()));
+        return Ok(None);
     }
-    Ok(load_tmdl(
+    Ok(Some(load_tmdl(
         files
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
-    ))
+    )))
 }
 
 fn read_query(path: &Path) -> Result<String, String> {

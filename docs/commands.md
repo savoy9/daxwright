@@ -203,11 +203,12 @@ configuration, sign-in or a network connection:
 $model = 'benchmarks/agent-eval/DispatchLab.SemanticModel/definition'
 daxwright lint $model
 daxwright lint $model --expression 'IFERROR([Billed], 0)'
+daxwright lint $model --query 'EVALUATE TOPN(10, Dispatch, Dispatch[Units])'
 daxwright lint $model --rule iferror
 daxwright lint $model --init
 ```
 
-`--init` creates `daxlint.yaml` in the model folder with every built-in
+`--init` creates `daxlint.yaml` in the input folder with every built-in
 rule commented out. It won't overwrite a file. Keep the `rules:` line and
 add just the changes you want under it, for example:
 
@@ -229,7 +230,8 @@ daxwright lint $model --expression 'ADDCOLUMNS(SUMMARIZE(Dispatch, Dispatch[Unit
 daxwright lint $model --rule use-summarizecolumns
 ```
 
-The CLI uses the nearest `daxlint.yaml` from the model folder through the
+The CLI uses the nearest `daxlint.yaml` from the model folder (or the query
+folder when there is no model) through the
 Git root, or only the folder outside Git. `--config <file>` selects one file
 instead (also for `--init` and `--rule`). `--rule` prints the effective YAML
 definition. Commit only overrides: unlisted rules and fields inherit updates.
@@ -238,6 +240,28 @@ of a validity check. It reads only the startup folder's config, never a
 parent, explicit path or live target. Omit the expression for the whole
 model. Both interfaces also accept a query instead (`--query` on the CLI).
 As with `check`, `-` reads DAX from stdin. Single inputs skip model-wide rules.
+
+### Lint app queries
+
+```powershell
+daxwright lint src/queries/orders.dax
+daxwright lint --file src/queries
+daxwright lint $model --file src/queries
+daxwright lint $model --file src/queries/orders.dax --parameters '{"n":{"kind":"integer","value":"10"}}'
+```
+
+`--file` uses the [same reader as check](#query-files-and-parameters), including
+recursive folders and UTF-8 byte spans in each `daxFile`. A positional folder
+with no TMDL files also works. If it contains both, the positional folder
+selects the model; use `--file` to select the queries. Add the model folder
+before `--file` for model-dependent findings such as measure overrides.
+Lint never runs the query or requires values for `@parameters`. Optional
+typed bindings are checked for valid input and unused names across the
+folder. Use `check` to require a complete set.
+
+For example, `TOPN(10, Dispatch, Dispatch[Units])` chooses rows but doesn't
+guarantee their order. If order matters, end that `EVALUATE` with
+`ORDER BY Dispatch[Units] DESC`. A separate result set's ordering doesn't count.
 
 ### Rules and settings
 
@@ -254,6 +278,10 @@ are errors. Run `check` separately for validity.
 | `calculate-variable` | warning | The first argument of `CALCULATE` is a variable, already evaluated |
 | `filter-table` | info | A direct whole-table `FILTER` with a simple column comparison in a calculation filter argument. Skips `ALL`/`ALLSELECTED` and calculations that directly reference other tables, since expanded-table effects can be intentional |
 | `iferror`, `iserror` | warning | Calls to `IFERROR` or `ISERROR`, respectively |
+| `lookupvalue-filter` | warning | An active bidirectional or many-to-many relationship can filter the result table even though `LOOKUPVALUE` removes local filters. For calculated columns, requires a row on the filtering side. Skips searches on that row's relationship key |
+| `lookupvalue-directquery` | warning | `LOOKUPVALUE` in a calculated column or RLS filter on a known DirectQuery table, not a measure. [Microsoft documents this as unsupported](https://learn.microsoft.com/en-us/dax/lookupvalue-function-dax#remarks); accepting the model definition does not establish runtime support |
+| `lookupvalue-related` | info | A single search on the current row's active many-to-one Import relationship key, without an alternate result. Consider `RELATED` |
+| `lookupvalue-iferror` | info | `IFERROR(LOOKUPVALUE(...), fallback)`. An alternate result also handles no match (normally BLANK), but does not catch every error. The general `iferror` rule is independent |
 | `duplicate-measure` | info | Each measure after the first with the same [exact ID](#query-ids) syntax, not necessarily the same result. Excludes single literals, often placeholders |
 | `unqualified-column` | warning | A bound model column written without its table, including in role filters and calculated columns. `LOOKUPVALUE` search columns use the result table. Skips virtual columns without a table and Power BI's generated date calculations |
 | `qualified-measure` | info | A measure whose table prefix can safely be omitted |
@@ -261,11 +289,19 @@ are errors. Run `check` separately for validity.
 | `inactive-relationship` | info | No `USERELATIONSHIP` activation found in model DAX (not a claim about reports) |
 | `relationship-type` | warning | Both endpoint types are known and differ |
 | `userelationship-rls` | warning | A relationship endpoint or the expression's home table has a role filter |
+| `topn-order-by` | warning | A query returns `TOPN` rows without `ORDER BY` on that `EVALUATE`. Skips internal uses such as `COUNTROWS(TOPN(...))` |
+| `summarize-extension` | info | A query adds named expressions in `SUMMARIZE` rather than just grouping |
+| `format-output` | info | `FORMAT` supplies an output column, turning the value into text. Skips formatting confined to filters or sort keys |
+| `unbounded-table` | warning | `EVALUATE` returns a whole table directly or through a variable, without a row limit |
+| `shadowed-measure` | info | A query defines a measure with the name of a model measure |
+| `repeated-query-measure` | info | A later file defines the same measure name and normalized expression. The finding names the first file; check local dependencies before moving it |
+| `multiple-evaluate` | off | A second `EVALUATE` in a query. Set to `warning` or `error` for clients expecting one result set |
 | `comments` | off | Set `all` or `todo` to warn on every DAX comment or only those containing `TODO` (case insensitive) |
 
 Use a single severity or option, or a map for multiple settings. For
 example, to flag all divisions except one specific slash, copy its
-`span.start` and the file path **relative to the model**:
+`span.start` and the file path **relative to the model** (for query files,
+relative to the query folder or the single file's parent):
 
 ```yaml
 rules:
@@ -286,7 +322,7 @@ No files are rewritten. For changes that could affect results, compare with
 
 ### Write a pattern
 
-`iferror`, `iserror` and `evaluateandlog` are editable patterns. The other
+`iferror`, `lookupvalue-iferror`, `iserror` and `evaluateandlog` are editable patterns. The other
 built-ins use code and accept only severity, `ignore` and the listed options.
 New rules need a lowercase name (letters, digits and hyphens), `severity`,
 `message`, `pattern`, `bad` and `good`. Each example is a DAX expression:

@@ -9,7 +9,7 @@ use dax_model::{ColumnRef, DataType};
 use dax_semantics::{FilterEffect, Iteration, Target, file_span, lookup};
 use std::collections::{HashSet, hash_map::Entry};
 
-fn unwrap(tree: &ParseArena, mut id: NodeId) -> NodeId {
+pub(super) fn unwrap(tree: &ParseArena, mut id: NodeId) -> NodeId {
     while tree.nodes[id.index()].kind == N::ParenthesizedExpression {
         id = tree.expression(id).unwrap();
     }
@@ -20,6 +20,19 @@ fn has_comment(tree: &ParseArena, span: TextSpan) -> bool {
     tree.trivia.iter().any(|t| {
         t.kind.is_comment_trivia() && t.span.start >= span.start && t.span.start < span.end()
     })
+}
+
+// Compare canonical L1 bytes, not just hashes.
+pub(super) fn fingerprint(tree: &ParseArena, text: &str, kind: SourceKind) -> Option<Vec<u8>> {
+    FingerprintFields {
+        l1_canonical: true,
+        ..Default::default()
+    }
+    .read(&Cache::default(), tree, text, kind)
+    .ok()?
+    .fingerprints
+    .normalized?
+    .canonical
 }
 
 impl Run<'_> {
@@ -33,6 +46,9 @@ impl Run<'_> {
         }
         if body.kind == SourceKind::Measure && self.enabled("duplicate-measure") {
             self.duplicate(body);
+        }
+        if body.kind == SourceKind::Query {
+            self.query(body);
         }
         let generated = body.kind == SourceKind::CalculatedColumn
             && self
@@ -142,6 +158,18 @@ impl Run<'_> {
                         }
                     }
                     Some(Target::Builtin("USERELATIONSHIP")) => self.activation(body, id),
+                    Some(Target::Builtin("LOOKUPVALUE")) => self.lookupvalue(body, id),
+                    Some(Target::Builtin("SUMMARIZE"))
+                        if body.kind == SourceKind::Query
+                            && body.extensions(id).next().is_some() =>
+                    {
+                        self.emit(
+                            "summarize-extension",
+                            body.span(tree.trimmed_span(id)),
+                            "",
+                            None,
+                        );
+                    }
                     _ => (),
                 },
                 _ => (),
@@ -157,17 +185,7 @@ impl Run<'_> {
         {
             return;
         }
-        // DaxParse's adapter takes the existing checked arena rather than
-        // parsing a second Document. Compare canonical L1 bytes, not just hashes.
-        let fields = FingerprintFields {
-            l1_canonical: true,
-            ..Default::default()
-        };
-        let Some(key) = fields
-            .read(&Cache::default(), tree, body.text, body.kind)
-            .ok()
-            .and_then(|v| v.fingerprints.normalized?.canonical)
-        else {
+        let Some(key) = fingerprint(tree, body.text, body.kind) else {
             self.incomplete = true;
             return;
         };

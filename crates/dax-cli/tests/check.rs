@@ -78,6 +78,54 @@ fn check(args: &[&str]) -> CommandResult {
 }
 
 #[test]
+fn lint_accepts_app_files_with_or_without_model_and_parameter_values() {
+    let root = std::env::temp_dir().join(format!("daxwright-lint-files-{}", std::process::id()));
+    let page = root.join("page");
+    std::fs::create_dir_all(&page).unwrap();
+    let file = page.join("orders.DAX");
+    let text = "\u{feff}// café\r\nDEFINE MEASURE Dispatch[Billed] = 1 EVALUATE TOPN(@n, Dispatch, Dispatch[Units])";
+    std::fs::write(&file, text).unwrap();
+    std::fs::write(root.join("other.dax"), "EVALUATE Dispatch").unwrap();
+    std::fs::write(root.join("ignored.txt"), "EVALUATE Dispatch").unwrap();
+    let folder = root.to_str().unwrap();
+    let path = file.to_str().unwrap();
+    let result = command("lint", &["--file", folder]);
+    assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    assert_eq!(result.diagnostics.len(), 2, "{result:?}");
+    assert_eq!(result.diagnostics[0].code, "unbounded-table");
+    let d = &result.diagnostics[1];
+    assert_eq!(d.code, "topn-order-by");
+    assert_eq!(d.span.source, Source::DaxFile { path: path.into() });
+    assert!(text[d.span.start as usize..].starts_with("TOPN"));
+    assert_eq!(command("lint", &[folder]).diagnostics, result.diagnostics);
+    assert_eq!(
+        command("lint", &[path]).diagnostics,
+        std::slice::from_ref(d)
+    );
+    let values = r#"{"n":{"kind":"currency","value":"10000"}}"#;
+    let bound = command("lint", &[LAB, "--file", path, "--parameters", values]);
+    assert_eq!(bound.outcome.exit_code(), 0, "{bound:?}");
+    assert_eq!(bound.diagnostics[0].code, "shadowed-measure");
+    assert_eq!(bound.diagnostics[1], *d);
+    assert_eq!(
+        command("lint", &[path, "--parameters", "no"])
+            .outcome
+            .exit_code(),
+        2
+    );
+    std::fs::write(root.join("daxlint.yaml"), "rules: {topn-order-by: error}").unwrap();
+    assert_eq!(command("lint", &[folder]).outcome.exit_code(), 2);
+    std::fs::write(root.join("other.dax"), "EVALUATE (").unwrap();
+    assert_eq!(
+        command("lint", &[LAB, "--file", folder])
+            .outcome
+            .exit_code(),
+        1
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn query_files_keep_their_own_spans_and_share_only_the_supplied_values() {
     let root = std::env::temp_dir().join(format!("daxwright-files-{}", std::process::id()));
     let page = root.join("page");

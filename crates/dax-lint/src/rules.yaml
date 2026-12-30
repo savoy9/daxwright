@@ -20,6 +20,21 @@ rules:
     pattern: IFERROR($...)
     bad: IFERROR([Amount], 0)
     good: DIVIDE([Amount], [Count])
+  lookupvalue-filter:
+    severity: warning
+    message: Filters can reach the lookup table through this relationship and hide a matching row, returning BLANK or the alternate result. Check the filter context with equiv.
+  lookupvalue-directquery:
+    severity: warning
+    message: Microsoft documents LOOKUPVALUE as unsupported in DirectQuery calculated columns and row-level security rules. Verify the expression on the target engine.
+  lookupvalue-related:
+    severity: info
+    message: Consider RELATED for this lookup on the current row's relationship key. Check blanks and unmatched keys with equiv.
+  lookupvalue-iferror:
+    severity: info
+    message: Consider LOOKUPVALUE's alternate result for conflicting matches. It also replaces a missing match, and IFERROR can hide unrelated errors. Compare with equiv.
+    pattern: IFERROR(LOOKUPVALUE($...), $fallback)
+    bad: IFERROR(LOOKUPVALUE(Items[Name], Items[K], 1), "unknown")
+    good: LOOKUPVALUE(Items[Name], Items[K], 1, "unknown")
   iserror:
     severity: warning
     message: Consider preventing the error rather than testing for it. Compare changes with equiv.
@@ -48,6 +63,27 @@ rules:
   userelationship-rls:
     severity: warning
     message: USERELATIONSHIP involves a table with a row-level security filter. Verify under the affected roles.
+  topn-order-by:
+    severity: warning
+    message: TOPN selects rows but does not guarantee their order. Add ORDER BY to this EVALUATE if the client relies on ordering.
+  summarize-extension:
+    severity: info
+    message: Consider grouping with SUMMARIZE and adding columns with ADDCOLUMNS. Filter context can change; compare with equiv.
+  format-output:
+    severity: info
+    message: FORMAT returns text. Keep numbers and dates typed for sorting and charting, and compare changes with equiv.
+  unbounded-table:
+    severity: warning
+    message: This query returns the entire table. Consider a row limit or projection and check the intended result with equiv.
+  shadowed-measure:
+    severity: info
+    message: A query measure has the same name as a model measure. Check that the override is intentional.
+  repeated-query-measure:
+    severity: info
+    message: Another file defines this measure with the same DAX. Consider moving shared logic into the model and compare with equiv.
+  multiple-evaluate:
+    severity: off
+    message: This query returns more than one result set. Check whether the client accepts multiple EVALUATE statements.
   comments:
     severity: off
     option: all
