@@ -19,7 +19,7 @@ they can disclose a live catalog or identity. The recorder skips both.
 ## Replay without Power BI
 
 From this directory, with Git, Node 22 and Python 3.11+ (standard library),
-fetch the inputs once. The second checkout is the [tested Import compiler](https://github.com/djouallah/dax-sql/commit/9c94465b8ecb5adab73c126cf1857ff2f1f709e3).
+fetch the inputs once. The second checkout is the [tested Import compiler, v0.7.0](https://github.com/djouallah/dax-sql/commit/d1382d35253900de7eca7dfc08de519541aaf56a).
 The commands below use a fresh scratch directory outside the repository.
 
 ```sh
@@ -27,7 +27,7 @@ work=$(mktemp -d)
 git init -q "$work/corpus"
 git -C "$work/corpus" fetch --depth=1 https://github.com/djouallah/dax-sql.git 5a1a3d8e57f27f9770c0a54642ebe1e8609f4398
 git -C "$work/corpus" checkout -q --detach FETCH_HEAD
-git -C "$work/corpus" fetch --depth=1 https://github.com/djouallah/dax-sql.git 9c94465b8ecb5adab73c126cf1857ff2f1f709e3
+git -C "$work/corpus" fetch --depth=1 https://github.com/djouallah/dax-sql.git d1382d35253900de7eca7dfc08de519541aaf56a
 git -C "$work/corpus" worktree add --detach "$work/compiler" FETCH_HEAD
 npm install --prefix "$work/compiler" --no-save --package-lock=false --ignore-scripts @duckdb/node-api@2.0.1-r.2
 ```
@@ -41,8 +41,8 @@ node corpus.mjs "$work/corpus" "$work/local" run "$work/compiler"
 python3 compare.py check "$work/local"
 ```
 
-**The check exits 1 on any wrong or refused answer, including the known
-differences below.** It also rejects missing, duplicate or stale replay
+**The check exits 1 on any wrong or refused answer, including the catalog
+difference below.** It also rejects missing, duplicate or stale replay
 results. Each line of the archive holds the query ID and input hash, engine
 version, date, compatibility level, SQL group, sample and ordering flags,
 and either an error or all result sets. Column types apply to text-encoded
@@ -64,14 +64,32 @@ python3 compare.py audit "$work/corpus"         # Import vs saved Direct Lake va
 python3 -B -m unittest
 ```
 
-## What changed
+## Replay with v0.7.0
+
+Against the same recordings, both the typed comparison and `sameRows`
+matched **4,255 of 4,256** requests and **18 of 18** key controls. The only
+remaining difference is `adv-info-catalogs-this-model`, which filters on a
+literal catalog name. The recording used a fresh name. No result was waived.
+
+Compared with `9c94465`, ten wrong answers and four refusals now match:
+seven metadata queries, three `TOPNSKIP` pages, one named-calendar
+`DATESINPERIOD` and three expected invalid-date errors. No match became a
+wrong answer or refusal. Five matches changed raw numeric types inside
+`VARIANT` cells: `contoso/fuzz3` 0052 and 0111, and `features` queries
+`adv-fe-fmt-formatted-by-fmt-ordinal-grouped`, `features-fmt-calc-items-summarize`
+and `features-ols-calc-group-over-visible-measure`. In particular, currency
+became `DOUBLE` rather than Power BI's `Decimal`. The values still compared
+equal here, but larger amounts can lose precision. The local fixture runner
+refuses DuckDB `VARIANT` columns.
+
+## Original comparison
 
 Compiling 4,258 requests in both modes yielded 2,636 with different SQL,
 1,450 with identical SQL, 18 that compiled only in Import, and 154 Import
 rejections. One identical-SQL result and one rejection were excluded above.
 Replaying the same corpus with upstream `9c94465`, both comparisons (typed
 casts and `sameRows`) matched **4,241 of 4,256** requests and **18 of 18**
-controls. The same 11 wrong answers and four refusals remain. Matches
+controls. There were 11 wrong answers and four refusals. Matches
 include 208 expected corpus errors and three intentional control errors.
 
 | Published group | Match | Wrong | Refused |
@@ -90,7 +108,7 @@ values or error state; 307 more agreed within tolerance, ignoring output
 labels and raw type differences. A clean repeat gave 2,330 and 306: the
 last digits of floating-point aggregates can vary between runs.
 
-The 15 remaining differences all pass against the original compiler and
+The 15 differences at `9c94465` all pass against the original compiler and
 its Direct Lake answers. None are waived:
 
 | Count | Cause |

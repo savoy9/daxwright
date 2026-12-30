@@ -12,7 +12,7 @@ class Refusal extends Error {}
 function refuse(reason) { throw new Refusal(reason); }
 
 async function install() {
-    const revision = '9c94465b8ecb5adab73c126cf1857ff2f1f709e3';
+    const revision = 'd1382d35253900de7eca7dfc08de519541aaf56a';
     const home = process.env.DAXWRIGHT_DUCKDB_HOME;
     const target = join(home, `dax-sql-${revision}-duckdb-2.0.1-r.2-${process.platform}-${process.arch}`);
     if (!existsSync(target)) {
@@ -27,8 +27,7 @@ async function install() {
             const npm = spawnSync(windows ? 'cmd.exe' : 'npm', windows ? ['/d', '/c', 'npm', ...args] : args,
                 { cwd: staging, timeout: 90000 });
             if (npm.status !== 0) refuse('Cannot install DuckDB. Check npm, the configured registry and platform support.');
-            // The published npm release lacks the semantics option. Fetch only the tested
-            // revision and materialize the compiler, not the upstream conformance data.
+            // Fetch only the tested revision, without installing the conformance data.
             const compiler = join(staging, 'node_modules', 'dax-sql');
             mkdirSync(compiler);
             for (const command of [
@@ -201,16 +200,15 @@ function guard(expressions, physicalDates) {
             if (physicalDates.has(token.slice(1, -1).replaceAll(']]', ']').toLowerCase())) readsDate = true;
             return '[]';
         });
-        // The tick fix covers folded DATE expressions, not per-row offsets.
+        // Only folded DATE offsets (including DATE + TIME) have been verified.
         const dynamicDate = /\bDATE\b/i.test(code) && code.includes('[]');
-        if (/[+-]/.test(code) && (dynamicDate || /\b(TIME|DATETIME)\b/i.test(code)))
+        const otherTime = /\bDATETIME\b/i.test(code) || (/\bTIME\b/i.test(code) && !/\bDATE\b/i.test(code));
+        if (/[+-]/.test(code) && (dynamicDate || otherTime))
             refuse('Date arithmetic may use different clock ticks.');
         return code;
     }).join('\n');
     if (/\b(USERNAME|USERPRINCIPALNAME|USEROBJECTID|NOW|TODAY|UTCNOW|UTCTODAY|RAND|RANDBETWEEN|COLUMNSTATISTICS|INFO\.[\w.]+)\s*\(/i.test(text))
         refuse('Identity, clock, random and metadata queries require Power BI.');
-    if (/\bTOPNSKIP\s*\(/i.test(text))
-        refuse('This time intelligence or paging function requires Power BI.');
     // MIN and the offset may be in different definitions, or hidden by a comparison.
     if (readsDate && /\bMIN\s*\(/i.test(text) && /[+-]/.test(text))
         refuse('Date arithmetic on a physical MIN may use different clock ticks.');
@@ -248,9 +246,9 @@ function inspectPlan(compiler, dax, code) {
             if (!unused && (alternative.k !== 'lit' || Math.abs(alternative.v) >= 2 ** 63 / 10000))
                 refuse('Cannot verify the currency range of the DIVIDE alternative locally.');
         }
-        // The DOUBLE intermediate can lose precision even when the final
-        // column is a Boolean comparison or another non-currency result.
-        if (node.name === 'currency' && (arg.op === 'div' || ['cydiv', 'cydivide', 'divide'].includes(arg.name)))
+        // cydiv and cydivide now return ticks. A quotient widened before
+        // conversion to currency can still lose precision inside a comparison.
+        if (node.name === 'currency' && (arg.op === 'div' || arg.name === 'divide'))
             refuse('Cannot verify currency division precision locally.');
     }
 }

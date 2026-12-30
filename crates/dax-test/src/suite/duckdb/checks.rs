@@ -102,9 +102,10 @@ pub(super) fn inspect(
     model: &Model,
     fixtures: Option<&Fixtures>,
     semantics: Semantics,
+    calendars: &time::Calendars<'_>,
     queries: &[String],
 ) -> Vec<Check> {
-    let mut inspect_time = time::inspector(model, fixtures, semantics);
+    let mut inspect_time = time::inspector(model, fixtures, semantics, calendars);
     let mut definitions = HashMap::new();
     let mut measures = HashMap::new();
     let mut roots = time::Dependencies::default();

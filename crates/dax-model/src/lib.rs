@@ -27,7 +27,7 @@ mod preview;
 mod tmdl;
 
 pub use expression::Expression;
-pub use preview::Preview;
+pub use preview::{CalendarGroup, Preview};
 pub use tmdl::{Diagnostic, Load, Severity, load_tmdl};
 
 /// A caller-supplied file identifier and a half-open UTF-8 byte range in that file.

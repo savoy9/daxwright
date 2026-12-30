@@ -29,11 +29,50 @@ The fixture can declare a calendar without every query using its tags. Bind
 the date argument and follow measure references before compiling each case.
 Ordinary projections, filters, calculations and relationships can then run
 even if another measure uses a calendar. Keep implicit calculations in
-scope. Do not infer calendar groups from column names: the compiler model
-doesn't carry the primary, associated and time-related column bindings.
+scope. Do not infer calendar groups from column names. Pass resolved groups
+only when we can represent the whole verified calendar.
+
+### Recheck at dax-sql v0.7.0
+
+The [Import replay](../../benchmarks/import-answers) recovered 14 of 15
+differences. Metadata still needs Power BI: a fixture cannot reproduce a
+deployed catalog. Let the compiler handle stored-row `TOPNSKIP` in Import;
+it rejects unsupported inputs and count or skip expressions reading an
+outer row. Neither compiler errors nor implicit arithmetic errors count as
+an expected `ERROR`.
+
+We also repeated the four-day example below against Power BI Import at
+compatibility level 1702. With one calendar containing only primary date,
+month, quarter and year groups, v0.7.0 returned **3** for the February
+year- and quarter-to-date counts and **2** for month-to-date, by column or
+calendar name. A separate flag excluding January still reduced the year
+count to **2**. Ranking dates by the sum of their year under the month
+filter gave rank **2** with tags, **3** without. A marked date key also
+gave **2**. Only use these rules for verified physical dates without a
+possible relationship blank row. Keep the simple classic projections for
+other calendar shapes.
+
+The named `FIRSTDATE` column order and the missing classic `DATESINPERIOD`
+start below **still disagree**. The missing-start change upstream applies
+to a calendar argument, not a column. Keep named table calls, optional
+arguments, old dates, year 9999, blanks and uncertain selections out.
+Constant `DATE` + `TIME` now folds correctly; `MIN` of the physical day
+plus `0.000001` still compares unequal to adding `26/25920000` locally,
+unlike Power BI.
+
+Use the compiler's fixed-decimal division in ten-thousandths. For
+`(CURRENCY(900719925474099)+CURRENCY(0.1234))/2`, both engines now return
+`450359962737049.5488`. Selected branches and varying amounts agreed too.
+Keep checking for a quotient widened before conversion and refuse DuckDB
+`VARIANT` output. For example, in
+`SELECTCOLUMNS({1,2},"x",IF([Value]=1,CURRENCY(900719925474099)+CURRENCY(0.1234),"a"))`
+Power BI preserves the currency but DuckDB now stores a double ending in
+`.1`. A value-only comparison on smaller amounts can hide the type change.
+
+### Evidence at the previous pin
 
 We compared 1,224 synthetic requests with Power BI Import 17.0.108.17
-at compatibility level 1702 and the pinned `9c94465` compiler, including
+at compatibility level 1702 and the `9c94465` compiler, including
 probes with explicit calendar groups supplied directly to the compiler.
 Another 11 Power BI probes checked the regression fixture and an absent
 start date. We checked ordered labels, types, rows, blanks and errors. The fixtures
