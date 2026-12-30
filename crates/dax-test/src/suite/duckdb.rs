@@ -15,6 +15,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Mutex, TryLockError};
 use std::time::Duration;
 
+mod checks;
 mod recipe;
 mod time;
 pub use recipe::Recipe;
@@ -223,7 +224,10 @@ fn compiler_model(model: &Model) -> Result<Json, String> {
         let integrity = model
             .preview
             .as_ref()
-            .and_then(|p| p.fields.get(&format!("relationship|{}", r.name)))
+            .and_then(|p| {
+                p.fields
+                    .get(&dax_model::facts::path(&["relationship", &r.name]))
+            })
             .is_some_and(|fields| fields.contains_key("relyOnReferentialIntegrity"));
         relationships.push(json!({"name":r.name,"active":r.is_active,
             "assumeIntegrity":integrity,
@@ -382,9 +386,9 @@ impl DuckDb {
                 .iter()
                 .map(|(_, case)| expected_types(case))
                 .collect();
-            let time_refusals = time::refusals(model, run.fixtures, semantics, &dax);
+            let checks = checks::inspect(model, run.fixtures, semantics, &dax);
             let request = json!({"model":compiler_model(model)?, "semantics":semantics, "queries":dax,
-                "schemas":schemas, "timeRefusals":time_refusals, "isolated":self.isolated,
+                "schemas":schemas, "checks":checks, "isolated":self.isolated,
                 "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows});
             let answers = self.exchange(request, &runner, dax.len())?;
             for ((i, case), (answer, dax)) in runnable.into_iter().zip(answers.into_iter().zip(dax))

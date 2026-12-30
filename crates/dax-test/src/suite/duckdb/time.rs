@@ -3,13 +3,13 @@ use crate::suite::Fixtures;
 use dax_contract::Semantics;
 use dax_core::{NodeId, NodeKind};
 use dax_model::Model;
-use dax_semantics::{Bindings, Kind, SourceKind, Target, bind_model, bind_query, lookup};
+use dax_semantics::{Bindings, Kind, Target, lookup};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Default)]
-struct Dependencies {
-    reason: Option<String>,
-    measures: Vec<String>,
+pub(super) struct Dependencies {
+    pub reason: Option<String>,
+    pub measures: Vec<String>,
 }
 
 // A returned date table doesn't clear filters. The same call used as a
@@ -80,12 +80,11 @@ fn period_start(
     }
 }
 
-pub(super) fn refusals(
-    model: &Model,
-    fixtures: Option<&Fixtures>,
+pub(super) fn inspector<'a>(
+    model: &'a Model,
+    fixtures: Option<&'a Fixtures>,
     semantics: Semantics,
-    queries: &[String],
-) -> Vec<Option<String>> {
+) -> impl FnMut(&Bindings, &str) -> Dependencies + 'a {
     let tagged: HashSet<_> = model
         .tables
         .iter()
@@ -104,7 +103,7 @@ pub(super) fn refusals(
         .map(|t| t.name.as_str())
         .collect();
     let mut dates = HashMap::new();
-    let mut inspect = |b: &Bindings, text: &str| {
+    move |b: &Bindings, text: &str| {
         let mut deps = Dependencies::default();
         if !b.syntax.diagnostics.is_empty() {
             deps.reason = Some("Cannot verify time intelligence after syntax recovery.".into());
@@ -135,10 +134,9 @@ pub(super) fn refusals(
                     .parent
                     .and_then(|call| b.syntax.arguments(call).next());
                 if candidate.is_some_and(|input| {
-                    b.syntax.references(text).any(|reference| {
-                        matches!(b.target(reference.node), Some(Target::Column {table, ..} | Target::Table(table))
+                    super::checks::reachable(b, input).any(|id| {
+                        matches!(b.target(id), Some(Target::Column {table, ..} | Target::Table(table))
                             if rank_tables.contains(table.as_str()))
-                            && (reference.node == input || b.syntax.ancestors(reference.node).any(|id| id == input))
                     })
                 }) {
                     deps.reason = Some("RANKX over calendar or date-key columns requires Power BI.".into());
@@ -234,45 +232,5 @@ pub(super) fn refusals(
             }
         }
         deps
-    };
-
-    // Calculated data and calculation items can be used implicitly. Ordinary
-    // measures, unlike those roots, should only affect their callers.
-    let mut measures = HashMap::new();
-    let mut roots = Dependencies::default();
-    for body in bind_model(model) {
-        if let Some(id) = body.measure {
-            measures.insert(
-                id.name.to_lowercase(),
-                inspect(&body.bindings, body.expression.text()),
-            );
-        } else if matches!(
-            body.kind,
-            SourceKind::CalculatedTable
-                | SourceKind::CalculatedColumn
-                | SourceKind::CalculationItem
-        ) {
-            let deps = inspect(&body.bindings, body.expression.text());
-            roots.reason = roots.reason.or(deps.reason);
-            roots.measures.extend(deps.measures);
-        }
     }
-    queries
-        .iter()
-        .map(|text| {
-            let mut deps = inspect(&bind_query(model, text), text);
-            let mut seen = HashSet::new();
-            deps.measures.extend_from_slice(&roots.measures);
-            deps.reason = deps.reason.or_else(|| roots.reason.clone());
-            while let Some(name) = deps.measures.pop() {
-                if seen.insert(name.clone())
-                    && let Some(child) = measures.get(&name)
-                {
-                    deps.reason = deps.reason.or_else(|| child.reason.clone());
-                    deps.measures.extend_from_slice(&child.measures);
-                }
-            }
-            deps.reason
-        })
-        .collect()
 }

@@ -236,14 +236,11 @@ function inspectPlan(compiler, dax, code) {
                 refuse('Date arithmetic may use different clock ticks.');
         }
     }
-    if (!/\/|\b(?:ERROR|DIVIDE)\s*\(/i.test(code)) return;
-    // Before optimization the pinned compiler has expanded referenced measures but
-    // hasn't replaced DAX functions with SQL arithmetic and internal error calls.
-    const errors = new Set();
+    if (!/\/|\bDIVIDE\s*\(/i.test(code)) return;
+    // Inspect division after measure expansion but before arithmetic optimization.
     for (const node of planNodes(compiler.plan(dax, { optimize: false }))) {
         if (node.k !== 'fn') continue;
         const arg = node.a[0];
-        if (node.name === 'error' && arg.k === 'lit' && arg.t === 'string') errors.add(arg.v);
         if (node.name === 'divide' && arg.t === 'decimal' && node.a[2]?.t === 'double') {
             const [, divisor, alternative] = node.a;
             const unused = divisor.k === 'lit' && typeof divisor.v === 'number' && divisor.v !== 0;
@@ -255,7 +252,6 @@ function inspectPlan(compiler, dax, code) {
         if (node.name === 'currency' && (arg.op === 'div' || ['cydiv', 'cydivide', 'divide'].includes(arg.name)))
             refuse('Cannot verify currency division precision locally.');
     }
-    return errors;
 }
 
 let batch;
@@ -285,12 +281,12 @@ async function query(input, db, timing) {
     let remaining = input.maxRows;
     for (const [index, dax] of input.queries.entries()) {
         let phase = 'compile';
-        let errors;
+        const { refusal, errors } = input.checks[index];
         try {
             const code = guard([...bodies, dax], physicalDates);
-            if (input.timeRefusals[index]) refuse(input.timeRefusals[index]);
+            if (refusal) refuse(refusal);
             const begin = clock();
-            errors = inspectPlan(compiler, dax, code);
+            inspectPlan(compiler, dax, code);
             const part = compiler.compile(dax);
             const compiled = clock();
             timing.compile += compiled - begin;
@@ -330,9 +326,10 @@ async function query(input, db, timing) {
                 answers.push({ data: { set: { columns, rows }, types } });
             } finally { r.closeSync(); }
         } catch (e) {
-            // Only an explicit DAX ERROR with the exact literal message is an assertion result.
+            // Even unoptimized plans contain compiler-generated errors. Only
+            // literal messages from explicit DAX ERROR calls can be compared.
             const message = /^Invalid Input Error: (.+)$/.exec(e.message)?.[1];
-            if (phase === 'execute' && message && errors?.has(message))
+            if (phase === 'execute' && message && errors.includes(message))
                 answers.push({ rejected: message });
             else answers.push({ refused: e instanceof Refusal ? e.message :
                 phase === 'compile' ? 'dax-sql could not compile the DAX.' : 'DuckDB could not execute the compiled query.' });

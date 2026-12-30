@@ -18,7 +18,7 @@ pub(super) struct Shape {
     open: bool,
     /// Shape clauses and visual calculations cannot fall back to model measures.
     pub(super) visual_scope: bool,
-    pub(super) model_columns: bool,
+    model_columns: bool,
 }
 
 struct Field {
@@ -178,6 +178,28 @@ impl Binder<'_> {
                         }),
                 )
             })
+    }
+
+    pub(super) fn query_local_member(&self, member: NodeId) -> bool {
+        for scope in self.tree.ancestors_and_self(member) {
+            if let Some(row) = self.rows.get(&scope)
+                && row.visual_scope
+            {
+                return !row.open && !row.model_columns;
+            }
+        }
+        // Bare names can fall back to model measures, even in a query table's row.
+        let Some((q, _)) = self.tree.nodes[member.index()]
+            .parent
+            .and_then(|p| self.tree.qualified_name(p))
+        else {
+            return false;
+        };
+        if !matches!(self.targets.get(&q), Some(Target::QueryTable(_))) {
+            return false;
+        }
+        let row = self.table_shape(&self.value(q), SHAPE_BUDGET);
+        !row.open && !row.model_columns
     }
 
     pub(super) fn member(&mut self, r: &Reference<'_>) -> Target {

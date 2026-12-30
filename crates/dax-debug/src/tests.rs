@@ -175,6 +175,10 @@ fn branch_guards_follow_model_and_query_functions() {
         )
         .unwrap();
         assert!(node(&stable, "[Total Units]").refusal.is_none());
+        let measure = stable
+            .occurrence(&node(&stable, "[Total Units]").path)
+            .unwrap();
+        assert!(!stable.unclassified.contains(&measure), "{q}");
     }
 }
 

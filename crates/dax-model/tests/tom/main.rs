@@ -94,14 +94,10 @@ fn check(id: &str, files: Vec<(String, String)>, oracle: Oracle, digest: bool) {
     }
     // The TOM snapshots predate escaped paths. Render just the compound
     // names in their original notation, never expressions or descriptions.
-    let unescape = |s: &str| s.replace("~2", "=").replace("~1", "|").replace("~0", "~");
+    let unescape = |s: &str| facts::unescape(&s.replace("~2", "="));
     let mut actual = Facts::new();
     for (key, mut fields) in facts::extract(&load.model).unwrap() {
-        let key = if key.matches('|').count() > 1 {
-            unescape(&key)
-        } else {
-            key
-        };
+        let key = facts::unescape(&key);
         for field in ["from", "to", "keys", "calculatedTableColumns", "levels"] {
             if let Some(s) = fields.get_mut(field) {
                 *s = unescape(s);

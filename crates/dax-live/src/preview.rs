@@ -143,16 +143,16 @@ impl Extra {
             );
         }
         for t in &rows.tables {
-            let key = format!("table|{}", t.name);
+            let key = facts::path(&["table", &t.name]);
             if required(t.show_as_variations_only, &key, "showAsVariationsOnly")? {
                 p.put(&key, "showAsVariationsOnly", "true");
             }
         }
         for r in &rows.relationships {
-            let key = format!(
-                "relationship|{}",
-                required(r.name.as_ref(), "relationship", "name")?
-            );
+            let key = facts::path(&[
+                "relationship",
+                required(r.name.as_ref(), "relationship", "name")?,
+            ]);
             if required(
                 r.rely_on_referential_integrity,
                 &key,

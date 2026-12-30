@@ -40,7 +40,7 @@ impl Object {
             .filter(|r| r.flag("relyonreferentialintegrity"))
         {
             p.put(
-                &format!("relationship|{}", r.name),
+                &facts::path(&["relationship", &r.name]),
                 "relyOnReferentialIntegrity",
                 "true",
             );
@@ -54,7 +54,11 @@ impl Object {
     fn table_settings(&self, p: &mut Preview) {
         let table = &self.name;
         if self.flag("showasvariationsonly") {
-            p.put(&format!("table|{table}"), "showAsVariationsOnly", "true");
+            p.put(
+                &facts::path(&["table", table]),
+                "showAsVariationsOnly",
+                "true",
+            );
         }
         for s in self.all("set") {
             p.calculated_set(

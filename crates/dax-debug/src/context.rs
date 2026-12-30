@@ -232,7 +232,12 @@ impl Collector<'_> {
         }
         let mut result = Stable;
         for id in b.preorder(root) {
-            if b.kind(id) == N::CallExpression {
+            if b.kind(id) == N::CallExpression
+                && !matches!(
+                    b.target(id),
+                    Some(Target::Function(_) | Target::QueryFunction(_))
+                )
+            {
                 match lookup(b.call(id)).map(|f| f.volatility()) {
                     Some(Volatility::Volatile) => return Volatile,
                     Some(Volatility::Stable) => (),

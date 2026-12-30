@@ -7,24 +7,50 @@ const DISPATCH: &str = include_str!(
 );
 
 #[test]
-fn visibility_cannot_supply_a_missing_visual_column() {
+fn visibility_cannot_supply_a_missing_query_local_column() {
     let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
-    let text = r#"DEFINE TABLE Panel = ROW("Port",2,"AllPorts",FALSE())
+    for text in [
+        r#"DEFINE TABLE T = ROW("x",1) EVALUATE SELECTCOLUMNS(T,"v",T[Wrong])"#,
+        r#"DEFINE TABLE Panel = ROW("Port",2,"AllPorts",FALSE())
         WITH VISUAL SHAPE AXIS ROWS GROUP [Wrong] TOTAL [AllPorts] ORDER BY [Port] ASC
-        EVALUATE Panel"#;
-    let result = dax_semantics::check_with_visibility(&load, Input::Query(text), true);
-    assert!(
-        matches!(result.outcome, Outcome::Refused { .. }),
-        "{result:?}"
-    );
-    assert!(
-        result
-            .diagnostics
-            .iter()
-            .any(|d| d.code == "unknown-member" && d.severity == Severity::Error)
-    );
-    let hidden = dax_semantics::check_with_visibility(&load, Input::Expression("[Hidden]"), true);
-    assert!(matches!(hidden.outcome, Outcome::Degraded { .. }));
+        EVALUATE Panel"#,
+    ] {
+        let result = dax_semantics::check_with_visibility(&load, Input::Query(text), true);
+        assert!(
+            matches!(result.outcome, Outcome::Refused { .. }),
+            "{text}: {result:?}"
+        );
+        assert!(result.diagnostics.iter().any(|d| {
+            d.code == "unknown-member"
+                && d.severity == Severity::Error
+                && &text[d.span.start as usize..d.span.end as usize] == "[Wrong]"
+        }));
+    }
+}
+
+#[test]
+fn visibility_preserves_uncertainty_for_hidden_or_open_members() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for input in [
+        Input::Expression("[Hidden]"),
+        Input::Query(r#"DEFINE TABLE T = Dispatch EVALUATE SELECTCOLUMNS(T,"v",T[Hidden])"#),
+        Input::Query(r#"DEFINE TABLE T = ROW("x",1) EVALUATE SELECTCOLUMNS(T,"v",[Hidden])"#),
+    ] {
+        let result = dax_semantics::check_with_visibility(&load, input, true);
+        assert!(
+            matches!(result.outcome, Outcome::Degraded { .. }),
+            "{result:?}"
+        );
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "unknown-member" && d.severity == Severity::Warning)
+        );
+    }
+    let open = r#"DEFINE TABLE T = INFO.VIEW.COLUMNS() EVALUATE SELECTCOLUMNS(T,"v",T[Name])"#;
+    let result = dax_semantics::check_with_visibility(&load, Input::Query(open), true);
+    assert!(result.diagnostics.is_empty(), "{result:?}");
 }
 
 #[test]

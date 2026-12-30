@@ -25,6 +25,11 @@ pub fn path(parts: &[&str]) -> String {
     out
 }
 
+/// Decode a single path component after splitting on the unescaped separators.
+pub fn unescape(part: &str) -> String {
+    part.replace("~1", "|").replace("~0", "~")
+}
+
 fn value(fields: &mut Fields, key: &str, text: &str) {
     if !text.is_empty() {
         fields.insert(key.into(), text.into());
@@ -79,7 +84,7 @@ pub fn extract(m: &Model) -> Result<Facts, String> {
         table(&mut facts, t)?;
     }
     for r in &m.relationships {
-        let f = named(&mut facts, format!("relationship|{}", r.name))?;
+        let f = named(&mut facts, path(&["relationship", &r.name]))?;
         value(f, "from", &endpoint(&r.from));
         value(f, "to", &endpoint(&r.to));
         flag(f, "inactive", !r.is_active);
@@ -105,7 +110,7 @@ pub fn extract(m: &Model) -> Result<Facts, String> {
         }
     }
     for function in &m.functions {
-        let f = named(&mut facts, format!("function|{}", function.name))?;
+        let f = named(&mut facts, path(&["function", &function.name]))?;
         expression(f, "expression", &function.expression);
         value(
             f,
@@ -115,7 +120,7 @@ pub fn extract(m: &Model) -> Result<Facts, String> {
         flag(f, "isHidden", function.is_hidden);
     }
     for role in &m.roles {
-        let f = named(&mut facts, format!("role|{}", role.name))?;
+        let f = named(&mut facts, path(&["role", &role.name]))?;
         enumeration(f, "permission", role.permission);
         for t in &role.tables {
             let f = named(&mut facts, path(&["tablePermission", &role.name, &t.table]))?;
@@ -135,7 +140,7 @@ pub fn extract(m: &Model) -> Result<Facts, String> {
 
 fn table(facts: &mut Facts, t: &Table) -> Result<(), String> {
     let name = &t.name;
-    let f = named(facts, format!("table|{name}"))?;
+    let f = named(facts, path(&["table", name]))?;
     value(
         f,
         "description",
@@ -253,7 +258,7 @@ fn table(facts: &mut Facts, t: &Table) -> Result<(), String> {
         expression(f, "coverage", &p.coverage);
     }
     if let Some(g) = &t.calculation_group {
-        let f = named(facts, format!("calculationGroup|{name}"))?;
+        let f = named(facts, path(&["calculationGroup", name]))?;
         value(f, "precedence", &g.precedence.to_string());
         for (key, selection) in [
             ("noSelection", &g.no_selection),

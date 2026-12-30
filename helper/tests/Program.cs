@@ -53,6 +53,8 @@ Check(import.Matches(bound, ready: false) && !import.Matches(bound), "unprocesse
 foreach (var mutate in new Action<TOM.Table>[] {
     t => t.Columns["Price"].IsHidden = true,
     t => t.Columns["RowId"].IsKey = true,
+    t => t.Columns["Day"].IsUnique = true,
+    t => t.DefaultDetailRowsDefinition = new TOM.DetailRowsDefinition { Expression = "Orders" },
     t => t.Columns["Price"].RelatedColumnDetails = new TOM.RelatedColumnDetails {
         GroupByColumns = { new TOM.GroupByColumn { GroupingColumn = t.Columns["Area"] } }
     },

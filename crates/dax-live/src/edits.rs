@@ -269,7 +269,7 @@ impl<'a> Edits<'a> {
             for r in bindings.syntax.references(text) {
                 let dependency = match bindings.target(r.node) {
                     Some(Target::Measure(m)) => facts::path(&["measure", &m.table, &m.name]),
-                    Some(Target::Function(name)) => format!("function|{name}"),
+                    Some(Target::Function(name)) => facts::path(&["function", name]),
                     None | Some(Target::Unresolved | Target::Unknown | Target::Ambiguous) => {
                         return Err(format!(
                             "Unresolved name '{}' in {owner} could hide a dependent. Resolve it or deploy the changes first.",
@@ -302,7 +302,7 @@ impl<'a> Edits<'a> {
             let owner = if let Some(m) = &body.measure {
                 facts::path(&["measure", &m.table, &m.name])
             } else if body.kind == SourceKind::UdfBody {
-                format!("function|{}", body.object)
+                facts::path(&["function", body.object])
             } else {
                 let key =
                     facts::path(&[body.property, body.table.unwrap_or_default(), body.object]);
@@ -363,7 +363,7 @@ impl<'a> Edits<'a> {
         }
         for f in &model.functions {
             self.model_names.insert(f.name.to_lowercase());
-            if f.is_hidden && added.contains(&format!("function|{}", f.name)) {
+            if f.is_hidden && added.contains(&facts::path(&["function", &f.name])) {
                 return Err(format!(
                     "Cannot define visibility for new function {}. Deploy the change first.",
                     f.name

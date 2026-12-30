@@ -79,7 +79,8 @@ def time_intelligence(root):
     def args(cases, inputs=data):
         return [write(root, "period-tests.json", {"cases": cases}), "--model", folder, "--fixtures", inputs]
 
-    run(args([*safe, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
+    rank = hosted.case("rank", 'EVALUATE ROW("v",VAR d=ALL(Dates[Stamp]) VAR g=ALL(Gaps[Stamp]) RETURN RANKX(g,1))', 1)
+    run(args([*safe, rank, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
                            "01-31", "02-01", "02-29", table="Dates")]))
     unsafe = [
         "CALCULATE(RANKX(ALL(Dates[Stamp]),CALCULATE(SUM(Dates[Yr])),,ASC,DENSE),Dates[Mo]=202402)",
@@ -135,11 +136,17 @@ def date_keys(root):
     cases.append({"id": "offset", "kind": "fixture",
                   "input": {"query": 'EVALUATE ROW("v",DATE(2024,1,1)+COUNTROWS(T)/1000000 == DATE(2024,1,1)+26/25920000)'},
                   "expect": {"value": hosted.cell("boolean", True)}})
+    cases.extend({"id": name, "kind": "fixture", "input": {"query": query}, "expect": {"error": ".+"}}
+                 for name, query in [
+                     ("variable", 'EVALUATE ROW("v",VAR d=ALL(Dates[Stamp]) VAR e=d RETURN RANKX(e,1))'),
+                     ("table", 'DEFINE TABLE d=ALL(Bare[Stamp]) EVALUATE ROW("v",RANKX(d,1))'),
+                 ])
     result, = run([write(root, "key-tests.json", {"cases": cases}), "--model", folder,
                    "--fixtures", write(root, "key-data.json", {"tables": tables})], code=2)
-    *keys, offset = result["tests"]["cases"]
+    *keys, offset, variable, table = result["tests"]["cases"]
     assert all(c["verdict"] == "passed" for c in keys), result
     assert offset["verdict"] == "notRun" and "clock ticks" in offset["message"], offset
+    assert all(c["verdict"] == "notRun" and "RANKX" in c["message"] for c in (variable, table)), result
 
 
 def fixture(root):
@@ -192,6 +199,10 @@ def fixture(root):
              "expect": {"error": "invalid dispatch"}},
             {"id": "measureError", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",[Fail])'},
              "expect": {"error": "invalid dispatch"}},
+            {"id": "queryError", "kind": "fixture",
+             "input": {"query": 'DEFINE FUNCTION Throw = (x : NUMERIC) => ERROR("invalid ""dispatch""") '
+                                'MEASURE Lines[Bad] = Throw(1) EVALUATE ROW("v",[Bad])'},
+             "expect": {"error": 'invalid "dispatch"'}},
             {"id": "types", "kind": "fixture",
              "input": {"query": 'EVALUATE ROW("c",MAX(Samples[Money]),"i",MAX(Samples[Whole]),'
                                 '"s","","b",MAX(Samples[NoText]),"d",MAX(Samples[Stamp]))'},
@@ -211,7 +222,7 @@ def fixture(root):
                   [*args(cases(2, 10, 3)), "--edits", root / "edit"], args(typed, "typed"))
     assert [r["tests"]["semantics"] for r in replies] == [
         "import", "import", "import", "directlake", "directlake", "import", "import", "import"]
-    assert [r["tests"]["comparisons"] for r in replies] == [4] * 7 + [9]
+    assert [r["tests"]["comparisons"] for r in replies] == [4] * 7 + [10]
     print("Clean, orphan, repaired, Direct Lake, both overrides, edited measure, exact types")
 
     parameters = write(root, "parameters.json", {"cases": [
@@ -226,14 +237,19 @@ def fixture(root):
 
     indirect = write(root, "indirect.json", {"cases": [
         # An unused measure containing the same literal cannot authorize a computed message.
-        {"id": "computed", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",ERROR("invalid " & "dispatch"))'},
+        {"id": "computed", "kind": "fixture",
+         "input": {"query": 'DEFINE MEASURE Lines[Unused]=ERROR("invalid dispatch") '
+                            'EVALUATE ROW("v",ERROR("invalid " & "dispatch"))'},
          "expect": {"error": "invalid dispatch"}},
+        {"id": "generated", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",DIVIDE(SQRT(-1),2))'},
+         "expect": {"error": ".+"}},
         {"id": "indirect", "kind": "fixture", "input": {"query": 'EVALUATE ROW("v",[Half] > 0)'},
          "expect": {"error": ".+"}},
     ]})
     refused, = run(args(indirect, "typed"), code=2)
-    computed, half = refused["tests"]["cases"]
-    assert computed["verdict"] == half["verdict"] == "notRun" and "precision" in half["message"], refused
+    computed, generated, half = refused["tests"]["cases"]
+    assert computed["verdict"] == generated["verdict"] == half["verdict"] == "notRun", refused
+    assert "precision" in half["message"], refused
 
     inputs = deepcopy(hosted.DATA)
     inputs[3]["rows"] = inputs[3]["rows"][:2]

@@ -1,0 +1,172 @@
+//! Check bound DAX before compilation loses the origin of expressions.
+use super::time;
+use crate::suite::Fixtures;
+use dax_contract::Semantics;
+use dax_core::{NodeId, NodeKind, TokenKind};
+use dax_model::Model;
+use dax_semantics::{Bindings, MeasureId, SourceKind, Target, bind_model, bind_query};
+use serde::Serialize;
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+#[derive(Serialize)]
+pub(super) struct Check {
+    refusal: Option<String>,
+    errors: BTreeSet<String>,
+}
+
+// Follow bindings, not names. DEFINE and VAR initializers are only reachable
+// through their uses; shared declarations and even invalid cycles are visited once.
+pub(super) fn reachable(b: &Bindings, root: NodeId) -> impl Iterator<Item = NodeId> {
+    let tree = &b.syntax;
+    let mut stack = vec![root];
+    let mut seen = HashSet::new();
+    std::iter::from_fn(move || {
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            match tree.nodes[id.index()].kind {
+                NodeKind::DefineSection => {}
+                NodeKind::VariableExpression => stack.extend(tree.return_expression(id)),
+                _ => stack.extend(tree.children(id).iter().filter_map(|c| c.node())),
+            }
+            if let Some(
+                Target::Variable(d)
+                | Target::QueryTable(d)
+                | Target::QueryMeasure(d)
+                | Target::QueryFunction(d)
+                | Target::QueryColumn(d),
+            ) = b.target(id)
+            {
+                stack.extend(tree.declaration(*d).and_then(|d| d.initializer));
+            }
+            return Some(id);
+        }
+        None
+    })
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Definition {
+    Measure(MeasureId),
+    Function(String),
+    Table(String),
+    Column(String, String),
+}
+
+#[derive(Default)]
+struct Errors {
+    messages: BTreeSet<String>,
+    references: Vec<Definition>,
+}
+
+fn explicit_errors(b: &Bindings, text: &str) -> Errors {
+    let tree = &b.syntax;
+    let mut errors = Errors::default();
+    let Some(root) = tree.root() else {
+        return errors;
+    };
+    for id in reachable(b, root) {
+        match b.target(id) {
+            Some(Target::Builtin("ERROR"))
+                if tree.nodes[id.index()].kind == NodeKind::CallExpression =>
+            {
+                let mut args = tree.argument_slots(id);
+                if let Some(Some(arg)) = args.next()
+                    && args.next().is_none()
+                    && tree.nodes[arg.index()].kind == NodeKind::LiteralExpression
+                    && let Some(t) = tree.children(arg).first().and_then(|c| c.token())
+                    && tree.tokens[t.index()].kind == TokenKind::StringLiteralToken
+                {
+                    errors
+                        .messages
+                        .insert(tree.tokens[t.index()].value_text(text).into_owned());
+                }
+            }
+            Some(Target::Measure(m)) => errors.references.push(Definition::Measure(m.clone())),
+            Some(Target::Function(f)) => errors.references.push(Definition::Function(f.clone())),
+            Some(Target::Table(t)) => errors.references.push(Definition::Table(t.clone())),
+            Some(Target::Column { table, name }) => {
+                errors.references.push(Definition::Table(table.clone()));
+                errors
+                    .references
+                    .push(Definition::Column(table.clone(), name.clone()));
+            }
+            _ => {}
+        }
+    }
+    errors
+}
+
+pub(super) fn inspect(
+    model: &Model,
+    fixtures: Option<&Fixtures>,
+    semantics: Semantics,
+    queries: &[String],
+) -> Vec<Check> {
+    let mut inspect_time = time::inspector(model, fixtures, semantics);
+    let mut definitions = HashMap::new();
+    let mut measures = HashMap::new();
+    let mut roots = time::Dependencies::default();
+    for body in bind_model(model) {
+        let text = body.expression.text();
+        let definition = match body.kind {
+            SourceKind::Measure => body.measure.clone().map(Definition::Measure),
+            SourceKind::UdfBody => Some(Definition::Function(body.object.into())),
+            SourceKind::CalculatedTable => body.table.map(|t| Definition::Table(t.into())),
+            SourceKind::CalculatedColumn => body
+                .table
+                .map(|t| Definition::Column(t.into(), body.object.into())),
+            _ => None,
+        };
+        if let Some(key) = definition {
+            definitions.insert(key, explicit_errors(&body.bindings, text));
+        }
+        // Implicit calculations can require a refusal, but cannot authorize
+        // an error in an unrelated query.
+        if let Some(id) = body.measure {
+            measures.insert(id.name.to_lowercase(), inspect_time(&body.bindings, text));
+        } else if matches!(
+            body.kind,
+            SourceKind::CalculatedTable
+                | SourceKind::CalculatedColumn
+                | SourceKind::CalculationItem
+        ) {
+            let deps = inspect_time(&body.bindings, text);
+            roots.reason = roots.reason.or(deps.reason);
+            roots.measures.extend(deps.measures);
+        }
+    }
+    queries
+        .iter()
+        .map(|text| {
+            let b = bind_query(model, text);
+            let mut deps = inspect_time(&b, text);
+            let mut seen = HashSet::new();
+            deps.measures.extend_from_slice(&roots.measures);
+            deps.reason = deps.reason.or_else(|| roots.reason.clone());
+            while let Some(name) = deps.measures.pop() {
+                if seen.insert(name.clone())
+                    && let Some(child) = measures.get(&name)
+                {
+                    deps.reason = deps.reason.or_else(|| child.reason.clone());
+                    deps.measures.extend_from_slice(&child.measures);
+                }
+            }
+            let mut errors = explicit_errors(&b, text);
+            let mut seen = HashSet::new();
+            while let Some(key) = errors.references.pop() {
+                if let Some(child) = definitions.get(&key)
+                    && seen.insert(key)
+                {
+                    errors.messages.extend(child.messages.iter().cloned());
+                    errors.references.extend_from_slice(&child.references);
+                }
+            }
+            Check {
+                refusal: deps.reason,
+                errors: errors.messages,
+            }
+        })
+        .collect()
+}
