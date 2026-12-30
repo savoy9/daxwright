@@ -28,6 +28,31 @@ fn service_builtins_missing_from_discover() {
 }
 
 #[test]
+fn visual_argument_phrases_are_not_scalar_expressions() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for (call, phrase) in [
+        ("ABS(ROWS COLUMNS)", "ROWS COLUMNS"),
+        ("ABS(ASC BLANKS LAST)", "ASC BLANKS LAST"),
+        ("VAR.S(ROWS COLUMNS)", "ROWS COLUMNS"),
+        ("SWITCH(1, 2, 3, 4, DESC BLANKS FIRST)", "DESC BLANKS FIRST"),
+    ] {
+        let text = format!("EVALUATE {{ {call} }}");
+        let result = check(&load, Input::Query(&text));
+        let [d] = result.diagnostics.as_slice() else {
+            panic!("{text}: {result:?}");
+        };
+        assert_eq!(d.code, "argument-type");
+        assert_eq!(&text[d.span.start as usize..d.span.end as usize], phrase);
+    }
+    let text = r#"DEFINE TABLE Panel = ROW("Fee", 1)
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Fee]
+        COLUMN Panel[Change] = NEXT([Fee], COLUMNS ROWS, ORDERBY([Fee], DESC BLANKS FIRST))
+        EVALUATE Panel"#;
+    let result = check(&load, Input::Query(text));
+    assert!(result.diagnostics.is_empty(), "{result:?}");
+}
+
+#[test]
 fn desktop_verdicts() {
     let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
     let mut differences = Vec::new();

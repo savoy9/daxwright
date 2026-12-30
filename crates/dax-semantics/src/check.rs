@@ -231,7 +231,8 @@ impl Report {
             }
             for (i, arg) in tree.argument_slots(call).enumerate() {
                 let Some(arg) = arg else { continue };
-                let role = crate::bind::formal(f, i, count).map(|j| f.arguments[j].kind);
+                let slot = crate::bind::formal(f, i, count).map(|j| &f.arguments[j]);
+                let role = slot.map(|s| s.kind);
                 if role != Some(Kind::Scalar) || f.iteration() != Iteration::None {
                     skip_rows.insert(arg);
                 }
@@ -248,7 +249,7 @@ impl Report {
                         format!("A Boolean filter in {} cannot use a measure directly. Use FILTER or calculate the value in a variable first.", f.name),
                     );
                 }
-                if let Some(expected) = wrong_type(b, f, i, arg) {
+                if let Some(expected) = wrong_type(b, f, i, arg, slot) {
                     self.error(
                         "argument-type",
                         span(tree.trimmed_span(arg)),
@@ -505,13 +506,30 @@ fn bad_count(f: &Function, count: usize) -> Option<String> {
     Some(format!("{} expects {expected}; got {count}.", f.name))
 }
 
-fn wrong_type(b: &Bindings, f: &Function, index: usize, arg: NodeId) -> Option<&'static str> {
+fn wrong_type(
+    b: &Bindings,
+    f: &Function,
+    index: usize,
+    arg: NodeId,
+    slot: Option<&crate::Argument>,
+) -> Option<&'static str> {
     // Do not infer types from scalar values or assume a table can't coerce
     // to a scalar. Only reject unambiguous shape mismatches.
+    let node = b.syntax.nodes[arg.index()].kind;
+    // Visual arguments can slide left over skipped slots, e.g. NEXT's Steps.
+    if matches!(node, N::AxisPair | N::SortDirection)
+        && let Some(slot) = slot
+        && !slot.skippable
+    {
+        match slot.kind {
+            Kind::Scalar => return Some("a scalar expression"),
+            Kind::Column => return Some("a column reference"),
+            _ => {}
+        }
+    }
     if index != 0 {
         return None;
     }
-    let node = b.syntax.nodes[arg.index()].kind;
     match f.name {
         "SUM" | "AVERAGE" | "COUNT" | "DISTINCTCOUNT" | "COUNTBLANK" | "COUNTA"
             if matches!(
