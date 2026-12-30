@@ -105,20 +105,21 @@ def fixtures(folder):
 
 
 def cached_without_staging(folder):
-    cache = Path(os.environ.get("DAXWRIGHT_DUCKDB_HOME") or Path.home() / ".daxwright" / "duckdb")
-    primed = folder / "primed"
-    primed.mkdir()
     if os.name == "nt":
         return  # Windows directory chmod does not revoke write access.
-    for package in cache.glob("dax-sql-*"):
-        (primed / package.name).symlink_to(package.resolve(), target_is_directory=True)
-    primed.chmod(0o555)
-    try:
-        with session(folder, DAXWRIGHT_DUCKDB_HOME=str(primed)) as proc:
-            submit(proc, 1)
-            assert reply(proc, 1)["tests"]["passed"] == 1
-    finally:
-        primed.chmod(0o700)
+    cache = Path(os.environ.get("DAXWRIGHT_DUCKDB_HOME") or Path.home() / ".daxwright" / "duckdb")
+    # MCP rejects symlinks anywhere in the model tree, including unrelated subfolders.
+    with tempfile.TemporaryDirectory() as root:
+        primed = Path(root)
+        for package in cache.glob("dax-sql-*"):
+            (primed / package.name).symlink_to(package.resolve(), target_is_directory=True)
+        primed.chmod(0o555)
+        try:
+            with session(folder, DAXWRIGHT_DUCKDB_HOME=root) as proc:
+                submit(proc, 1)
+                assert reply(proc, 1)["tests"]["passed"] == 1
+        finally:
+            primed.chmod(0o700)
 
 
 def recovery(folder):
