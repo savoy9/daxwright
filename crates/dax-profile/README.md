@@ -151,8 +151,10 @@ An oversized report falls back to compact without query text, with
 
 Each call creates and deletes its own trace. Eligible service calls reuse
 an [exclusive profiling session](../dax-live/), never an active trace.
-The MCP server serializes profiles of the same target, including cache
-clears. Waiting counts against the time budget. Other clients or workloads
+The MCP server serializes profiles, including cache clears, by Desktop
+port or service model name. Equal model names wait even across workspaces
+so an ID-qualified URL cannot bypass a profile using the plain URL.
+Waiting counts against the time budget. Other clients or workloads
 can still affect timings. `notifications/cancelled` or closing stdin
 stops the series without a reply. The worker stops the trace before
 exiting. After a forced shutdown or failed deletion, use CLI recovery.
