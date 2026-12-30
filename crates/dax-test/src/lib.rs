@@ -8,6 +8,7 @@ use plan::{generate, plan};
 
 mod compare;
 mod plan;
+pub mod queries;
 pub mod suite;
 pub use compare::first_cell;
 pub use plan::{debug_pair, substitute};
@@ -271,6 +272,10 @@ pub fn equiv<'a>(
         Err(reason) => return runner.finish(Err(reason)),
         Ok(pair) => pair,
     };
+    finish(runner, comparison, cut)
+}
+
+fn finish(runner: Runner, comparison: Comparison, cut: bool) -> CommandResult {
     let mut result = runner.finish(Ok(()));
     result.truncated |= cut;
     if comparison.verdict != Verdict::NoDifferenceFound {

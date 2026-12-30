@@ -94,6 +94,17 @@ pub(crate) fn references(tree: &ParseArena, text: &str) -> BTreeMap<String, Sour
 }
 
 impl Parameters {
+    /// Bind result strings for a collation probe without embedding them in DAX.
+    pub fn text_sequence(strings: &[String]) -> Result<Self, String> {
+        let mut values = BTreeMap::new();
+        for (i, s) in strings.iter().enumerate() {
+            let value = Value::String(s.clone());
+            cell(&value)?;
+            values.insert(format!("s{i}"), value);
+        }
+        Ok(Self(values))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }

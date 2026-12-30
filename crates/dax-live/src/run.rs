@@ -353,7 +353,7 @@ pub struct Runner {
     warnings: Vec<String>,
     truncated: bool,
     rejected: Option<QueryResult>,
-    last_types: Vec<ColumnType>,
+    last_types: Vec<Vec<ColumnType>>,
 }
 
 enum Rejection {
@@ -483,6 +483,7 @@ impl Runner {
     ) -> Result<(), String> {
         let mut sets = Vec::new();
         let mut current = None;
+        self.last_types.clear();
         for item in stream {
             self.remaining()?;
             let event = match item {
@@ -500,12 +501,12 @@ impl Runner {
             };
             match event {
                 Event::Start(columns) if current.is_none() => {
-                    self.last_types.clear();
+                    let mut types = Vec::new();
                     current = Some(ResultSet {
                         columns: columns
                             .into_iter()
                             .map(|(name, ty)| {
-                                self.last_types.push(ty);
+                                types.push(ty);
                                 Column {
                                     name,
                                     node_id: None,
@@ -514,6 +515,7 @@ impl Runner {
                             .collect(),
                         rows: Vec::new(),
                     });
+                    self.last_types.push(types);
                 }
                 Event::Row(row) => {
                     let set = current.as_mut().ok_or("Engine row without columns.")?;
@@ -583,7 +585,9 @@ impl Runner {
             [set] => Ok(TypedResult::Rows(
                 set,
                 self.last_types
-                    .drain(..)
+                    .pop()
+                    .unwrap()
+                    .into_iter()
                     .map(declared_type)
                     .collect::<Result<_, _>>()?,
             )),
@@ -596,6 +600,27 @@ impl Runner {
             )),
             _ => Err("Expected one result set.".into()),
         }
+    }
+
+    /// Keep the schema of every EVALUATE, even when it produced no rows.
+    /// Unlike a negative test, a rejected comparison side is never evidence.
+    pub fn execute_tables(
+        &mut self,
+        connection: &mut Sessions,
+        query: Query<'_>,
+    ) -> Result<Vec<Vec<ScalarType>>, String> {
+        self.execute(connection, query)?;
+        self.table_types()
+    }
+
+    fn table_types(&mut self) -> Result<Vec<Vec<ScalarType>>, String> {
+        if self.truncated || self.has_engine_warnings() {
+            return Err("Incomplete comparison: row cap or engine warning.".into());
+        }
+        self.last_types
+            .drain(..)
+            .map(|types| types.into_iter().map(declared_type).collect())
+            .collect()
     }
 
     fn execute_inner(
@@ -1481,6 +1506,14 @@ mod tests {
                 if rows == 3 { 0 } else { 3 - rows as usize }
             );
             assert!(runner.begin().is_err());
+            if rows < 3 {
+                assert!(runner.table_types().is_err());
+            } else {
+                assert_eq!(
+                    runner.table_types().unwrap(),
+                    [vec![ScalarType::Variant; 7], vec![ScalarType::Integer]]
+                );
+            }
             let result = runner.finish(Ok(()));
             assert_eq!(result.truncated, rows < 3);
             let Outcome::Ok {

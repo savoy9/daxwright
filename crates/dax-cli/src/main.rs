@@ -25,6 +25,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright equiv (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) (--compare <DAX|-> | --compare-file <query.dax>) [--parameters <JSON>]... [--column <output key>]... [--filter <filter>]... [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright diverge (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <template|->] [--cell <JSON>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -325,6 +326,8 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         return profile::run(command, target.ok_or(USAGE)?, rest);
     }
     let mut expressions = None;
+    let mut other = None;
+    let mut parameter_sets = Vec::new();
     let mut columns = Vec::new();
     let mut filters = Vec::new();
     let mut tolerance = None;
@@ -365,7 +368,11 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             "--as-user" if command != "check" && user.is_none() && !value.starts_with("--") => {
                 user = Some(value.clone())
             }
-            _ if paired && expressions.is_none() => return Err(USAGE.into()),
+            _ if command == "diverge" && expressions.is_none() => return Err(USAGE.into()),
+            "--compare" | "--compare-file" if command == "equiv" && other.is_none() => {
+                other = Some((flag.as_str(), value));
+            }
+            "--parameters" if command == "equiv" => parameter_sets.push(parameters(value)?),
             "--cell" if debug && cell.is_none() => cell = Some(value),
             "--node" if matches!(command.as_str(), "probe" | "explain") && node.is_none() => {
                 node = Some(value.as_str())
@@ -377,7 +384,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
                 dax = Some((flag, value))
             }
             "--query" if dax.is_none() => dax = Some((flag, value)),
-            "--file" if !paired && file.is_none() => file = Some(Path::new(value)),
+            "--file" if command != "diverge" && file.is_none() => file = Some(Path::new(value)),
             "--parameters" if !paired && bindings.is_none() => bindings = Some(parameters(value)?),
             "--edits" if command != "check" && folder.is_none() => folder = Some(Path::new(value)),
             "--max-rows" if command != "check" && rows.is_none() => rows = Some(positive()?),
@@ -394,11 +401,17 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         }
         rest = tail;
     }
-    if (paired && expressions.is_none())
+    if (paired && expressions.is_none() && other.is_none())
+        || (expressions.is_some()
+            && (other.is_some() || file.is_some() || !parameter_sets.is_empty()))
+        || (other.is_some() && (folder.is_some() || tolerance.is_some()))
         || (command == "run" && (target.is_none() || (dax.is_none() && file.is_none())))
         || (file.is_some() && dax.is_some())
     {
         return Err(USAGE.into());
+    }
+    if matches!(other, Some(("--compare", v)) if v == "-") && dax.is_some_and(|(_, v)| v == "-") {
+        return Err("Use stdin for only one query.".into());
     }
     let mut stdin = String::new();
     let files;
@@ -431,6 +444,28 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             },
         )
     };
+    if let Some((flag, value)) = other {
+        let Input::Query(left) = input else {
+            return Err(USAGE.into());
+        };
+        let mut second = String::new();
+        let right = if flag == "--compare-file" {
+            second = read_query(Path::new(value))?;
+            &second
+        } else {
+            let Input::Query(query) = dax_input(Some(("--query", value)), &mut second)? else {
+                return Err(USAGE.into());
+            };
+            query
+        };
+        return execute(Operation::Queries(dax_test::queries::Request {
+            left,
+            right,
+            keys: columns.into_iter().map(str::to_owned).collect(),
+            filters,
+            parameter_sets,
+        }));
+    }
     if debug && !paired {
         let Input::Query(query) = input else {
             return Err(USAGE.into());
