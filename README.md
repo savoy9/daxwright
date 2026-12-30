@@ -3,7 +3,7 @@
 Daxwright is a collection of high-quality, advanced DAX authoring tools
 for agentic development in Power BI.
 
-**[0.2.0 alpha](docs/releases/v0.2.0.md).** Commands and JSON formats may
+**[0.3.0 alpha](docs/releases/v0.3.0.md).** Commands and JSON formats may
 change. [Install the Windows x64 ZIP or build from source](#install-and-try-it-offline),
 then [connect your agent to your model](#register-the-mcp-server).
 Power BI Desktop on Windows or the Power BI service supplies model values.
@@ -13,18 +13,19 @@ definitions are unavailable, `check --query` checks visible names only.
 We [tested a read role](crates/dax-live/README.md#read-and-build) on a
 synthetic service model, not a separate Build-only account.
 
-**[Upgrading from 0.1.x](#upgrade-from-01x)?** Rerun `equiv` if an edit
-changed filters. See [which other results to recheck](docs/releases/v0.2.0.md#wrong-answers-fixed-since-013)
-and [what changed for callers](docs/releases/v0.2.0.md#changes-for-callers).
+**[Upgrading from 0.2.0](#upgrade-from-020-or-01x)?** [Recheck affected debugger
+results and scan summaries](docs/releases/v0.3.0.md#what-to-rerun-since-020).
+Preview `format` before running it on a folder: it now edits TMDL too.
+Check [row caps and MCP limits](docs/releases/v0.3.0.md#changes-for-callers).
 
 | Tool | What you can do | [CLI](docs/commands.md) / [MCP](#register-the-mcp-server) |
 |---|---|---|
 | [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in the model's text files (TMDL). | Both |
 | [`impact`](docs/commands.md#trace-change-impact) | Find model and `.dax` query callers, or compare TMDL with another folder or Git revision offline. | CLI only |
-| [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. On `main`, also check app queries against a [saved schema](docs/commands.md#check-app-queries-without-signing-in). | Both |
-| [`schema`](docs/commands.md#check-app-queries-without-signing-in) (on `main`) | Save visible model names and types for offline checks, or detect changes. | CLI only |
+| [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live metadata, or app queries against a [saved schema](docs/commands.md#check-app-queries-without-signing-in), without executing the DAX. | Both |
+| [`schema`](docs/commands.md#check-app-queries-without-signing-in) | Save visible model names and types for offline checks, or detect changes. | CLI only |
 | [`lint`](docs/commands.md#lint-dax) | Flag risky DAX in models and app queries offline, using built-in rules or your team's YAML patterns. | CLI (including `.dax` files) and MCP `check` with `lint: true` |
-| [`format`](docs/commands.md#format-dax) | Format `.dax` queries or individual expressions offline. On `main`, also format DAX inside TMDL models. Use `--check` to preview differences. | CLI only |
+| [`format`](docs/commands.md#format-dax) | Format DAX inside TMDL models, `.dax` queries or individual expressions offline. Use `--check` to preview differences. | CLI only |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |
 | [`equiv`](docs/commands.md#compare-a-rewrite) | Compare measures or [whole queries](docs/commands.md#compare-whole-queries) and replay a mismatch. | Both |
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |
@@ -38,7 +39,7 @@ and [what changed for callers](docs/releases/v0.2.0.md#changes-for-callers).
 
 ### Windows x64
 
-The [release](https://github.com/savoy9/daxwright/releases/tag/v0.2.0)
+The [release](https://github.com/savoy9/daxwright/releases/tag/v0.3.0)
 includes the CLI, all ten MCP tools and the synthetic DispatchLab project. No checkout,
 Rust or compiler needed. The executable is **unsigned**. Windows or company
 policy may warn or block it. Follow your policy; [build from source](#build-from-source)
@@ -50,13 +51,13 @@ before extracting it to a new folder under your user profile:
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $base = 'https://github.com/savoy9/daxwright/releases/download/v0.2.0'
-    $zip = 'daxwright-0.2.0-windows-x64.zip'
+    $base = 'https://github.com/savoy9/daxwright/releases/download/v0.3.0'
+    $zip = 'daxwright-0.3.0-windows-x64.zip'
     Invoke-WebRequest -UseBasicParsing "$base/$zip" -OutFile $zip
     Invoke-WebRequest -UseBasicParsing "$base/$zip.sha256" -OutFile "$zip.sha256"
     $expected = (Get-Content "$zip.sha256" -Raw).Split(' ')[0]
     if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-    $install = Join-Path $env:LOCALAPPDATA 'Daxwright\0.2.0'
+    $install = Join-Path $env:LOCALAPPDATA 'Daxwright\0.3.0'
     if (Test-Path $install) { throw "Already exists: $install" }
     Expand-Archive $zip -DestinationPath $install
     Set-Location $install
@@ -65,26 +66,27 @@ before extracting it to a new folder under your user profile:
 }
 ```
 
-Expect `daxwright 0.2.0`. In this window, [register the MCP server for your
+Expect `daxwright 0.3.0`. In this window, [register the MCP server for your
 project](#register-the-mcp-server) or [try the sample](#check-the-sample).
 For future shells, add the install folder (`Get-Location` now) to your user
 `Path` in Windows Environment Variables, then restart the terminal.
 
-### Upgrade from 0.1.x
+### Upgrade from 0.2.0 or 0.1.x
 
 1. Stop your MCP client. Run the [Windows install block](#windows-x64) in
    an empty folder. It leaves the previous installation in place.
    In your user `Path`, **replace** the old folder with
-   `%LOCALAPPDATA%\Daxwright\0.2.0`.
+   `%LOCALAPPDATA%\Daxwright\0.3.0`.
 2. In each project's `.mcp.json`, change `mcpServers.daxwright.command`
-   to the full path ending in `\\Daxwright\\0.2.0\\daxwright.exe`.
+   to the full path ending in `\\Daxwright\\0.3.0\\daxwright.exe`.
    Changing `Path` alone won't update it. Keep your project's TMDL folder
-   in `args`. If you use the bundled sample, update its path to `0.2.0` too.
+   in `args`. If you use the bundled sample, update its path to `0.3.0` too.
 3. **For offline use**, keep `tools: ["check", "lookup"]` and make sure
    `"--offline"` follows `"mcp"` in `args`, before the folder. Since 0.1.1,
    `check` can read live metadata without that flag. For all ten tools,
    add `"test"` to the nine from 0.1.0. Lists from 0.1.1 onward need no changes.
-4. Update strict JSON readers for [live `check` usage and query IDs](docs/releases/v0.2.0.md#changes-for-callers).
+4. Check [caller changes in 0.3.0](docs/releases/v0.3.0.md#changes-for-callers).
+   From 0.1.x, also review [what to rerun and API changes in 0.2.0](docs/releases/v0.2.0.md).
    If upgrading from before 0.1.2, also accept `tests.source` and
    `tests.injectedDefinitions` in [test results](docs/commands.md#run-a-test-suite).
    Restart the terminal and client. Check `daxwright --version` and
@@ -97,23 +99,23 @@ Install [Git](https://git-scm.com/downloads) and [stable Rust](https://rustup.rs
 On Windows, accept the prompt for C++ build tools. In a new PowerShell window:
 
 ```powershell
-git clone --branch v0.2.0 https://github.com/savoy9/daxwright.git
+git clone --branch v0.3.0 https://github.com/savoy9/daxwright.git
 cd daxwright
 cargo install --locked --path crates/dax-cli
 ```
 
 The first build can take several minutes. To install without the examples:
-`cargo install --locked --git https://github.com/savoy9/daxwright --tag v0.2.0 dax-cli`.
+`cargo install --locked --git https://github.com/savoy9/daxwright --tag v0.3.0 dax-cli`.
 
 Neither install includes the optional .NET helper. For Desktop, hosted
 or kept fixtures, [build the helper from source](crates/dax-test/#local-fixtures)
-with the .NET 8 SDK or newer. Use the `v0.2.0` source tag with the ZIP.
+with the .NET 8 SDK or newer. Use the `v0.3.0` source tag with the ZIP.
 
 ### Check the sample
 
 For app queries, [check a folder of `.dax` files and run a file with
 typed parameters](docs/commands.md#query-files-and-parameters). With a
-live target you don't need a TMDL folder. On `main`, run
+live target you don't need a TMDL folder. Run
 [`daxwright check --project --strict`](docs/commands.md#check-a-dax-interact-project)
 to check a whole app offline using its `dax-interact.config.json`.
 
@@ -217,7 +219,9 @@ or the whole `.SemanticModel` folder.
   [DuckDB tests](docs/commands.md#run-expected-results-over-mcp). The first
   DuckDB call installs packages with npm and Git.
 - **Offline only:** Keep the folder and use `tools = @('check', 'lookup')`.
-  **Replace `$serverArgs = @('mcp')` in the example below with
+  For [app queries](docs/commands.md#check-app-queries-without-signing-in)
+  instead, set `$model` to the saved `.json` schema and `tools = @('check')`.
+  In either case, **replace `$serverArgs = @('mcp')` in the example below with
   `$serverArgs = @('mcp', '--offline')`**. The tool list alone allows live `check`.
 
 If `.mcp.json` already exists, **run `$config` on its own instead of the
@@ -245,8 +249,8 @@ copilot mcp get daxwright
 
 `copilot mcp get` shows configuration, not what the server provides.
 Start `copilot` in this folder and use `/mcp get daxwright` to inspect
-the connected tools. To try it offline, ask it to use Daxwright to look up
-one of your measures by name and check its expression.
+the connected tools. With a TMDL folder, ask it to look up a measure by
+name and check its expression. With a saved schema, ask it to check a query.
 
 ### Make a first live call
 

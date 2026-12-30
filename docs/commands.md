@@ -1,20 +1,21 @@
 # CLI and MCP reference
 
-[Install Daxwright 0.2.0](../README.md#install-and-try-it-offline) for the
+[Install Daxwright 0.3.0](../README.md#install-and-try-it-offline) for the
 CLI and all ten MCP tools. Run `daxwright --help` for all commands or
 `daxwright <command> --help` for its flags. These PowerShell examples use the synthetic DispatchLab model;
 replace the sample port or workspace and model with your own target.
 
-**[Upgrading from 0.1.x](../README.md#upgrade-from-01x)?** Update the
-executable path in `.mcp.json` and [check your JSON readers](releases/v0.2.0.md#changes-for-callers).
+**[Upgrading](../README.md#upgrade-from-020-or-01x)?** Update the
+executable path in `.mcp.json` and [check limits and JSON readers](releases/v0.3.0.md#changes-for-callers).
 For offline use, start the server with
-`daxwright mcp --offline <TMDL folder>`. Allowing only `check` and `lookup`
+`daxwright mcp --offline <TMDL folder>` or `daxwright mcp --offline schema.json`.
+Allowing only `check` and `lookup`
 in your client no longer prevents `check` from reading live metadata.
 
 | Task | Command | MCP |
 |---|---|---|
 | [Check a model, expression or query](#check-dax) | `check` | Yes |
-| [Save or compare visible model metadata](#check-app-queries-without-signing-in) (on `main`) | `schema` | CLI only; offline MCP can check queries with the file |
+| [Save or compare visible model metadata](#check-app-queries-without-signing-in) | `schema` | CLI only; offline MCP can check queries with the file |
 | [Lint DAX and relationships offline](#lint-dax) | `lint` | Folder `check` with `lint: true` |
 | [Format model DAX, queries and expressions offline](#format-dax) | `format` | No |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
@@ -146,7 +147,7 @@ diagnostics. The separate [MCP](#register-the-mcp-server) reply size limit still
 
 ## Check app queries without signing in
 
-On `main` (build from source), an app can keep one [dax-interact schema
+An app can keep one [dax-interact schema
 file](https://github.com/savoy9/dax-interact/blob/main/docs/reference.md#import-a-model-schema)
 beside its queries. No TMDL, project config or Power BI connection is needed
 to check them. See the [synthetic app](../fixtures/app/).
@@ -225,7 +226,7 @@ cannot be distinguished from complete input offline.
 
 ### Check a dax-interact project
 
-On `main`, from the app or a subfolder, opt in to the nearest
+From the app or a subfolder, opt in to the nearest
 [`dax-interact.config.json`](https://github.com/savoy9/dax-interact/blob/bf51c4589d046e4b22a952eab0ec92b4cee17ef8/docs/reference.md#project-configuration).
 No sign-in, Node or separate dax-interact installation is needed.
 Try this in [the two-model example](../fixtures/project/):
@@ -270,7 +271,7 @@ first. `filterValues`, `filterTable` and `filterSlot` always need
 dax-interact to rewrite the query first.
 
 Without `--project` nothing is discovered. Only CLI `check` and `test`
-accept it. `run`, `equiv` and `profile` still take explicit typed
+accept it. MCP doesn't read the config. `run`, `equiv` and `profile` still take explicit typed
 parameters, so both sides of a comparison use the same inputs.
 Daxwright doesn't apply targets, bindings, filters or highlights or
 check whether an interaction reaches the query.
@@ -335,8 +336,7 @@ describe text, not the parameter values.
 ## Format DAX
 
 `format` is CLI only. Give it a `.dax` query, a TMDL model folder or a
-single `.tmdl` file. For TMDL support, [build from source](../README.md#build-from-source)
-using `main` instead of the `v0.2.0` tag. A folder
+single `.tmdl` file. A folder
 selects **both** kinds recursively, treating all its TMDL as one model.
 Files are formatted in place. Text arguments and standard input write
 only DAX to standard output.
@@ -1002,13 +1002,14 @@ a lead when `savingAboveNoise` is true. Check `reason` for skipped or
 incomplete measurements. Shared work makes the savings non-additive.
 See [ranking and budgets](../crates/dax-profile/#rank-a-slow-report).
 
-**On `main`, not in 0.2.0:** set `--max-rows` (`maxRows`) above the
+Set `--max-rows` (`maxRows`) **above** the
 total rows you expect, including warm-ups. Reaching the cap requests
 cancellation without reading another row and discards that run's timing.
 Trace startup, event waits and stop use one deadline, including queue time.
 This bounds the client's wait for trace operations, not work in flight.
 MCP cancellation interrupts startup and event waits. If it wins before
-query registration, Daxwright sends no query.
+query registration, Daxwright sends no query. Power BI Cancel applies to
+the whole session, not just one query.
 If trace cleanup is unconfirmed, [retry cleanup](../crates/dax-profile/#recovering-a-trace)
 after outstanding work settles.
 

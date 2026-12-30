@@ -33,7 +33,7 @@ resident columns or measure their first load. A failed clear fails the run.
 100,000 rows and 120,000 ms, including warm-ups and any equivalence check.
 Override it with `--max-queries`, `--max-rows` and `--timeout-ms`.
 
-**On `main`, not in 0.2.0:** `profile` streams rows. At the cap it requests
+`profile` streams rows. At the cap it requests
 cancellation immediately, without reading ahead to see if that was the
 last row. The interrupted query has no timing, even if final events arrive.
 Allow more rows than the whole series returns. A capped warm-up refuses
@@ -181,7 +181,7 @@ port or service model name. Equal model names wait even across workspaces
 so an ID-qualified URL cannot bypass a profile using the plain URL.
 Waiting counts against the time budget. Other clients or workloads
 can still affect timings. `notifications/cancelled` or closing stdin
-stops the series without a reply. On `main` (not 0.2.0), cancellation
+stops the series without a reply. Cancellation
 interrupts trace startup and event waits without waiting for the deadline.
 If startup wins the race, Daxwright still stops the returned trace.
 Missing events do not imply zero work.
@@ -250,7 +250,7 @@ intermediate result can explain expensive formula engine work.
 ## Recovering a trace
 
 After a series, Daxwright explicitly stops the trace and waits for the
-subscriber to exit. On `main` (not 0.2.0), cancellation before Create
+subscriber to exit. Cancellation before Create
 leaves no ownership record or cleanup warning. An explicit access denial
 on Create (`0x80070005`) reports the engine message and trace permission
 advice, not a cleanup problem.

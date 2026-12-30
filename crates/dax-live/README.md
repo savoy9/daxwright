@@ -56,7 +56,7 @@ until replaced or the process exits. View As uses fresh options.
 ## What is read
 
 The [projection](src/rows.rs) selects fields from 19 typed TMSCHEMA readers
-in `xmla-rs` v0.10.0 on `main` (v0.8.0 in Daxwright 0.2.0). `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
+in `xmla-rs` v0.10.0. `TMSCHEMA_DATA_COVERAGE_DEFINITIONS` has no typed reader:
 Discover reads ID, PartitionID and Expression only when referenced. Object IDs
 join the rowsets across the full unsigned 64-bit range, not names or row
 positions. The binding cache is in memory only. Test snapshots store query
