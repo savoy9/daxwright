@@ -849,6 +849,14 @@ a lead when `savingAboveNoise` is true. Check `reason` for skipped or
 incomplete measurements. Shared work makes the savings non-additive.
 See [ranking and budgets](../crates/dax-profile/#rank-a-slow-report).
 
+**On `main`, not in 0.2.0:** set `--max-rows` (`maxRows`) above the
+total rows you expect, including warm-ups. Reaching the cap requests
+cancellation without reading another row and discards that run's timing.
+Trace startup, event waits and stop use one deadline, including queue time.
+This bounds the client's wait for trace operations, not work in flight.
+If trace cleanup is unconfirmed, [retry cleanup](../crates/dax-profile/#recovering-a-trace)
+after outstanding work settles.
+
 Read `engine.profile.baseline.runs` and `median`. Use the original
 [query IDs](#query-ids) to find that workload in saved captures. The default is three warm
 runs per version for ranking, otherwise five warm
@@ -957,11 +965,10 @@ than `tools/list`. Read **one** of `structuredContent` or the identical JSON tex
 errors. CLI budgets apply by default, including 100 rows for `run`, except
 that `profile` defaults to 45,000 ms instead of 120,000 ms.
 MCP accepts at most 100,000 `maxRows`, 1,024 `maxQueries` and 300,000
-`timeoutMs`. Streamed XMLA queries share a 16 MiB collection budget per
+`timeoutMs`. XMLA queries that collect replay results share a 16 MiB budget per
 call for replay text, column metadata and typed rows. Crossing it cancels
 the query and refuses the result. This is separate from the reply limit;
-it does not bound a single incoming row or the driver's buffered profile
-and metadata requests.
+it does not bound a single incoming row, profile measurements or metadata requests.
 **Check `truncated` even on `ok`.**
 
 Offline tools return `CommandResult`. Live tools return

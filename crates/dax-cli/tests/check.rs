@@ -309,6 +309,72 @@ fn command(name: &str, args: &[&str]) -> CommandResult {
 }
 
 #[test]
+#[cfg(feature = "live-tests")]
+#[ignore = "requires a synthetic service model and trace permissions"]
+fn rank_skips_only_the_bound_omission_rejected_by_the_engine() {
+    use dax_contract::Outcome;
+    let workspace = std::env::var("DAX_WORKSPACE").unwrap();
+    let model = std::env::var("DAX_MODEL").unwrap();
+    let profile = |query| {
+        command(
+            "profile",
+            &[
+                "--service",
+                &workspace,
+                &model,
+                "--query",
+                query,
+                "--rank",
+                "--parameters",
+                r#"{"p":{"kind":"integer","value":"4"}}"#,
+            ],
+        )
+    };
+    // The natural join uses the shared name without an explicit column
+    // reference. Only the engine detects the missing key after omission.
+    let result = profile(
+        r#"DEFINE VAR t = ROW("JoinKey",@p,"Other",@p+1,"Last",@p+2)
+        EVALUATE FILTER(t, COUNTROWS(NATURALINNERJOIN(t, ROW("JoinKey",@p))) > 0)"#,
+    );
+    let Outcome::Degraded {
+        engine: Some(engine),
+        ..
+    } = result.outcome
+    else {
+        panic!("expected a partial ranking");
+    };
+    assert_eq!(engine.used.queries, 4 + 3 * 3);
+    let report = engine.profile.unwrap();
+    assert!(result.truncated && report.hint.is_none());
+    let ranking = report.ranking.unwrap();
+    assert!(!ranking.complete);
+    assert_eq!(ranking.columns.len(), 3);
+    let column = |name: &str| ranking.columns.iter().find(|c| c.column == name).unwrap();
+    let rejected = column("JoinKey");
+    assert!(
+        rejected
+            .reason
+            .as_deref()
+            .unwrap()
+            .contains("Engine rejected")
+    );
+    assert!(rejected.runs.is_empty() && rejected.saved_ms.is_none());
+    assert_ne!(rejected.saving_above_noise, Some(true));
+    for valid in [column("Other"), column("Last")] {
+        assert!(valid.reason.is_none() && valid.saved_ms.is_some());
+        assert_eq!(valid.measured, 3);
+    }
+    let baseline = profile(
+        r#"DEFINE VAR t = ROW("Other",@p+1,"Last",@p+2)
+        EVALUATE FILTER(t, COUNTROWS(NATURALINNERJOIN(t, ROW("JoinKey",@p))) > 0)"#,
+    );
+    assert!(
+        matches!(baseline.outcome, Outcome::Refused {engine: Some(usage), ..}
+        if usage.used.queries == 1 && usage.profile.is_none())
+    );
+}
+
+#[test]
 fn profile_checks_parameters_in_both_expanded_equiv_queries_before_connecting() {
     let profile = |left, right| {
         command(

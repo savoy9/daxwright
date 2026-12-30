@@ -23,6 +23,49 @@ fn rows(values: Vec<(i64, dax_contract::Value)>) -> QueryResult {
 }
 
 #[test]
+fn rewrite_evidence_requires_a_clean_match_in_every_context() {
+    let side = rows(vec![(1, Integer(1))]);
+    let pair = compare(
+        "expressions",
+        0,
+        &[side.clone(), side],
+        &["total".into()],
+        0.,
+    )
+    .unwrap();
+    let mut result = ComparisonResult {
+        comparison: Comparison {
+            verdict: Verdict::NoDifferenceFound,
+            summary: Default::default(),
+            tolerance: 0.,
+            columns: vec![],
+            skipped: vec![],
+            pairs: vec![pair],
+        },
+        cut: false,
+        clean: true,
+    };
+    assert_eq!(result.matched_contexts(), Some(1));
+    result.cut = true;
+    assert_eq!(result.matched_contexts(), None);
+    result.cut = false;
+    result.clean = false;
+    assert_eq!(result.matched_contexts(), None);
+    result.clean = true;
+    result.comparison.verdict = Verdict::Inconclusive;
+    assert_eq!(result.matched_contexts(), None);
+    result.comparison.verdict = Verdict::NoDifferenceFound;
+    let coverage = &mut result.comparison.pairs[0].coverage;
+    coverage.push(dax_contract::Coverage {
+        context: "groups".into(),
+        matched: 0,
+        both_blank: 0,
+        tolerated: 0,
+    });
+    assert_eq!(result.matched_contexts(), None);
+}
+
+#[test]
 fn key_join_preserves_missing_blank_and_type_differences() {
     let a = rows(vec![
         (1, Blank),

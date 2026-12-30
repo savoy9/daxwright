@@ -220,7 +220,6 @@ fn query_timeout_keeps_earlier_measurements() {
             Ok(Pending {
                 id: xmla_rs::trace::ActivityId::new_v4(),
                 rows: Some(1),
-                deadline: std::time::Instant::now(),
             })
         },
         |job| measure(&sample(100), Cache::Warm, job.rows).map_err(String::from),

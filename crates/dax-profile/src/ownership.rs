@@ -1,9 +1,11 @@
 use crate::measure::CLASSES;
 use dax_contract::profile::TraceCleanup;
-use dax_live::Runner;
+use dax_live::{Cancellation, Runner};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc;
+use std::time::Instant;
 use xmla_rs::{
     Connection,
     trace::{Trace, TraceInfo},
@@ -47,36 +49,60 @@ impl Lease {
 pub fn traced<T>(
     runner: &mut Runner,
     connection: &mut Connection,
+    cancellation: &Cancellation,
     run: impl FnOnce(&mut Runner, &mut Connection, &mut Trace) -> Result<T, String>,
 ) -> Result<T, String> {
     let dir = directory()?;
-    let mut lease = None;
-    // Creation can succeed just as the timer fires. Keep the handle outside
-    // the timed call so even then we stop explicitly and report a failed stop.
-    let mut started = None;
-    let ready = runner.trace_admin(connection, |connection| {
-        let trace = connection
-            .start_trace_with_id(CLASSES, |id| {
-                lease = Some(
-                    Lease::create(&dir, id)
-                        .map_err(|_| xmla_rs::Error::InvalidInput(STATE.into()))?,
-                );
-                runner.remaining().map_err(xmla_rs::Error::InvalidInput)?;
-                Ok(())
-            })
-            .map_err(|e| match e {
-                xmla_rs::Error::InvalidInput(message) if message == STATE => STATE,
-                _ => ACCESS,
-            })?;
-        started = Some(trace);
+    runner.profile_remaining()?;
+    let deadline = runner.deadline();
+    let cutoff = runner.profile_cutoff();
+    let cancel = cancellation.clone();
+    // A late callback cannot issue Create. Never wait for it on timeout.
+    let (save, saved) = mpsc::channel();
+    let started = connection.start_trace_with_id_until(CLASSES, deadline, move |id| {
+        let lease =
+            Lease::create(&dir, id).map_err(|_| xmla_rs::Error::InvalidInput(STATE.into()))?;
+        if cancel.is_cancelled() || Instant::now() >= cutoff {
+            lease.forget()?;
+            return Err(xmla_rs::Error::TraceDeadline { trace_id: None });
+        }
+        if let Err(late) = save.send(lease) {
+            late.0.forget()?;
+            return Err(xmla_rs::Error::InvalidInput(STATE.into()));
+        }
         Ok(())
     });
-    let result = ready.and_then(|()| run(runner, connection, started.as_mut().ok_or(STATE)?));
-    if let Some(trace) = started {
-        trace.stop().map_err(|_| crate::TRACE_DELETE_FAILED)?;
-        lease.ok_or(STATE)?.forget().map_err(|_| STATE)?;
-    }
+    let lease = saved.try_recv().ok();
+    let mut trace = match started {
+        Ok(trace) => trace,
+        Err(xmla_rs::Error::TraceDeadline { trace_id: None }) => {
+            if let Some(lease) = lease {
+                lease.forget().map_err(|_| STATE)?;
+            }
+            runner.profile_remaining()?;
+            return Err("Trace startup deadline elapsed.".into());
+        }
+        Err(xmla_rs::Error::TraceDeadline { trace_id: Some(_) }) => {
+            return Err(crate::TRACE_DELETE_FAILED.into());
+        }
+        Err(_) if lease.is_some() => return Err(crate::TRACE_DELETE_FAILED.into()),
+        Err(xmla_rs::Error::InvalidInput(message)) if message == STATE => return Err(STATE.into()),
+        Err(_) => return Err(ACCESS.into()),
+    };
+    let result = runner
+        .profile_remaining()
+        .and_then(|_| run(runner, connection, &mut trace));
+    release(lease.ok_or(STATE)?, trace.stop_until(deadline))?;
     result
+}
+
+fn release(lease: Lease, stopped: xmla_rs::Result<()>) -> Result<(), String> {
+    match stopped {
+        Ok(()) | Err(xmla_rs::Error::TraceDeadline { trace_id: None }) => {
+            lease.forget().map_err(|_| STATE.into())
+        }
+        Err(_) => Err(crate::TRACE_DELETE_FAILED.into()),
+    }
 }
 
 fn clean(
@@ -131,15 +157,12 @@ pub fn cleanup(
 ) -> Result<(), String> {
     let traces = runner.trace_admin(connection, |c| c.traces().map_err(|_| ACCESS.into()))?;
     clean(&directory()?, traces, id, report, |id| {
-        // A confirmed delete still counts if the deadline passed in flight.
-        // The next operation checks the deadline again, as does finish_trace.
-        let mut removed = false;
-        let result = runner.trace_admin(connection, |c| {
-            c.delete_trace(id).map_err(|_| ACCESS)?;
-            removed = true;
-            Ok(())
-        });
-        if removed { Ok(()) } else { result }
+        runner.remaining()?;
+        match connection.delete_trace_until(id, runner.deadline()) {
+            Ok(()) => Ok(()),
+            Err(xmla_rs::Error::TraceDeadline { .. }) => Err(crate::TRACE_DELETE_FAILED.into()),
+            Err(_) => Err(ACCESS.into()),
+        }
     })
 }
 
@@ -147,6 +170,31 @@ pub fn cleanup(
 mod tests {
     use super::*;
     use xmla_rs::trace::ActivityId;
+
+    #[test]
+    fn uncertain_stop_unlocks_the_record_for_recovery_but_confirmed_deletion_forgets_it() {
+        let dir = std::env::temp_dir().join(ActivityId::new_v4().to_string());
+        fs::create_dir(&dir).unwrap();
+        let id = format!("xmla-rs-{}", ActivityId::new_v4());
+        let lease = Lease::create(&dir, &id).unwrap();
+        let timeout = xmla_rs::Error::TraceDeadline {
+            trace_id: Some(id.clone()),
+        };
+        assert_eq!(
+            release(lease, Err(timeout)).unwrap_err(),
+            crate::TRACE_DELETE_FAILED
+        );
+        let mut report = TraceCleanup::default();
+        let trace = TraceInfo {
+            id: id.clone(),
+            name: id.clone(),
+        };
+        clean(&dir, vec![trace], Some(&id), &mut report, |_| Ok(())).unwrap();
+        assert_eq!(report.removed, std::slice::from_ref(&id));
+        let lease = Lease::create(&dir, &id).unwrap();
+        release(lease, Err(xmla_rs::Error::TraceDeadline { trace_id: None })).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
 
     #[test]
     fn explicit_id_does_not_bypass_ownership_or_an_active_lock() {
