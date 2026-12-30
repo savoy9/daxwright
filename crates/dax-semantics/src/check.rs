@@ -248,7 +248,7 @@ impl Report {
                         format!("A Boolean filter in {} cannot use a measure directly. Use FILTER or calculate the value in a variable first.", f.name),
                     );
                 }
-                if let Some(expected) = wrong_type(b, f, i, arg) {
+                if let Some(expected) = wrong_type(b, f, i, arg, role) {
                     self.error(
                         "argument-type",
                         span(tree.trimmed_span(arg)),
@@ -505,13 +505,29 @@ fn bad_count(f: &Function, count: usize) -> Option<String> {
     Some(format!("{} expects {expected}; got {count}.", f.name))
 }
 
-fn wrong_type(b: &Bindings, f: &Function, index: usize, arg: NodeId) -> Option<&'static str> {
+fn wrong_type(
+    b: &Bindings,
+    f: &Function,
+    index: usize,
+    arg: NodeId,
+    role: Option<Kind>,
+) -> Option<&'static str> {
     // Do not infer types from scalar values or assume a table can't coerce
     // to a scalar. Only reject unambiguous shape mismatches.
+    let node = b.syntax.nodes[arg.index()].kind;
+    // Skipping WINDOW's FromType can shift an axis pair into To's position.
+    if matches!(node, N::AxisPair | N::SortDirection)
+        && !f.arguments.iter().take(index + 1).any(|a| a.skippable)
+    {
+        match role {
+            Some(Kind::Scalar) => return Some("a scalar expression"),
+            Some(Kind::Column) => return Some("a column reference"),
+            _ => {}
+        }
+    }
     if index != 0 {
         return None;
     }
-    let node = b.syntax.nodes[arg.index()].kind;
     match f.name {
         "SUM" | "AVERAGE" | "COUNT" | "DISTINCTCOUNT" | "COUNTBLANK" | "COUNTA"
             if matches!(

@@ -304,10 +304,7 @@ impl Binder<'_> {
         let mut row = match self.table(table) {
             Some(Target::QueryTable(id)) => {
                 let mut row = self.initializer(id, budget);
-                if let Some(visual) = &self.visual
-                    && visual.table == id
-                    && let Some(label) = visual.densify
-                {
+                if let Some(label) = self.visuals.get(&id).and_then(|v| v.densify) {
                     if self.kind(label) == N::LiteralExpression {
                         row.alias(self.value(label), label);
                     } else {

@@ -149,7 +149,7 @@ pub fn bind(model: &Model, text: &str, kind: SourceKind, table: Option<&str>) ->
         tree: &syntax,
         refs: references.iter().map(|r| (r.node, r)).collect(),
         definitions: Vec::new(),
-        visual: None,
+        visuals: HashMap::new(),
         rows: HashMap::new(),
         homes: HashMap::new(),
         roles: HashMap::new(),
@@ -183,7 +183,7 @@ struct Definition {
 }
 
 struct Visual {
-    table: NodeId,
+    clause: NodeId,
     densify: Option<NodeId>,
 }
 
@@ -193,7 +193,7 @@ struct Binder<'a> {
     tree: &'a ParseArena,
     refs: HashMap<NodeId, &'a Reference<'a>>,
     definitions: Vec<Definition>,
-    visual: Option<Visual>,
+    visuals: HashMap<NodeId, Visual>,
     rows: HashMap<NodeId, Shape>,
     homes: HashMap<NodeId, String>,
     roles: HashMap<NodeId, Kind>,
@@ -262,10 +262,23 @@ impl Binder<'_> {
         let children = |id| tree.children(id).iter().filter_map(|c| c.node());
         for section in children(root).filter(|&id| tree.nodes[id.index()].kind == N::DefineSection)
         {
+            let last = tree.declarations(section).last();
             for id in tree.declarations(section) {
                 let decl = tree.declaration(id).unwrap();
                 let target = match self.kind(id) {
-                    N::TableDefinition => Target::QueryTable(id),
+                    N::TableDefinition => {
+                        // Only a final shape belongs to the query rather than the table.
+                        let owner = if Some(id) == last { root } else { id };
+                        if let Some(clause) =
+                            children(owner).find(|&n| self.kind(n) == N::VisualShapeClause)
+                        {
+                            let densify = children(clause)
+                                .find(|&n| self.kind(n) == N::VisualDensifyClause)
+                                .and_then(|n| children(n).next());
+                            self.visuals.insert(id, Visual { clause, densify });
+                        }
+                        Target::QueryTable(id)
+                    }
                     N::ColumnDefinition => Target::QueryColumn(id),
                     N::MeasureDefinition => Target::QueryMeasure(id),
                     N::FunctionDefinition => Target::QueryFunction(id),
@@ -296,19 +309,11 @@ impl Binder<'_> {
                     target,
                 });
             }
-            // In dax-core the shape is a sibling of DEFINE, not part of the initializer.
-            if let Some(clause) = children(root).find(|&n| self.kind(n) == N::VisualShapeClause)
-                && let Some(table) = tree.declarations(section).last()
-                && self.kind(table) == N::TableDefinition
-            {
-                let densify = children(clause)
-                    .find(|&n| self.kind(n) == N::VisualDensifyClause)
-                    .and_then(|n| children(n).next());
-                self.visual = Some(Visual { table, densify });
-                let mut input = self.initializer(table, SHAPE_BUDGET);
-                input.visual_scope = true;
-                self.rows.insert(clause, input);
-            }
+        }
+        for (&table, visual) in &self.visuals {
+            let mut input = self.initializer(table, SHAPE_BUDGET);
+            input.visual_scope = true;
+            self.rows.insert(visual.clause, input);
         }
         if let Some(table) = table {
             self.homes.insert(root, table.into());
@@ -332,10 +337,8 @@ impl Binder<'_> {
                 let target = self.resolve_table(q, &table);
                 if self.kind(id) == N::ColumnDefinition {
                     let mut row = self.table_shape(&table, SHAPE_BUDGET);
-                    row.visual_scope = self
-                        .visual
-                        .as_ref()
-                        .is_some_and(|v| target == Target::QueryTable(v.table));
+                    row.visual_scope =
+                        matches!(target, Target::QueryTable(t) if self.visuals.contains_key(&t));
                     self.rows.insert(id, row);
                 }
                 self.record(q, target);
@@ -411,7 +414,7 @@ impl Binder<'_> {
             let mut role = slot
                 .zip(f)
                 .map_or(Kind::Unknown, |(i, f)| f.arguments[i].kind);
-            let visual_word = self.visual.is_some()
+            let visual_word = !self.visuals.is_empty()
                 && self.kind(arg) == N::IdentifierName
                 && f.is_some_and(|f| visual_keyword(f, index, &self.value(arg)));
             if visual_word {
