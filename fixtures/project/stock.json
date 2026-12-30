@@ -1,0 +1,9 @@
+{
+  "tables": [{ "name": "Item", "isHidden": false, "isCalculationGroup": false }],
+  "columns": [
+    { "table": "Item", "name": "RowId", "dataType": "int64", "isKey": true, "isHidden": false }
+  ],
+  "measures": [],
+  "relationships": [],
+  "caseSensitive": false
+}

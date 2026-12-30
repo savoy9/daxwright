@@ -35,6 +35,15 @@ fn read(path: &Path) -> Result<Schema, String> {
     Ok(schema)
 }
 
+pub fn load(path: &Path) -> Result<dax_model::Load, String> {
+    Ok(dax_model::Load {
+        model: read(path)?
+            .model()
+            .map_err(|e| format!("Invalid schema {}: {e}", path.display()))?,
+        diagnostics: vec![],
+    })
+}
+
 pub fn check(
     path: &Path,
     input: Check<'_>,
@@ -46,21 +55,29 @@ pub fn check(
             "A saved schema requires a query (--query or --file), not model definitions.".into(),
         );
     }
-    let load = dax_model::Load {
-        model: read(path)?
-            .model()
-            .map_err(|e| format!("Invalid schema {}: {e}", path.display()))?,
-        diagnostics: vec![],
+    let load = load(path)?;
+    let source = match &input {
+        Check::Files(files) => Source::DaxFile {
+            path: files[0].0.clone(),
+        },
+        _ => Source::Dax,
     };
+    let mut result = live::check_input(&load, input, coverage(strict), parameters);
+    note(&mut result, source, strict);
+    Ok(result)
+}
+
+fn coverage(strict: bool) -> Coverage {
+    if strict {
+        Coverage::StrictSchema
+    } else {
+        Coverage::Visible
+    }
+}
+
+fn note(result: &mut CommandResult, source: Source, strict: bool) {
     const NOTE: &str = "Saved schema: cannot check measure expressions, model functions, calendars or calculation items. Names may be hidden or stale.";
     if strict {
-        let source = match &input {
-            Check::Files(files) => Source::DaxFile {
-                path: files[0].0.clone(),
-            },
-            _ => Source::Dax,
-        };
-        let mut result = live::check_input(&load, input, Coverage::StrictSchema, parameters);
         result.diagnostics.push(Diagnostic {
             code: "schema-coverage".into(),
             severity: Severity::Info,
@@ -72,11 +89,37 @@ pub fn check(
             message: format!("Checked visible names only. {NOTE}"),
             fix: None,
         });
-        return Ok(result);
+    } else {
+        live::add_check_note(result, NOTE.into());
     }
-    let mut result = live::check_input(&load, input, Coverage::Visible, parameters);
-    live::add_check_note(&mut result, NOTE.into());
-    Ok(result)
+}
+
+pub fn project(force_strict: bool) -> Result<CommandResult, String> {
+    let mut project = crate::project::Project::discover()?;
+    let mut combined = None;
+    for file in project.selected()? {
+        let query = project.query(file)?;
+        let load = query.load.ok_or_else(|| {
+            format!(
+                "{}: a saved schema is required; syntax-only projects are not supported.",
+                query.path
+            )
+        })?;
+        let strict = force_strict || query.strict;
+        let result =
+            dax_semantics::check_with_coverage(load, Input::Query(&query.text), coverage(strict));
+        let mut result =
+            live::with_parameter_errors(result, query.bind(&mut Parameters::default()));
+        let source = Source::DaxFile { path: query.path };
+        for d in &mut result.diagnostics {
+            if d.span.source == Source::Dax {
+                d.span.source = source.clone();
+            }
+        }
+        note(&mut result, source, strict);
+        live::merge_check(&mut combined, result);
+    }
+    Ok(combined.expect("nonempty project selection"))
 }
 
 pub fn command(target: Target<'_>, mut args: &[String]) -> Result<CommandResult, String> {

@@ -26,6 +26,7 @@ pub use query::{Dax, Query};
 pub use rows::Catalog;
 pub use run::{Cancellation, DEFAULT_BUDGET, Replays, Runner, Sessions, TypedResult, run};
 pub use schema::Schema;
+pub use visible::data_type;
 #[cfg(test)]
 mod tests;
 

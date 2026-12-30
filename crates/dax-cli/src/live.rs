@@ -179,7 +179,7 @@ pub fn check_input(
     parameters: &Parameters,
 ) -> CommandResult {
     let check = |input| dax_semantics::check_with_coverage(load, input, coverage);
-    let (mut result, errors) = match input {
+    let (result, errors) = match input {
         Check::One(Input::Model) if !parameters.is_empty() => {
             return crate::refused("Parameters require query or expression input.".into());
         }
@@ -207,15 +207,7 @@ pub fn check_input(
                         combined.is_none()
                     }
                 });
-                if let Some(all) = &mut combined {
-                    all.truncated |= result.truncated;
-                    all.diagnostics.extend(result.diagnostics);
-                    if result.outcome.exit_code() > all.outcome.exit_code() {
-                        all.outcome = result.outcome;
-                    }
-                } else {
-                    combined = Some(result);
-                }
+                merge_check(&mut combined, result);
             }
             let errors = parameters.check_inputs(
                 files
@@ -225,6 +217,25 @@ pub fn check_input(
             (combined.expect("nonempty query file list"), errors)
         }
     };
+    with_parameter_errors(result, errors)
+}
+
+pub fn merge_check(combined: &mut Option<CommandResult>, result: CommandResult) {
+    if let Some(all) = combined {
+        all.truncated |= result.truncated;
+        all.diagnostics.extend(result.diagnostics);
+        if result.outcome.exit_code() > all.outcome.exit_code() {
+            all.outcome = result.outcome;
+        }
+    } else {
+        *combined = Some(result);
+    }
+}
+
+pub fn with_parameter_errors(
+    mut result: CommandResult,
+    errors: Vec<dax_contract::Diagnostic>,
+) -> CommandResult {
     if !errors.is_empty() {
         result.diagnostics.extend(errors);
         result.outcome = Outcome::Refused {

@@ -71,7 +71,7 @@ pub(super) fn query(c: &mut Connection, dax: &str) -> Result<xmla_rs::QueryResul
     Ok(result)
 }
 
-pub(super) fn data_type(kind: &str) -> Option<DataType> {
+pub fn data_type(kind: &str) -> Option<DataType> {
     match kind.to_ascii_lowercase().as_str() {
         "text" | "string" => Some(DataType::String),
         "integer" | "int64" => Some(DataType::Int64),

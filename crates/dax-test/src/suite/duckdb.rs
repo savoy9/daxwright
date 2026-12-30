@@ -1,5 +1,5 @@
 //! Synthetic inputs only. The worker never receives a model path, M or connection details.
-use super::{Case, Expect, Mode, Reply, Run, Suite, scalar_type};
+use super::{Case, Expect, Mode, Reply, Run, StructureColumns, Suite, scalar_type};
 use command_group::{CommandGroup, GroupChild};
 use dax_contract::{
     CommandResult, Outcome, QueryResult, ResultSet, ScalarType, Semantics, TestKind, TestReport,
@@ -171,21 +171,30 @@ fn body(expr: &Option<Expression>) -> Option<&str> {
     expr.as_ref().map(Expression::text)
 }
 
-fn expected_types(case: &Case) -> Json {
-    match &case.expect {
-        Expect::Value(v) => json!(scalar_type(v)),
-        Expect::Table { columns, .. }
-        | Expect::Snapshot(columns)
-        | Expect::Structure { columns, .. } => {
-            json!(
-                columns
+pub(super) fn expected_types(case: &Case) -> Json {
+    let columns = match &case.expect {
+        Expect::Value(v) => return json!(scalar_type(v)),
+        Expect::Table { columns, .. } | Expect::Snapshot(columns) => columns.as_slice(),
+        Expect::Structure {
+            columns: StructureColumns::Projection(outputs),
+            ..
+        } => {
+            return json!(
+                outputs
                     .iter()
-                    .map(|c| (&c.name, c.ty))
+                    .filter_map(|output| output.ty.map(|ty| (&output.name, ty)))
                     .collect::<BTreeMap<_, _>>()
-            )
+            );
         }
-        Expect::Error(_) => Json::Null,
-    }
+        Expect::Structure { columns, .. } => columns.required(),
+        Expect::Error(_) => return Json::Null,
+    };
+    json!(
+        columns
+            .iter()
+            .map(|c| (&c.name, c.ty))
+            .collect::<BTreeMap<_, _>>()
+    )
 }
 
 fn compiler_model(model: &Model) -> Result<Json, String> {
@@ -409,7 +418,9 @@ impl DuckDb {
             };
             let mut runnable = Vec::new();
             for (i, case) in suite.cases.iter().enumerate() {
-                if case.parameters.is_empty() {
+                if let Some(reason) = &case.blocked {
+                    report.cases[i] = case.result(TestVerdict::NotRun, reason);
+                } else if case.parameters.is_empty() {
                     runnable.push((i, case));
                 } else {
                     report.cases[i] = case.result(

@@ -16,12 +16,14 @@ mod live;
 mod matching;
 mod mcp;
 mod profile;
+mod project;
 mod schema;
 mod test;
 use live::{Check, Limits, Operation};
 
 const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>]
        daxwright check <schema.json> (--query <DAX|-> | --file <query.dax|folder>) [--parameters <JSON>] [--strict]
+       daxwright check --project [--strict]
        daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--timeout-ms <ms>]
        daxwright schema (--desktop <port> | --service <workspace URL> <model>) --case-sensitive <true|false> --output <schema.json> [--check] [--timeout-ms <ms>]
        daxwright lint <folder|query.dax> [--config <file>] [--rule <name> | --init]
@@ -33,7 +35,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder>]...
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright test <suite.json> [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
+       daxwright test <suite.json> [--project] [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) (--compare <DAX|-> | --compare-file <query.dax>) [--parameters <JSON>]... [--column <output key>]... [--filter <filter>]... [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -95,7 +97,7 @@ fn help(args: &[String]) -> bool {
     }
     match command.as_str() {
         "check" => println!(
-            "\nWith a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
+            "\n--project checks the nearest dax-interact.config.json with a saved schema per query. With a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
         ),
         "schema" => println!(
             "\nSave visible names and types for offline query checks. Confirm case sensitivity with the model owner. --check compares without writing. Review names before committing."
@@ -113,7 +115,10 @@ fn help(args: &[String]) -> bool {
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
         "fixture" => println!("\n{FIXTURE}"),
-        "run" | "test" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" => {
+        "test" => println!(
+            "\n--project uses scalar defaults and expected output columns from the nearest dax-interact.config.json for queryFile cases.\n{VIEW_AS}"
+        ),
+        "run" | "equiv" | "probe" | "explain" | "diverge" | "why_blank" => {
             println!("\n{VIEW_AS}");
         }
         _ => {}
@@ -270,6 +275,13 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let [command, source, args @ ..] = args else {
         return Err(USAGE.into());
     };
+    if command == "check" && source == "--project" {
+        return match args {
+            [] => schema::project(false),
+            [flag] if flag == "--strict" => schema::project(true),
+            _ => Err(USAGE.into()),
+        };
+    }
     if command == "lookup" && !source.starts_with("--") {
         let (mut kind, mut table, mut name, mut offset) = (None, None, None, None);
         for pair in args.chunks(2) {
@@ -599,13 +611,18 @@ fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
 }
 
 fn read_query(path: &Path) -> Result<String, String> {
+    require_query_path(path)?;
+    read_text(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))
+}
+
+fn require_query_path(path: &Path) -> Result<(), String> {
     if !path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("dax"))
     {
         return Err(format!("Expected a .dax file: {}", path.display()));
     }
-    read_text(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))
+    Ok(())
 }
 
 fn query_files(path: &Path) -> Result<Vec<(String, String)>, String> {

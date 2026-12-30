@@ -639,20 +639,25 @@ impl Suite {
             .iter()
             .filter(|case| case.query.is_some())
             .count();
-        for (query, (i, case)) in self
+        let mut query = offset;
+        for (i, case) in self
             .cases
             .iter()
             .enumerate()
             .filter(|(_, c)| c.kind == kind)
-            .enumerate()
         {
+            if let Some(reason) = &case.blocked {
+                report.cases[i] = case.result(TestVerdict::NotRun, reason);
+                continue;
+            }
             let reply = provider
                 .query(&case.query, &case.parameters)
                 .map_err(|e| format!("{}: {e}", case.id))?;
             let mut result = case.assess(reply, baselines.get(&i).copied())?;
             if result.verdict != TestVerdict::NotRun {
-                result.query = Some(offset + query);
+                result.query = Some(query);
             }
+            query += 1;
             if matches!(result.verdict, TestVerdict::Passed | TestVerdict::Failed) {
                 report.comparisons += 1;
             }
