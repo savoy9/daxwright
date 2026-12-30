@@ -61,6 +61,7 @@ pub enum Target {
 pub struct Diagnostic {
     pub code: &'static str,
     pub severity: Severity,
+    pub(crate) query_local: bool,
     /// Half-open UTF-8 bytes in the input, suitable for `Expression::file_span`.
     pub span: Range<usize>,
     pub message: String,
@@ -158,9 +159,25 @@ pub fn bind(model: &Model, text: &str, kind: SourceKind, table: Option<&str>) ->
         diagnostics: Vec::new(),
     };
     binder.collect(kind, table);
+    let mut forward = Vec::new();
     for reference in &references {
-        let target = binder.resolve(reference);
+        let mut target = binder.resolve(reference);
+        if let Target::QueryColumn(source) = target
+            && binder.roles.contains_key(&source)
+            && binder.refs.contains_key(&source)
+        {
+            if let Some(column) = binder.projection(source) {
+                target = column;
+            } else {
+                forward.push((reference.node, source));
+            }
+        }
         binder.record(reference.node, target);
+    }
+    for (id, source) in forward {
+        if let Some(column) = binder.projection(source) {
+            binder.record(id, column);
+        }
     }
     let Binder {
         targets,
@@ -369,6 +386,7 @@ impl Binder<'_> {
                             self.diagnostics.push(Diagnostic {
                                 code: "duplicate-variable",
                                 severity: Severity::Error,
+                                query_local: true,
                                 span: span.start as usize..span.end() as usize,
                                 message: format!("'{name}' is already declared in this scope."),
                                 suggestion: None,
@@ -391,20 +409,45 @@ impl Binder<'_> {
         id
     }
 
+    // WINDOW accepts omitted FromType and ToType both with and without an
+    // empty slot. The relation and every clause after it move together.
+    fn call_arguments(&self, call: NodeId, f: Option<&Function>) -> Vec<Option<NodeId>> {
+        let mut args: Vec<_> = self.tree.argument_slots(call).collect();
+        if f.is_some_and(|f| f.name == "WINDOW") {
+            for i in [1, 3] {
+                let Some(&Some(id)) = args.get(i) else {
+                    continue;
+                };
+                if self.kind(id) == N::IdentifierName {
+                    let word = self.value(id);
+                    if same(&word, "REL") || same(&word, "ABS") {
+                        continue;
+                    }
+                }
+                args.insert(i, None);
+            }
+        }
+        args
+    }
+
     fn call_scopes(&mut self, call: NodeId) {
         let Some(callee) = self.tree.callee(call) else {
             return;
         };
-        let args: Vec<_> = self.tree.argument_slots(call).collect();
         let f = self.builtin(callee);
+        let args = self.call_arguments(call, f);
         let iteration = f.map(Function::iteration);
+        let mut extensions = None;
         let mut grouping = matches!(iteration, Some(Iteration::Groups { table: Some(_), .. }))
             || f.is_some_and(|f| f.name == "GROUPBY");
         let mut possible_input = false;
         for (index, &arg) in args.iter().enumerate() {
             let Some(arg) = arg else { continue };
-            if self.kind(arg) == N::LiteralExpression {
+            if grouping && index > 0 && self.string_literal(arg) {
                 grouping = false;
+                if f.is_some_and(|f| f.name == "SUMMARIZE") {
+                    extensions = Some(index);
+                }
             }
             let slot = f.and_then(|f| match f.name {
                 "DATATABLE" if index + 1 < args.len() => Some(index % 2),
@@ -414,24 +457,30 @@ impl Binder<'_> {
             let mut role = slot
                 .zip(f)
                 .map_or(Kind::Unknown, |(i, f)| f.arguments[i].kind);
+            if args.len() == 1 && f.is_some_and(|f| matches!(f.name, "MIN" | "MAX")) {
+                role = Kind::Column;
+            }
             let visual_word = !self.visuals.is_empty()
                 && self.kind(arg) == N::IdentifierName
                 && f.is_some_and(|f| visual_keyword(f, index, &self.value(arg)));
             if visual_word {
                 role = Kind::Keyword;
             }
-            let operand = if matches!(role, Kind::DateSet | Kind::Calendar | Kind::Reference) {
-                self.unwrapped(arg)
-            } else {
-                arg
-            };
-            self.roles.insert(operand, role);
+            self.roles.insert(self.unwrapped(arg), role);
             if slot == Some(1)
                 && f.is_some_and(|f| f.name == "LOOKUPVALUE")
                 && let Some(result) = args[0]
             {
                 self.lookup_results
                     .insert(self.unwrapped(arg), self.unwrapped(result));
+            }
+            if let Some(start) = extensions
+                && index > start
+                && (index - start) % 2 == 1
+            {
+                self.roles.insert(self.unwrapped(arg), Kind::Scalar);
+                self.rows.insert(arg, self.grouping_row(&args[1..start]));
+                continue;
             }
             if index > 0 && (grouping || f.is_some_and(|f| f.name == "CONTAINS") && index % 2 == 1)
             {
@@ -703,9 +752,8 @@ fn visual_keyword(f: &Function, index: usize, name: &str) -> bool {
     {
         return false;
     }
-    rest.iter()
-        .take_while(|a| a.skippable)
-        .any(|a| match a.name {
+    for a in rest {
+        let matches = match a.name {
             "Ties" => same(name, "DENSE") || same(name, "SKIP"),
             "Axis" | "Relation" => same(name, "ROWS") || same(name, "COLUMNS"),
             "Blanks" => same(name, "DEFAULT") || same(name, "FIRST") || same(name, "LAST"),
@@ -713,7 +761,12 @@ fn visual_keyword(f: &Function, index: usize, name: &str) -> bool {
                 same(name, "HIGHESTPARENT") || same(name, "LOWESTPARENT") || same(name, "NONE")
             }
             _ => false,
-        })
+        };
+        if matches || !a.skippable {
+            return matches;
+        }
+    }
+    false
 }
 
 // Fold repeated slots only for a single trailing group. A signature with

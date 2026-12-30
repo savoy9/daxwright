@@ -228,11 +228,7 @@ impl Statement {
 }
 
 impl Spec {
-    fn prepare(self, load: &Load, visible_only: bool) -> Result<Case, String> {
-        let query = self.input.prepare(load, visible_only)?;
-        if let Some(error) = self.parameters.diagnostics(Dax::Query(&query)).first() {
-            return Err(error.message.clone());
-        }
+    fn validate_expectation(&self) -> Result<(Option<Regex>, Vec<usize>, Tolerance), String> {
         let mut error = None;
         let columns: &[Column] = match &self.expect {
             Expect::Value(value) => {
@@ -299,6 +295,15 @@ impl Spec {
             currency,
             ..Default::default()
         };
+        Ok((error, keys, tolerance))
+    }
+
+    fn prepare(self, load: &Load, visible_only: bool) -> Result<Case, String> {
+        let (error, keys, tolerance) = self.validate_expectation()?;
+        let query = self.input.prepare(load, visible_only)?;
+        if let Some(error) = self.parameters.diagnostics(Dax::Query(&query)).first() {
+            return Err(error.message.clone());
+        }
         Ok(Case {
             id: self.id,
             kind: self.kind,
@@ -307,7 +312,7 @@ impl Spec {
             expect: self.expect,
             error,
             keys,
-            ordered,
+            ordered: self.compare.ordered,
             tolerance,
         })
     }

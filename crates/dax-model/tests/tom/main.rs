@@ -92,7 +92,27 @@ fn check(id: &str, files: Vec<(String, String)>, oracle: Oracle, digest: bool) {
     for (key, fields) in oracle.model {
         expected.entry(key).or_default().extend(fields);
     }
-    let mut actual = facts::extract(&load.model).unwrap();
+    // The TOM snapshots predate escaped paths. Render just the compound
+    // names in their original notation, never expressions or descriptions.
+    let unescape = |s: &str| facts::unescape(&s.replace("~2", "="));
+    let mut actual = Facts::new();
+    for (key, mut fields) in facts::extract(&load.model).unwrap() {
+        let key = facts::unescape(&key);
+        for field in ["from", "to", "keys", "calculatedTableColumns", "levels"] {
+            if let Some(s) = fields.get_mut(field) {
+                *s = unescape(s);
+            }
+        }
+        if key == "order|tables"
+            && let Some(s) = fields.get_mut("value")
+        {
+            *s = unescape(s);
+        }
+        assert!(
+            actual.insert(key, fields).is_none(),
+            "{id}: ambiguous TOM key"
+        );
+    }
     if digest {
         for v in actual
             .values_mut()

@@ -7,6 +7,109 @@ const DISPATCH: &str = include_str!(
 );
 
 #[test]
+fn visibility_cannot_supply_a_missing_query_local_column() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for text in [
+        r#"DEFINE TABLE T = ROW("x",1) EVALUATE SELECTCOLUMNS(T,"v",T[Wrong])"#,
+        r#"DEFINE TABLE Panel = ROW("Port",2,"AllPorts",FALSE())
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Wrong] TOTAL [AllPorts] ORDER BY [Port] ASC
+        EVALUATE Panel"#,
+    ] {
+        let result = dax_semantics::check_with_visibility(&load, Input::Query(text), true);
+        assert!(
+            matches!(result.outcome, Outcome::Refused { .. }),
+            "{text}: {result:?}"
+        );
+        assert!(result.diagnostics.iter().any(|d| {
+            d.code == "unknown-member"
+                && d.severity == Severity::Error
+                && &text[d.span.start as usize..d.span.end as usize] == "[Wrong]"
+        }));
+    }
+}
+
+#[test]
+fn visibility_preserves_uncertainty_for_hidden_or_open_members() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for input in [
+        Input::Expression("[Hidden]"),
+        Input::Query(r#"DEFINE TABLE T = Dispatch EVALUATE SELECTCOLUMNS(T,"v",T[Hidden])"#),
+        Input::Query(r#"DEFINE TABLE T = ROW("x",1) EVALUATE SELECTCOLUMNS(T,"v",[Hidden])"#),
+    ] {
+        let result = dax_semantics::check_with_visibility(&load, input, true);
+        assert!(
+            matches!(result.outcome, Outcome::Degraded { .. }),
+            "{result:?}"
+        );
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "unknown-member" && d.severity == Severity::Warning)
+        );
+    }
+    let open = r#"DEFINE TABLE T = INFO.VIEW.COLUMNS() EVALUATE SELECTCOLUMNS(T,"v",T[Name])"#;
+    let result = dax_semantics::check_with_visibility(&load, Input::Query(open), true);
+    assert!(result.diagnostics.is_empty(), "{result:?}");
+}
+
+#[test]
+fn iterator_table_input_keeps_the_outer_row_context() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let text = r#"SUMX(ROW("n",Dispatch[Units]),[n])"#;
+    let bad = check(&load, Input::Expression(text));
+    assert_eq!(bad.diagnostics.len(), 1, "{bad:?}");
+    assert_eq!(bad.diagnostics[0].code, "no-row-context");
+    let good = format!("SUMX(Dispatch,{text})");
+    assert!(
+        check(&load, Input::Expression(&good))
+            .diagnostics
+            .is_empty()
+    );
+}
+
+#[test]
+fn format_strings_and_calculation_items_do_not_supply_a_row() {
+    let load = load_tmdl([(
+        "T.tmdl",
+        "table T\n\tcolumn N\n\tmeasure M = 1\n\t\tformatStringDefinition = FORMAT(T[N],\"0\")\n\
+         \tmeasure Valid = 1\n\t\tformatStringDefinition = FORMAT(SUM(T[N]),\"0\")\n\
+         table G\n\tcalculationGroup\n\t\tcalculationItem Copy = T[N]\n\
+         \t\tcalculationItem Valid = SUMX(T,T[N])\n",
+    )]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    let result = check(&load, Input::Model);
+    assert_eq!(result.diagnostics.len(), 2, "{result:?}");
+    assert!(
+        result
+            .diagnostics
+            .iter()
+            .all(|d| d.code == "no-row-context")
+    );
+}
+
+#[test]
+fn query_column_requires_a_row_as_a_value() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let text = "DEFINE COLUMN Dispatch[Test] = 1 EVALUATE { Dispatch[Test] }";
+    let result = check(&load, Input::Query(text));
+    assert_eq!(result.diagnostics.len(), 1, "{result:?}");
+    assert_eq!(result.diagnostics[0].code, "no-row-context");
+    let good =
+        "DEFINE COLUMN Dispatch[Test] = Dispatch[Units] EVALUATE {SUMX(Dispatch,Dispatch[Test])}";
+    assert!(check(&load, Input::Query(good)).diagnostics.is_empty());
+}
+
+#[test]
+fn query_column_is_not_a_table() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let text = "DEFINE COLUMN Dispatch[Test] = 1 EVALUATE { COUNTROWS(Dispatch[Test]) }";
+    let result = check(&load, Input::Query(text));
+    assert_eq!(result.diagnostics.len(), 1, "{result:?}");
+    assert_eq!(result.diagnostics[0].code, "argument-type");
+}
+
+#[test]
 fn service_builtins_missing_from_discover() {
     let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
     for text in [

@@ -10,7 +10,7 @@ pub fn add_plan(plan: &mut Plan, sub: i64, text: &str, details: bool) -> Result<
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         *lines += 1;
         plan.cache_nodes += usize::from(line.starts_with("Cache:"));
-        if let Some((_, records)) = line.split_once("#Records=")
+        if let Some((prefix, records)) = line.split_once("#Records=")
             && let Ok(n) = records
                 .split(|c: char| !c.is_ascii_digit())
                 .next()
@@ -18,12 +18,14 @@ pub fn add_plan(plan: &mut Plan, sub: i64, text: &str, details: bool) -> Result<
                 .parse()
         {
             plan.max_records = Some(plan.max_records.unwrap_or(0).max(n));
-            if details
-                && sub == 2
-                && let Some((operator, _)) = line.split_once(':')
-                && !operator.is_empty()
-                && operator.len() <= 128
-            {
+            if details && sub == 2 {
+                let Some((operator, _)) = prefix
+                    .split_once(':')
+                    .filter(|(name, _)| !name.is_empty() && name.len() <= 128)
+                else {
+                    plan.more_operators = true;
+                    continue;
+                };
                 let top = &mut plan.top_operators;
                 let index = top.partition_point(|op| op.records >= n);
                 top.insert(
@@ -275,6 +277,21 @@ mod tests {
         assert_eq!(plan.cache_nodes, 30_000);
         assert_eq!(plan.max_records, Some(4321));
         assert!(serde_json::to_string(&plan).unwrap().len() < 128);
+    }
+
+    #[test]
+    fn a_counted_but_unnamed_operator_makes_details_incomplete() {
+        for name in [
+            "no separator".into(),
+            ":".into(),
+            format!("{}:", "x".repeat(129)),
+        ] {
+            let mut plan = Plan::default();
+            add_plan(&mut plan, 2, &format!("{name} #Records=2"), true).unwrap();
+            assert!(plan.more_operators);
+            assert!(plan.top_operators.is_empty());
+            assert_eq!(plan.max_records, Some(2));
+        }
     }
 
     #[test]

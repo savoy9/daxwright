@@ -44,15 +44,13 @@ impl Analysis {
         });
         // Item nodes have metadata spans, not DAX spans. Bind their original
         // measure reference, skipping the other items in the same stack.
-        let mut site = &self.nodes[at];
+        let mut index = at;
         if matches!(row, Some(RowStep::Application | RowStep::Lower(..))) {
-            while !self
-                .operations
-                .contains_key(site.path.last().ok_or_else(unsupported)?)
-            {
-                site = &self.nodes[site.parent.ok_or_else(unsupported)?];
+            while matches!(self.operations[index], context::Operation::Item) {
+                index = self.nodes[index].parent.ok_or_else(unsupported)?;
             }
         }
+        let site = &self.nodes[index];
         let mut sites = vec![site];
         let mut parent = site.parent;
         while let Some(i) = parent {
@@ -111,14 +109,52 @@ impl Analysis {
                 ));
                 args.push(q.raw(*col));
             }
-            args.extend(self.visual.filters.iter().map(|&id| q.raw(id)));
+            args.extend(groups.summary_filters.iter().map(|&id| q.raw(id)));
             let original = q.raw(target);
             let channel =
                 format!(r#""{prefix}keep",1,"{prefix}root",{original},"{prefix}",{value}"#);
             args.push(&channel);
+            let mut grain = format!("SUMMARIZECOLUMNS({})", args.join(","));
+            let tree = &q.bindings.syntax;
+            let mut bindings = String::new();
+            let mut inner = target;
+            // A shared core and its callers can each introduce local VARs.
+            // Restore them at their original depth, not as query definitions.
+            for (i, site) in std::iter::once(target)
+                .chain(groups.calculations.iter().copied())
+                .enumerate()
+            {
+                if site != target {
+                    // A DEFINE variable was evaluated before its consumer's
+                    // filters. Keep that boundary even in the new EVALUATE.
+                    if !q.range(site).contains(&q.range(inner).start) {
+                        let name = format!("{prefix}grain{}", i - 1);
+                        bindings.push_str(&format!("VAR {name} = ({grain})\nRETURN "));
+                        grain = name;
+                    }
+                    let first = *q.args(site).first().ok_or_else(unsupported)?;
+                    let tail = &q.text[q.range(first).end..q.range(site).end];
+                    grain = format!("CALCULATETABLE({grain}{tail}");
+                }
+                inner = site;
+                let mut child = site;
+                for parent in tree.ancestors_and_self(site).skip(1) {
+                    if groups.calculations.contains(&parent) {
+                        break;
+                    }
+                    if q.kind(parent) == N::VariableExpression {
+                        let prefix = &q.text[q.range(parent).start..q.range(child).start];
+                        if tree.return_expression(parent) == Some(child) {
+                            grain.insert_str(0, prefix);
+                        } else if !prefix.trim().is_empty() {
+                            grain = format!("{prefix}\nRETURN {grain}");
+                        }
+                    }
+                    child = parent;
+                }
+            }
             let mut plan = self.project(String::new(), String::new(), vec![], 0);
-            plan.dax
-                .push_str(&format!("\nEVALUATE SUMMARIZECOLUMNS({})", args.join(",")));
+            plan.dax.push_str(&format!("\nEVALUATE {bindings}{grain}"));
             return Ok(Some(Proof {
                 plan,
                 result: self.visual.result,
@@ -419,6 +455,17 @@ impl Scan<'_> {
                         ("CALCULATE" | "CALCULATETABLE", 0) => {
                             expr.text = format!(
                                 "CALCULATE({}{}",
+                                expr.text,
+                                &b.text[b.range(child).end..b.range(parent).end]
+                            );
+                        }
+                        (_, 0)
+                            if lookup(name).is_some_and(|f| {
+                                f.filter_effect() == dax_semantics::FilterEffect::Period
+                            }) =>
+                        {
+                            expr.text = format!(
+                                "{name}({}{}",
                                 expr.text,
                                 &b.text[b.range(child).end..b.range(parent).end]
                             );

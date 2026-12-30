@@ -45,6 +45,168 @@ fn clean(b: &Bindings, text: &str) {
 }
 
 #[test]
+fn min_max_overloads_bind_columns_and_scalars_separately() {
+    let text = "DEFINE TABLE T = ROW(\"n\",2) MEASURE T[Units] = 11 MEASURE Dispatch[Test] = MAX([Units])+MIN([Units])+MAX([Units],0)+MIN(0,[Units]) EVALUATE { [Test] }";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    assert!(matches!(
+        refs(&b, text, "[Units]")[..],
+        [
+            Target::Column { .. },
+            Target::Column { .. },
+            Target::QueryMeasure(_),
+            Target::QueryMeasure(_)
+        ]
+    ));
+}
+
+#[test]
+fn column_or_table_arguments_do_not_depend_on_a_measure() {
+    let load = load_tmdl([(
+        "Clock.tmdl",
+        "table Clock\n\tcolumn Stamp\n\t\tdataType: dateTime\n",
+    )]);
+    let text = r#"DEFINE TABLE T = ROW("n",2) MEASURE T[Stamp] = 11
+        MEASURE Clock[Test] = COUNTROWS(VALUES([Stamp]))+COUNTROWS(DISTINCT([Stamp]))+COUNTROWS(DATESYTD([Stamp]))
+        EVALUATE { [Test] }"#;
+    let b = bind_query(&load.model, text);
+    clean(&b, text);
+    assert_eq!(
+        refs(&b, text, "[Stamp]"),
+        [&Target::Column {
+            table: "Clock".into(),
+            name: "Stamp".into()
+        }; 3]
+    );
+}
+
+#[test]
+fn summarize_extensions_see_only_the_grouping_row() {
+    let text = r#"EVALUATE SUMMARIZE(Dispatch,Dispatch[Sku],"Copy",[Sku],"Again",[Sku])"#;
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    assert_eq!(
+        refs(&b, text, "[Sku]"),
+        [refs(&b, text, "Dispatch[Sku]")[0]; 2]
+    );
+    let bad = text.replace("\"Again\",[Sku]", "\"Again\",[Copy]");
+    assert_eq!(
+        bind_query(&model(), &bad).diagnostics[0].code,
+        "unknown-member"
+    );
+}
+
+#[test]
+fn known_measures_on_open_tables_are_not_unresolved_columns() {
+    let load = load_tmdl([(
+        "T.tmdl",
+        "table T\n\tmeasure M = 1\n\tpartition T = calculated\n\t\tsource = INFO.VIEW.COLUMNS()\n",
+    )]);
+    assert!(!load.has_errors());
+    let b = bind_expression(&load.model, "T[M]");
+    assert_eq!(b.measures().count(), 1);
+    let text = "DEFINE TABLE T = INFO.VIEW.COLUMNS() MEASURE T[M] = 1 EVALUATE {T[M]}";
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    assert!(matches!(refs(&b, text, "T[M]")[0], Target::QueryMeasure(_)));
+}
+
+#[test]
+fn row_qualifiers_do_not_invent_query_table_declarations() {
+    let text = r#"SUMX(ROW("X[A]",2),X[A])+SUMX(Dispatch,''[Units])"#;
+    let b = bind_expression(&model(), text);
+    clean(&b, text);
+    let qualifiers: Vec<_> = b
+        .syntax
+        .references(text)
+        .filter_map(|r| b.syntax.qualified_name(r.node))
+        .map(|(q, _)| b.target(q))
+        .collect();
+    assert_eq!(qualifiers, [Some(&Target::Unresolved); 2]);
+}
+
+#[test]
+fn values_preserves_query_column_identity() {
+    for text in [
+        r#"DEFINE TABLE T = ROW("n",2) EVALUATE {SUMX(VALUES(T[n]),[n])}"#,
+        r#"DEFINE VAR x = SUMX(S,[n]) TABLE S = VALUES(T[n]) TABLE T = ROW("n",2) EVALUATE {x}"#,
+    ] {
+        let b = bind_query(&model(), text);
+        clean(&b, text);
+        assert_eq!(refs(&b, text, "T[n]"), refs(&b, text, "[n]"));
+    }
+}
+
+#[test]
+fn summarizecolumns_filter_does_not_project_fields() {
+    for filter in [
+        "FILTER(Dispatch,TRUE())",
+        "Dispatch",
+        "NONVISUAL(TREATAS({1},Dispatch[Units]))",
+    ] {
+        let text = format!("SUMX(SUMMARIZECOLUMNS(Dispatch[Sku],{filter}),[Billed])");
+        let b = bind_expression(&model(), &text);
+        clean(&b, &text);
+        assert_eq!(b.measures().count(), 1);
+    }
+    let text = r#"SUMX(SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Dispatch[Sku],"sub")),[sub])"#;
+    let b = bind_expression(&model(), text);
+    assert!(b.diagnostics.is_empty());
+    assert_eq!(refs(&b, text, "[sub]"), [&Target::Unresolved]);
+}
+
+#[test]
+fn window_with_skipped_types_uses_its_relation() {
+    for bounds in ["-1,0", "1,ABS,0", "-1,0,REL", "-1,,0,", "1,ABS,0,REL"] {
+        let text = format!(
+            r#"EVALUATE VAR t=ADDCOLUMNS(Dispatch,"@n",[Units]+1) RETURN SELECTCOLUMNS(WINDOW({bounds},t,ORDERBY([@n])),[@n])"#
+        );
+        let b = bind_query(&model(), &text);
+        clean(&b, &text);
+        assert!(
+            matches!(refs(&b, &text, "[@n]")[..], [Target::QueryColumn(a), Target::QueryColumn(b)] if a==b)
+        );
+    }
+}
+
+#[test]
+fn treatas_preserves_home_column_identity() {
+    let text = "SUMX(TREATAS({1},[Units]),[Units])";
+    let b = bind(&model(), text, SourceKind::Measure, Some("Dispatch"));
+    clean(&b, text);
+    assert!(
+        refs(&b, text, "[Units]")
+            .iter()
+            .all(|t| matches!(t, Target::Column { .. }))
+    );
+}
+
+#[test]
+fn visual_clauses_use_the_visual_input() {
+    let text = r#"DEFINE COLUMN Panel[Place] = RANK(DENSE,ORDERBY([Fee]),PARTITIONBY([Typo]))
+        TABLE Panel = ROW("Port",2,"AllPorts",FALSE(),"Fee",4)
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Port] TOTAL [AllPorts] ORDER BY [Port] ASC
+        EVALUATE Panel"#;
+    let b = bind_query(&model(), text);
+    assert_eq!(b.diagnostics.len(), 1);
+    assert_eq!(b.diagnostics[0].code, "unknown-member");
+    assert_eq!(&text[b.diagnostics[0].span.clone()], "[Typo]");
+}
+
+#[test]
+fn visual_navigation_accepts_an_axis_without_an_expression() {
+    let text = r#"DEFINE COLUMN Panel[Place] = CALCULATE([Fee],COLLAPSEALL(ROWS),EXPANDALL(COLUMNS))
+        TABLE Panel = ROW("Port",2,"AllPorts",FALSE(),"Fee",4)
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Port] TOTAL [AllPorts] ORDER BY [Port] ASC
+        EVALUATE Panel"#;
+    let b = bind_query(&model(), text);
+    clean(&b, text);
+    for axis in ["ROWS", "COLUMNS"] {
+        assert_eq!(refs(&b, text, axis), [&Target::Keyword]);
+    }
+}
+
+#[test]
 fn desktop_witnesses() {
     let model = model();
     for text in include_str!("binding.dax")

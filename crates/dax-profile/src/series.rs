@@ -24,13 +24,10 @@ pub fn run(
             for job in pending {
                 match collect(job) {
                     Ok(run) => runs.push(run),
-                    Err(reason) => {
-                        runs.push(Run::Failed { cache, reason });
-                        break;
-                    }
+                    Err(reason) => return (runs, Some(reason)),
                 }
             }
-            runs
+            (runs, None)
         });
         let mut attempts = Vec::new();
         // Reverse each pass to balance drift, rotating larger groups between pairs.
@@ -61,15 +58,22 @@ pub fn run(
             }
         }
         drop(send);
-        let mut runs = reader.join().unwrap().into_iter();
+        let (runs, lost) = reader.join().unwrap();
+        let mut runs = runs.into_iter();
         attempts
             .into_iter()
             .map(|(index, failure)| {
                 // Once a boundary is lost, even an already-issued suffix is unsafe.
                 let run = runs.next().unwrap_or_else(|| Run::Failed {
                     cache,
-                    reason: failure
-                        .unwrap_or_else(|| "Trace lost before this run could be verified.".into()),
+                    reason: match (&lost, failure) {
+                        (Some(trace), Some(issue)) => format!("{trace} {issue}"),
+                        (Some(trace), None) => trace.clone(),
+                        (None, Some(issue)) => issue,
+                        (None, None) => {
+                            unreachable!("every issued job has a result or a trace error")
+                        }
+                    },
                 });
                 (index, run)
             })
@@ -111,7 +115,7 @@ mod tests {
                     }
                     read.push((pending.rows.unwrap(), pending.id));
                     if read.len() == 2 {
-                        return Err("lost".into());
+                        return Err("lost boundary".into());
                     }
                     Ok(Run::Failed {
                         cache: Cache::Warm,
@@ -123,11 +127,9 @@ mod tests {
         assert_eq!(read, issued[..2]);
         assert_eq!(runs.iter().map(|r| r.0).collect::<Vec<_>>(), [0, 1, 1, 0]);
         assert!(matches!(&runs[0].1, Run::Failed { reason, .. } if reason == "invalid metrics"));
-        assert!(matches!(&runs[1].1, Run::Failed { reason, .. } if reason == "lost"));
-        assert!(
-            runs[2..]
-                .iter()
-                .all(|(_, r)| matches!(r, Run::Failed { .. }))
-        );
+        assert!(matches!(&runs[1].1, Run::Failed { reason, .. } if reason == "lost boundary"));
+        assert!(runs[2..].iter().all(
+            |(_, r)| matches!(r, Run::Failed { reason, .. } if reason.contains("lost boundary"))
+        ));
     }
 }

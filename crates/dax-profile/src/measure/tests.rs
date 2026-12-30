@@ -66,6 +66,51 @@ fn missing_work_is_not_a_zero_even_when_other_scans_survive() {
 }
 
 #[test]
+fn explicit_zero_metrics_allow_absent_storage_events_but_positive_work_does_not() {
+    let mut events = sample(100);
+    events[4].text = Some(
+        r#"{"durationMs":100,"totalCpuTimeMs":100,"vertipaqJobCpuTimeMs":0,"directQueryTotalTimeMs":0,"directQueryRequestCount":0}"#,
+    );
+    assert_eq!(measured(&events).scans, 0);
+    for metrics in [
+        r#"{"durationMs":100,"totalCpuTimeMs":100,"vertipaqJobCpuTimeMs":1}"#,
+        r#"{"durationMs":100,"totalCpuTimeMs":100,"directQueryTotalTimeMs":1}"#,
+    ] {
+        events[4].text = Some(metrics);
+        assert!(measure(&events, Cache::Warm, Some(1)).is_err());
+    }
+}
+
+#[test]
+fn storage_must_fit_the_query_within_timer_resolution() {
+    let mut events = sample(100);
+    events.push(event(DirectQueryEnd, 0, 10, 200, 0));
+    assert!(measure(&events, Cache::Cold, Some(1)).is_err());
+    events[5] = event(DirectQueryEnd, 0, -17, 90, 0);
+    assert!(measure(&events, Cache::Cold, Some(1)).is_err());
+    events[5] = event(DirectQueryEnd, 0, -16, 116, 0);
+    assert_eq!(measured(&events).se_ms, 100);
+}
+
+#[test]
+fn overlapping_storage_engines_share_elapsed_time_but_not_cpu_or_source_waits() {
+    let mut events = sample(100);
+    events[4].text = Some(
+        r#"{"durationMs":100,"totalCpuTimeMs":100,"vertipaqJobCpuTimeMs":20,"directQueryTotalTimeMs":40,"directQueryRequestCount":2}"#,
+    );
+    for start in [10, 60] {
+        events.extend([
+            event(VertiPaqSeQueryEnd, INTERNAL, start, start + 20, 10),
+            event(VertiPaqSeQueryEnd, SCAN, start, start + 20, 10),
+            event(DirectQueryEnd, 0, start + 10, start + 30, 0),
+        ]);
+    }
+    let t = measured(&events);
+    assert_eq!((t.se_ms, t.fe_ms), (60, 40));
+    assert_eq!((t.vertipaq_cpu_ms, t.direct_query_ms), (20, 40));
+}
+
+#[test]
 fn cached_scan_still_needs_a_cache_match_and_a_measured_cpu() {
     let mut events = sample(100);
     events[2].text = Some("Cache: #Records=1");

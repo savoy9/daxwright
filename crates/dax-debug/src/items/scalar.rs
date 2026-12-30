@@ -179,7 +179,7 @@ pub(super) fn iterator(model: &Model, a: &Analysis, call: &Call) -> Option<Analy
     let original = &a.nodes[call.start..call.end];
     if call.depth != 0
         || !matches!(
-            a.operations.get(original[0].path.last()?),
+            a.operations.get(call.start),
             Some(context::Operation::Call(name, n)) if support::rows(name, *n).item
         )
     {
@@ -223,9 +223,9 @@ pub(super) fn iterator(model: &Model, a: &Analysis, call: &Call) -> Option<Analy
     }
     // Each measure reference becomes exactly one CALCULATE around its
     // original children. Require the same ordered tree, not a text match.
-    for (old, new) in original.iter().zip(&inline.nodes) {
-        let before = a.operations.get(old.path.last()?)?;
-        let after = inline.operations.get(new.path.last()?)?;
+    for (i, (old, new)) in original.iter().zip(&inline.nodes).enumerate() {
+        let before = &a.operations[call.start + i];
+        let after = &inline.operations[i];
         if old.parent != new.parent
             || !matches!(
                 (before, after),

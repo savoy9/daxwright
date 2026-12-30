@@ -4,6 +4,7 @@ use dax_core::{NodeKind, TokenKind};
 use dax_live::{Dax, Edits, LiveModel, Query};
 use dax_model::Model;
 use dax_semantics::{Target, bind_query};
+use std::collections::HashSet;
 
 const INVALID: &str = "Expected a read-only DAX query with complete EVALUATE statements.";
 const PROJECTION: &str = "Specify one unique projected alias or direct measure reference in ROW, SUMMARIZECOLUMNS, SUMMARIZE, SELECTCOLUMNS or ADDCOLUMNS. Keep at least one output.";
@@ -13,12 +14,12 @@ const PROJECTION: &str = "Specify one unique projected alias or direct measure r
 struct Projection<'a> {
     alias: String,
     body: &'a str,
-    remove: Option<std::ops::Range<u32>>,
+    remove: Result<std::ops::Range<u32>, &'static str>,
 }
 
 impl Projection<'_> {
     fn omit(&self, text: &str) -> Result<String, String> {
-        let range = self.remove.as_ref().ok_or(PROJECTION)?;
+        let range = self.remove.clone()?;
         let mut query = text.to_owned();
         query.replace_range(range.start as usize..range.end as usize, "");
         Ok(query)
@@ -28,6 +29,14 @@ impl Projection<'_> {
 fn projections(text: &str, rank: bool) -> Result<Vec<Projection<'_>>, String> {
     let b = bind_query(&Model::default(), text);
     let tree = &b.syntax;
+    // Match the declaration, not its spelling: two tables can both project "x".
+    let required: HashSet<_> = tree
+        .references(text)
+        .filter_map(|r| match b.target(r.node) {
+            Some(Target::QueryColumn(id)) => Some(*id),
+            _ => None,
+        })
+        .collect();
     let mut outputs = Vec::new();
     let mut evaluations = 0;
     for statement in tree
@@ -66,10 +75,10 @@ fn projections(text: &str, rank: bool) -> Result<Vec<Projection<'_>>, String> {
             "SUMMARIZE" | "SELECTCOLUMNS" | "ADDCOLUMNS" => 1,
             _ => continue,
         };
-        let args: Vec<_> = tree.arguments(call).map(|a| tree.trimmed_span(a)).collect();
+        let args: Vec<_> = tree.arguments(call).collect();
         let mut i = minimum;
         while i + 1 < args.len() {
-            let alias = args[i];
+            let alias = tree.trimmed_span(args[i]);
             let Some(token) = tree
                 .tokens
                 .iter()
@@ -78,13 +87,15 @@ fn projections(text: &str, rank: bool) -> Result<Vec<Projection<'_>>, String> {
                 i += 1;
                 continue;
             };
-            let body = args[i + 1];
+            let body = tree.trimmed_span(args[i + 1]);
             let remove = if args.len() == minimum + 2 {
-                None
+                Err("Cannot remove the only output.")
+            } else if required.contains(&args[i]) {
+                Err("Cannot remove an output referenced elsewhere in the query.")
             } else if let Some(next) = args.get(i + 2) {
-                Some(alias.start..next.start)
+                Ok(alias.start..tree.trimmed_span(*next).start)
             } else {
-                Some(args[i - 1].end()..body.end())
+                Ok(tree.trimmed_span(args[i - 1]).end()..body.end())
             };
             outputs.push(Projection {
                 alias: token.value_text(text).into_owned(),
@@ -150,12 +161,10 @@ pub fn prepare<'a>(
             let mut columns = Vec::new();
             for output in projections(query, true)? {
                 let mut column = ColumnCost::default();
-                if output.remove.is_none() {
-                    column.reason = Some("Cannot remove the only output.".into());
-                } else if versions.len() >= max_versions {
+                if versions.len() >= max_versions {
                     column.reason = Some("Not tried: query budget too small.".into());
                 } else {
-                    match prepare(&output.omit(query)?, &edits) {
+                    match output.omit(query).and_then(|q| prepare(&q, &edits)) {
                         Ok(q) => versions.push((columns.len() + 1, q)),
                         Err(reason) => column.reason = Some(reason),
                     }
@@ -210,6 +219,17 @@ mod tests {
     }
 
     #[test]
+    fn cannot_drop_a_column_needed_by_an_outer_iterator() {
+        for query in [
+            r#"EVALUATE TOPN(1, ROW("x", 1, "y", 2), [x])"#,
+            r#"DEFINE VAR t = ROW("x", 1, "y", 2) EVALUATE FILTER(t, [x] > 0)"#,
+        ] {
+            assert!(without(query, "x").is_err());
+            assert!(without(query, "y").is_ok());
+        }
+    }
+
+    #[test]
     fn ranking_keeps_shared_measures_separate_and_names_untried_outputs() {
         let request = Request {
             parameters: &Default::default(),
@@ -237,5 +257,14 @@ mod tests {
         );
         assert_eq!(plan.columns[2].column, "c");
         assert!(plan.columns[2].reason.as_ref().unwrap().contains("budget"));
+        let plan = prepare(&request, None, 4).unwrap();
+        assert_eq!(plan.versions.len(), 3);
+        assert!(
+            plan.columns[2]
+                .reason
+                .as_ref()
+                .unwrap()
+                .contains("referenced")
+        );
     }
 }

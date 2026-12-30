@@ -40,9 +40,8 @@ fn properties(model: &Model) -> Result<BTreeMap<Object, Facts>, String> {
     }
     let mut result = BTreeMap::<Object, Facts>::new();
     for (key, mut fields) in facts {
-        // TOM fact keys separate parent and child names with '|'. Do not
-        // guess which object changed if a composite key is ambiguous.
-        let parts: Vec<_> = key.split('|').collect();
+        let names: Vec<_> = key.split('|').map(facts::unescape).collect();
+        let parts: Vec<_> = names.iter().map(String::as_str).collect();
         let owner = match parts.as_slice() {
             ["order", "tables"] => continue,
             ["model"] => object("model", None, "model"),
@@ -71,4 +70,22 @@ fn properties(model: &Model) -> Result<BTreeMap<Object, Facts>, String> {
         result.entry(owner).or_default().insert(key, fields);
     }
     Ok(result)
+}
+
+#[test]
+fn changed_names_round_trip_into_the_reference_index() {
+    let load = |n| {
+        let text =
+            format!("table 'T~1|A'\n\tmeasure 'M~0|N' = {n}\n\tmeasure Caller = [M~0|N]+1\n");
+        let load = dax_model::load_tmdl([("T.tmdl", text.as_str())]);
+        assert!(!load.has_errors(), "{:?}", load.diagnostics);
+        load.model
+    };
+    let model = load(2);
+    let changes = changes(&load(1), &model).unwrap();
+    assert_eq!(changes.len(), 1);
+    let root = &changes[0].object;
+    assert_eq!(root, &object("measure", Some("T~1|A"), "M~0|N"));
+    let report = super::ReferenceIndex::new(&model).dependents(std::slice::from_ref(root));
+    assert_eq!(report.dependents[0].object.name, "Caller");
 }

@@ -42,7 +42,12 @@ struct Dependencies {
 }
 
 impl Dependencies {
-    fn inspect(&mut self, model: &Model, roots: &[(&str, SourceKind)]) -> Result<(), String> {
+    fn inspect(
+        &mut self,
+        model: &Model,
+        roots: &[(&str, SourceKind)],
+        excluded: Option<&Edits<'_>>,
+    ) -> Result<(), String> {
         let mut pending: Vec<_> = roots
             .iter()
             .map(|&(text, kind)| (text, kind, None))
@@ -55,6 +60,12 @@ impl Dependencies {
             }
             for r in b.syntax.references(text) {
                 match b.target(r.node) {
+                    Some(target) if excluded.is_some_and(|edits| edits.overrides(target)) => {
+                        return Err(format!(
+                            "Comparison filters and custom queries must not depend on edited definitions such as '{}'.",
+                            r.name
+                        ));
+                    }
                     Some(Target::Table(t)) => {
                         self.tables.insert(t.clone());
                     }
@@ -190,7 +201,7 @@ pub(crate) fn plan<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'
     {
         return Err("Cannot exclude calculation items that change the selected measure.".into());
     }
-    contexts(live, request)
+    contexts(live, request, false)
 }
 
 /// The debugger checks active items during replay and traces only the requested
@@ -199,12 +210,16 @@ pub fn debug_pair(live: &LiveModel, request: &Request<'_>) -> Result<[String; 2]
     if request.columns.len() > 4 {
         return Err("Supply at most four columns per comparison.".into());
     }
-    let plan = contexts(live, request)?;
+    let plan = contexts(live, request, true)?;
     let (left, right) = &plan.subjects[0];
     Ok([left, right].map(|s| generate(&plan.columns, &request.filters, s, false).0))
 }
 
-fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, String> {
+fn contexts<'a>(
+    live: &LiveModel,
+    request: &Request<'a>,
+    subject_only: bool,
+) -> Result<Plan<'a>, String> {
     if live.visible_only() {
         return Err("Choosing comparison contexts requires measure expressions and relationship definitions. Check Write permission.".into());
     }
@@ -243,11 +258,14 @@ fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, Str
                 return Err("The requested measure is not affected by these edits.".into());
             }
             subjects.sort_by_key(|(s, _)| (s != &first, s.clone()));
+            if subject_only {
+                subjects.truncate(1);
+            }
             (edits, subjects, &folder.model)
         }
     };
     for (side, right) in [(model, false), (other, true)] {
-        let mut roots: Vec<_> = subjects
+        let roots: Vec<_> = subjects
             .iter()
             .map(|(a, b)| {
                 (
@@ -256,13 +274,18 @@ fn contexts<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, Str
                 )
             })
             .collect();
-        roots.extend(request.filters.iter().map(|&s| (s, SourceKind::Expression)));
+        deps.inspect(side, &roots, None)?;
+        let mut context: Vec<_> = request
+            .filters
+            .iter()
+            .map(|&s| (s, SourceKind::Expression))
+            .collect();
         let custom;
         if let Some(template) = request.query {
             custom = substitute(template, "1")?;
-            roots.push((&custom, SourceKind::Query));
+            context.push((&custom, SourceKind::Query));
         }
-        deps.inspect(side, &roots)?;
+        deps.inspect(side, &context, Some(&edits))?;
     }
     let columns = if request.columns.is_empty() {
         let mut found = deps.choose(model);

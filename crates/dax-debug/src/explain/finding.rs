@@ -71,15 +71,14 @@ impl Tree {
             if let Some(parent) = node.parent {
                 steps[parent].children.push(i);
             }
-            let op = analysis
-                .operations
-                .get(node.path.last().unwrap())
-                .cloned()
-                .unwrap_or(Operation::Item);
+            let at = tree.start + i;
+            let op = analysis.operations[at].clone();
             steps.push(Step {
                 node,
                 op,
-                applied_filter: analysis.source(i).is_some_and(rows::Source::applied_filter),
+                applied_filter: analysis
+                    .source(at)
+                    .is_some_and(rows::Source::applied_filter),
                 children: vec![],
                 sample: None,
             });

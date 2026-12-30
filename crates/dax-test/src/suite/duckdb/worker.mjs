@@ -213,6 +213,45 @@ function guard(expressions, physicalDates) {
     // MIN and the offset may be in different definitions, or hidden by a comparison.
     if (readsDate && /\bMIN\s*\(/i.test(text) && /[+-]/.test(text))
         refuse('Date arithmetic on a physical MIN may use different clock ticks.');
+    return text;
+}
+
+function* planNodes(plan) {
+    const nodes = new Set([plan]);
+    for (const node of nodes) {
+        yield node;
+        // Lineage can point back to a table already visited.
+        for (const child of Object.values(node)) {
+            if (child && typeof child === 'object') nodes.add(child);
+        }
+    }
+}
+
+function inspectPlan(compiler, dax, code) {
+    if (/\bDATE\s*\(/i.test(code) && /[+-]/.test(code)) {
+        // A table-only offset like COUNTROWS(T)/1000000 has no column
+        // reference. Inspect what remains after constant folding.
+        for (const node of planNodes(compiler.plan(dax))) {
+            if (node.k === 'pop' && node.name === 'add_microseconds')
+                refuse('Date arithmetic may use different clock ticks.');
+        }
+    }
+    if (!/\/|\bDIVIDE\s*\(/i.test(code)) return;
+    // Inspect division after measure expansion but before arithmetic optimization.
+    for (const node of planNodes(compiler.plan(dax, { optimize: false }))) {
+        if (node.k !== 'fn') continue;
+        const arg = node.a[0];
+        if (node.name === 'divide' && arg.t === 'decimal' && node.a[2]?.t === 'double') {
+            const [, divisor, alternative] = node.a;
+            const unused = divisor.k === 'lit' && typeof divisor.v === 'number' && divisor.v !== 0;
+            if (!unused && (alternative.k !== 'lit' || Math.abs(alternative.v) >= 2 ** 63 / 10000))
+                refuse('Cannot verify the currency range of the DIVIDE alternative locally.');
+        }
+        // The DOUBLE intermediate can lose precision even when the final
+        // column is a Boolean comparison or another non-currency result.
+        if (node.name === 'currency' && (arg.op === 'div' || ['cydiv', 'cydivide', 'divide'].includes(arg.name)))
+            refuse('Cannot verify currency division precision locally.');
+    }
 }
 
 let batch;
@@ -242,10 +281,12 @@ async function query(input, db, timing) {
     let remaining = input.maxRows;
     for (const [index, dax] of input.queries.entries()) {
         let phase = 'compile';
+        const { refusal, errors } = input.checks[index];
         try {
-            guard([...bodies, dax], physicalDates);
-            if (input.timeRefusals[index]) refuse(input.timeRefusals[index]);
+            const code = guard([...bodies, dax], physicalDates);
+            if (refusal) refuse(refusal);
             const begin = clock();
+            inspectPlan(compiler, dax, code);
             const part = compiler.compile(dax);
             const compiled = clock();
             timing.compile += compiled - begin;
@@ -285,9 +326,10 @@ async function query(input, db, timing) {
                 answers.push({ data: { set: { columns, rows }, types } });
             } finally { r.closeSync(); }
         } catch (e) {
-            // Only an explicit DAX ERROR with the exact literal message is an assertion result.
+            // Even unoptimized plans contain compiler-generated errors. Only
+            // literal messages from explicit DAX ERROR calls can be compared.
             const message = /^Invalid Input Error: (.+)$/.exec(e.message)?.[1];
-            if (phase === 'execute' && message && [...dax.matchAll(/\bERROR\s*\(\s*"([^"]+)"\s*\)/gi)].some(m => m[1] === message))
+            if (phase === 'execute' && message && errors.includes(message))
                 answers.push({ rejected: message });
             else answers.push({ refused: e instanceof Refusal ? e.message :
                 phase === 'compile' ? 'dax-sql could not compile the DAX.' : 'DuckDB could not execute the compiled query.' });

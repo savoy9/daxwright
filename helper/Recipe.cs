@@ -75,7 +75,8 @@ sealed class Import
         foreach (var table in expected.Tables)
         {
             var loaded = model.Tables.Find(table.Name);
-            if (loaded == null || loaded.Partitions.Count != 1 || ready && loaded.Partitions[0].State != TOM.ObjectState.Ready ||
+            if (loaded == null || loaded.IsHidden != table.IsHidden || loaded.DefaultDetailRowsDefinition != null ||
+                loaded.Partitions.Count != 1 || ready && loaded.Partitions[0].State != TOM.ObjectState.Ready ||
                 loaded.Partitions[0].Mode != TOM.ModeType.Import || loaded.Partitions[0].Source is not TOM.MPartitionSource m ||
                 m.Expression != ((TOM.MPartitionSource)table.Partitions[0].Source).Expression ||
                 loaded.Measures.Count != table.Measures.Count ||
@@ -83,9 +84,12 @@ sealed class Import
                 return false;
             foreach (var column in table.Columns.Cast<TOM.DataColumn>())
                 if (loaded.Columns.Find(column.Name) is not TOM.DataColumn data || ready && data.State != TOM.ObjectState.Ready ||
+                    data.IsHidden != column.IsHidden || data.IsKey != column.IsKey || data.IsUnique != column.IsUnique ||
+                    data.RelatedColumnDetails?.GroupByColumns.Count > 0 ||
                     data.DataType != column.DataType || data.SourceColumn != column.SourceColumn) return false;
             foreach (var measure in table.Measures)
                 if (loaded.Measures.Find(measure.Name) is not { } actual || ready && actual.State != TOM.ObjectState.Ready ||
+                    actual.IsHidden != measure.IsHidden || actual.DetailRowsDefinition != null ||
                     actual.Expression.ReplaceLineEndings() != measure.Expression.ReplaceLineEndings()) return false;
         }
         return expected.Relationships.Cast<TOM.SingleColumnRelationship>().All(link =>

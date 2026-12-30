@@ -18,7 +18,9 @@ daxwright test tests/cases.json --edits definition --config tests/targets.json -
 ```
 
 For **dev model** assertions, omit `--model` to bind to live metadata just
-like MCP. With [visible names only](../dax-live/README.md#read-and-build),
+like MCP. This path checks the catalog's structure, IDs and expectations
+but binds only selected cases to the live model or edit folder.
+With [visible names only](../dax-live/README.md#read-and-build),
 whole queries leave unverified names to the engine. A `measure` input
 requires a visible measure. Offline checks, snapshots and fixtures still
 need a local model.
@@ -274,7 +276,9 @@ on a table that isn't the one side of a relationship. On tables with calendars
 only return the classic date table directly, e.g.
 `EVALUATE CALCULATETABLE(DATESYTD(Dates[Stamp]), Dates[Mo]=202402)`.
 Using that result as a filter or calculating a total can change which tags
-Power BI clears. `DATEADD` only runs directly under `EVALUATE` because the
+Power BI clears. `RANKX` over calendar or date-key tables also needs Power BI:
+the pinned compiler can prune candidates under the wrong filters.
+`DATEADD` only runs directly under `EVALUATE` because the
 selection may not be contiguous. Its intervals and those of `DATESINPERIOD`
 are `DAY`, `MONTH`, `QUARTER` or `YEAR`. Start `DATESINPERIOD` at a stored
 date (for example `dt"2024-02-29"`) or `MAX` of the same column. These
@@ -286,7 +290,9 @@ Constant `DATE` offsets use Power BI's 300 ticks
 per second. The runner refuses arithmetic involving `MIN` and a physical
 date column in either mode: a fractional offset can survive locally even
 when Power BI rounds it. It also refuses currency results returned as
-doubles that cannot safely represent the signed ten-thousandths.
+doubles that cannot safely represent the signed ten-thousandths, currency
+division with a lossy intermediate, and `DIVIDE` alternatives that can
+overflow currency.
 Checks can also reject unused definitions and cannot catch every implicit
 conversion, overflow, collation difference or rounding inside an expression.
 Only literal `ERROR` messages can satisfy a local error expectation.
@@ -405,6 +411,8 @@ model-wide `calculate` precede an owner readback of typed rows including
 duplicates, empty inputs and blanks. The runner also checks calculated object
 states and reads derived columns and tables before assertions. Verification
 consumes query and row budgets, but owner rows never appear in case replays.
+The runner checks the model schema across the switch from owner readback
+to the case session and again before publishing results.
 Use `--model definition --edits candidate` to compare complete folders
 and inject supported changes with `DEFINE MEASURE` rather than deploying
 the candidate. A case can also supply query-local definitions directly.
@@ -598,8 +606,9 @@ measures in the same row to save a request. A blank on one side cannot
 keep a row alive on the other. Use full metadata access.
 
 The same rules apply to Import, Direct Lake, DirectQuery, Dual and composite
-models. You manage data loads between queries: an XMLA session is **not**
-a snapshot. `equiv` checks available model, partition and measure metadata
+models. Keep data stable throughout the comparison, including writes to
+external sources: an XMLA session is **not** a snapshot, and source changes
+may not update any visible version. `equiv` checks model, partition and measure metadata
 before loading the model and after the last query. If it detects a model
 change, it refuses the comparison. Missing version fields and partition
 refresh timestamps or bookmarks alone cause no warning or refusal.
@@ -655,8 +664,9 @@ Both sides and all subjects use the same column list:
    intersect the generated contexts via `KEEPFILTERS` in `CALCULATETABLE`.
    The total is relative to those filters. The first generated pair counts
    distinct nonblanks in that total, without another query or extra rows.
-   `engine.comparison.skipped` reports how many matched and how many were
-   omitted when the sample was partial. Counts are not comparison keys.
+   `engine.comparison.skipped` reports values sampled and omitted per side,
+   not the number of matching keys. If that pair fails, only the three-value
+   limit is known. Counts are not comparison keys.
 
 `--query` adds a separate pair per subject, **not** a replacement for the
 generated contexts. Use `-` for UTF-8 stdin. Supply one `EVALUATE`, optionally
@@ -668,6 +678,10 @@ a key or use an unrelated output as the value. No keep column is added.
 A suppressed row on just one side is a difference. Two absent rows provide
 no evidence. Keep the original visual shape for `ALLSELECTED`: reconstructing
 filters from a result row need not reproduce its value.
+
+With `--edits`, filters and the part of a custom query outside `[__equiv]`
+must not depend on edited definitions, even through another measure or
+function. Otherwise the two sides could select different rows.
 
 ## Reading a result
 
