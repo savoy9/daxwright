@@ -202,8 +202,9 @@ describe text, not the parameter values.
 
 ## Format DAX
 
-[Build from source](../README.md#build-from-source) to use `format`. Give it
-a TMDL model folder, a single `.tmdl` file or a `.dax` query. A folder
+`format` is CLI only. Give it a `.dax` query, a TMDL model folder or a
+single `.tmdl` file. For TMDL support, [build from source](../README.md#build-from-source)
+using `main` instead of the `v0.2.0` tag. A folder
 selects **both** kinds recursively, treating all its TMDL as one model.
 Files are formatted in place. Text arguments and standard input write
 only DAX to standard output.
@@ -438,7 +439,7 @@ instead of DAX. Lookup does not return M or SQL partition expressions.
 
 ## Trace change impact
 
-[Build from source](../README.md#build-from-source) for this CLI-only command.
+`impact` is CLI only.
 No sign-in, model connection or app configuration is needed.
 
 ```powershell
