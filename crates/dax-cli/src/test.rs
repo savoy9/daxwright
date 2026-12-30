@@ -124,7 +124,7 @@ fn run(
         if !seen.insert(flag.as_str()) && !matches!(flag.as_str(), "--case" | "--role") {
             return Err(format!("Duplicate option: {flag}."));
         }
-        if flag == "--check" {
+        if matches!(flag.as_str(), "--check" | "--project") {
             continue;
         }
         let [value, tail @ ..] = args else {
@@ -224,13 +224,22 @@ fn run(
     let suite = suite.ok_or(USAGE)?;
     let catalog = || {
         let base = Path::new(suite).parent().ok_or("Expected a suite file.")?;
-        Catalog::with_files(&read(suite)?, |name| {
+        let resolve = |name: &str| {
             let path = Path::new(name);
             if !path.is_relative() || path.has_root() {
-                return Err("queryFile must be relative to the suite.".into());
+                return Err("queryFile must be relative to the suite.".to_string());
             }
-            super::read_query(&base.join(path))
-        })
+            Ok(base.join(path))
+        };
+        let text = read(suite)?;
+        if seen.contains("--project") {
+            let mut project = crate::project::Project::discover()?;
+            Catalog::with_resolver(&text, |name, parameters, inherit| {
+                project.explicit(&resolve(name)?)?.case(parameters, inherit)
+            })
+        } else {
+            Catalog::with_files(&text, |name| super::read_query(&resolve(name)?))
+        }
     };
     let Some(path) = folder.or(edits) else {
         if duck
@@ -275,12 +284,25 @@ fn run(
         return Err("Fixture cases need --fixtures <file>; not run.".into());
     }
     if seen.contains("--check") {
+        let report = suite.checked();
+        let outcome = if report
+            .cases
+            .iter()
+            .any(|c| c.verdict == TestVerdict::NotRun)
+        {
+            Outcome::Refused {
+                engine: None,
+                reason: "Some cases could not be checked.".into(),
+            }
+        } else {
+            Outcome::Ok { engine: None }
+        };
         return Ok(CommandResult {
-            outcome: Outcome::Ok { engine: None },
+            outcome,
             diagnostics: vec![],
             truncated: false,
             objects: None,
-            tests: Some(suite.checked()),
+            tests: Some(report),
         });
     }
     let output = record.map(destination).transpose()?;

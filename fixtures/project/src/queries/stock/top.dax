@@ -1,0 +1,2 @@
+EVALUATE TOPN(@n, VALUES('Item'[RowId]), 'Item'[RowId], ASC)
+ORDER BY 'Item'[RowId] ASC

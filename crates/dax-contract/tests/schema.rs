@@ -19,7 +19,12 @@ enum Daxwright {
 #[test]
 fn published_schema_matches_types() {
     let path = "daxwright.schema.json";
-    let generated = serde_json::to_string_pretty(&schema_for!(Daxwright)).unwrap() + "\n";
+    // dax-interact enables serde_json's preserve_order in workspace builds.
+    // Give Schemars the same sorted maps as a standalone contract build.
+    let mut value = schema_for!(Daxwright).to_value();
+    value.sort_all_objects();
+    let schema = schemars::Schema::try_from(value).unwrap();
+    let generated = serde_json::to_string_pretty(&schema).unwrap() + "\n";
     if std::env::var("UPDATE_SCHEMA").as_deref() == Ok("1") {
         fs::write(path, &generated).unwrap();
     }

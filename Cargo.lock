@@ -238,7 +238,7 @@ name = "dax-analysis"
 version = "0.5.0"
 source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
 dependencies = [
- "dax-core",
+ "dax-core 0.5.0",
  "xxhash-rust",
 ]
 
@@ -249,9 +249,10 @@ dependencies = [
  "chrono",
  "ctrlc",
  "dax-contract",
- "dax-core",
+ "dax-core 0.5.0",
  "dax-debug",
  "dax-format",
+ "dax-interact-core",
  "dax-lint",
  "dax-live",
  "dax-model",
@@ -281,6 +282,11 @@ dependencies = [
 
 [[package]]
 name = "dax-core"
+version = "0.4.0"
+source = "git+https://github.com/savoy9/DaxParse-RS.git?tag=v0.4.0#ebf735f964317998a4ec0f13e13ebc89a6d09a78"
+
+[[package]]
+name = "dax-core"
 version = "0.5.0"
 source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
 
@@ -289,7 +295,7 @@ name = "dax-debug"
 version = "0.2.0"
 dependencies = [
  "dax-contract",
- "dax-core",
+ "dax-core 0.5.0",
  "dax-live",
  "dax-model",
  "dax-semantics",
@@ -302,7 +308,7 @@ version = "0.5.0"
 source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
 dependencies = [
  "dax-analysis",
- "dax-core",
+ "dax-core 0.5.0",
 ]
 
 [[package]]
@@ -310,7 +316,22 @@ name = "dax-format"
 version = "0.5.0"
 source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
 dependencies = [
- "dax-core",
+ "dax-core 0.5.0",
+]
+
+[[package]]
+name = "dax-interact-core"
+version = "0.1.0"
+source = "git+https://github.com/savoy9/dax-interact?rev=bf51c4589d046e4b22a952eab0ec92b4cee17ef8#bf51c4589d046e4b22a952eab0ec92b4cee17ef8"
+dependencies = [
+ "chrono",
+ "dax-core 0.4.0",
+ "glob",
+ "indexmap",
+ "serde",
+ "serde_json",
+ "sha2",
+ "web-time",
 ]
 
 [[package]]
@@ -319,7 +340,7 @@ version = "0.2.0"
 dependencies = [
  "dax-analysis",
  "dax-contract",
- "dax-core",
+ "dax-core 0.5.0",
  "dax-model",
  "dax-semantics",
  "serde",
@@ -334,7 +355,7 @@ dependencies = [
  "command-group",
  "dax-analysis",
  "dax-contract",
- "dax-core",
+ "dax-core 0.5.0",
  "dax-model",
  "dax-semantics",
  "rust_decimal",
@@ -358,7 +379,7 @@ name = "dax-profile"
 version = "0.2.0"
 dependencies = [
  "dax-contract",
- "dax-core",
+ "dax-core 0.5.0",
  "dax-live",
  "dax-model",
  "dax-semantics",
@@ -372,7 +393,7 @@ name = "dax-semantics"
 version = "0.2.0"
 dependencies = [
  "dax-contract",
- "dax-core",
+ "dax-core 0.5.0",
  "dax-editor",
  "dax-model",
 ]
@@ -384,7 +405,7 @@ dependencies = [
  "chrono",
  "command-group",
  "dax-contract",
- "dax-core",
+ "dax-core 0.5.0",
  "dax-live",
  "dax-model",
  "dax-semantics",
@@ -477,6 +498,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "foldhash"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -543,6 +570,12 @@ dependencies = [
  "libc",
  "r-efi 7.2.0",
 ]
+
+[[package]]
+name = "glob"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
 name = "hashbrown"
@@ -1174,6 +1207,8 @@ version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
+ "foldhash",
+ "indexmap",
  "itoa",
  "memchr",
  "serde",
@@ -1463,6 +1498,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "web-time"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
 ]
 
 [[package]]

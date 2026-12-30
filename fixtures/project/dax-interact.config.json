@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "include": ["src/queries/**/*.dax"],
+  "exclude": ["src/queries/archive/**"],
+  "schema": "../app/schema.json",
+  "models": { "stock": { "schema": "stock.json" } },
+  "queries": {
+    "src/queries/stock/*.dax": { "model": "stock" },
+    "src/queries/stock/top.dax": {
+      "parameters": { "N": { "kind": "scalar", "default": 2 } },
+      "expectedOutputs": [
+        {
+          "ordinal": 0, "table": "Item", "name": "RowId", "dataType": "int64",
+          "role": "groupingKey",
+          "lineage": { "kind": "direct", "source": { "kind": "column", "table": "Item", "name": "RowId" } }
+        }
+      ]
+    }
+  }
+}

@@ -172,20 +172,18 @@ fn body(expr: &Option<Expression>) -> Option<&str> {
 }
 
 fn expected_types(case: &Case) -> Json {
-    match &case.expect {
-        Expect::Value(v) => json!(scalar_type(v)),
-        Expect::Table { columns, .. }
-        | Expect::Snapshot(columns)
-        | Expect::Structure { columns, .. } => {
-            json!(
-                columns
-                    .iter()
-                    .map(|c| (&c.name, c.ty))
-                    .collect::<BTreeMap<_, _>>()
-            )
-        }
-        Expect::Error(_) => Json::Null,
-    }
+    let columns = match &case.expect {
+        Expect::Value(v) => return json!(scalar_type(v)),
+        Expect::Table { columns, .. } | Expect::Snapshot(columns) => columns.as_slice(),
+        Expect::Structure { columns, .. } => columns.required(),
+        Expect::Error(_) => return Json::Null,
+    };
+    json!(
+        columns
+            .iter()
+            .map(|c| (&c.name, c.ty))
+            .collect::<BTreeMap<_, _>>()
+    )
 }
 
 fn compiler_model(model: &Model) -> Result<Json, String> {
@@ -409,7 +407,9 @@ impl DuckDb {
             };
             let mut runnable = Vec::new();
             for (i, case) in suite.cases.iter().enumerate() {
-                if case.parameters.is_empty() {
+                if let Some(reason) = &case.blocked {
+                    report.cases[i] = case.result(TestVerdict::NotRun, reason);
+                } else if case.parameters.is_empty() {
                     runnable.push((i, case));
                 } else {
                     report.cases[i] = case.result(

@@ -79,6 +79,12 @@ Snapshots store the bindings privately and reject mismatches. Engine
 message text is withheld for bound queries; don't assert on that text.
 DuckDB leaves these cases `notRun` and runs other supported cases.
 
+With [CLI `--project`](../../docs/commands.md#run-a-test-suite), `queryFile`
+cases can inherit scalar defaults and `expect.structure` can use the
+ordered `expectedOutputs` from `dax-interact.config.json`. Case parameters
+override individual defaults; explicit columns replace the projection.
+This is separate from `--config`, which selects test targets.
+
 Example `tests/cases.json` for a model with `[Units]` and `Lines[Qty]`:
 
 ```json

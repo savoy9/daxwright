@@ -115,6 +115,197 @@ fn check(args: &[&str]) -> CommandResult {
 
 const SCHEMA: &str = "../../fixtures/app/schema.json";
 
+fn in_project(root: &std::path::Path, args: &[&str]) -> CommandResult {
+    let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .current_dir(root)
+        .args(args)
+        .output()
+        .unwrap();
+    let result: CommandResult = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(result.outcome.exit_code().into()));
+    result
+}
+
+#[test]
+fn project_gate_is_opt_in_and_resolves_the_whole_app_from_a_subfolder() {
+    let dir = std::path::Path::new("../../fixtures/project/src/queries");
+    let result = in_project(dir, &["check", "--project", "--strict"]);
+    assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    let paths: Vec<_> = result
+        .diagnostics
+        .iter()
+        .map(|d| {
+            assert_eq!(d.code, "schema-coverage");
+            let Source::DaxFile { path } = &d.span.source else {
+                panic!()
+            };
+            std::path::Path::new(path)
+        })
+        .collect();
+    assert_eq!(paths.len(), 2);
+    assert!(paths[0].ends_with("queries/parts.dax"));
+    assert!(paths[1].ends_with("queries/stock/top.dax"));
+    assert_eq!(
+        in_project(dir, &["check", "--project"]).outcome.exit_code(),
+        1
+    );
+    let plain = in_project(
+        dir,
+        &[
+            "check",
+            "../../stock.json",
+            "--file",
+            "stock/top.dax",
+            "--strict",
+        ],
+    );
+    assert_eq!(plain.diagnostics[0].code, "missing-parameter");
+}
+
+#[test]
+fn project_checks_report_unsupported_defaults_only_at_their_uses_and_keep_other_findings() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    std::fs::copy(SCHEMA, root.join("schema.json")).unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.join(name), text).unwrap();
+    write(
+        "dax-interact.config.json",
+        r#"{
+        "schema":"schema.json", "strict":true,
+        "parameters":{"filters":{"kind":"filterSlot"},"n":{"kind":"scalar","default":1.25}},
+        "queries":{"*.dax":{"parameters":{"N":{"kind":"scalar","default":2.5}}},
+                   "ok.dax":{"parameters":{"n":{"kind":"scalar","default":9007199254740993}}}}
+    }"#,
+    );
+    write("ok.dax", "EVALUATE { @N, Lab.Twice(1) }");
+    write("calendar.dax", "EVALUATE DATESWTD(Seasons)");
+    let check = || in_project(root, &["check", "--project"]);
+    let passed = check();
+    assert_eq!(passed.outcome.exit_code(), 0, "{passed:?}");
+    assert_eq!(
+        passed
+            .diagnostics
+            .iter()
+            .filter(|d| d.message.contains("Not checked"))
+            .count(),
+        2
+    );
+    write("typo.dax", "EVALUATE VALUES(Parts[Typo])");
+    assert_eq!(check().outcome.exit_code(), 1);
+    write("bad.dax", "EVALUATE { @n, @filters }");
+    let bad = check();
+    assert_eq!(bad.outcome.exit_code(), 2);
+    assert!(bad.diagnostics.iter().any(|d| d.code == "unknown-member"));
+    let invalid: Vec<_> = bad
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == "invalid-parameter")
+        .collect();
+    assert_eq!(invalid.len(), 2, "{bad:?}");
+    for d in invalid {
+        let Source::DaxFile { path } = &d.span.source else {
+            panic!()
+        };
+        assert!(path.ends_with("bad.dax"));
+        let text = std::fs::read_to_string(path).unwrap();
+        assert!(
+            d.message
+                .contains(&text[d.span.start as usize..d.span.end as usize])
+        );
+        assert!(d.message.contains("dax-interact"));
+    }
+    write("bad.dax", &"EVALUATE { 1 + }\n".repeat(33));
+    let truncated = check();
+    assert!(truncated.truncated && truncated.outcome.exit_code() == 2);
+}
+
+#[test]
+fn nearest_project_must_be_valid_and_select_queries() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("app");
+    std::fs::create_dir(&root).unwrap();
+    let config = "dax-interact.config.json";
+    std::fs::write(tmp.path().join(config), "not JSON").unwrap();
+    std::fs::copy(SCHEMA, root.join("schema.json")).unwrap();
+    std::fs::write(root.join("q.dax"), "EVALUATE Parts").unwrap();
+    for (settings, reason) in [
+        (r#""include":["*.dax","none/*.dax"]"#, "none/*.dax"),
+        (r#""exclude":["*.dax"]"#, "no .dax"),
+        (r#""queries":{"other.dax":{}}"#, "other.dax"),
+        (r#""queries":{"q.dax":{"model":"other"}}"#, "unknown model"),
+        (r#""queries":{"q.dax":{"typo":true}}"#, "typo"),
+        (r#""strict":true,"strict":false"#, "duplicate"),
+        (
+            r#""queries":{"*.dax":{"strict":false},"q*.dax":{"strict":true}}"#,
+            "conflicting",
+        ),
+    ] {
+        std::fs::write(
+            root.join(config),
+            format!(r#"{{"schema":"schema.json",{settings}}}"#),
+        )
+        .unwrap();
+        let result = in_project(&root, &["check", "--project", "--strict"]);
+        let dax_contract::Outcome::Refused {
+            reason: message, ..
+        } = result.outcome
+        else {
+            panic!()
+        };
+        assert!(message.to_lowercase().contains(reason), "{message}");
+    }
+    std::fs::write(
+        root.join(config),
+        r#"{"schema":"schema.json","strict":true}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        in_project(&root, &["check", "--project"])
+            .outcome
+            .exit_code(),
+        0
+    );
+}
+
+#[test]
+fn project_suite_resolves_relative_files_and_keeps_explicit_case_values() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let dir = root.join("tests");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(
+        root.join("model.tmdl"),
+        "table T\n\tcolumn K\n\t\tdataType: int64\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("q.dax"), "EVALUATE ROW(\"out\", @n + @extra)").unwrap();
+    std::fs::write(root.join("dax-interact.config.json"), r#"{
+        "parameters":{"extra":{"kind":"scalar","default":1}},
+        "queries":{"q.dax":{"parameters":{"n":{"kind":"scalar","default":1.25}},
+          "expectedOutputs":[{"ordinal":0,"name":"out","role":"expression","lineage":{"kind":"unknown"}}]}}
+    }"#).unwrap();
+    std::fs::write(dir.join("suite.json"), r#"{"cases":[
+        {"id":"bad","kind":"dev model","input":{"queryFile":"../q.dax"},"expect":{"structure":{}}},
+        {"id":"ok","kind":"dev model","input":{"queryFile":"../q.dax"},"parameters":{"N":{"kind":"integer","value":"7"}},"expect":{"structure":{}}}
+    ]}"#).unwrap();
+    let args = [
+        "test",
+        "suite.json",
+        "--model",
+        "..",
+        "--check",
+        "--project",
+    ];
+    let result = in_project(&dir, &args);
+    assert_eq!(result.outcome.exit_code(), 2, "{result:?}");
+    let cases = result.tests.unwrap().cases;
+    assert_eq!(cases[0].verdict, dax_contract::TestVerdict::NotRun);
+    assert!(cases[0].message.contains("@n"));
+    assert_eq!(cases[1].verdict, dax_contract::TestVerdict::Checked);
+    let selected = in_project(&dir, &[&args[..], &["--case", "ok"]].concat());
+    assert_eq!(selected.outcome.exit_code(), 0, "{selected:?}");
+}
+
 #[test]
 fn app_queries_use_one_saved_schema_without_sign_in() {
     let top = "../../fixtures/app/top.dax";

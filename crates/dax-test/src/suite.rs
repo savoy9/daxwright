@@ -34,6 +34,8 @@ struct Spec {
     input: Statement,
     #[serde(default)]
     parameters: Parameters,
+    #[serde(skip)]
+    blocked: Option<String>,
     expect: Expect,
     #[serde(default)]
     compare: Options,
@@ -63,11 +65,44 @@ enum Expect {
     Error(String),
     #[serde(rename_all = "camelCase")]
     Structure {
-        #[serde(default)]
-        columns: Vec<Column>,
+        #[serde(default, deserialize_with = "required_columns")]
+        columns: StructureColumns,
         min_rows: Option<usize>,
         max_rows: Option<usize>,
     },
+}
+
+#[derive(Default)]
+enum StructureColumns {
+    #[default]
+    Omitted,
+    Required(Vec<Column>),
+    Projection(Vec<Output>),
+}
+
+fn required_columns<'de, D: serde::Deserializer<'de>>(de: D) -> Result<StructureColumns, D::Error> {
+    Vec::deserialize(de).map(StructureColumns::Required)
+}
+
+impl StructureColumns {
+    fn required(&self) -> &[Column] {
+        match self {
+            Self::Required(columns) => columns,
+            _ => &[],
+        }
+    }
+}
+
+/// Ordered engine headers, including duplicate labels and optional type hints.
+pub struct Output {
+    pub name: String,
+    pub ty: Option<ScalarType>,
+}
+
+pub struct QueryFile {
+    pub text: String,
+    pub outputs: Option<Vec<Output>>,
+    pub blocked: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -125,6 +160,7 @@ struct Case {
     kind: TestKind,
     query: String,
     parameters: Parameters,
+    blocked: Option<String>,
     expect: Expect,
     error: Option<Regex>,
     keys: Vec<usize>,
@@ -253,13 +289,17 @@ impl Spec {
                 min_rows,
                 max_rows,
             } => {
-                if columns.is_empty() && min_rows.is_none() && max_rows.is_none() {
+                if columns.required().is_empty()
+                    && !matches!(columns, StructureColumns::Projection(_))
+                    && min_rows.is_none()
+                    && max_rows.is_none()
+                {
                     return Err("Expected required columns or row bounds.".into());
                 }
                 if min_rows.zip(*max_rows).is_some_and(|(min, max)| min > max) {
                     return Err("minRows exceeds maxRows.".into());
                 }
-                columns
+                columns.required()
             }
         };
         let table = matches!(self.expect, Expect::Table { .. } | Expect::Snapshot(_));
@@ -301,7 +341,9 @@ impl Spec {
     fn prepare(self, load: &Load, visible_only: bool) -> Result<Case, String> {
         let (error, keys, tolerance) = self.validate_expectation()?;
         let query = self.input.prepare(load, visible_only)?;
-        if let Some(error) = self.parameters.diagnostics(Dax::Query(&query)).first() {
+        if self.blocked.is_none()
+            && let Some(error) = self.parameters.diagnostics(Dax::Query(&query)).first()
+        {
             return Err(error.message.clone());
         }
         Ok(Case {
@@ -309,6 +351,7 @@ impl Spec {
             kind: self.kind,
             query,
             parameters: self.parameters,
+            blocked: self.blocked,
             expect: self.expect,
             error,
             keys,
@@ -335,7 +378,10 @@ impl Suite {
             cases: self
                 .cases
                 .iter()
-                .map(|c| c.result(TestVerdict::Checked, "Checked offline; not run."))
+                .map(|c| match &c.blocked {
+                    Some(reason) => c.result(TestVerdict::NotRun, reason),
+                    None => c.result(TestVerdict::Checked, "Checked offline; not run."),
+                })
                 .collect(),
         }
     }
@@ -347,10 +393,39 @@ impl Catalog {
         text: &str,
         read: impl Fn(&str) -> Result<String, String>,
     ) -> Result<Self, String> {
+        Self::with_resolver(text, |name, _, _| {
+            Ok(QueryFile {
+                text: read(name)?,
+                outputs: None,
+                blocked: None,
+            })
+        })
+    }
+
+    pub fn with_resolver(
+        text: &str,
+        mut resolve: impl FnMut(&str, &mut Parameters, bool) -> Result<QueryFile, String>,
+    ) -> Result<Self, String> {
         let mut catalog: Self = serde_json::from_str(text).map_err(input_error)?;
         for spec in &mut catalog.cases {
             if let Statement::QueryFile(path) = &spec.input {
-                spec.input = Statement::Query(read(path).map_err(|e| format!("{}: {e}", spec.id))?);
+                let inherit = matches!(
+                    spec.expect,
+                    Expect::Structure {
+                        columns: StructureColumns::Omitted,
+                        ..
+                    }
+                );
+                let file = resolve(path, &mut spec.parameters, inherit)
+                    .map_err(|e| format!("{}: {e}", spec.id))?;
+                if inherit
+                    && let Expect::Structure { columns, .. } = &mut spec.expect
+                    && let Some(outputs) = file.outputs
+                {
+                    *columns = StructureColumns::Projection(outputs);
+                }
+                spec.blocked = file.blocked;
+                spec.input = Statement::Query(file.text);
             }
         }
         Ok(catalog)
@@ -382,7 +457,18 @@ impl Catalog {
         if ids.is_empty() {
             return Err("No test cases.".into());
         }
-        Ok(())
+        let mut blocked = Vec::new();
+        for case in self
+            .cases
+            .iter()
+            .filter(|s| selected.is_empty() || selected.contains(&s.id))
+        {
+            let Some(reason) = &case.blocked else {
+                return Ok(());
+            };
+            blocked.push(format!("{}: {reason}", case.id));
+        }
+        Err(blocked.join("; "))
     }
 
     fn bind(self, load: &Load, selected: &[String], visible_only: bool) -> Result<Suite, String> {
@@ -449,7 +535,21 @@ impl Case {
                 min_rows,
                 max_rows,
             } => {
-                for col in columns {
+                if let StructureColumns::Projection(outputs) = columns {
+                    if outputs.len() != types.len() {
+                        return failed("Shape mismatch: column count.");
+                    }
+                    for (i, output) in outputs.iter().enumerate() {
+                        if output.name != set.columns[i].name
+                            || output.ty.is_some_and(|ty| ty != types[i])
+                        {
+                            return failed(&format!(
+                                "Shape mismatch: label or type at column {i}."
+                            ));
+                        }
+                    }
+                }
+                for col in columns.required() {
                     let mut found = set
                         .columns
                         .iter()
@@ -609,6 +709,70 @@ mod tests {
                 .extend(bad.as_object().unwrap().clone());
             assert!(parse(vec![good.clone(), other]).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn project_structure_matches_positions_and_known_types_unless_the_case_supplies_columns() {
+        let text = r#"{"cases":[
+            {"id":"project","kind":"dev model","input":{"queryFile":"q.dax"},"expect":{"structure":{}}},
+            {"id":"case","kind":"dev model","input":{"queryFile":"q.dax"},"expect":{"structure":{"columns":[{"name":"[other]","type":"string"}]}}}
+        ]}"#;
+        let cases = Catalog::with_resolver(text, |_, _, inherit| {
+            Ok(QueryFile {
+                text: "EVALUATE ROW(\"k\",1)".into(),
+                outputs: inherit.then(|| {
+                    vec![
+                        Output {
+                            name: "T[K]".into(),
+                            ty: Some(ScalarType::Integer),
+                        },
+                        Output {
+                            name: "[k]".into(),
+                            ty: None,
+                        },
+                    ]
+                }),
+                blocked: None,
+            })
+        })
+        .unwrap()
+        .check(&load(), &[])
+        .unwrap()
+        .cases;
+        let assess = |case: &Case, labels: &[&str], types: Vec<ScalarType>| {
+            let set = ResultSet {
+                columns: labels
+                    .iter()
+                    .map(|s| dax_contract::Column {
+                        name: s.to_string(),
+                        node_id: None,
+                    })
+                    .collect(),
+                rows: vec![],
+            };
+            case.assess(Reply::Rows(&set, types), None).unwrap().verdict
+        };
+        let types = vec![ScalarType::Integer, ScalarType::String];
+        assert_eq!(
+            assess(&cases[0], &["T[K]", "[k]"], types.clone()),
+            TestVerdict::Passed
+        );
+        assert_eq!(
+            assess(&cases[0], &["[k]", "T[K]"], types),
+            TestVerdict::Failed
+        );
+        assert_eq!(
+            assess(&cases[0], &["T[K]", "[k]"], vec![ScalarType::Double; 2]),
+            TestVerdict::Failed
+        );
+        assert_eq!(
+            assess(&cases[0], &["T[K]"], vec![ScalarType::Integer]),
+            TestVerdict::Failed
+        );
+        assert_eq!(
+            assess(&cases[1], &["[other]"], vec![ScalarType::String]),
+            TestVerdict::Passed
+        );
     }
 
     #[test]

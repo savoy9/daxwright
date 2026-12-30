@@ -223,6 +223,58 @@ Missing arrays, missing import fields, duplicate names, conflicting types
 or broken references refuse. A consistent subset with no truncation marker
 cannot be distinguished from complete input offline.
 
+### Check a dax-interact project
+
+On `main`, from the app or a subfolder, opt in to the nearest
+[`dax-interact.config.json`](https://github.com/savoy9/dax-interact/blob/bf51c4589d046e4b22a952eab0ec92b4cee17ef8/docs/reference.md#project-configuration).
+No sign-in, Node or separate dax-interact installation is needed.
+Try this in [the two-model example](../fixtures/project/):
+
+```sh
+daxwright check --project --strict
+```
+
+`parts.dax` uses the default saved schema. `stock/top.dax` uses the
+`stock` schema and `@n = 2`. The gate skips `archive/old.dax`. Remove
+the exclusion to see a missing column (exit 1). In a Bash CI step use
+the command as the last line or `exit $?` immediately afterward. In a
+PowerShell script follow it with `exit $LASTEXITCODE`.
+
+The CLI uses dax-interact's Rust resolver. Paths start at the config,
+not the working directory. `include` defaults to `["**/*.dax"]`;
+`exclude` subtracts files. Project defaults, matching `queries` globs
+and exact paths apply in that order. A named model replaces the default
+schema. Parameter names match case-insensitively; an override replaces
+one whole binding. Equally specific conflicting settings, unknown keys
+or models, duplicate keys, unmatched includes or query rules, and an
+empty selection refuse (2). Exclusions need not match. Each checked
+file needs a saved schema; syntax-only checking isn't supported.
+
+`--strict` forces the [names-only gate](#check-app-queries-without-signing-in)
+for every file. Otherwise each file uses its resolved `strict` setting
+(default `false`, so even a clean non-strict check returns 1). The
+highest exit code wins. Diagnostics use absolute file paths and UTF-8
+byte offsets. A bad default points to the reference in that query and
+doesn't prevent checking the others.
+
+**Project defaults only.** Only referenced parameters are taken from
+the config. For `kind: "scalar"`, JSON booleans, signed 64-bit integer
+literals and strings map to Boolean, integer and text. Integers never
+pass through a double. A bound column's saved type takes precedence
+over `column.dataType`: date/time fields take ISO dates or local
+timestamps, and fractional numbers need a double or currency type.
+Currency must fit exactly in ten-thousandths. Missing or `null` defaults
+and `onEmpty: "error"` or `"elide"` don't supply a value. For an
+ambiguous or missing scalar, provide a typed case value or rewrite
+first. `filterValues`, `filterTable` and `filterSlot` always need
+dax-interact to rewrite the query first.
+
+Without `--project` nothing is discovered. Only CLI `check` and `test`
+accept it. `run`, `equiv` and `profile` still take explicit typed
+parameters, so both sides of a comparison use the same inputs.
+Daxwright doesn't apply targets, bindings, filters or highlights or
+check whether an interaction reaches the query.
+
 ## Query files and parameters
 
 Use `--file` instead of `--query` with `check`, `run`, `equiv --compare`, `profile`, `probe`,
@@ -699,6 +751,27 @@ definitions injected. In CLI and MCP JSON, read `tests.source` and
 target, not once per case. A successful `edited` run with zero injections
 found no definitions to replace. For failure details, run `--case <id> --format json`
 privately: the output can include actual rows.
+
+**Reuse an app's defaults and columns.** From [the example](../fixtures/project/),
+point the suite at a model with at least two distinct `Item[RowId]` integers:
+
+```sh
+daxwright test cases.json --project --service "$WORKSPACE" "$MODEL"
+```
+
+`queryFile` is still relative to the suite. The [project](#check-a-dax-interact-project)
+is discovered from the working directory. Like an explicit file in
+dax-interact, a named query inside the project bypasses include/exclude
+and doesn't require unrelated patterns to match. The config never routes
+execution: select one live target per invocation.
+
+In the example, `top` inherits `@n` and `first` overrides it. Both use
+`expect.structure` with row bounds but no `columns`, so `expectedOutputs`
+checks the exact ordered XMLA labels (`Table[Column]` or `[Alias]`),
+including duplicates, and types where supplied. Use `{"structure":{}}`
+to check just that projection. Explicit columns take precedence. Other
+expectation kinds keep their own assertions. Roles, grouping flags and
+lineage are not engine headers; use `dax-interact check` for those.
 
 ### Run expected results over MCP
 

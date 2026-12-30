@@ -117,6 +117,38 @@ impl Parameters {
         &self,
         inputs: impl IntoIterator<Item = (Option<&'a str>, Dax<'a>)>,
     ) -> Vec<Diagnostic> {
+        self.check_with(inputs, |_, supplied| Ok(supplied))
+    }
+
+    /// Consult shared defaults only for references in this query. Explicit
+    /// parameters still have to be used, and all values must be XMLA-safe.
+    pub fn bind_query(
+        &mut self,
+        text: &str,
+        resolve: impl Fn(&str, bool) -> Result<Option<Value>, String>,
+    ) -> Vec<Diagnostic> {
+        let mut defaults = BTreeMap::new();
+        let errors = self.check_with([(None, Dax::Query(text))], |name, supplied| {
+            if let Some(value) = resolve(name, supplied)?
+                && !supplied
+            {
+                cell(&value)?;
+                defaults.insert(name.to_owned(), value);
+                return Ok(true);
+            }
+            Ok(supplied)
+        });
+        if errors.is_empty() {
+            self.0.append(&mut defaults);
+        }
+        errors
+    }
+
+    fn check_with<'a>(
+        &self,
+        inputs: impl IntoIterator<Item = (Option<&'a str>, Dax<'a>)>,
+        mut resolve: impl FnMut(&str, bool) -> Result<bool, String>,
+    ) -> Vec<Diagnostic> {
         let mut errors = Vec::new();
         let mut unused = self.0.keys().collect::<std::collections::BTreeSet<_>>();
         for (path, input) in inputs {
@@ -134,19 +166,22 @@ impl Parameters {
             }
             for (name, mut span) in references(&tree, text) {
                 unused.remove(&name);
-                if !self.0.contains_key(&name) {
-                    if let Some(path) = path {
-                        span.source = Source::DaxFile { path: path.into() };
-                    }
-                    errors.push(*diagnostic(
+                let supplied = self.0.contains_key(&name);
+                let (code, message) = match resolve(&name, supplied) {
+                    Ok(true) => continue,
+                    Ok(false) => (
                         "missing-parameter",
                         format!(
                             "Missing value for @{name} at bytes {}..{}.",
                             span.start, span.end
                         ),
-                        span,
-                    ));
+                    ),
+                    Err(e) => ("invalid-parameter", format!("@{name}: {e}")),
+                };
+                if let Some(path) = path {
+                    span.source = Source::DaxFile { path: path.into() };
                 }
+                errors.push(*diagnostic(code, message, span));
             }
         }
         for name in unused {

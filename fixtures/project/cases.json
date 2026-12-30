@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "top", "kind": "dev model",
+      "input": { "queryFile": "src/queries/stock/top.dax" },
+      "expect": { "structure": { "minRows": 2, "maxRows": 2 } }
+    },
+    {
+      "id": "first", "kind": "dev model",
+      "input": { "queryFile": "src/queries/stock/top.dax" },
+      "parameters": { "n": { "kind": "integer", "value": "1" } },
+      "expect": { "structure": { "minRows": 1, "maxRows": 1 } }
+    }
+  ]
+}
