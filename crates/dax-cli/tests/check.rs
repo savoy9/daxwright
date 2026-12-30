@@ -102,6 +102,26 @@ fn lint_accepts_app_files_with_or_without_model_and_parameter_values() {
         command("lint", &[path]).diagnostics,
         std::slice::from_ref(d)
     );
+    assert_eq!(command("lint", &[path, "--init"]).outcome.exit_code(), 0);
+    let local = page.join("daxlint.yaml");
+    assert!(local.is_file());
+    std::fs::write(local, "rules: {topn-order-by: error}").unwrap();
+    let rule = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .args(["lint", path, "--rule", "topn-order-by"])
+        .output()
+        .unwrap();
+    assert!(rule.status.success());
+    assert!(
+        String::from_utf8(rule.stdout)
+            .unwrap()
+            .contains("severity: error")
+    );
+    assert_eq!(
+        command("lint", &[path, "--query", "EVALUATE {1}"])
+            .outcome
+            .exit_code(),
+        2
+    );
     let values = r#"{"n":{"kind":"currency","value":"10000"}}"#;
     let bound = command("lint", &[LAB, "--file", path, "--parameters", values]);
     assert_eq!(bound.outcome.exit_code(), 0, "{bound:?}");

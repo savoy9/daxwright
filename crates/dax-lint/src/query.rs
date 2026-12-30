@@ -40,6 +40,15 @@ impl Body<'_> {
                     _,
                     Some(Target::Variable(d) | Target::QueryTable(d) | Target::QueryMeasure(d)),
                 ) => tree.declaration(*d)?.initializer?,
+                (_, Some(Target::QueryColumn(d)))
+                    if tree.nodes[d.index()].kind == N::LiteralExpression =>
+                {
+                    // A bound alias points to the name, immediately before its value.
+                    let call = tree.ancestors(*d).nth(2)?;
+                    let mut args = tree.argument_slots(call);
+                    args.find(|arg| *arg == Some(*d))?;
+                    args.next()??
+                }
                 _ => return Some(id),
             };
         }

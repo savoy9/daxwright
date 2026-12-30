@@ -54,7 +54,7 @@ pub fn offline(folder: &Path, input: Input<'_>) -> Result<CommandResult, String>
 }
 
 fn input_folder(path: &Path) -> &Path {
-    if path.is_dir() {
+    if !path.is_file() {
         path
     } else {
         path.parent().unwrap_or(Path::new(""))
@@ -97,11 +97,12 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
         }
         args = tail;
     }
-    if [init, rule.is_some(), dax.is_some(), file.is_some()]
+    if [init, rule.is_some(), dax.is_some()]
         .into_iter()
         .filter(|x| *x)
         .count()
         > 1
+        || (file.is_some() && dax.is_some())
         || (bindings.is_some() && (init || rule.is_some() || dax.is_some()))
     {
         return Err(USAGE.into());

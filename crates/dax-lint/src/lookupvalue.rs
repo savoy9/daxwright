@@ -40,6 +40,10 @@ impl Body<'_> {
                 Iteration::None if f.filter_effect() == FilterEffect::Unchanged => continue,
                 Iteration::Rows { table, expressions } => {
                     let args: Vec<_> = tree.argument_slots(call).collect();
+                    // Without Value, RANKX also evaluates Expression outside the row.
+                    if *name == "RANKX" && args.get(2).is_none_or(Option::is_none) {
+                        return None;
+                    }
                     let index = args.iter().position(|a| *a == tree.expression(arg))?;
                     let slot = f.argument(index, args.len())?;
                     if !expressions
@@ -65,23 +69,33 @@ impl Body<'_> {
             if *table == column.table && *name == column.column)
     }
 
-    fn changes_filters(&self, id: NodeId, source: &str) -> bool {
+    fn modifiers(&self, id: NodeId) -> impl Iterator<Item = NodeId> + '_ {
         let b = self.bindings;
         let tree = &b.syntax;
-        tree.ancestors(id).any(|call| {
-            matches!(b.target(call), Some(Target::Builtin("CALCULATE" | "CALCULATETABLE")))
-                && tree.arguments(call).skip(1).any(|arg| {
-                    let arg = unwrap(tree, arg);
-                    match b.target(arg) {
-                        Some(Target::Builtin("CROSSFILTER" | "USERELATIONSHIP")) => true,
-                        Some(Target::Builtin("REMOVEFILTERS" | "ALL" | "ALLCROSSFILTERED")) => {
-                            tree.arguments(arg).next().is_none_or(|n| {
-                                matches!(b.target(unwrap(tree, n)), Some(Target::Table(t)) if t == source)
-                            })
-                        }
-                        _ => false,
-                    }
-                })
+        tree.ancestors(id)
+            .filter(|&call| {
+                matches!(
+                    b.target(call),
+                    Some(Target::Builtin("CALCULATE" | "CALCULATETABLE"))
+                )
+            })
+            .flat_map(|call| tree.arguments(call).skip(1))
+            .map(|arg| unwrap(tree, arg))
+    }
+
+    fn clears_filters(&self, id: NodeId, source: &str, result: &str) -> bool {
+        let b = self.bindings;
+        let tree = &b.syntax;
+        self.modifiers(id).any(|arg| {
+            let Some(Target::Builtin(name @ ("REMOVEFILTERS" | "ALL" | "ALLCROSSFILTERED"))) =
+                b.target(arg)
+            else {
+                return false;
+            };
+            tree.arguments(arg).next().is_none_or(|n| {
+                matches!(b.target(unwrap(tree, n)), Some(Target::Table(t))
+                    if t == source || (*name == "ALLCROSSFILTERED" && t == result))
+            })
         })
     }
 }
@@ -110,6 +124,14 @@ impl Run<'_> {
         let Some(Target::Column { table, .. }) = b.target(*result) else {
             return;
         };
+        if body.modifiers(id).any(|arg| {
+            matches!(
+                b.target(arg),
+                Some(Target::Builtin("CROSSFILTER" | "USERELATIONSHIP"))
+            )
+        }) {
+            return;
+        }
         let row = body.current_row(id);
         let matches_row = |key: &ColumnRef, foreign: &ColumnRef| {
             row == Some(&foreign.table)
@@ -156,7 +178,7 @@ impl Run<'_> {
             if body.kind == SourceKind::CalculatedColumn && row != Some(source) {
                 continue;
             }
-            if !warned && !body.changes_filters(id, source) {
+            if !warned && !body.clears_filters(id, source, table) {
                 self.emit(
                     "lookupvalue-filter",
                     at(),

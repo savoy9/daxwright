@@ -209,7 +209,8 @@ daxwright lint $model --rule iferror
 daxwright lint $model --init
 ```
 
-`--init` creates `daxlint.yaml` in the input folder with every built-in
+`--init` creates `daxlint.yaml` in the input folder (or a query file's
+parent folder) with every built-in
 rule commented out. It won't overwrite a file. Keep the `rules:` line and
 add just the changes you want under it, for example:
 
@@ -281,7 +282,7 @@ are errors. Run `check` separately for validity.
 | `iferror`, `iserror` | warning | Calls to `IFERROR` or `ISERROR`, respectively |
 | `lookupvalue-filter` | warning | An active bidirectional or many-to-many relationship can filter the result table even though `LOOKUPVALUE` removes local filters. For calculated columns, requires a row on the filtering side. Skips searches on that row's relationship key |
 | `lookupvalue-directquery` | warning | `LOOKUPVALUE` in a calculated column or RLS filter on a known DirectQuery table, not a measure. [Microsoft documents this as unsupported](https://learn.microsoft.com/en-us/dax/lookupvalue-function-dax#remarks); accepting the model definition does not establish runtime support |
-| `lookupvalue-related` | info | A single search on the current row's active many-to-one Import relationship key, without an alternate result. Consider `RELATED` |
+| `lookupvalue-related` | info | A single search on the current row's active many-to-one Import relationship key, without an alternate result. Skips relationship overrides and `RANKX` without an explicit value. Consider `RELATED` |
 | `lookupvalue-iferror` | info | `IFERROR(LOOKUPVALUE(...), fallback)`. An alternate result also handles no match (normally BLANK), but does not catch every error. The general `iferror` rule is independent |
 | `duplicate-measure` | info | Each measure after the first with the same [exact ID](#query-ids) syntax, not necessarily the same result. Excludes single literals, often placeholders |
 | `unqualified-column` | warning | A bound model column written without its table, including in role filters and calculated columns. `LOOKUPVALUE` search columns use the result table. Skips virtual columns without a table and Power BI's generated date calculations |

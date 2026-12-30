@@ -178,7 +178,22 @@ fn lookup_relationships_require_the_right_direction_and_row() {
         ),
         ["lookupvalue-related"]
     );
+    assert_eq!(
+        findings(
+            model,
+            Input::Expression("RANKX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K]), 1)")
+        ),
+        ["lookupvalue-related"]
+    );
+    let override_model = format!(
+        "{model}relationship other\n\tfromColumn: Sales.Other\n\ttoColumn: Items.K\n\tisActive: false\n"
+    );
+    assert!(findings(&override_model, Input::Expression(
+        "CALCULATE(SUMX(Sales, LOOKUPVALUE(Items[Label], Items[K], Sales[K])), USERELATIONSHIP(Sales[Other], Items[K]))"
+    )).is_empty());
     for expr in [
+        "RANKX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K]))",
+        "RANKX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K]), , DESC)",
         "LOOKUPVALUE(Items[Label], Items[K], Sales[K])",
         "SUMX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[Other]))",
         "SUMX(Sales, LOOKUPVALUE(Items[K], Items[K], Sales[K], 0))",
@@ -205,6 +220,24 @@ fn lookup_relationships_require_the_right_direction_and_row() {
     assert!(findings(&same, Input::Model).is_empty());
     let other = both.replace("Items[Label], [K], [K]", "Items[Label], Items[K], 17");
     assert_eq!(findings(&other, Input::Model), ["lookupvalue-filter"]);
+    assert!(
+        findings(
+            &both,
+            Input::Expression(
+                "CALCULATE(LOOKUPVALUE(Items[Label], [K], 17), ALLCROSSFILTERED(Items))"
+            )
+        )
+        .is_empty()
+    );
+    assert_eq!(
+        findings(
+            &both,
+            Input::Expression(
+                "CALCULATE(LOOKUPVALUE(Items[Label], [K], 17), REMOVEFILTERS(Items))"
+            )
+        ),
+        ["lookupvalue-filter"]
+    );
     assert!(
         findings(
             &both,
@@ -291,6 +324,12 @@ fn query_rules_follow_returned_columns_and_order_each_result_separately() {
     );
     assert_eq!(
         query("EVALUATE {(1, FORMAT(@n, \"0\"))}"),
+        ["format-output"]
+    );
+    assert_eq!(
+        query(
+            "EVALUATE SELECTCOLUMNS(ADDCOLUMNS(Sales, \"s\", FORMAT([Revenue], \"0\")), \"kept\", [s])"
+        ),
         ["format-output"]
     );
     assert_eq!(
