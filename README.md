@@ -6,24 +6,24 @@ for agentic development in Power BI.
 **[0.2.0 alpha](docs/releases/v0.2.0.md).** Commands and JSON formats may
 change. [Install the Windows x64 ZIP or build from source](#install-and-try-it-offline),
 then [connect your agent to your model](#register-the-mcp-server).
-Only Power BI Desktop on Windows or the Power BI service can supply values.
+Power BI Desktop on Windows or the Power BI service supplies model values.
+Synthetic tests can also run locally on DuckDB.
 With Read and Build, use XMLA to run queries and test their results. When
 definitions are unavailable, `check --query` checks visible names only.
 We [tested a read role](crates/dax-live/README.md#read-and-build) on a
 synthetic service model, not a separate Build-only account.
 
-**[Upgrading from 0.1.x](#upgrade-from-01x)?** You can now match saved
-queries across models without connecting to Power BI. `check` also
-suggests verified insertions for some syntax errors. If you parse the
-output, [check what changed](docs/releases/v0.2.0.md#changes-for-callers).
+**[Upgrading from 0.1.x](#upgrade-from-01x)?** Rerun `equiv` if an edit
+changed filters. See [which other results to recheck](docs/releases/v0.2.0.md#wrong-answers-fixed-since-013)
+and [what changed for callers](docs/releases/v0.2.0.md#changes-for-callers).
 
 | Tool | What you can do | [CLI](docs/commands.md) / [MCP](#register-the-mcp-server) |
 |---|---|---|
 | [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in the model's text files (TMDL). | Both |
-| [`impact`](docs/commands.md#trace-change-impact) | Find model and `.dax` query callers, or compare TMDL with another folder or Git revision offline. | CLI only, build from source |
+| [`impact`](docs/commands.md#trace-change-impact) | Find model and `.dax` query callers, or compare TMDL with another folder or Git revision offline. | CLI only |
 | [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live model metadata without executing it. | Both |
 | [`lint`](docs/commands.md#lint-dax) | Flag risky DAX in models and app queries offline, using built-in rules or your team's YAML patterns. | CLI (including `.dax` files) and MCP `check` with `lint: true` |
-| [`format`](docs/commands.md#format-dax) | Format `.dax` queries or expressions offline, or check for differences without writing. `sum(T[C])+1` becomes `SUM ( T[C] ) + 1`. | CLI only, build from source |
+| [`format`](docs/commands.md#format-dax) | Format `.dax` queries or individual expressions offline. On `main`, also format DAX inside TMDL models. Use `--check` to preview differences. | CLI only |
 | [`run`](docs/commands.md#run-dax) | Evaluate an [edited measure](crates/dax-live/#previewing-edits) in Power BI without deploying it. | Both |
 | [`equiv`](docs/commands.md#compare-a-rewrite) | Compare measures or [whole queries](docs/commands.md#compare-whole-queries) and replay a mismatch. | Both |
 | [Debugger](crates/dax-debug/) | Inspect one step (`probe`) or a whole cell (`explain`). Trace a blank (`why_blank`) or a difference (`diverge`). The debugger explains when it can't reliably reproduce a value. | Both |
@@ -104,8 +104,8 @@ cargo install --locked --path crates/dax-cli
 The first build can take several minutes. To install without the examples:
 `cargo install --locked --git https://github.com/savoy9/daxwright --tag v0.2.0 dax-cli`.
 
-Neither install includes the optional .NET helper. For `test` with synthetic
-rows or kept fixtures, [build the helper from source](crates/dax-test/#local-fixtures)
+Neither install includes the optional .NET helper. For Desktop, hosted
+or kept fixtures, [build the helper from source](crates/dax-test/#local-fixtures)
 with the .NET 8 SDK or newer. Use the `v0.2.0` source tag with the ZIP.
 
 ### Check the sample

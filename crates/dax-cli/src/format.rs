@@ -1,6 +1,7 @@
 mod dax;
+mod tmdl;
 
-use crate::{config, git, read_dax, read_text, visit_files};
+use crate::{config, git, read_dax, read_folder, read_text, visit_files};
 use dax::Formatter;
 use dax_core::SourceKind;
 use dax_format::FormatOptions;
@@ -155,6 +156,7 @@ fn files(
     check: bool,
 ) -> Result<bool, String> {
     let mut paths = Vec::new();
+    let mut model = Vec::new();
     let meta = path
         .symlink_metadata()
         .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -177,9 +179,16 @@ fn files(
             Ok(())
         })
         .map_err(|e| format!("{}: {e}", path.display()))?;
-        if paths.is_empty() {
-            return Err(format!("No .dax files in {}.", path.display()));
+        read_folder(path, "tmdl", &mut model).map_err(|e| format!("{}: {e}", path.display()))?;
+        if paths.is_empty() && model.is_empty() {
+            return Err(format!("No .dax or .tmdl files in {}.", path.display()));
         }
+    } else if meta.is_file() && is_tmdl(path) {
+        let name = path.to_str().ok_or("Non-UTF-8 file path")?;
+        model.push((
+            name.to_owned(),
+            read_text(path).map_err(|e| format!("{name}: {e}"))?,
+        ));
     } else if meta.is_file()
         && path
             .extension()
@@ -188,12 +197,28 @@ fn files(
         paths.push(path.to_owned());
     } else {
         return Err(format!(
-            "Expected a regular .dax file or folder: {}",
+            "Expected a regular .dax or .tmdl file or folder: {}",
             path.display()
         ));
     }
-    let baseline = Baseline::load(root, &paths, against)?;
+    let mut earlier = Vec::new();
+    let baseline = Baseline::load(
+        root,
+        &paths,
+        against,
+        &mut earlier,
+        (!model.is_empty()).then_some(path),
+    )?;
     let (mut dirty, mut failed) = (false, false);
+    if !model.is_empty() {
+        match tmdl::process(formatter, &model, &earlier, check) {
+            Ok(changed) => dirty |= changed,
+            Err(e) => {
+                eprintln!("{e}");
+                failed = true;
+            }
+        }
+    }
     for file in paths {
         let relative = file.strip_prefix(root).unwrap();
         match process(formatter, &file, relative, &baseline, check) {
@@ -210,6 +235,11 @@ fn files(
     Ok(dirty)
 }
 
+fn is_tmdl(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl"))
+}
+
 enum Baseline<'a> {
     All,
     Git(HashMap<PathBuf, String>),
@@ -217,10 +247,30 @@ enum Baseline<'a> {
 }
 
 impl<'a> Baseline<'a> {
-    fn load(root: &Path, paths: &[PathBuf], against: Option<Against<'a>>) -> Result<Self, String> {
+    fn load(
+        root: &Path,
+        paths: &[PathBuf],
+        against: Option<Against<'a>>,
+        earlier: &mut Vec<(String, String)>,
+        model: Option<&Path>,
+    ) -> Result<Self, String> {
+        let single = model.filter(|p| *p != root).and_then(Path::file_name);
         match against {
             None => Ok(Self::All),
-            Some(Against::Folder(old)) if old.is_dir() => Ok(Self::Folder(old)),
+            Some(Against::Folder(old)) if old.is_dir() => {
+                if let Some(name) = single {
+                    let path = old.join(name);
+                    match read_text(&path) {
+                        Ok(text) => earlier.push((path.display().to_string(), text)),
+                        Err(e) if e.kind() == io::ErrorKind::NotFound => (),
+                        Err(e) => return Err(format!("{}: {e}", path.display())),
+                    }
+                } else if model.is_some() {
+                    read_folder(old, "tmdl", earlier)
+                        .map_err(|e| format!("{}: {e}", old.display()))?;
+                }
+                Ok(Self::Folder(old))
+            }
             Some(Against::Folder(old)) => {
                 Err(format!("Expected an earlier folder: {}", old.display()))
             }
@@ -238,9 +288,19 @@ impl<'a> Baseline<'a> {
                 git::read_files(
                     dir,
                     rev,
-                    |name, regular| Ok(regular && selected.contains(Path::new(name))),
+                    |name, regular| {
+                        let path = Path::new(name);
+                        let tmdl = model.is_some()
+                            && is_tmdl(path)
+                            && single.is_none_or(|f| path == Path::new(f));
+                        Ok(regular && (selected.contains(path) || tmdl))
+                    },
                     |_, name, text| {
-                        previous.insert(PathBuf::from(name), text);
+                        if is_tmdl(Path::new(name)) {
+                            earlier.push((name.into(), text));
+                        } else {
+                            previous.insert(PathBuf::from(name), text);
+                        }
                     },
                 )?;
                 Ok(Self::Git(previous))

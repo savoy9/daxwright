@@ -6,6 +6,8 @@ on:
       - .github/workflows/release.yml
       - tools/package-windows.py
       - Cargo.toml
+      - Cargo.lock
+      - crates/*/Cargo.toml
       - docs/releases/**
   workflow_dispatch:
   push:
