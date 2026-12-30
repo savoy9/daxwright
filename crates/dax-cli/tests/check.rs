@@ -161,6 +161,40 @@ fn command(name: &str, args: &[&str]) -> CommandResult {
 }
 
 #[test]
+fn profile_checks_parameters_in_both_expanded_equiv_queries_before_connecting() {
+    let profile = |left, right| {
+        command(
+            "profile",
+            &[
+                "--desktop",
+                "1",
+                "--query",
+                r#"EVALUATE ROW("value", [__equiv])"#,
+                "--equiv",
+                left,
+                right,
+                "--parameters",
+                r#"{"p":{"kind":"integer","value":"4"}}"#,
+                "--max-queries",
+                "1",
+            ],
+        )
+    };
+    let valid = profile("@p", "@P + 0");
+    assert!(valid.diagnostics.is_empty());
+    assert!(
+        matches!(valid.outcome, dax_contract::Outcome::Refused { reason, .. }
+        if reason.contains("budget"))
+    );
+    for (left, right) in [("@p + @q", "@p"), ("@p", "@p + @q")] {
+        let missing = profile(left, right);
+        assert_eq!(missing.diagnostics[0].code, "missing-parameter");
+        assert!(missing.diagnostics[0].message.contains("@q"));
+    }
+    assert_eq!(profile("@p", "1").diagnostics[0].code, "unused-parameter");
+}
+
+#[test]
 fn trace_commands_reject_view_as_and_underfunded_warmups_before_connecting() {
     for name in ["profile", "cleanup"] {
         for flag in ["--role", "--as-user"] {
