@@ -311,7 +311,7 @@ impl Replays {
         Ok(())
     }
 
-    fn finish(self, runner: &Runner, c: &mut Sessions) -> Result<(), String> {
+    pub fn finish(self, runner: &Runner, c: &mut Sessions) -> Result<(), String> {
         if self.checked_queries != Some(runner.report.used.queries) {
             self.before.recheck(runner, c, self.changed)?;
         }
@@ -346,6 +346,7 @@ impl Sessions {
 /// One invocation, sharing a deadline and row allowance across replay queries.
 pub struct Runner {
     cancellation: Cancellation,
+    connected: bool,
     parameters: Parameters,
     start: Instant,
     report: EngineReport,
@@ -366,6 +367,7 @@ impl Runner {
     pub fn new(budget: Budget) -> Self {
         Self {
             cancellation: Cancellation::default(),
+            connected: false,
             parameters: Parameters::default(),
             start: Instant::now(),
             report: EngineReport {
@@ -680,36 +682,43 @@ impl Runner {
         target: crate::Target<'_>,
         work: impl FnOnce(&mut Self, &mut Connection) -> Result<T, String>,
     ) -> Result<T, String> {
-        self.with_profile_connection(target, None, false, |runner, connection, _| {
+        self.with_profile_connection(target, None, false, false, |runner, connection, _| {
             work(runner, connection).map(|value| (value, false))
         })
+        .map(|(value, _)| value)
     }
 
-    /// Return true alongside the result only after a clean series and trace
-    /// deletion. A failed run can be part of a successful partial report.
+    /// `work` returns true only after a clean series and trace deletion.
+    /// The returned bool says whether the model was verified across `work`.
+    /// With edits this is mandatory; otherwise only a hint depends on it.
     pub fn with_profile_connection<T>(
         &mut self,
         target: crate::Target<'_>,
         cache: Option<&crate::ServiceCache>,
         edits: bool,
+        check_hint: bool,
         work: impl FnOnce(&mut Self, &mut Connection, Option<LiveModel>) -> Result<(T, bool), String>,
-    ) -> Result<T, String> {
+    ) -> Result<(T, bool), String> {
+        const CHANGED: &str = "The model changed during the profile. Run the profile again.";
         let mut execution = Execution::from(target).cancellable(self.cancellation.clone());
         execution.cache = cache;
         let (mut sessions, key) =
             execution.acquire(self.remaining()?, self.report.budget.time_ms, true)?;
+        let mut verified = edits;
         let result = self.remaining().and_then(|_| {
             if !edits {
-                return work(self, &mut sessions.query, None);
+                if !check_hint {
+                    return work(self, &mut sessions.query, None);
+                }
+                let before = self.replays(&mut sessions, CHANGED);
+                let (value, clean) = work(self, &mut sessions.query, None)?;
+                verified = before.and_then(|b| b.finish(self, &mut sessions)).is_ok();
+                return Ok((value, clean && verified));
             }
             self.on_catalog(&mut sessions, target, |r, c, catalog| {
-                r.on_model(
-                    c,
-                    catalog,
-                    true,
-                    "The model changed during the profile. Run the profile again.",
-                    |r, c, live, _| work(r, &mut c.query, Some(live)),
-                )
+                r.on_model(c, catalog, true, CHANGED, |r, c, live, _| {
+                    work(r, &mut c.query, Some(live))
+                })
             })
         });
         let close = match (cache, key) {
@@ -723,7 +732,7 @@ impl Runner {
         let closed = close.map(Connection::close).transpose();
         let (value, _) = result?;
         closed.map_err(|_| "Could not close the XMLA session.")?;
-        Ok(value)
+        Ok((value, verified))
     }
 
     fn preparation_warning(&mut self, query: &Query<'_>) {
@@ -809,12 +818,12 @@ impl Runner {
 
     /// Owner-only setup must consume the same budget but never publish
     /// unrestricted rows or diagnostics in a view-as report.
-    pub fn preflight(
+    pub fn preflight<T>(
         &mut self,
         execution: &Execution<'_>,
-        work: impl FnOnce(&mut Runner) -> Result<(), String>,
-    ) -> Result<(), String> {
-        if self.report.used.queries != 0 {
+        work: impl FnOnce(&mut Runner) -> Result<T, String>,
+    ) -> Result<T, String> {
+        if self.connected || self.report.used.queries != 0 {
             return Err("Setup must precede query execution.".into());
         }
         self.report.identity = execution.identity.clone();
@@ -823,11 +832,11 @@ impl Runner {
         let result = work(&mut setup);
         self.charge_usage(setup.report.used)?;
         self.truncated |= setup.truncated;
-        result?;
+        let value = result?;
         if !setup.warnings.is_empty() || setup.has_engine_warnings() {
             return Err("Setup produced engine warnings.".into());
         }
-        Ok(())
+        Ok(value)
     }
 
     /// Recheck the marker on the connected catalog before sending any DAX.
@@ -1084,6 +1093,22 @@ impl Runner {
         Ok(value)
     }
 
+    /// Bracket operations that need a stable schema but not a binding projection.
+    pub fn replays(&self, c: &mut Sessions, changed: &'static str) -> Result<Replays, String> {
+        Ok(Replays {
+            before: self.version(c, false)?,
+            checked_queries: None,
+            changed,
+        })
+    }
+
+    fn version(&self, c: &mut Sessions, edits: bool) -> Result<Version, String> {
+        self.cancellation
+            .timed(c.metadata(), self.remaining()?, |c| {
+                Version::read(c, edits, || self.remaining().map(|_| ()))
+            })
+    }
+
     /// The binding projection lives only as long as its exclusive service session.
     /// Require a fresh, complete match, never the weaker missing-field drift rule.
     fn snapshot_and_load(
@@ -1093,11 +1118,7 @@ impl Runner {
         edits: bool,
     ) -> Result<(Version, LiveModel), String> {
         let check = || self.remaining().map(|_| ());
-        let before = self
-            .cancellation
-            .timed(c.metadata(), self.remaining()?, |c| {
-                Version::read(c, edits, check)
-            })?;
+        let before = self.version(c, edits)?;
         let cacheable = match &before {
             Version::Full(s) if c.reusable && s.model.version.is_some() => Some(s.as_ref()),
             _ => None,
@@ -1126,6 +1147,12 @@ impl Runner {
         work: impl FnOnce(&mut Self, &mut Sessions) -> Result<T, String>,
     ) -> Result<T, String> {
         let execution = execution.into();
+        if self.connected {
+            return Err(
+                "Cannot nest a connection or change its query identity during an invocation."
+                    .into(),
+            );
+        }
         if self.report.used.queries != 0 && self.report.identity != execution.identity {
             return Err("Cannot change the query identity during an invocation.".into());
         }
@@ -1134,10 +1161,12 @@ impl Runner {
             execution.acquire(self.remaining()?, self.report.budget.time_ms, false)?;
         self.parameters = execution.parameters;
         self.report.identity = execution.identity;
+        self.connected = true;
         let result = self
             .cancellation
             .check()
             .and_then(|()| work(self, &mut sessions));
+        self.connected = false;
         let metadata = sessions.metadata.take();
         let close = match (execution.cache, key) {
             (Some(cache), Some(key))
@@ -1329,6 +1358,24 @@ mod tests {
                 .interruptible::<()>(Duration::from_secs(1), || panic!(), || panic!())
                 .is_err()
         );
+    }
+
+    #[test]
+    fn nested_sessions_cannot_replace_an_active_identity_before_the_first_query() {
+        let target = crate::Target::Service {
+            workspace: "invalid",
+            model: "T",
+        };
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        runner.report.identity = target.view_as(vec!["East".into()], None).identity;
+        runner.connected = true;
+        let cancelled = Cancellation::default();
+        cancelled.cancel();
+        let west = target
+            .view_as(vec!["West".into()], None)
+            .cancellable(cancelled);
+        let result = runner.with_connection(west, |_, _| Ok(()));
+        assert!(result.unwrap_err().contains("identity"));
     }
 
     #[test]

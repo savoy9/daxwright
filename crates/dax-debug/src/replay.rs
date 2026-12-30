@@ -341,18 +341,28 @@ impl Analysis {
                     let seed = measure(defs, &self.home, &format!("{prefix}seed"), "7");
                     // Let the engine apply the item to each closed measure.
                     // Inline BLANK AVERAGEX + 5 is double; the item returns Int64.
-                    applied_root = Some((
-                        measure(defs, &self.home, &format!("{prefix}check"), &item.body),
-                        format!("IF({seed}==({}),7,-1)", item.seed),
-                    ));
-                    value = item
-                        .application
-                        .clone()
-                        .unwrap_or_else(|| item.context(&value));
+                    let root = measure(defs, &self.home, &format!("{prefix}check"), &item.body);
+                    let mut seed_check = format!("{seed}==({})", item.seed);
+                    if let Some(lower) = &item.lower {
+                        let filter = format!("REMOVEFILTERS({})", lower.outer_group);
+                        value = format!("CALCULATE({root},{filter})");
+                        seed_check
+                            .push_str(&format!(" && CALCULATE({seed},{filter})==({})", lower.seed));
+                        rebuilt = Some(format!(
+                            "VAR {prefix}captured = {value}\nRETURN ({prefix}captured){}{}",
+                            lower.operator, lower.operand
+                        ));
+                    } else {
+                        value = item
+                            .application
+                            .clone()
+                            .unwrap_or_else(|| item.context(&value));
+                        rebuilt = rebuilt
+                            .map(|x| measure(defs, &self.home, &format!("{prefix}rebuild"), &x));
+                    }
+                    applied_root = Some((root, format!("IF({seed_check},7,-1)")));
                     reached = format!("IF({}, {}, -1)", item.guard, item.context(&reached));
                     count = count.map(|c| item.context(&c));
-                    rebuilt =
-                        rebuilt.map(|x| measure(defs, &self.home, &format!("{prefix}rebuild"), &x));
                 }
                 Frame::Applied(item) => {
                     let seed = format!("{prefix}seed");
@@ -479,6 +489,12 @@ impl Analysis {
         }
         let (root, sentinel) = if let Some(pair) = applied_root {
             pair
+        } else if home.is_none()
+            && let Some((_, seed)) = local.iter().find(|(label, _)| *label == "seedcheck")
+        {
+            // An inline caller has no copied measure of its own. Use the
+            // calibrated seed inside the same surrounds as its application.
+            (self.original.clone(), seed.clone())
         } else {
             let root = match home {
                 Some(table) => measure(defs, table, &format!("{prefix}check"), &self.original),
@@ -491,13 +507,17 @@ impl Analysis {
             if home.is_none()
                 && let Some(item) = row_item
             {
-                sentinel = format!(
-                    "IF({}, {}, IF({}, {}, -1))",
-                    self.inactive,
-                    sentinel,
-                    item.guard,
-                    item.sentinel(&name)
-                );
+                sentinel = match &item.visual_seed {
+                    Some((guard, expected)) => {
+                        format!("IF(({guard}) && {sentinel}==({expected}),7,-1)")
+                    }
+                    None => format!(
+                        "IF({}, {sentinel}, IF({}, {}, -1))",
+                        self.inactive,
+                        item.guard,
+                        item.sentinel(&name)
+                    ),
+                };
             }
             (root, sentinel)
         };
@@ -548,46 +568,61 @@ pub(super) fn index(set: &ResultSet, name: &str) -> Result<usize> {
     Ok(found)
 }
 
-fn row_key(
-    set: &ResultSet,
-    row: &[Value],
-    labels: &[String],
-    matrix: bool,
-    grouping: Option<&visual::Grouping>,
-) -> Result<BTreeMap<String, Value>> {
-    let mut key = BTreeMap::new();
-    let mut subtotal = false;
-    for (i, label) in labels.iter().enumerate() {
-        let value = &row[index(set, label)?];
-        if matrix && label.starts_with('[') {
+fn row_key(set: &ResultSet, row: &[Value], labels: &[String]) -> Result<BTreeMap<String, Value>> {
+    labels
+        .iter()
+        .map(|label| Ok((label.clone(), row[index(set, label)?].clone())))
+        .collect()
+}
+
+fn check_rollups(grouping: Option<&visual::Grouping>, key: &BTreeMap<String, Value>) -> Result<()> {
+    let Some(grouping) = grouping else {
+        return Ok(());
+    };
+    if grouping.rollups.is_empty() {
+        return Ok(());
+    }
+    let mut native = BTreeMap::new();
+    for (label, value) in key {
+        let source = grouping.aliases.get(label).unwrap_or(label);
+        if native
+            .insert(source, value)
+            .is_some_and(|previous| previous != value)
+        {
+            return Err(error(
+                "probe-matrix",
+                "Inconsistent aliases for one grouping key.",
+            ));
+        }
+    }
+    for flags in &grouping.rollups {
+        let mut subtotal = false;
+        for label in flags {
+            // One axis can carry a flag for keys on both axes.
+            let Some(&value) = native.get(label) else {
+                continue;
+            };
             let Value::Boolean(flag) = value else {
                 return Err(error("probe-matrix", "Missing Boolean subtotal flag."));
             };
-            if i == 0
-                || (subtotal && !flag)
-                || (*flag && grouping.is_none() && row[index(set, &labels[i - 1])?] != Value::Blank)
-            {
-                return Err(error(
-                    "probe-matrix",
-                    "Non-prefix subtotal or populated subtotal key.",
-                ));
+            if subtotal && !flag {
+                return Err(error("probe-matrix", "Non-prefix subtotal."));
             }
-            if *flag && let Some(grouping) = grouping {
+            if *flag {
                 for (key, _, _) in grouping
                     .columns
                     .iter()
                     .filter(|(_, _, f)| f.as_ref() == Some(label))
                 {
-                    if row[index(set, key)?] != Value::Blank {
+                    if native.get(key).is_some_and(|v| **v != Value::Blank) {
                         return Err(error("probe-matrix", "Populated key in a rolled-up group."));
                     }
                 }
             }
             subtotal = *flag;
         }
-        key.insert(label.clone(), value.clone());
     }
-    Ok(key)
+    Ok(())
 }
 
 fn well_formed(sets: &[ResultSet]) -> bool {
@@ -719,7 +754,8 @@ impl Analysis {
         let matrix = !v.secondary.is_empty();
         if matrix {
             for row in &sets[v.axis].rows {
-                let keys = row_key(&sets[v.axis], row, &v.secondary, true, v.grouping.as_ref())?;
+                let keys = row_key(&sets[v.axis], row, &v.secondary)?;
+                check_rollups(v.grouping.as_ref(), &keys)?;
                 if mapping.contains(&keys) {
                     return Err(error(
                         "probe-matrix",
@@ -736,11 +772,17 @@ impl Analysis {
             {
                 continue;
             }
-            let mut key = row_key(set, row, &v.keys, matrix, v.grouping.as_ref())?;
+            let mut key = row_key(set, row, &v.keys)?;
             if matrix {
                 let bad = || error("probe-matrix", "Missing or invalid zero-based ColumnIndex.");
-                let Value::Integer(n) = row[index(set, &v.index)?] else {
-                    return Err(bad());
+                let n = match row[index(set, &v.index)?] {
+                    // A left join keeps headers with no cell inside the column window.
+                    Value::Blank if row[column] == Value::Blank => {
+                        check_rollups(v.grouping.as_ref(), &key)?;
+                        continue;
+                    }
+                    Value::Integer(n) => n,
+                    _ => return Err(bad()),
                 };
                 let mut pos = usize::try_from(n).map_err(|_| bad())?;
                 if let Some(axis) = &v.unordered {
@@ -748,6 +790,7 @@ impl Analysis {
                 }
                 let extra = mapping.get(pos).ok_or_else(bad)?;
                 key.extend(extra.clone());
+                check_rollups(v.grouping.as_ref(), &key)?;
             }
             if key == cell.row && found.replace(i).is_some() {
                 return Err(error(

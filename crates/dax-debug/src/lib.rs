@@ -282,7 +282,8 @@ pub struct Analysis {
     visual: visual::Visual,
     projection: std::ops::Range<usize>,
     nodes: Vec<ProbeNode>,
-    operations: std::collections::HashMap<NodeId, context::Operation>,
+    // Identical source handles can bind differently in different home tables.
+    operations: Vec<context::Operation>,
     unclassified: HashSet<usize>,
     frames: Vec<Vec<context::Frame>>,
     prefix: String,

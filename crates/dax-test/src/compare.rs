@@ -40,7 +40,7 @@ fn key_cell(cell: &Value) -> Result<&Value, String> {
     Ok(normalized(cell))
 }
 
-fn normalized(cell: &Value) -> &Value {
+pub(crate) fn normalized(cell: &Value) -> &Value {
     match cell {
         Value::Double(0.0) => &Value::Double(0.0),
         cell => cell,

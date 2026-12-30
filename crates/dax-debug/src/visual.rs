@@ -46,6 +46,10 @@ pub(super) struct Axis {
 pub(super) struct Grouping {
     // Columns in a ROLLUPGROUP share one flag. A plain key never rolls up.
     pub columns: Vec<(String, Id, Option<String>)>,
+    pub rollups: Vec<Vec<String>>,
+    pub aliases: std::collections::HashMap<String, String>,
+    pub summary_filters: Vec<Id>,
+    pub calculations: Vec<Id>,
     level_filter: bool,
 }
 
@@ -232,6 +236,7 @@ impl Trace<'_> {
         };
         output.partial |= table.partial;
         output.filters.append(&mut table.filters);
+        let mut aliases = std::collections::HashMap::new();
         let (pairs, rest) = args.as_chunks::<2>();
         if !rest.is_empty() {
             return Err(q.unknown(id, "Expected name and expression pairs."));
@@ -242,7 +247,11 @@ impl Trace<'_> {
             }
             let name = label(&q.name(alias));
             if select && let Ok(key) = self.key(expr) {
-                if table.keys.iter().any(|k| k.eq_ignore_ascii_case(&key)) {
+                if let Some(source) = table.keys.iter().find(|k| k.eq_ignore_ascii_case(&key)) {
+                    if let Some(grouping) = &output.grouping {
+                        let original = grouping.aliases.get(source).unwrap_or(source);
+                        aliases.insert(name.clone(), original.clone());
+                    }
                     output.keys.push(name);
                     continue;
                 }
@@ -263,6 +272,9 @@ impl Trace<'_> {
                 _ => expr,
             };
             output.projections.push(self.projection(id, name, value));
+        }
+        if select && let Some(grouping) = &mut output.grouping {
+            grouping.aliases = aliases;
         }
         Ok(output)
     }
@@ -334,6 +346,7 @@ impl Trace<'_> {
             if q.call(a) == "ROLLUPADDISSUBTOTAL" {
                 let levels = q.args(a);
                 let mut i = 0;
+                let mut flags = vec![];
                 while i < levels.len() {
                     let level = levels[i];
                     if let Some(&flag) = levels.get(i + 1).filter(|&&f| self.literal(f)) {
@@ -350,6 +363,7 @@ impl Trace<'_> {
                                 .push((name.clone(), col, Some(flag.clone())));
                             table.keys.push(name);
                         }
+                        flags.push(flag.clone());
                         table.keys.push(flag);
                         i += 2;
                     } else {
@@ -358,6 +372,7 @@ impl Trace<'_> {
                         i += 1;
                     }
                 }
+                grouping.rollups.push(flags);
             } else if matches!(q.target(a), Some(Target::Column { .. }))
                 || q.kind(a) == N::BracketedName
             {
@@ -370,6 +385,7 @@ impl Trace<'_> {
         }
         table.partial = filters.iter().any(|&f| self.partial(f, &grouping, depth));
         // Outer CALCULATETABLE filters apply before any output renames.
+        grouping.summary_filters = filters.clone();
         table.grouping = Some(grouping);
         table.filters = filters;
         self.named(id, &args[split..], table)
@@ -386,15 +402,25 @@ impl Trace<'_> {
         let trace = |arg| self.table(arg, depth + 1);
         match (q.call(id), args.as_slice()) {
             ("SUMMARIZECOLUMNS", _) => self.summary(id, &args, depth),
-            ("SUMMARIZE", [_, cols @ ..]) => self.summary(id, cols, depth),
+            ("SUMMARIZE", [from, cols @ ..]) => {
+                let mut table = self.summary(id, cols, depth)?;
+                if !table.projections.is_empty()
+                    && let Some(grouping) = &table.grouping
+                {
+                    table.filters.push(*from);
+                    table.partial |= self.partial_source(*from, grouping, depth);
+                }
+                Ok(table)
+            }
             ("ROW", _) => self.named(id, &args, Table::default()),
             ("ADDCOLUMNS" | "SELECTCOLUMNS", [from, pairs @ ..]) => {
                 self.named(id, pairs, trace(*from)?)
             }
             ("CALCULATETABLE", [from, filters @ ..]) => {
                 let mut t = trace(*from)?;
-                if let Some(grouping) = &t.grouping {
+                if let Some(grouping) = &mut t.grouping {
                     t.partial |= filters.iter().any(|&f| self.partial(f, grouping, depth));
+                    grouping.calculations.push(id);
                 }
                 t.filters.extend_from_slice(filters);
                 Ok(t)
@@ -454,6 +480,26 @@ impl Trace<'_> {
                     "Cannot trace the projected column through this table operator.",
                 ))
             }
+        }
+    }
+
+    fn partial_source(&self, input: Id, grouping: &Grouping, depth: usize) -> bool {
+        let Ok(id) = self.resolve(input) else {
+            return true;
+        };
+        if depth >= 64 {
+            return true;
+        }
+        match (self.q.call(id), self.q.args(id).as_slice()) {
+            ("CALCULATETABLE" | "FILTER", [from, filters @ ..]) => {
+                filters
+                    .iter()
+                    .any(|&f| self.partial(f, grouping, depth + 1))
+                    || self.partial_source(*from, grouping, depth + 1)
+            }
+            ("KEEPFILTERS", [from]) => self.partial_source(*from, grouping, depth + 1),
+            (_, _) if matches!(self.q.target(id), Some(Target::Table(_))) => false,
+            _ => self.partial(id, grouping, depth + 1),
         }
     }
 

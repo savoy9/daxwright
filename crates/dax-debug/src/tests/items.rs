@@ -119,6 +119,102 @@ fn extra(m: &mut Model, name: &str, text: &str) {
 const DIRECT: &str = r#"EVALUATE SUMMARIZECOLUMNS("v",IGNORE([Wrapped]))"#;
 
 #[test]
+fn inline_sentinel_does_not_assume_an_untransformed_measure() {
+    let m = model();
+    let q = r#"EVALUATE SUMMARIZECOLUMNS(TREATAS({"Triple"},Scenario[Choice]),"v",IGNORE([Wrapped]+2))"#;
+    let mut a = analyze_query(&m, q, &cell(0)).unwrap();
+    let call = a
+        .calls
+        .iter()
+        .find(|c| c.reference == "[Wrapped]")
+        .unwrap()
+        .start;
+    a.apply_items(&m, &[(call, vec!["Triple"])], false);
+    for step in ["SELECTEDMEASURE()*3", "[Total Units]"] {
+        let p = a.plan(&node(&a, step).path).unwrap();
+        assert!(
+            p.dax
+                .contains(r#""__dwsentinel", IGNORE(IF([__dwseed]==((7)*3),7,-1))"#)
+        );
+        assert!(
+            p.dax
+                .contains(r#""__dwseedcheck", IGNORE(IF([__dwseed]==((7)*3),7,-1))"#)
+        );
+    }
+}
+
+#[test]
+fn inline_iterator_sentinel_is_not_a_selection_check_outside_the_iterator() {
+    let mut m = model();
+    extra(&mut m, "Plus", "SELECTEDMEASURE()+5");
+    let q = r#"EVALUATE SUMMARIZECOLUMNS(TREATAS({"Triple"},Scenario[Choice]),"v",IGNORE(SUMX(VALUES(Dispatch[Sku]),CALCULATE([Wrapped],Scenario[Choice]="Plus"))))"#;
+    let mut a = analyze_query(&m, q, &cell(0)).unwrap();
+    let selection = a.selection_plan(&m).unwrap();
+    let base = [set(&["[v]"], vec![vec![Integer(57)]])];
+    let mut selected = [set(
+        &["[v]", "[__dwvisual0]"],
+        vec![vec![Integer(57), String("Triple".into())]],
+    )];
+    for call in &a.calls {
+        let alias = format!("__dwitem{}_0", call.start);
+        if selection.dax.contains(&alias) {
+            selected[0].columns.push(Column {
+                name: format!("[{alias}]"),
+                node_id: None,
+            });
+            selected[0].rows[0].push(String("Plus".into()));
+        }
+    }
+    let names = a.selections(&base, &selected, 0, &selection).unwrap();
+    a.apply_items(&m, &names, false);
+    let p = a.plan(&node(&a, "[Total Units]").path).unwrap();
+    let sentinel = p
+        .dax
+        .split_once(r#""__dwsentinel""#)
+        .unwrap()
+        .1
+        .split_once(r#""__dwrebuilt""#)
+        .unwrap()
+        .0;
+    assert!(!sentinel.contains("\"Plus\""), "{sentinel}");
+    assert!(sentinel.contains("\"Triple\"") && sentinel.contains("(7)*3"));
+    assert!(p.dax.contains("[__dwseed]==((7)+5)"));
+}
+
+#[test]
+fn lower_item_is_typed_by_the_engine() {
+    let mut m = model();
+    let mut other = m.tables[2].clone();
+    other.name = "Offset".into();
+    let group = other.calculation_group.as_mut().unwrap();
+    group.precedence = 5;
+    group.items = vec![CalculationItem {
+        name: "Add".into(),
+        expression: Some("SELECTEDMEASURE()+5".into()),
+        ..Default::default()
+    }];
+    m.tables.push(other);
+    let q = r#"DEFINE MEASURE Dispatch[Score]=AVERAGEX(VALUES(Dispatch[Sku]),[Total Units]+12)
+        EVALUATE SUMMARIZECOLUMNS(TREATAS({"Absent"},Dispatch[Depot]),
+        TREATAS({"Triple"},Scenario[Choice]),TREATAS({"Add"},'Offset'[Choice]),"v",IGNORE([Score]))"#;
+    let mut a = analyze_query(&m, q, &cell(0)).unwrap();
+    a.apply_items(&m, &[(0, vec!["Triple", "Add"])], false);
+    let p = a.plan(&node(&a, "SELECTEDMEASURE()+5").path).unwrap();
+    let projection = p.dax.split_once("EVALUATE").unwrap().1;
+    assert!(projection.contains(r#""__dwroot", IGNORE([__dwcheck])"#));
+    assert!(
+        projection
+            .contains(r#""__dwvalue", IGNORE(CALCULATE([__dwcheck],REMOVEFILTERS('Scenario')))"#)
+    );
+    assert!(projection.contains("RETURN (__dwcaptured)*3"));
+    let seed = projection.split_once(r#""__dwsentinel""#).unwrap().1;
+    assert!(
+        seed.contains("CALCULATE([__dwseed],REMOVEFILTERS('Scenario'))==((7)+5)"),
+        "{seed}"
+    );
+}
+
+#[test]
 fn consumed_item_checks_outer_and_inner_iterators() {
     let m = model();
     for function in ["SUMX", "AVERAGEX", "MAXX", "MINX", "MEDIANX"] {

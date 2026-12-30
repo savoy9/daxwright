@@ -93,6 +93,24 @@ fn visible_schema_can_explain_inline_dax_but_not_unreadable_bodies() {
         .unwrap();
     assert!(missing.message.contains("Measure expression unavailable"));
     let partial = execute::setup(&live, &card("[Total Units]+1"), &cell(0), None).unwrap();
+    for expression in ["[Total Units]+1", "IF([Total Units]>0,1,0)"] {
+        let subject = execute::setup(&live, &card(expression), &cell(0), None).unwrap();
+        let root = node(&subject.analysis, expression)
+            .refusal
+            .as_ref()
+            .unwrap();
+        assert!(root.message.contains("Write"), "{root:?}");
+        if expression.starts_with("IF") {
+            assert!(
+                node(&subject.analysis, "1")
+                    .refusal
+                    .as_ref()
+                    .unwrap()
+                    .message
+                    .contains("Write")
+            );
+        }
+    }
     assert!(
         node(&partial.analysis, "[Total Units]")
             .refusal
@@ -112,6 +130,97 @@ fn node<'a>(a: &'a Analysis, expression: &str) -> &'a ProbeNode {
         .iter()
         .find(|n| n.expression == expression)
         .expect("missing node")
+}
+
+#[test]
+fn computed_query_columns_follow_only_their_own_value_dependencies() {
+    for q in [
+        r#"EVALUATE SELECTCOLUMNS(ROW("noise",RAND(),"x",7),"v",[noise]*0+[x])"#,
+        r#"EVALUATE SELECTCOLUMNS(SELECTCOLUMNS(ROW("n",RAND()),"noise",[n],"x",7),"v",[noise]*0+[x])"#,
+    ] {
+        let a = analyze(&fixture(), q, &cell(0)).unwrap();
+        assert_eq!(
+            node(&a, "[noise]").refusal.as_ref().unwrap().code,
+            "probe-volatile"
+        );
+        assert!(a.plan(&node(&a, "[x]").path).is_ok());
+    }
+}
+
+#[test]
+fn branch_guards_follow_model_and_query_functions() {
+    let mut m = fixture();
+    m.functions.push(dax_model::Function {
+        name: "M.Random".into(),
+        expression: Some("(x) => RANDBETWEEN(0,1)".into()),
+        ..Default::default()
+    });
+    let mut stable_model = m.clone();
+    stable_model.functions[0].expression = Some("(x) => x+1".into());
+    for q in [
+        card("M.Random(0)=0 && [Total Units]>1000"),
+        r#"DEFINE FUNCTION M.Noise = (x) => RANDBETWEEN(0,1)
+        EVALUATE ROW("v",M.Noise(0)=0 && [Total Units]>1000)"#
+            .to_string(),
+    ] {
+        let a = analyze(&m, &q, &cell(0)).unwrap();
+        assert_eq!(
+            node(&a, "[Total Units]").refusal.as_ref().unwrap().code,
+            "probe-volatile"
+        );
+        let stable = analyze(
+            &stable_model,
+            &q.replace("RANDBETWEEN(0,1)", "x+1"),
+            &cell(0),
+        )
+        .unwrap();
+        assert!(node(&stable, "[Total Units]").refusal.is_none());
+        let measure = stable
+            .occurrence(&node(&stable, "[Total Units]").path)
+            .unwrap();
+        assert!(!stable.unclassified.contains(&measure), "{q}");
+    }
+}
+
+#[test]
+fn unclassified_calls_follow_value_dependencies_but_not_siblings() {
+    let mut m = fixture();
+    m.tables[0].measures.push(Measure {
+        name: "Who".into(),
+        expression: Some("USERNAME()".into()),
+        ..Default::default()
+    });
+    let a = analyze(&m, &card("VAR u=[Who] RETURN LEN(u)+7"), &cell(0)).unwrap();
+    for step in ["[Who]", "u", "LEN(u)"] {
+        assert!(
+            a.unclassified
+                .contains(&a.occurrence(&node(&a, step).path).unwrap()),
+            "{step}"
+        );
+    }
+    assert!(
+        !a.unclassified
+            .contains(&a.occurrence(&node(&a, "7").path).unwrap())
+    );
+}
+
+#[test]
+fn divide_skips_the_alternate_result_for_a_blank_numerator() {
+    let a = analyze(&fixture(), &card("DIVIDE(BLANK(),0,7)"), &cell(0)).unwrap();
+    let plan = a.plan(&node(&a, "7").path).unwrap();
+    assert!(plan.dax.contains("NOT ISBLANK(BLANK()) && (0)=0"));
+}
+
+#[test]
+fn conditional_initializer_checks_the_filter_context_of_its_use() {
+    let q = r#"EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot],"v",
+        SUMX(Dispatch,VAR a=7 RETURN CALCULATE(IF([Total Units]>0,a,0),
+            TREATAS({("East","Kit")},Dispatch[Depot],Dispatch[Sku]))))"#;
+    let a = analyze(&fixture(), q, &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "7").refusal.as_ref().unwrap().code,
+        "probe-partial-group"
+    );
 }
 
 #[test]
@@ -1220,6 +1329,7 @@ fn guard_dependencies_and_predicate_lineage_are_required() {
     for body in [
         "RAND()>0 && 7>0",
         "DIVIDE(1,RAND(),7)",
+        "DIVIDE(RAND(),0,7)",
         "IFERROR(RAND(),7)",
         "SWITCH(2,RAND(),3,7,4)",
     ] {

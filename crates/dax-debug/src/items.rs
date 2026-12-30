@@ -9,6 +9,7 @@ use std::rc::Rc;
 mod scalar;
 
 const MAX_SELECTION_COLUMNS: usize = 128;
+const VISUAL_SELECTION: usize = usize::MAX;
 
 pub(super) struct Call {
     pub start: usize,
@@ -54,6 +55,7 @@ pub(super) struct Channels {
     pub rebuilt: String,
     pub guard: String,
     pub row: Option<RowStep>,
+    pub visual_seed: Option<(String, String)>,
     seed: Seed,
 }
 
@@ -70,6 +72,14 @@ pub(super) struct Consumed {
     pub body: String,
     pub seed: String,
     pub filter: Option<String>,
+    pub lower: Option<LowerItem>,
+}
+
+pub(super) struct LowerItem {
+    pub outer_group: String,
+    pub operator: String,
+    pub operand: String,
+    pub seed: String,
 }
 
 impl Consumed {
@@ -157,10 +167,31 @@ impl Analysis {
             .collect::<Option<Vec<_>>>()?;
         let mut projections = String::new();
         let mut probes = vec![];
+        // An inline iterator can change the selection at the call. Its
+        // outer constant measure still runs in the unmodified visual.
+        if self.calls.iter().any(|call| {
+            call.in_row(self)
+                && matches!(
+                    self.frames[call.start].first(),
+                    Some(Frame::Measure { table: None, .. })
+                )
+        }) && selectors.len() * 2 <= MAX_SELECTION_COLUMNS
+        {
+            let mut labels = vec![];
+            for (i, selector) in selectors.iter().enumerate() {
+                let alias = format!("{}visual{i}", self.prefix);
+                projections.push_str(&format!(",\"{alias}\",IGNORE({selector})"));
+                labels.push(format!("[{alias}]"));
+            }
+            probes.push(replay::Binding {
+                at: VISUAL_SELECTION,
+                labels,
+            });
+        }
         for call in self
             .calls
             .iter()
-            .take(MAX_SELECTION_COLUMNS / selectors.len())
+            .take(MAX_SELECTION_COLUMNS / selectors.len() - probes.len())
         {
             if self.nodes[call.start].refusal.is_some() || !call.closed_context(self, model) {
                 continue;
@@ -322,6 +353,7 @@ struct Application<'a> {
     body: String,
     iterator: Option<Analysis>,
     row: bool,
+    visual_seed: Option<(String, String)>,
 }
 
 impl<'a> Application<'a> {
@@ -407,6 +439,7 @@ impl<'a> Application<'a> {
             body,
             iterator,
             row,
+            visual_seed: None,
         })
     }
 
@@ -418,9 +451,39 @@ impl<'a> Application<'a> {
     }
 
     fn channels(&self, a: &Analysis, step: Step) -> Option<Vec<Frame>> {
-        if let Some(inline) = &self.iterator
-            && !matches!(step, Step::Item(1..))
-        {
+        if let Some(inline) = &self.iterator {
+            let lower = if matches!(step, Step::Item(1)) {
+                let outer = &self.items[0];
+                let Shape::Arithmetic(op, n) = &outer.shape else {
+                    return None;
+                };
+                let Source::Model {
+                    table: Some(group), ..
+                } = &outer.node.span.source
+                else {
+                    return None;
+                };
+                // The lower step alone must run without the outer item. Do
+                // not change a selection read by the closed measure itself.
+                let t = groups(self.model).find(|t| t.name == *group)?;
+                let b = bind(self.model, &inline.original, SourceKind::Measure, None);
+                if t.calculation_group.as_ref()?.no_selection.is_some()
+                    || b.syntax.references(&inline.original).any(|r| {
+                        matches!(b.target(r.node),
+                        Some(Target::Table(table) | Target::Column { table, .. }) if table == group)
+                    })
+                {
+                    return None;
+                }
+                Some(LowerItem {
+                    outer_group: dax_core::quote_table_name(group),
+                    operator: op.clone(),
+                    operand: n.clone(),
+                    seed: self.items[1].shape.apply("7"),
+                })
+            } else {
+                None
+            };
             let (at, application) = match step {
                 Step::Body(at, _) => (at, None),
                 Step::Item(_) => (0, Some(self.call.reference.clone())),
@@ -434,6 +497,7 @@ impl<'a> Application<'a> {
                 guard: self.guard.clone(),
                 body: inline.original.clone(),
                 seed: self.transform("7"),
+                lower,
                 filter: match &self.items[0].shape {
                     Shape::Remove(f) => Some(f.clone()),
                     _ => None,
@@ -514,6 +578,7 @@ impl<'a> Application<'a> {
             guard: self.guard.clone(),
             row,
             seed,
+            visual_seed: self.visual_seed.clone(),
         }))])
     }
 }
@@ -567,12 +632,14 @@ impl Analysis {
                         .splice(..0, root.path[..root.path.len() - 1].iter().cloned());
                     let index = self.nodes.len();
                     self.nodes.push(item.node);
+                    self.operations.push(context::Operation::Item);
                     if let Shape::Growth(_, sites) = item.shape {
                         for mut site in *sites {
                             site.parent = Some(index);
                             site.path
                                 .splice(..0, self.nodes[index].path.iter().cloned());
                             self.nodes.push(site);
+                            self.operations.push(context::Operation::Item);
                         }
                         let prior = self.nodes.len() - 1;
                         for at in call.start..call.end {
@@ -587,6 +654,7 @@ impl Analysis {
                                 prior + 1 + node.parent.unwrap() - call.start
                             });
                             self.nodes.push(node);
+                            self.operations.push(self.operations[at].clone());
                         }
                     }
                     if self.nodes.len() > 10000 {
@@ -642,9 +710,17 @@ impl Analysis {
             {
                 continue;
             }
-            if let Some(app) = Application::new(model, self, call, names, edits) {
+            if let Some(mut app) = Application::new(model, self, call, names, edits) {
                 if !changes && app.iterator.is_none() {
                     continue;
+                }
+                if app.row
+                    && let Some((_, visual)) =
+                        selections.iter().find(|(at, _)| *at == VISUAL_SELECTION)
+                    && visual != names
+                    && let Some(outer) = Application::new(model, self, call, visual, edits)
+                {
+                    app.visual_seed = Some((outer.guard.clone(), outer.transform("7")));
                 }
                 consumed = call.end;
                 replacements.push(app);
@@ -664,7 +740,8 @@ impl Analysis {
         let call = app.call;
         let mut nodes = vec![];
         let mut frames = vec![];
-        let mut push = |mut node: ProbeNode, step| {
+        let mut operations = vec![];
+        let mut push = |mut node: ProbeNode, step, op| {
             let mut path = self.frames[call.start][..call.depth].to_vec();
             if let Some(frames) = app.channels(self, step) {
                 path.extend(frames)
@@ -673,6 +750,7 @@ impl Analysis {
             }
             frames.push(path);
             nodes.push(node);
+            operations.push(op);
         };
         let root = &self.nodes[call.start];
         for (i, item) in app.items.iter().enumerate() {
@@ -684,7 +762,7 @@ impl Analysis {
             } else {
                 Some(call.start + i - 1)
             };
-            push(node, Step::Item(i));
+            push(node, Step::Item(i), context::Operation::Item);
         }
         let sites = match &app.items[0].shape {
             Shape::Identity {
@@ -709,7 +787,11 @@ impl Analysis {
                 if i != 0 {
                     prefix = slot.path.clone()
                 }
-                push(slot, Step::Body(call.start, i != 0));
+                push(
+                    slot,
+                    Step::Body(call.start, i != 0),
+                    context::Operation::Item,
+                );
                 start += 1;
             }
             for (at, mut node) in self
@@ -729,7 +811,7 @@ impl Analysis {
                 } else {
                     node.parent.unwrap() + start - call.start
                 });
-                push(node, Step::Body(at, i != 0));
+                push(node, Step::Body(at, i != 0), self.operations[at].clone());
             }
             start += call.end - call.start;
         }
@@ -751,6 +833,7 @@ impl Analysis {
             .map(|&i| shift(i))
             .collect();
         self.nodes.splice(call.start..call.end, nodes);
+        self.operations.splice(call.start..call.end, operations);
         self.frames.splice(call.start..call.end, frames);
     }
 }

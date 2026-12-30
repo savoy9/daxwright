@@ -182,18 +182,21 @@ fn time_queries(
     Ok((profile, comparable))
 }
 
+fn hint_time_ms(remaining: Duration, opening: Duration) -> Option<u32> {
+    // Allow at least the observed connection and metadata setup time for closing checks.
+    let reserve = opening.max(Duration::from_secs(2));
+    remaining.checked_sub(reserve)?.as_millis().try_into().ok()
+}
+
 fn check_rewrite(
     runner: &mut Runner,
     target: Execution<'_>,
     request: &Request<'_>,
-) -> Option<String> {
+    opening: Duration,
+) -> Option<dax_contract::Comparison> {
     let Comparison::Equiv { left, right } = request.comparison else {
         return None;
     };
-    if !request.parameters.is_empty() {
-        // The separate scalar equivalence check cannot replay these bindings.
-        return None;
-    }
     let candidate = match (right, request.edits) {
         (Some(right), None) => dax_test::Candidate::Expression(right),
         (None, Some(folder)) => dax_test::Candidate::Edits(folder),
@@ -203,7 +206,7 @@ fn check_rewrite(
     let budget = Budget {
         queries: report.budget.queries - report.used.queries,
         rows: report.budget.rows - report.used.rows,
-        time_ms: runner.remaining().ok()?.as_millis().try_into().ok()?,
+        time_ms: hint_time_ms(runner.remaining().ok()?, opening)?,
     };
     if budget.queries < 4 || budget.rows == 0 || budget.time_ms == 0 {
         return None;
@@ -231,19 +234,29 @@ fn check_rewrite(
     else {
         return None;
     };
-    let comparison = engine.comparison?;
-    if result.truncated
-        || !result.diagnostics.is_empty()
-        || comparison.verdict != Verdict::NoDifferenceFound
+    if result.truncated || !result.diagnostics.is_empty() {
+        return None;
+    }
+    engine.comparison
+}
+
+fn rewrite_hint(comparison: &dax_contract::Comparison, verified: bool) -> Option<String> {
+    if !verified || comparison.verdict != Verdict::NoDifferenceFound || comparison.pairs.is_empty()
     {
         return None;
     }
-    let n: usize = comparison
-        .pairs
-        .iter()
-        .flat_map(|p| &p.coverage)
-        .map(|c| c.matched)
-        .sum();
+    let mut n = 0;
+    for pair in &comparison.pairs {
+        if pair.coverage.is_empty() {
+            return None;
+        }
+        for context in &pair.coverage {
+            if context.matched == 0 {
+                return None;
+            }
+            n += context.matched;
+        }
+    }
     Some(format!(
         "Prefer the candidate for this query. Its median improvement exceeded both runs' combined ranges and timer resolution. No difference found in {n} contexts; evidence, not proof."
     ))
@@ -282,6 +295,16 @@ fn runs(profile: &Profile) -> impl Iterator<Item = &Run> {
                 .flat_map(|r| &r.columns)
                 .flat_map(|c| &c.runs),
         )
+}
+
+fn rank_versions(queries: u32, warm: u32, runs: u32) -> usize {
+    let complete = queries / (runs + warm);
+    if complete >= 2 {
+        complete as usize
+    } else {
+        // No complete comparison fits. Keep one measured pass for a partial report.
+        (queries / (1 + warm)) as usize
+    }
 }
 
 pub fn profile_with_cache(
@@ -342,43 +365,45 @@ pub fn profile_with_cache(
         Ok(slot) => slot,
         Err(reason) => return runner.finish(Err(reason)),
     };
-    let hint = |runner: &mut Runner, profile: &mut Profile, comparable: bool| {
-        if comparable && saving_above_noise(profile) == Some(true) {
-            let mut execution = Execution::from(target).cancellable(cancellation.clone());
-            if let Some(cache) = cache {
-                execution = execution.reuse_service(cache);
-            }
-            profile.hint = check_rewrite(runner, execution, &request);
-        }
-    };
+    // The scalar equivalence check cannot replay parameter bindings.
+    let check_hint = matches!(request.comparison, Comparison::Equiv { .. })
+        && request.parameters.is_empty()
+        && request.runs >= 3
+        && budget.queries - required >= 4;
+    let start = Instant::now();
     let result = runner.with_profile_connection(
         target,
         cache,
         request.edits.is_some(),
+        check_hint,
         |runner, connection, model| {
-            // Reserve a measured pass before spending the budget on warm-ups.
+            let opening = start.elapsed();
             let plan = query::prepare(
                 inputs,
                 model.as_ref(),
-                (budget.queries / (1 + warm)) as usize,
+                rank_versions(budget.queries, warm, request.runs),
             )?;
-            let (mut profile, comparable) = time_queries(runner, connection, plan, &request)?;
-            // An edited hint must refer to the same model as the measurements.
-            if model.is_some() {
-                hint(runner, &mut profile, comparable);
-            }
+            let (profile, comparable) = time_queries(runner, connection, plan, &request)?;
+            let comparison =
+                if check_hint && comparable && saving_above_noise(&profile) == Some(true) {
+                    let mut execution = Execution::from(target).cancellable(cancellation.clone());
+                    if let Some(cache) = cache {
+                        execution = execution.reuse_service(cache);
+                    }
+                    check_rewrite(runner, execution, &request, opening)
+                } else {
+                    None
+                };
             let clean = runs(&profile).all(|r| matches!(r, Run::Measured { .. }))
                 && profile.ranking.as_ref().is_none_or(|r| r.complete);
-            Ok(((profile, comparable), clean))
+            Ok(((profile, comparison), clean))
         },
     );
-    let (mut profile, comparable) = match result {
+    let ((mut profile, comparison), verified) = match result {
         Ok(result) => result,
         Err(reason) => return runner.finish(Err(reason)),
     };
-    if request.edits.is_none() {
-        hint(&mut runner, &mut profile, comparable);
-    }
+    profile.hint = comparison.as_ref().and_then(|c| rewrite_hint(c, verified));
     let incomplete = profile.ranking.as_ref().is_some_and(|r| !r.complete);
     let failed = if incomplete && let Err(reason) = runner.remaining() {
         Some(reason)
@@ -454,4 +479,54 @@ pub fn cleanup(target: Target<'_>, id: Option<&str>, timeout_ms: u32) -> Command
             result
         }
     }
+}
+
+#[test]
+fn rewrite_requires_matches_in_each_requested_context() {
+    use dax_contract::{Coverage, QueryPair};
+
+    let context = |name: &str, matched| Coverage {
+        context: name.into(),
+        matched,
+        both_blank: 0,
+        tolerated: 0,
+    };
+    let mut comparison = dax_contract::Comparison {
+        verdict: Verdict::NoDifferenceFound,
+        summary: String::new(),
+        tolerance: 0.0,
+        columns: vec![],
+        skipped: vec![],
+        pairs: vec![QueryPair {
+            subject: "expressions".into(),
+            left: 0,
+            right: 1,
+            coverage: vec![context("total", 1), context("groups", 2)],
+            differences: 0,
+            first_differences: vec![],
+        }],
+    };
+    assert!(
+        rewrite_hint(&comparison, true)
+            .unwrap()
+            .contains("3 contexts")
+    );
+    assert!(rewrite_hint(&comparison, false).is_none());
+    comparison.pairs[0].coverage[1].matched = 0;
+    assert!(rewrite_hint(&comparison, true).is_none());
+}
+
+#[test]
+fn optional_hint_cannot_use_the_whole_closing_deadline() {
+    let opening = Duration::from_secs(4);
+    assert!(hint_time_ms(Duration::from_millis(500), Duration::ZERO).is_none());
+    assert!(hint_time_ms(Duration::from_secs(3), opening).is_none());
+    assert_eq!(hint_time_ms(Duration::from_secs(30), opening), Some(26_000));
+}
+
+#[test]
+fn ranking_reserves_complete_series_before_adding_versions() {
+    assert_eq!(rank_versions(DEFAULT_BUDGET.queries, 1, 3), 8);
+    assert_eq!(rank_versions(6, 0, 3), 2);
+    assert_eq!(rank_versions(4, 1, 3), 2);
 }

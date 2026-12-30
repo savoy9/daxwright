@@ -3,6 +3,216 @@ use super::*;
 use dax_contract::ProbeChildren;
 
 #[test]
+fn tuple_lineage_survives_filter_renames_and_summary_inputs() {
+    let pairs = r#"TREATAS({("East","Kit"),("West","Box")},Dispatch[Depot],Dispatch[Sku])"#;
+    let body = r#""v",SUMX(VALUES(Dispatch[Depot]),[Total Units])+7"#;
+    for summary in [
+        format!(
+            r#"SUMMARIZECOLUMNS(Dispatch[Depot],SELECTCOLUMNS(SUMMARIZE(Dispatch,Dispatch[Depot],Dispatch[Sku]),"d",Dispatch[Depot],"s",Dispatch[Sku]),{body})"#
+        ),
+        format!(r#"SUMMARIZE(CALCULATETABLE(Dispatch,{pairs}),Dispatch[Depot],{body})"#),
+    ] {
+        let q = format!("EVALUATE {summary}");
+        let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+        assert!(node(&a, "7").refusal.is_none());
+        assert_eq!(
+            node(&a, "[Total Units]")
+                .refusal
+                .as_ref()
+                .map(|d| d.code.as_str()),
+            Some("probe-partial-group"),
+            "{q}"
+        );
+    }
+}
+
+#[test]
+fn summarize_extensions_depend_on_the_input() {
+    let q =
+        r#"EVALUATE SUMMARIZE(FILTER(Dispatch,RAND()>0.5),Dispatch[Depot],"v",SUMX(Dispatch,7))"#;
+    let a = analyze(&fixture(), q, &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "7").refusal.as_ref().map(|d| d.code.as_str()),
+        Some("probe-volatile")
+    );
+}
+
+#[test]
+fn independent_grain_retains_evaluation_local_filters() {
+    let q = r#"EVALUATE VAR Pairs = TREATAS({("East","Kit")},Dispatch[Depot],Dispatch[Sku])
+        RETURN SUMMARIZECOLUMNS(Dispatch[Depot],Pairs,"v",COUNTROWS(Dispatch))"#;
+    let mut c = cell(0);
+    c.row
+        .insert("Dispatch[Depot]".into(), String("East".into()));
+    let model = fixture();
+    let a = analyze(&model, q, &c).unwrap();
+    let at = a.occurrence(&node(&a, "Dispatch").path).unwrap();
+    let proof = a.proof(&model, at, &c).unwrap().unwrap();
+    let grain = proof.plan.dax.rsplit_once("EVALUATE ").unwrap().1;
+    assert!(grain.starts_with("VAR Pairs = TREATAS("));
+    assert!(grain.contains("RETURN SUMMARIZECOLUMNS(Dispatch[Depot],Pairs,"));
+}
+
+#[test]
+fn period_body_has_an_independent_row_check() {
+    let model = fixture();
+    let q = card("SUMX(DISTINCT(Dispatch[Depot]),TOTALYTD(7,Period[Day]))");
+    let a = analyze(&model, &q, &cell(0)).unwrap();
+    let at = a.occurrence(&node(&a, "7").path).unwrap();
+    assert!(a.nodes[at].refusal.is_none());
+    let proof = a.proof(&model, at, &cell(0)).unwrap().unwrap();
+    let projected = proof.plan.dax.rsplit_once("EVALUATE ").unwrap().1;
+    assert!(projected.contains("TOTALYTD(") && projected.contains(",Period[Day])"));
+}
+
+#[test]
+fn renamed_keys_and_independent_rollups_are_not_a_hierarchy() {
+    let q = r#"DEFINE
+VAR CoreRows = SELECTCOLUMNS(
+        SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Dispatch[Depot],"d"),ROLLUPADDISSUBTOTAL(Dispatch[Sku],"s"),Dispatch[Rate],"v",[Boxes]),
+        "Depot",Dispatch[Depot],"D1",[d],"Sku",Dispatch[Sku],"S1",[s],"Rate",Dispatch[Rate],"v",[v])
+VAR H = SUMMARIZE(CoreRows,[Rate])
+VAR R = SUMMARIZE(CoreRows,[Depot],[D1],[Sku],[S1])
+EVALUATE H ORDER BY [Rate]
+EVALUATE NATURALLEFTOUTERJOIN(R,SUBSTITUTEWITHINDEX(CoreRows,"Col",H,[Rate],ASC))"#;
+    let mut c = cell(1);
+    let labels = ["[Depot]", "[D1]", "[Sku]", "[S1]", "[Col]", "[v]"];
+    let row = vec![
+        Blank,
+        Boolean(true),
+        String("Kit".into()),
+        Boolean(false),
+        Integer(0),
+        Integer(2),
+    ];
+    c.row.extend(
+        labels
+            .iter()
+            .zip(&row)
+            .take(4)
+            .map(|(&k, v)| (k.into(), v.clone())),
+    );
+    c.row.insert("[Rate]".into(), Integer(1));
+    let a = analyze(&fixture(), q, &c).unwrap();
+    let mut sets = [
+        set(&["[Rate]"], vec![vec![Integer(1)]]),
+        set(&labels, vec![row]),
+    ];
+    assert_eq!(a.locate(&sets, &c).unwrap(), 0);
+    let hierarchy = q.replace(r#""d"),ROLLUPADDISSUBTOTAL("#, r#""d","#);
+    let hierarchy = analyze(&fixture(), &hierarchy, &c).unwrap();
+    assert_eq!(
+        hierarchy.locate(&sets, &c).unwrap_err().code,
+        "probe-matrix"
+    );
+    sets[1].rows[0][1] = Integer(1);
+    assert_eq!(a.locate(&sets, &c).unwrap_err().code, "probe-matrix");
+}
+
+const SIMPLE_MATRIX: &str = r#"DEFINE
+VAR CoreRows = SUMMARIZECOLUMNS(Dispatch[Depot],Dispatch[Sku],"v",MAXX(VALUES(Dispatch[Rate]),[Total Units])+1)
+VAR H = SUMMARIZE(CoreRows,Dispatch[Sku])
+VAR R = SUMMARIZE(CoreRows,Dispatch[Depot])
+EVALUATE H ORDER BY Dispatch[Sku]
+EVALUATE NATURALLEFTOUTERJOIN(R,SUBSTITUTEWITHINDEX(CoreRows,"Col",H,Dispatch[Sku],ASC))"#;
+
+fn matrix_cell() -> Cell {
+    let mut c = cell(1);
+    c.row
+        .insert("Dispatch[Depot]".into(), String("East".into()));
+    c.row.insert("Dispatch[Sku]".into(), String("Kit".into()));
+    c
+}
+
+#[test]
+fn matrix_header_without_a_visible_column_is_not_a_cell() {
+    let c = matrix_cell();
+    let window = SIMPLE_MATRIX.replace(
+        "= SUMMARIZE(CoreRows,Dispatch[Sku])",
+        "= TOPN(1,SUMMARIZE(CoreRows,Dispatch[Sku]),Dispatch[Sku],ASC)",
+    );
+    let a = analyze(&fixture(), &window, &c).unwrap();
+    let mut sets = [
+        set(&["Dispatch[Sku]"], vec![vec![String("Kit".into())]]),
+        set(
+            &["Dispatch[Depot]", "[Col]", "[v]"],
+            vec![
+                vec![String("West".into()), Blank, Blank],
+                vec![String("East".into()), Integer(0), Integer(5)],
+            ],
+        ),
+    ];
+    assert_eq!(a.locate(&sets, &c).unwrap(), 1);
+    for bad in [Integer(-1), Integer(1), Boolean(false)] {
+        sets[1].rows[0][1] = bad;
+        assert_eq!(a.locate(&sets, &c).unwrap_err().code, "probe-matrix");
+    }
+}
+
+#[test]
+fn matrix_shared_rollup_is_checked_across_both_axes() {
+    let q = SIMPLE_MATRIX
+        .replace(
+            "Dispatch[Depot],Dispatch[Sku],",
+            r#"ROLLUPADDISSUBTOTAL(ROLLUPGROUP(Dispatch[Depot],Dispatch[Sku]),"d"),"#,
+        )
+        .replace("CoreRows,Dispatch[Depot])", "CoreRows,Dispatch[Depot],[d])");
+    let mut c = cell(1);
+    c.row.insert("Dispatch[Depot]".into(), Blank);
+    c.row.insert("Dispatch[Sku]".into(), Blank);
+    c.row.insert("[d]".into(), Boolean(true));
+    let a = analyze(&fixture(), &q, &c).unwrap();
+    let mut sets = [
+        set(&["Dispatch[Sku]"], vec![vec![Blank]]),
+        set(
+            &["Dispatch[Depot]", "[d]", "[Col]", "[v]"],
+            vec![vec![Blank, Boolean(true), Integer(0), Integer(5)]],
+        ),
+    ];
+    assert_eq!(a.locate(&sets, &c).unwrap(), 0);
+    sets[0].rows[0][0] = String("Kit".into());
+    assert_eq!(a.locate(&sets, &c).unwrap_err().code, "probe-matrix");
+}
+
+#[test]
+fn independent_matrix_grain_preserves_outer_calculation_scope() {
+    let q = SIMPLE_MATRIX
+        .replace("EVALUATE NATURAL", "EVALUATE CALCULATETABLE(NATURAL")
+        .replace("ASC))", r#"ASC)),Dispatch[Depot]="East")"#);
+    let c = matrix_cell();
+    let model = fixture();
+    let a = analyze(&model, &q, &c).unwrap();
+    let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+    let proof = a.proof(&model, at, &c).unwrap().unwrap();
+    let grain = proof.plan.dax.rsplit_once("EVALUATE ").unwrap().1;
+    assert!(grain.starts_with("VAR __dwproofgrain0 = (SUMMARIZECOLUMNS("));
+    assert!(grain.ends_with(r#"RETURN CALCULATETABLE(__dwproofgrain0,Dispatch[Depot]="East")"#));
+}
+
+#[test]
+fn independent_matrix_grain_retains_core_local_filters() {
+    let q = SIMPLE_MATRIX
+        .replace(
+            "= SUMMARIZECOLUMNS",
+            r#"= VAR Chosen = "East" VAR LocalFilter = TREATAS({Chosen},Dispatch[Depot]) VAR k = 2 RETURN SUMMARIZECOLUMNS"#,
+        )
+        .replace(r#","v""#, r#",LocalFilter,"v""#)
+        .replace("+1)", "+k)");
+    let c = matrix_cell();
+    let model = fixture();
+    let a = analyze(&model, &q, &c).unwrap();
+    let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+    let proof = a.proof(&model, at, &c).unwrap().unwrap();
+    let grain = proof.plan.dax.rsplit_once("EVALUATE ").unwrap().1;
+    let (bindings, _) = grain.split_once("SUMMARIZECOLUMNS(").unwrap();
+    assert_eq!(
+        bindings.split_whitespace().collect::<Vec<_>>().join(" "),
+        r#"VAR Chosen = "East" VAR LocalFilter = TREATAS({Chosen},Dispatch[Depot]) VAR k = 2 RETURN"#
+    );
+    assert!(grain.contains("LocalFilter,") && grain.contains("[Total Units])+k"));
+}
+
+#[test]
 fn iterator_input_and_body_have_separate_replay_requirements() {
     let model = fixture();
     for (function, extra, input_error, body_error) in [
@@ -107,6 +317,21 @@ fn split_filter_checks_the_consumer_not_just_the_selected_expression() {
             false,
         ),
         ("MAXX(VALUES(Dispatch[Rate]),[Changes])", "[Changes]", false),
+        (
+            "MAXX(FILTER(VALUES(Dispatch[Rate]),[Total Units]>0),[Boxes])",
+            "[Boxes]",
+            true,
+        ),
+        (
+            "MAXX(FILTER(VALUES(Dispatch[Rate]),CALCULATE([Total Units],REMOVEFILTERS(Dispatch[Depot]))>0),[Boxes])",
+            "[Boxes]",
+            false,
+        ),
+        (
+            "MAXX(TOPN(1,VALUES(Dispatch[Rate]),[Changes],DESC),[Boxes])",
+            "TOPN(1,VALUES(Dispatch[Rate]),[Changes],DESC)",
+            false,
+        ),
     ] {
         let q = format!(
             r#"DEFINE MEASURE Dispatch[Changes]=CALCULATE([Total Units],REMOVEFILTERS(Dispatch[Depot]))
@@ -127,6 +352,30 @@ fn split_filter_checks_the_consumer_not_just_the_selected_expression() {
             );
         }
     }
+}
+
+#[test]
+fn split_filter_replay_cannot_capture_a_query_override_inside_a_model_measure() {
+    let mut model = fixture();
+    model.tables[0].measures.push(Measure {
+        name: "Wrapped".into(),
+        expression: Some("MAXX(VALUES(Dispatch[Rate]),[Total Units])".into()),
+        ..Default::default()
+    });
+    let q = r#"DEFINE MEASURE Dispatch[Total Units]=CALCULATE(COUNTROWS(Dispatch),REMOVEFILTERS(Dispatch[Depot]))
+        EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot],TREATAS({("East","Kit"),("West","Box")},Dispatch[Depot],Dispatch[Sku]),"v",[Wrapped])"#;
+    let mut c = cell(0);
+    c.row
+        .insert("Dispatch[Depot]".into(), String("East".into()));
+    let a = analyze(&model, q, &c).unwrap();
+    assert_eq!(
+        node(&a, "VALUES(Dispatch[Rate])")
+            .refusal
+            .as_ref()
+            .unwrap()
+            .code,
+        "probe-partial-group"
+    );
 }
 
 #[test]

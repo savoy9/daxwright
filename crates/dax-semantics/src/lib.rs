@@ -195,6 +195,19 @@ impl Function {
         if index >= count {
             return None;
         }
+        // The end of one repeat group and start of another depend on
+        // the supplied expressions, not just their number.
+        let mut groups = self
+            .arguments
+            .iter()
+            .enumerate()
+            .filter_map(|(i, a)| Some((i, a.repeat_group?)));
+        if let Some((first, group)) = groups.next()
+            && index >= first
+            && groups.any(|(_, other)| other != group)
+        {
+            return None;
+        }
         self.arguments.get(bind::formal(self, index, count)?)
     }
 
@@ -265,7 +278,8 @@ impl Function {
             )
         };
         match self.name {
-            "RAND" | "RANDBETWEEN" | "NOW" | "UTCNOW" | "TODAY" | "UTCTODAY" => {
+            // DATEVALUE supplies the current year when the input omits it.
+            "RAND" | "RANDBETWEEN" | "NOW" | "UTCNOW" | "TODAY" | "UTCTODAY" | "DATEVALUE" => {
                 (I::None, F::Unchanged, V::Volatile, C::None)
             }
             "AVERAGEX" | "COUNTAX" | "COUNTX" | "FILTER" | "GENERATE" | "GENERATEALL"
@@ -351,8 +365,8 @@ impl Function {
             | "LOG10" | "MOD" | "MROUND" | "ODD" | "PERMUT" | "POWER" | "QUOTIENT" | "RADIANS"
             | "ROUNDDOWN" | "ROUNDUP" | "SIGN" | "SIN" | "SINH" | "SQRT" | "SQRTPI" | "TAN"
             | "TANH" | "TRUNC" => ordinary,
-            "DATE" | "DATEVALUE" | "DATEDIFF" | "DAY" | "EDATE" | "EOMONTH" | "HOUR" | "MINUTE"
-            | "MONTH" | "NETWORKDAYS" | "QUARTER" | "SECOND" | "TIME" | "TIMEVALUE" | "WEEKDAY"
+            "DATE" | "DATEDIFF" | "DAY" | "EDATE" | "EOMONTH" | "HOUR" | "MINUTE" | "MONTH"
+            | "NETWORKDAYS" | "QUARTER" | "SECOND" | "TIME" | "TIMEVALUE" | "WEEKDAY"
             | "WEEKNUM" | "YEAR" | "YEARFRAC" => ordinary,
             "ACCRINT" | "ACCRINTM" | "AMORDEGRC" | "AMORLINC" | "COUPDAYBS" | "COUPDAYS"
             | "COUPDAYSNC" | "COUPNCD" | "COUPNUM" | "COUPPCD" | "CUMIPMT" | "CUMPRINC" | "DB"

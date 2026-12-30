@@ -141,6 +141,12 @@ fn only_follow_verified_blank_propagation() {
         let at = blank::locate(&fixture(), &tree.steps, &mut f);
         (tree.steps[at].node.expression.clone(), f)
     };
+    let (step, f) = diagnose(observed(
+        "DIVIDE(BLANK(),0,7)",
+        &[Some(Blank), Some(Blank), Some(Integer(0)), None],
+    ));
+    assert_eq!(step, "BLANK()");
+    assert_eq!(f.cause, Some(BlankCause::BlankOperand));
     for (denominator, cause) in [
         (Blank, BlankCause::BlankDenominator),
         (Double(-0.0), BlankCause::ZeroDenominator),
@@ -183,6 +189,109 @@ fn only_follow_verified_blank_propagation() {
     ));
     assert_eq!(step, "BLANK()");
     assert_eq!(f.cause, Some(BlankCause::BlankOperand));
+}
+
+#[test]
+fn a_changed_sign_stops_alignment_at_the_operator() {
+    let a = observed("-(1+2)", &[-3, 3, 3, 1, 2].map(|v| Some(Integer(v))));
+    let b = observed("+(1+3)", &[4, 4, 4, 1, 3].map(|v| Some(Integer(v))));
+    let (x, y, f) = difference(a, b);
+    assert_eq!((x.as_str(), y.as_str()), ("-(1+2)", "+(1+3)"));
+    assert!(f.gap.is_some());
+}
+
+#[test]
+fn identical_measure_bodies_keep_their_own_column_bindings() {
+    let load = dax_model::load_tmdl([(
+        "Tables.tmdl",
+        "table LeftTable\n\tcolumn Units\n\t\tdataType: int64\n\tmeasure A = SUM([Units])\ntable RightTable\n\tcolumn Units\n\t\tdataType: int64\n\tmeasure B = SUM([Units])\n",
+    )]);
+    assert!(!load.has_errors());
+    let a = analyze_query(&load.model, &card("[A]*[B]"), &cell(0)).unwrap();
+    let mut tree = Explanation::default();
+    tree.select(&a, None).unwrap();
+    tree.values
+        .push((0, slot(1), "value".into(), Answer::Scalar(Blank)));
+    let tree = Tree::new(&a, tree).unwrap();
+    let tables: Vec<_> = tree
+        .steps
+        .iter()
+        .filter_map(|s| match &s.op {
+            Operation::ColumnCall("SUM", table, _) => Some(table.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(tables, ["LeftTable", "RightTable"]);
+}
+
+#[test]
+fn default_relationship_does_not_prove_a_missing_match_when_another_key_can_apply() {
+    let input = "table Dispatch\n\tcolumn Depot\n\tcolumn Sku\ntable Locations\n\tcolumn Code\nrelationship normal\n\tfromColumn: Dispatch.Depot\n\ttoColumn: Locations.Code\nrelationship alternate\n\tisActive: false\n\tfromColumn: Dispatch.Sku\n\ttoColumn: Locations.Code\n";
+    let mut model = dax_model::load_tmdl([("model", input)]).model;
+    let mut tree = observed("SUMX(Dispatch,Dispatch[Units])", &[Some(Blank), None, None]);
+    tree.steps[2].op = Operation::ColumnCall("RELATED", "Locations".into(), "Code".into());
+    tree.steps[2].sample = Some((
+        slot(1),
+        "body".into(),
+        Answer::Rows(
+            ResultSet {
+                columns: ["Dispatch[Depot]", "Dispatch[Sku]", "[v]"]
+                    .map(|name| Column {
+                        name: name.into(),
+                        node_id: None,
+                    })
+                    .into(),
+                rows: vec![vec![Integer(1), Blank, Blank]],
+            },
+            ProbeRows {
+                row_count: 1,
+                limit: 10,
+                truncated: false,
+                skipped: vec![],
+                children: None,
+            },
+            None,
+        ),
+    ));
+    let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
+    blank::locate(&model, &tree.steps, &mut f);
+    assert_ne!(f.cause, Some(BlankCause::MissingMatch));
+    assert!(f.gap.is_some());
+    model.relationships.pop();
+    let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
+    blank::locate(&model, &tree.steps, &mut f);
+    assert_eq!(f.cause, Some(BlankCause::MissingMatch));
+    assert!(f.gap.is_none());
+}
+
+#[test]
+fn blank_iterator_leaf_calls_need_independent_evidence() {
+    let mut tree = observed(
+        "SUMX(Dispatch,SELECTEDVALUE(Dispatch[Units]))",
+        &[Some(Blank), None, None],
+    );
+    tree.steps[2].sample = Some((
+        slot(1),
+        "body".into(),
+        Answer::Rows(
+            ResultSet {
+                columns: vec![],
+                rows: vec![vec![Blank]],
+            },
+            ProbeRows {
+                row_count: 1,
+                limit: 10,
+                truncated: false,
+                skipped: vec![],
+                children: None,
+            },
+            None,
+        ),
+    ));
+    let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
+    blank::locate(&fixture(), &tree.steps, &mut f);
+    assert_eq!(f.cause, Some(BlankCause::BlankOperand));
+    assert!(f.gap.is_some());
 }
 
 #[test]

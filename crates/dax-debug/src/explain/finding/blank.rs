@@ -13,20 +13,32 @@ fn missing_match(model: &Model, step: &Step) -> bool {
     let Some(Answer::Rows(data, ..)) = step.value() else {
         return false;
     };
-    // Only the related key itself proves absence. A nullable attribute can
-    // return blank on a perfectly good match.
+    // Only the related key proves absence. USERELATIONSHIP can replace the
+    // default foreign key without identifying the active path in the packet.
     let mut keys = model.relationships.iter().filter_map(|r| {
-        let (from, to) = (r.from.as_ref()?, r.to.as_ref()?);
+        let to = r.to.as_ref()?;
+        let from = r.from.as_ref()?;
         (r.is_active
-            && r.from_cardinality == Cardinality::Many
-            && r.to_cardinality == Cardinality::One
             && &to.table == table
-            && &to.column == column)
-            .then(|| format!("{}[{}]", from.table, from.column))
+            && &to.column == column
+            && r.from_cardinality == Cardinality::Many
+            && r.to_cardinality == Cardinality::One)
+            .then_some(from)
     });
-    let Some(key) = keys.next() else { return false };
-    keys.next().is_none()
-        && replay::index(data, &key).is_ok_and(|i| data.rows.iter().all(|r| r[i] != Value::Blank))
+    let Some(from) = keys.next() else {
+        return false;
+    };
+    if keys.next().is_some()
+        || model.relationships.iter().any(|r| {
+            !r.is_active
+                && r.to.as_ref().is_some_and(|key| &key.table == table)
+                && r.from.as_ref().is_some_and(|key| key.table == from.table)
+        })
+    {
+        return false;
+    }
+    let key = format!("{}[{}]", from.table, from.column);
+    replay::index(data, &key).is_ok_and(|i| data.rows.iter().all(|r| r[i] != Value::Blank))
 }
 
 pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
@@ -49,6 +61,11 @@ pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
             (Operation::Call("CALCULATE", _), [body, ..]) | (Operation::Measure, [body]) => {
                 Some(*body)
             }
+            (Operation::Call("DIVIDE", 3), [num, _, _]) if blank(&steps[*num]) => {
+                inherited = Some(BlankOperand);
+                Some(*num)
+            }
+            (Operation::Call("DIVIDE", 3), [num, _, _]) if steps[*num].value().is_none() => None,
             (Operation::Call("DIVIDE", n @ (2 | 3)), [num, denom, ..]) if *n == children.len() => {
                 match steps[*denom].value() {
                     Some(Answer::Scalar(Value::Blank)) => return finish(BlankDenominator),
@@ -113,7 +130,13 @@ pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
                     } else {
                         BlankOperand
                     });
-                    if !step.children.is_empty() {
+                    if f.cause != Some(MissingMatch)
+                        && !matches!(
+                            step.op,
+                            Operation::Call("BLANK", 0)
+                                | Operation::Syntax(N::QualifiedName | N::BracketedName)
+                        )
+                    {
                         f.gap = Some(step.gap(
                             "The iterator body was blank on every row; its inner cause is unknown.",
                         ));
