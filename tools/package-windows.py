@@ -31,8 +31,8 @@ def notices(archive, packages):
             continue
         root = Path(package["manifest_path"]).parent
         name = package["name"]
-        if name in ("dax-analysis", "dax-core", "dax-editor", "dax-format"):
-            # DaxParse-RS licenses the workspace at the repository root.
+        if name in ("dax-analysis", "dax-core", "dax-editor", "dax-format", "dax-interact-core"):
+            # DaxParse-RS and dax-interact license their workspaces at the repository root.
             root = root.parent.parent
             files = [root / "LICENSE"]
         else:
