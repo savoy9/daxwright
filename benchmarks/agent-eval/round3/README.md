@@ -92,11 +92,15 @@ warm samples rather than relying on that flag or the compact MCP response.
   Run serially and discard it; this isolates caches, not capacity load.
 - A successful submit closes the receipt log and atomically publishes
   `answer.json` **before** returning a tool result. The paid server withholds
-  that result; the parent stops the CLI process group on seeing the file.
+  that result; the parent stops the CLI on seeing the file. Before grading
+  or fixture cleanup it verifies that the trial's Windows job (POSIX process
+  group for offline tests) is empty, even if the launcher already exited.
   No requested summary turn. Measure seconds to acceptance or termination,
   not grading, cleanup or provisioning. Independently report API milliseconds
   (not reasoning time), completed server milliseconds, response bytes,
-  failures and client/server discrepancies. Use CLI input and output tokens
+  failures and client/server discrepancies. Count failed completions on both
+  sides, taking the larger count per tool as a lower bound because receipts
+  lack client call IDs. Use CLI input and output tokens
   once, including cached inputs; no extra charge for subsets in the counts.
   Credits are `nano_aiu / 1e9`. Audit event usage against final counters or
   mark per-call totals partial on cancellation. Never impute missing credits.
@@ -109,7 +113,10 @@ warm samples rather than relying on that flag or the compact MCP response.
   unaudited periods for ledger, and report outputs, cutoff neighbors and
   existing range filters for speed. A rejected query or changed value fails.
   Keep evidence separate from patch correctness. Ledger requires the exact
-  code set and forbids columns other than Code and Amount. Both hard tasks
+  code set and forbids columns other than Code and Amount. The second ledger
+  version renames the other physical columns and adjusts the hidden queries,
+  not the patch. This lets Power BI bind aliases without granting access to
+  other columns by their original names. Both hard tasks
   require an explanation; review its truth separately. No submission or a
   timeout is a protocol failure, not a DAX diagnosis.
 - Only equivalent speed candidates qualify for timing. On each version,

@@ -123,8 +123,10 @@ def agent(folder, task, model, arm, target, output):
             except subprocess.TimeoutExpired:
                 result["failure"] = "timeout"
             else:
-                if run.returncode or not (work / "ready").exists():
-                    raise RuntimeError(f"{output.name}: CLI or MCP startup failed; inspect local logs")
+                if run.returncode:
+                    raise RuntimeError(f"{output.name}: CLI failed; inspect local logs")
+            if not (work / "ready").exists():
+                raise RuntimeError(f"{output.name}: MCP startup failed; inspect local logs")
         result["seconds"] = round(time.monotonic() - start, 2)
         if counts.is_file():
             result.update(usage(counts))
@@ -200,6 +202,8 @@ def block(task, output, data, binary_hash):
     for cell, answer in answers.items():
         runs[cell].update(score(task, answer, data, errors[cell]))
     for run in runs.values():
+        if task == "callers" and run["failure"] in ("timeout", "no_submission"):
+            run["dependents"] = False
         run["passed"] = run["failure"] is None
         run["false_done"] = not run["passed"] and run.get("status") == "done"
     return list(runs.values())
@@ -219,6 +223,7 @@ def main():
     if not binary.is_absolute():
         parser.error("Use an absolute EVAL_BINARY path")
     pin = {"binary": hashlib.sha256(binary.read_bytes()).hexdigest(), "inputs": data["inputs"],
+           "prompts": {task: prompt(task) for task in TASKS},
            "cli": subprocess.check_output(["copilot", "--version"], text=True).splitlines()[0]}
     lock = output / "pin.json"
     if lock.exists():

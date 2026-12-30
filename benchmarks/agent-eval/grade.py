@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import subprocess
 
 
@@ -15,6 +16,26 @@ ENGINE = ROOT / "engine" / "bin" / "Debug" / "net9.0" / "Desktop.dll"
 TASKS = json.loads((ROOT / "tasks.json").read_text(encoding="utf-8"))
 CONTROLS = json.loads((HOLDOUT / "controls.json").read_text(encoding="utf-8"))
 CELLS = (HOLDOUT / "cells.dax").read_text(encoding="utf-8")
+
+
+def candidate(expression):
+    # Keep the answer inside one scalar position. Desktop parses the expression;
+    # quoted names, strings and comments cannot close the enclosing parentheses.
+    depth = 0
+    for token in re.finditer(
+            r'''"(?:[^"]|"")*"|'(?:[^']|'')*'|\[(?:[^\]]|\]\])*\]|'''
+            r'''//[^\r\n]*|--[^\r\n]*|/\*.*?\*/|/\*|["'\[()]|'''
+            r'''\b(?:DEFINE|MEASURE|COLUMN|TABLE|FUNCTION|EVALUATE)\b''', expression, re.I | re.S):
+        text = token[0]
+        if text == "(":
+            depth += 1
+        elif text == ")" and depth:
+            depth -= 1
+        elif len(text) == 1 or text == "/*" or text[0].isalpha():
+            return None
+    if depth:
+        return None
+    return f"(\n{expression}\n)"
 
 
 def query(task, expression):

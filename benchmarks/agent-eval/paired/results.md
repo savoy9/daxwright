@@ -77,6 +77,10 @@ arguments and an exhausted row budget.
 
 ## Audit notes
 
+Correction: the callers timeout in `runs.csv` originally left `dependents`
+empty. It is `False` under the no-answer rule, as already counted in the
+1/2 above. No scores or totals changed.
+
 The [frozen protocol](protocol.md) and engine recordings preceded any paid
 run. On 2026-12-27 all scored sessions used Copilot CLI `1.0.130-12` and
 one release build from `80f68510b8aa0fe1791951841e0f10c2883c24fc`, SHA-256

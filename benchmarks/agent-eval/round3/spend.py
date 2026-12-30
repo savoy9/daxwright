@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import secrets
 import shutil
-import signal
 from statistics import median
 import subprocess
 import time
@@ -17,6 +16,7 @@ import time
 from cases import ROOT, prompt, stage
 from boundary import ARMS, server
 from lab import workspace
+from launcher import launch
 from oracle import grade, model
 import pilot
 from trials import MODEL, summarize
@@ -87,26 +87,14 @@ def write(path, value):
 
 
 def run_until_answer(command, work, timeout, **options):
-    group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
-             else {"start_new_session": True})
     answer = work / "answer.json"
     start = time.monotonic()
-    with subprocess.Popen(command, cwd=work, **options, **group) as process:
+    with launch(command, cwd=work, **options) as process:
         while process.poll() is None and not answer.exists() and time.monotonic() - start < timeout:
             time.sleep(.02)
         elapsed = time.monotonic() - start
         accepted = answer.exists() and elapsed < timeout
-        if process.poll() is None:
-            if os.name == "nt":
-                process.send_signal(signal.CTRL_BREAK_EVENT)
-            else:
-                os.killpg(process.pid, signal.SIGTERM)
-            try:
-                process.wait(10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                raise RuntimeError("CLI group shutdown unconfirmed")
-        elif process.returncode and not accepted:
+        if process.returncode and not accepted:
             raise RuntimeError("CLI failed; inspect private logs")
         failure = None if accepted else "timeout" if elapsed >= timeout else "no_submission"
         return elapsed, failure
@@ -116,7 +104,8 @@ def metrics(output, arm):
     home = output / "home"
     events, = (home / "session-state").glob("*/events.jsonl")
     allowed = {"lab-" + name for name in ARMS[arm]}
-    client, calls, failed = Counter(), Counter(), Counter()
+    client, calls, failed, rejected = Counter(), Counter(), Counter(), Counter()
+    pending = {}
     durations, finished, sizes = [], [], []
     baseline = False
     for line in events.read_text(encoding="utf-8").splitlines():
@@ -129,7 +118,13 @@ def metrics(output, arm):
         if event["type"] == "tool.execution_start":
             if data["toolName"] not in allowed:
                 raise RuntimeError("Out-of-arm call")
-            client[data["toolName"][4:]] += 1
+            name = data["toolName"][4:]
+            pending[data["toolCallId"]] = name
+            client[name] += 1
+        if event["type"] == "tool.execution_complete":
+            name = pending.pop(data["toolCallId"])
+            if not data["success"]:
+                rejected[name] += 1
         if event["type"] == "session.usage_record":
             if data["usage"]["model"] != MODEL:
                 raise RuntimeError("Wrong model")
@@ -159,7 +154,8 @@ def metrics(output, arm):
     else:
         usage = pilot.partial_usage(home)
         usage["model_ms"] = sum(durations)
-    return dict(usage, calls=dict(calls | client), failures=dict(failed),
+    # The same failure can appear on both sides; receipts have no CLI call ID.
+    return dict(usage, calls=dict(calls | client), failures=dict(failed | rejected),
                 client_only=dict(client - calls), server_only=dict(calls - client),
                 interrupted=calls.total() - len(finished), bytes=sum(sizes), tool_ms=sum(finished)/1e6)
 
@@ -188,7 +184,7 @@ def agent(task, arm, output, target, source):
                    f"--additional-mcp-config=@{work / 'mcp.json'}", "--allow-tool=lab",
                    "--available-tools=" + ",".join("lab-" + n for n in ARMS[arm]), "-p", prompt(task)]
         with (output / "stdout").open("wb") as out, (output / "stderr").open("wb") as err:
-            seconds, failure = run_until_answer(command, work, 180, env=env, stdin=subprocess.DEVNULL,
+            seconds, failure = run_until_answer(command, work, 180, env=env,
                                                 stdout=out, stderr=err)
         if not (work / "ready").exists():
             raise RuntimeError("Lab did not start")
@@ -258,6 +254,8 @@ def main():
         print(index, task, sum(r["passed"] for r in runs), "of", len(runs), flush=True)
         if task == "easy" and not all(r["passed"] for r in runs):
             raise RuntimeError("Broken easy control; stop")
+        if phase == "files" and not advance(phase, rows):
+            break
     secrets.SystemRandom().shuffle(blind)
     write(output / "blind.json", [patch for _, patch in blind])
     write(output / "key.json", [key for key, _ in blind])

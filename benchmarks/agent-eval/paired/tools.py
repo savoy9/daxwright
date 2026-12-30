@@ -84,11 +84,15 @@ def catalog(arm, allowed):
             tools.append(tool)
         tools.append(schema("test", "Run scalar assertions against saved edits on the fixed target. "
                             'Example: [{"measure":"[Billed]","filters":["Dispatch[Units]>0"],'
-                            '"expected":10}]. Use null for blank.', {
+                            '"kind":"double","expected":10}]. Specify the measure result kind '
+                            'for numbers. Use null for blank.', {
                                 "cases": {"type": "array", "items": {"type": "object", "properties": {
                                     "measure": TEXT, "filters": {"type": "array", "items": TEXT},
+                                    "kind": {"type": "string", "enum": ["integer", "double"]},
                                     "expected": {"type": ["number", "null"]}},
-                                    "required": ["measure", "expected"]}}}, "cases"))
+                                    "required": ["measure", "expected"],
+                                    "anyOf": [{"required": ["kind"]},
+                                              {"properties": {"expected": {"type": "null"}}}]}}}, "cases"))
     if {t["name"] for t in tools} != set(ARMS[arm]):
         raise RuntimeError("Incomplete tool catalog")
     return tools
@@ -100,8 +104,19 @@ def suite(cases, model):
     tests = []
     for index, case in enumerate(cases):
         value = case["expected"]
-        expected = {"kind": "blank"} if value is None else {
-            "kind": "integer" if type(value) is int else "double", "value": str(value)}
+        if value is None:
+            expected = {"kind": "blank"}
+        else:
+            kind = case.get("kind")
+            if kind not in ("integer", "double") or type(value) not in (int, float):
+                raise ValueError("Supply a number and its kind (integer or double), or null for blank.")
+            if not -sys.float_info.max <= value <= sys.float_info.max:
+                raise ValueError("Expected a finite number.")
+            if kind == "integer":
+                if not -(2**63) <= value < 2**63 or value != int(value):
+                    raise ValueError("Expected a signed 64-bit integer.")
+                value = int(value)
+            expected = {"kind": kind, "value": str(value)}
         tests.append({"id": f"case{index}", "kind": "dev model",
                       "input": {"measure": {"name": case["measure"], "filters": case.get("filters", [])}},
                       "expect": {"value": expected}})
@@ -158,6 +173,8 @@ class Trial:
             args = {**args, "target": {"workspace": os.environ["EVAL_WORKSPACE"], "model": self.model},
                     "maxRows": 100, "timeoutMs": 30000}
         result = native("tools/call", {"name": name, "arguments": args})
+        if result.get("isError"):
+            raise ValueError(result["content"][0]["text"])
         return result["content"][0]["text"]
 
 
