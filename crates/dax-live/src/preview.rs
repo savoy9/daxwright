@@ -1,6 +1,6 @@
 //! Edit-only settings. Resolve IDs before discarding the binding rows. Do not
 //! request shared M, provider details, refresh policies or role membership.
-use crate::rows::Rows;
+use crate::rows::{Id, Rows, raw_id};
 use dax_model::{Preview, facts};
 use std::collections::BTreeMap;
 use xmla_rs::{
@@ -9,7 +9,6 @@ use xmla_rs::{
 };
 
 type Result<T> = std::result::Result<T, String>;
-type Id = i64;
 
 fn present(id: Option<Id>) -> Option<Id> {
     id.filter(|&n| n != 0)
@@ -21,7 +20,7 @@ fn required<T>(value: Option<T>, key: &str, field: &str) -> Result<T> {
     })
 }
 
-fn label<'a>(n: Option<Id>, names: &'a [&str], key: &str, field: &str) -> Result<&'a str> {
+fn label<'a>(n: Option<i64>, names: &'a [&str], key: &str, field: &str) -> Result<&'a str> {
     required(n.and_then(|i| names.get(i as usize)).copied(), key, field)
 }
 
@@ -29,7 +28,7 @@ fn label<'a>(n: Option<Id>, names: &'a [&str], key: &str, field: &str) -> Result
 pub(super) struct Extra {
     level: i64,
     settings: Preview,
-    contexts: BTreeMap<Id, Option<Id>>,
+    contexts: BTreeMap<Id, Option<i64>>,
 }
 
 impl Extra {
@@ -74,8 +73,8 @@ impl Extra {
             if let Some(i) = set.column_index("ExpressionContext") {
                 let id = required(set.column_index("ID"), name, "ID")?;
                 for row in &set.rows {
-                    self.contexts
-                        .insert(required(number(row, id), name, "ID")?, number(row, i));
+                    let id = required(row.get(id).and_then(raw_id), name, "ID")?;
+                    self.contexts.insert(id, number(row, i));
                 }
             }
         }
@@ -85,7 +84,7 @@ impl Extra {
     fn behavior(
         &mut self,
         field: &'static str,
-        n: Option<Id>,
+        n: Option<i64>,
         minimum: i64,
         names: &[&str],
     ) -> Result<()> {
@@ -377,12 +376,12 @@ impl Reader<'_> {
             index("IsDynamic")?,
         );
         for row in &rows.rows {
-            let (Some(Value::Integer(id)), Some(Value::Text(name))) =
-                (row.get(table), row.get(name))
+            let (Some(id), Some(Value::Text(name))) =
+                (row.get(table).and_then(raw_id), row.get(name))
             else {
                 return Err("Cannot read calculated set name or table.".into());
             };
-            let table = required(tables.get(id), name, "table")?;
+            let table = required(tables.get(&id), name, "table")?;
             let (Some(Value::Text(text)), Some(Value::Boolean(dynamic))) =
                 (row.get(expression), row.get(dynamic))
             else {
