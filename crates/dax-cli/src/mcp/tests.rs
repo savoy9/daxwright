@@ -8,7 +8,12 @@ use std::time::Duration;
 fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
     let calls = Calls::default();
     let mut warnings = Vec::new();
-    for reason in ["private engine details", dax_profile::TRACE_DELETE_FAILED] {
+    let recovery = dax_profile::TRACE_DELETE_FAILED;
+    for reason in [
+        "private engine details",
+        recovery,
+        &format!("Trace startup failed: private engine details. {recovery}"),
+    ] {
         calls.start(&json!(1), true).unwrap();
         calls.cancel(&json!(1));
         send_reply(
@@ -22,7 +27,7 @@ fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
     }
     assert_eq!(
         String::from_utf8(warnings).unwrap(),
-        format!("{}\n", dax_profile::TRACE_DELETE_FAILED)
+        format!("{recovery}\n{recovery}\n")
     );
 }
 

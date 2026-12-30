@@ -16,8 +16,7 @@ use std::time::{Duration, Instant};
 use xmla_rs::{Connection, Rowset, trace::ActivityId};
 
 /// Safe to report even when MCP suppresses a cancelled tool's reply.
-pub const TRACE_DELETE_FAILED: &str =
-    "Trace cleanup unconfirmed. Run daxwright cleanup on this model after in-flight work settles.";
+pub const TRACE_DELETE_FAILED: &str = "Trace cleanup unconfirmed. Check trace permissions and run daxwright cleanup on this model after in-flight work settles.";
 
 pub const DEFAULT_BUDGET: Budget = Budget {
     queries: 32,

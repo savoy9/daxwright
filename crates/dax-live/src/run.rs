@@ -954,11 +954,17 @@ impl Runner {
 
     pub fn clear_profile_cache(&mut self, connection: &mut Connection) -> Result<(), String> {
         self.check_query_budget()?;
-        let result = self.cancellation.timed(connection, self.profile_remaining()?, |c| {
-            c.clear_cache().map_err(|_| "Could not clear this model's cache. Clearing it may require more permissions than querying. No cold measurement taken.".into())
-        });
-        self.profile_session_failed = result.is_err();
-        result
+        let result = self
+            .cancellation
+            .timed(connection, self.profile_remaining()?, |c| {
+                Ok(c.clear_cache())
+            });
+        self.profile_session_failed = match &result {
+            Ok(Ok(())) => false,
+            Ok(Err(Error::Server(e))) => e.is_session_lost(),
+            _ => true,
+        };
+        result?.map_err(|_| "Could not clear this model's cache. Clearing it may require more permissions than querying. No cold measurement taken.".into())
     }
 
     fn preparation_warning(&mut self, query: &Query<'_>) {
@@ -979,6 +985,7 @@ impl Runner {
             &mut dyn Iterator<Item = xmla_rs::Result<ResultEvent>>,
         ) -> Result<T, String>,
     ) -> Result<T, String> {
+        self.check_query_budget()?;
         let remaining = if self.profile_check {
             Self::remaining
         } else {
@@ -990,19 +997,21 @@ impl Runner {
                 "Profile cancellation unconfirmed. The session will not be reused.".to_owned()
             })
         };
+        let mut dispatched = false;
         let result =
             self.cancellation
                 .clone()
                 .interruptible(remaining(self)?, cancel_activity, || {
                     remaining(self)?;
-                    self.begin()?;
+                    self.report.used.queries += 1;
+                    dispatched = true;
                     let mut stream = match connection.query_stream_with_activity(request, activity)
                     {
                         Ok(stream) => stream,
                         Err(error) => return Ok(read(self, &mut std::iter::once(Err(error)))),
                     };
                     let result = read(self, &mut stream);
-                    if self.truncated {
+                    if result.is_err() || self.truncated {
                         cancel_activity()?;
                     }
                     Ok(result)
@@ -1010,7 +1019,7 @@ impl Runner {
         // A timer or Cancel failure invalidates the session even at the row cap.
         // A confirmed row stop still permits the closing model check.
         self.profile_session_failed = match &result {
-            Err(_) => true,
+            Err(_) => dispatched,
             Ok(read) => read.is_err() && !self.truncated,
         };
         result?
@@ -1657,6 +1666,29 @@ mod tests {
                 Outcome::Degraded { reason, .. } if reason.contains(message) && !reason.contains("private")
             ));
         }
+    }
+
+    #[cfg(feature = "live-tests")]
+    #[test]
+    #[ignore = "requires a synthetic service model with editable metadata"]
+    fn exhausted_profile_budget_still_allows_the_closing_model_check() {
+        let target = Target::Service {
+            workspace: &std::env::var("DAX_WORKSPACE").unwrap(),
+            model: &std::env::var("DAX_MODEL").unwrap(),
+        };
+        let mut runner = Runner::new(DEFAULT_BUDGET);
+        let q = Query::prepare(Dax::Query("EVALUATE {1}"), &Edits::default()).unwrap();
+        let (rows, verified) = runner
+            .with_profile_connection(target, None, true, false, |r, c, _| {
+                let rows = r.trace_query(c, &q, ActivityId::new_v4())?;
+                let reason = r.trace_query(c, &q, ActivityId::new_v4()).unwrap_err();
+                assert!(reason.contains("query budget"));
+                Ok((rows, false))
+            })
+            .unwrap();
+        assert!(verified);
+        assert_eq!(rows[0].rows.len(), 1);
+        assert_eq!(runner.report().used.queries, 1);
     }
 
     #[cfg(feature = "live-tests")]

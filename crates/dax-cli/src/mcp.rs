@@ -217,7 +217,7 @@ fn send_reply(
     mut stderr: impl Write,
 ) -> io::Result<()> {
     let cleanup_failed = matches!(&result, Ok((result, _))
-        if matches!(&result.outcome, Outcome::Refused {reason, ..} if reason == dax_profile::TRACE_DELETE_FAILED));
+        if matches!(&result.outcome, Outcome::Refused {reason, ..} if reason.ends_with(dax_profile::TRACE_DELETE_FAILED)));
     let response = match result {
         Ok((result, full)) => success(id, content(result, full)),
         Err(message) => error(id, -32602, &message),

@@ -85,6 +85,15 @@ pub fn traced<T>(
         Err(xmla_rs::Error::TraceDeadline { trace_id: Some(_) }) => {
             return Err(crate::TRACE_DELETE_FAILED.into());
         }
+        // The driver reports both Create and Subscribe refusals as Server.
+        Err(xmla_rs::Error::Server(error)) => {
+            let advice = if lease.is_some() {
+                crate::TRACE_DELETE_FAILED
+            } else {
+                ACCESS
+            };
+            return Err(format!("Trace startup failed: {error} {advice}"));
+        }
         Err(_) if lease.is_some() => return Err(crate::TRACE_DELETE_FAILED.into()),
         Err(xmla_rs::Error::InvalidInput(message)) if message == STATE => return Err(STATE.into()),
         Err(_) => return Err(ACCESS.into()),

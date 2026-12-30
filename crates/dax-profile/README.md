@@ -183,8 +183,11 @@ Waiting counts against the time budget. Other clients or workloads
 can still affect timings. `notifications/cancelled` or closing stdin
 stops the series without a reply. On `main` (not 0.2.0), cancellation
 also interrupts an event wait in progress. Missing events do not imply
-zero work. Power BI cancels a whole session. If cancellation may have
-raced dispatch or its reply is lost, the session is closed, not pooled.
+zero work. Trace discovery and subscription readiness may still wait
+until the deadline. A cancellation just before the driver registers a
+query can miss it. Power BI cancels a whole session. If the driver
+reports uncertain dispatch ordering or a lost Cancel reply, the session
+is closed, not pooled. See [driver cancellation limits](https://github.com/savoy9/xmla-rs/issues/23).
 The worker attempts to stop the trace before exiting. If deletion fails
 after cancellation, the server writes a recovery message to stderr. After
 a forced shutdown or failed deletion, use CLI recovery.
@@ -247,8 +250,12 @@ intermediate result can explain expensive formula engine work.
 After a series, Daxwright explicitly stops the trace and waits for the
 subscriber to exit. On `main` (not 0.2.0), if creation or deletion times
 out and the trace may still exist, the command reports unconfirmed cleanup
-and keeps the local ownership record. A pending create can finish after
-an early cleanup check; a pending delete may already have succeeded.
+and keeps the local ownership record. A startup error after the ID is
+saved can mean either a rejected Create or a failed subscription to an
+existing trace. The [driver cannot distinguish those refusals](https://github.com/savoy9/xmla-rs/issues/23),
+so the engine error appears before the cleanup warning in both cases.
+A pending create can finish after an early cleanup check; a pending
+delete may already have succeeded.
 Recheck after work in flight settles.
 
 Run `daxwright cleanup @target` from the same local account. Read
