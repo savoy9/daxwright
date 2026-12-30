@@ -59,13 +59,16 @@ fn delimited(text: &str, end: char) -> Option<(&str, &str)> {
     }
 }
 
-pub fn scan(mut text: &str, duration_ms: u64, cpu_ms: Option<u64>, direct_query: bool) -> Scan {
+pub fn scan(text: &str, duration_ms: u64, cpu_ms: Option<u64>, direct_query: bool) -> Scan {
     let mut columns = Vec::new();
     let mut more_columns = false;
     let mut callback = false;
+    // Only xmSQL has known quoting rules. Source SQL can hide bracketed
+    // text inside dialect-specific literals, comments and aliases.
+    let mut text = if direct_query { "" } else { text };
     // Keep predicates, literals and comments out of the default summary.
     while !text.is_empty() {
-        if !direct_query && text.starts_with("[CallbackDataID(") {
+        if text.starts_with("[CallbackDataID(") {
             callback = true;
             text = &text[1..];
             continue;
@@ -80,7 +83,7 @@ pub fn scan(mut text: &str, duration_ms: u64, cpu_ms: Option<u64>, direct_query:
         }
         let first = text.chars().next().unwrap();
         if !matches!(first, '[' | '\'' | '"') {
-            callback |= !direct_query && text.starts_with("CallbackDataID(");
+            callback |= text.starts_with("CallbackDataID(");
             text = &text[first.len_utf8()..];
             continue;
         }
@@ -90,7 +93,7 @@ pub fn scan(mut text: &str, duration_ms: u64, cpu_ms: Option<u64>, direct_query:
         text = tail;
         let column = match first {
             '[' => text.strip_prefix('.').filter(|t| t.starts_with('[')),
-            '\'' if !direct_query && text.starts_with('[') => Some(text),
+            '\'' if text.starts_with('[') => Some(text),
             _ => None,
         };
         if let Some((column, tail)) = column.and_then(|t| delimited(t, ']')) {

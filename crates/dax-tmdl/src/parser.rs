@@ -111,11 +111,7 @@ fn is_any(keyword: &str, list: &[&str]) -> bool {
 }
 
 fn is_flag(header: &Header<'_>) -> bool {
-    let keyword = header.keyword.text;
-    let is_prefixed = keyword
-        .get(..2)
-        .is_some_and(|p| p.eq_ignore_ascii_case("is"));
-    header.name.is_none() && (is_prefixed || is_any(keyword, FLAGS))
+    header.name.is_none() && (header.has_is_prefix() || is_any(header.keyword.text, FLAGS))
 }
 
 fn is_conflict_marker(line: &Line<'_>) -> bool {
@@ -127,6 +123,41 @@ fn is_conflict_marker(line: &Line<'_>) -> bool {
 
 fn is_after_expression(line: &Line<'_>) -> bool {
     lex_header(line).is_some_and(|(h, _)| is_any(h.keyword.text, AFTER_EXPRESSION))
+}
+
+/// Only for recovery: a second opening header can be literal text spanning lines.
+/// A standalone closing fence always belongs to TMDL, even in damaged expressions.
+#[derive(Default)]
+enum FenceContext {
+    #[default]
+    Plain,
+    Comment,
+    Quoted(char),
+}
+
+impl FenceContext {
+    fn advance(&mut self, line: &str) {
+        let mut chars = line.chars().peekable();
+        while let Some(c) = chars.next() {
+            match *self {
+                Self::Plain => match c {
+                    '/' if chars.next_if_eq(&'/').is_some() => break,
+                    '-' if chars.next_if_eq(&'-').is_some() => break,
+                    '/' if chars.next_if_eq(&'*').is_some() => *self = Self::Comment,
+                    '"' | '\'' => *self = Self::Quoted(c),
+                    '[' => *self = Self::Quoted(']'),
+                    _ => {}
+                },
+                Self::Comment if c == '*' && chars.next_if_eq(&'/').is_some() => {
+                    *self = Self::Plain;
+                }
+                Self::Quoted(end) if c == end && chars.next_if_eq(&end).is_none() => {
+                    *self = Self::Plain;
+                }
+                _ => {}
+            }
+        }
+    }
 }
 
 /// The line reads as an object or property rather than as DAX or M.
@@ -397,8 +428,29 @@ impl<'a> Parser<'a> {
         let level = self.lines.get(first).map_or(0, Line::column);
         let is_outside = |l: &Line<'a>| !l.is_blank() && l.column() <= column;
         let is_fence = |l: &Line<'a>| l.content().trim_end() == "```";
-        // Another opening fence comes first only if the closing one is missing.
-        let stop = self.skip_while(start, |l| {
+        // A following opening can be nested in a sibling, e.g. a KPI expression.
+        // Stop interpreting text as expression syntax once back in declarations.
+        let mut context = FenceContext::default();
+        let mut next = start;
+        while let Some(line) = self.lines.get(next) {
+            if is_fence(line) {
+                break;
+            }
+            if matches!(context, FenceContext::Plain)
+                && (line.content().starts_with("```")
+                    || lex_header(line).is_some_and(|(h, _)| {
+                        (line.column() <= column || line.column() < level || h.opens_fence())
+                            && (is_any(h.keyword.text, AFTER_EXPRESSION)
+                                || is_any(h.keyword.text, NAMELESS_OBJECTS)
+                                || h.name.is_some() && is_any(h.keyword.text, NAMED))
+                    }))
+            {
+                break;
+            }
+            context.advance(line.content());
+            next += 1;
+        }
+        let stop = self.skip_while(next, |l| {
             !is_fence(l) && !lex_header(l).is_some_and(|(h, _)| h.opens_fence())
         });
         if let Some(closing) = self.lines.get(stop).copied().filter(is_fence) {

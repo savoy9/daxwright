@@ -1,6 +1,6 @@
 use super::{Config, Fixtures, Location};
 use dax_contract::{Budget, CommandResult, KeptFixture, Outcome, Value};
-use dax_live::{Dax, Edits, Runner, Target, TypedResult};
+use dax_live::{Cancellation, Dax, Edits, Runner, Target, TypedResult};
 use serde::{Deserialize, Serialize};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -192,6 +192,7 @@ pub(super) fn run(
     folder: &Path,
     fixtures: &Fixtures,
     timeout_ms: u32,
+    cancel: &Cancellation,
     work: impl FnOnce(Target<'_>, &str) -> Result<(), String>,
 ) -> Result<(), String> {
     let workspace = match config.target {
@@ -219,15 +220,19 @@ pub(super) fn run(
     })
     .map_err(|e| e.to_string())?;
     request.push(b'\n');
-    spawn(helper()?.arg("fixture"), REPLY)?.temporary(
-        workspace,
-        config.reuse_desktop,
-        &request,
-        work,
-    )
+    if cancel.is_cancelled() {
+        return Err("Fixture setup cancelled.".into());
+    }
+    spawn(helper()?.arg("fixture"), REPLY)?
+        .cancellable(cancel)
+        .temporary(workspace, config.reuse_desktop, &request, work)
 }
 
 trait Exchange: Sized {
+    fn cancelled(&self) -> bool {
+        false
+    }
+
     fn send(&mut self, bytes: &[u8]) -> io::Result<()>;
     fn release(&mut self);
     fn next(&mut self) -> Result<Event, String>;
@@ -329,19 +334,17 @@ trait Exchange: Sized {
                 .map(str::to_owned),
             _ => None,
         };
-        let mut status = match (workspace, ready) {
-            (
-                Some(workspace),
-                Ok(Event::Ready {
-                    ref model,
-                    ref marker,
-                }),
-            ) if run.is_some() => work(Target::Service { workspace, model }, marker),
+        let cancelled = self.cancelled();
+        let mut status = match (workspace, &ready) {
+            _ if cancelled => Err("Fixture setup cancelled.".into()),
+            (Some(workspace), Ok(Event::Ready { model, marker })) if run.is_some() => {
+                work(Target::Service { workspace, model }, marker)
+            }
             (None, Ok(Event::Desktop { port, marker })) => {
-                work(Target::Desktop(port.get()), &marker)
+                work(Target::Desktop(port.get()), marker)
             }
             (_, Ok(_)) => Err("Fixture setup cancelled or invalid helper reply.".into()),
-            (_, Err(reason)) => Err(reason),
+            (_, Err(reason)) => Err(reason.clone()),
         };
         // A timeout or a killed parent must not look like a request to keep Desktop.
         if workspace.is_none() && reuse_desktop && status.is_ok() {
@@ -351,7 +354,14 @@ trait Exchange: Sized {
         }
         // Keep the lease until all query sessions have closed, even after failure.
         self.release();
-        let reply = leased.then(|| self.reply()).transpose();
+        // Cancellation can yield a terminal reply directly or race with readiness.
+        let reply = if leased {
+            self.reply().map(Some)
+        } else if cancelled {
+            ready.map(Some)
+        } else {
+            Ok(None)
+        };
         let cleanup = match self.wait() {
             Err(e) => combine(reply, Err(format!("Fixture cleanup unknown: {e}"))),
             Ok(exit) => match reply {
@@ -361,7 +371,7 @@ trait Exchange: Sized {
                 _ => Err("Fixture cleanup not confirmed. Check the model ledger.".into()),
             },
         };
-        let confirmed = leased && cleanup.is_ok();
+        let confirmed = (leased || cancelled) && cleanup.is_ok();
         combine(status, cleanup).map_err(|reason| {
             if !confirmed && let Some(run) = self.run_id().or(run) {
                 return recovery(reason, &run);

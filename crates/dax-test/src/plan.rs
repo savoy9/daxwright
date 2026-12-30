@@ -128,7 +128,9 @@ impl Dependencies {
                         Target::Unresolved
                         | Target::Unknown
                         | Target::Ambiguous
-                        | Target::KpiGoal(_),
+                        | Target::KpiGoal(_)
+                        | Target::KpiStatus(_)
+                        | Target::KpiTrend(_),
                     ) => {
                         self.cautions
                             .insert("Incomplete binding could hide volatile dependencies.".into());

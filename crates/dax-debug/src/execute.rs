@@ -65,6 +65,15 @@ pub(super) fn preview<'a>(live: &LiveModel, folder: Option<&'a Load>) -> Result<
     Ok(edits)
 }
 
+pub(super) fn incomplete_edits(folder: Option<&Load>, budget: Budget) -> Option<CommandResult> {
+    let folder = folder.filter(|f| f.has_errors())?;
+    let mut result = Runner::new(budget).finish(Err(
+        "Cannot apply edits from an incomplete TMDL model.".into(),
+    ));
+    result.diagnostics = dax_semantics::check(folder, dax_semantics::Input::Model).diagnostics;
+    Some(result)
+}
+
 /// `None` lists the occurrence paths without executing a DAX query.
 pub fn probe<'a>(
     target: impl Into<Execution<'a>>,
@@ -75,6 +84,9 @@ pub fn probe<'a>(
     limits: impl Into<Limits>,
 ) -> CommandResult {
     let limits = limits.into();
+    if let Some(result) = incomplete_edits(folder, limits.budget) {
+        return result;
+    }
     let mut runner = Runner::new(limits.budget);
     let mut nodes = None;
     let mut answer = None;
@@ -94,7 +106,9 @@ pub fn probe<'a>(
         let analysis = &mut subject.analysis;
         let edits = &subject.edits;
         let Some(path) = path else {
-            analysis.list_items(model).map_err(&mut fail)?;
+            analysis
+                .list_items_for(model, subject.edited)
+                .map_err(&mut fail)?;
             nodes = Some(subject.analysis.nodes);
             code = "probe-snapshot";
             return Ok(());
@@ -133,13 +147,17 @@ pub fn probe<'a>(
         if let Some(selection) = analysis.selection_plan(model) {
             let prepared = r.prepare(Dax::Query(&selection.dax), edits)?;
             let sets = r.execute_replay(c, prepared)?;
-            if r.truncated() || sets.is_empty() {
+            if r.truncated() || r.has_engine_warnings() {
                 return Err("Calculation selection replay was incomplete.".into());
             }
-            let selected = analysis
-                .selections(&r.report().queries[0].result_sets, &sets, row, &selection)
-                .map_err(&mut fail)?;
-            analysis.apply_items(model, &selected, folder.is_some());
+            // A rejected selection supplies no expansion evidence. Ordinary
+            // paths still check the active groups at each measure boundary.
+            if !sets.is_empty() {
+                let selected = analysis
+                    .selections(&r.report().queries[0].result_sets, &sets, row, &selection)
+                    .map_err(&mut fail)?;
+                analysis.apply_items(model, &selected, folder.is_some());
+            }
         }
         let at = analysis.occurrence(path).map_err(|d| {
             fail(if original.is_ok() {

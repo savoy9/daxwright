@@ -125,6 +125,90 @@ fn matrix_cell() -> Cell {
 }
 
 #[test]
+fn a_qualified_reference_must_span_the_whole_alias() {
+    let mut c = cell(0);
+    c.column = "[Dispatch[Units]+Dispatch[Fee]]".into();
+    let q = r#"EVALUATE ROW("Dispatch[Units]+Dispatch[Fee]",7,"Dispatch[Units]",9)"#;
+    let a = analyze(&fixture(), q, &c).unwrap();
+    assert_eq!(a.nodes[0].expression, "7");
+}
+
+#[test]
+fn projected_matrix_preserves_both_axes_and_the_renamed_index() {
+    let q = SIMPLE_MATRIX.replace("EVALUATE NATURAL", "EVALUATE SELECTCOLUMNS(NATURAL")
+        + r#","location",Dispatch[Depot],"position",[Col],"value",[v])"#;
+    let mut c = cell(1);
+    c.column = "[value]".into();
+    c.row.insert("[location]".into(), String("East".into()));
+    c.row.insert("Dispatch[Sku]".into(), String("Kit".into()));
+    let model = fixture();
+    let a = analyze(&model, &q, &c).unwrap();
+    let sets = [
+        set(
+            &["Dispatch[Sku]"],
+            vec![vec![String("Box".into())], vec![String("Kit".into())]],
+        ),
+        set(
+            &["[location]", "[position]", "[value]"],
+            vec![
+                vec![String("East".into()), Integer(0), Integer(5)],
+                vec![String("East".into()), Integer(1), Integer(7)],
+            ],
+        ),
+    ];
+    assert_eq!(a.locate(&sets, &c).unwrap(), 1);
+    let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
+    assert!(a.proof(&model, at, &c).unwrap().is_some());
+    assert!(analyze(&model, &q.replace(r#","position",[Col]"#, ""), &c).is_err());
+}
+
+#[test]
+fn matching_axis_includes_all_order_terms_and_directions() {
+    let q = SIMPLE_MATRIX.replace(
+        "EVALUATE H",
+        "EVALUATE H ORDER BY Dispatch[Sku] DESC\nEVALUATE H",
+    );
+    let mut c = matrix_cell();
+    c.result_set = 2;
+    let a = analyze(&fixture(), &q, &c).unwrap();
+    assert_eq!(a.visual.axis, 1);
+    assert!(a.address_query().is_none());
+    assert!(
+        analyze(
+            &fixture(),
+            &q.replace(
+                "[Sku]\nEVALUATE NATURAL",
+                "[Sku],Dispatch[Depot]\nEVALUATE NATURAL"
+            ),
+            &c
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn address_witness_uses_the_header_evaluations_scope() {
+    let q = SIMPLE_MATRIX
+        .replace(
+            "EVALUATE H ORDER BY Dispatch[Sku]",
+            "EVALUATE VAR AxisAlias = H RETURN AxisAlias",
+        )
+        .replace(
+            "EVALUATE NATURAL",
+            "EVALUATE VAR LocalHeads = H RETURN NATURAL",
+        )
+        .replace(r#""Col",H,"#, r#""Col",LocalHeads,"#);
+    let a = analyze(&fixture(), &q, &matrix_cell()).unwrap();
+    let witness = a.address_query().unwrap();
+    let extra = witness.strip_prefix(&q).unwrap();
+    assert!(!extra.contains("LocalHeads"));
+    assert_eq!(
+        extra.matches("VAR AxisAlias = H RETURN AxisAlias").count(),
+        3
+    );
+}
+
+#[test]
 fn matrix_header_without_a_visible_column_is_not_a_cell() {
     let c = matrix_cell();
     let window = SIMPLE_MATRIX.replace(
@@ -185,7 +269,10 @@ fn independent_matrix_grain_preserves_outer_calculation_scope() {
     let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
     let proof = a.proof(&model, at, &c).unwrap().unwrap();
     let grain = proof.plan.dax.rsplit_once("EVALUATE ").unwrap().1;
-    assert!(grain.starts_with("VAR __dwproofgrain0 = (SUMMARIZECOLUMNS("));
+    assert!(
+        grain
+            .starts_with("VAR __dwproofgrain0 = (VAR __dwproofslots = COUNTROWS(SUMMARIZECOLUMNS(")
+    );
     assert!(grain.ends_with(r#"RETURN CALCULATETABLE(__dwproofgrain0,Dispatch[Depot]="East")"#));
 }
 
@@ -204,7 +291,7 @@ fn independent_matrix_grain_retains_core_local_filters() {
     let at = a.occurrence(&node(&a, "[Total Units]").path).unwrap();
     let proof = a.proof(&model, at, &c).unwrap().unwrap();
     let grain = proof.plan.dax.rsplit_once("EVALUATE ").unwrap().1;
-    let (bindings, _) = grain.split_once("SUMMARIZECOLUMNS(").unwrap();
+    let (bindings, _) = grain.split_once("VAR __dwproofslots").unwrap();
     assert_eq!(
         bindings.split_whitespace().collect::<Vec<_>>().join(" "),
         r#"VAR Chosen = "East" VAR LocalFilter = TREATAS({Chosen},Dispatch[Depot]) VAR k = 2 RETURN"#
@@ -344,7 +431,7 @@ fn split_filter_checks_the_consumer_not_just_the_selected_expression() {
             assert!(a.nodes[at].refusal.is_none(), "{body}");
             let proof = a.proof(&model, at, &c).unwrap().unwrap();
             assert!(proof.plan.dax.contains("CONCATENATEX("));
-            assert_eq!(proof.plan.dax.matches("TREATAS(").count(), 2);
+            assert_eq!(proof.plan.dax.matches("TREATAS(").count(), 3);
         } else {
             assert_eq!(
                 a.nodes[at].refusal.as_ref().unwrap().code,
@@ -433,9 +520,80 @@ fn conditional_variable_rows_need_independent_guards() {
     let a = analyze(&model, &q, &cell(0)).unwrap();
     let at = a.occurrence(&node(&a, "Dispatch[Units]+7").path).unwrap();
     let proof = a.proof(&model, at, &cell(0)).unwrap().unwrap();
-    assert!(proof.plan.dax.contains("Dispatch[Fee]>0"));
-    assert!(proof.plan.dax.contains("Dispatch[Rate]>10"));
-    assert!(proof.plan.dax.contains("\"U\""));
+    assert!(proof.plan.dax.contains(r#"(IF(Dispatch[Fee]>0,"Y","U"))=="Y" || (IF(Dispatch[Fee]>0,"U",IF(Dispatch[Rate]>10,"Y","U")))=="Y""#));
+}
+
+#[test]
+fn proof_and_plan_bound_conditional_uses_and_refuse_unsupported_guards() {
+    let model = fixture();
+    let uses = |n| vec!["IF(Dispatch[Fee]>0,x,0)"; n].join("+");
+    for (usage, planned, proven) in [
+        (format!("RETURN {}", uses(16)), true, true),
+        (format!("RETURN {}", uses(17)), false, false),
+        ("VAR y=x RETURN y".into(), true, false),
+        ("RETURN Dispatch[Fee]>0 && x>0".into(), true, true),
+        ("RETURN COALESCE(Dispatch[Fee],x)".into(), true, false),
+        ("RETURN SWITCH(Dispatch[Fee],1,x,0)".into(), true, false),
+    ] {
+        let q = card(&format!(
+            "SUMX(VALUES(Dispatch[Sku]),MAXX(Dispatch,VAR x=Dispatch[Units]+7 {usage}))"
+        ));
+        let a = analyze(&model, &q, &cell(0)).unwrap();
+        let at = a.occurrence(&node(&a, "Dispatch[Units]+7").path).unwrap();
+        let plan = a.plan(&a.nodes[at].path);
+        assert_eq!(plan.is_ok(), planned, "{q}: {:?}", plan.err());
+        let proof = a.proof(&model, at, &cell(0));
+        if proven {
+            assert!(proof.unwrap().is_some(), "{q}");
+        } else {
+            assert_eq!(proof.err().expect(&q).code, "probe-row-proof");
+        }
+    }
+}
+
+#[test]
+fn row_checks_bind_calculation_filters_before_transition_and_eager_initializers() {
+    let model = fixture();
+    for (body, step, projection) in [
+        (
+            "VAR x = SUMX(VALUES(Dispatch[Sku]), IF(TRUE(), [Total Units], 0)) RETURN x",
+            "[Total Units]",
+            "CONCATENATEX(VALUES(Dispatch[Sku])",
+        ),
+        (
+            "CALCULATE(1,KEEPFILTERS(IF(Dispatch[Rate]>0,Dispatch[Units],0)>1))",
+            "Dispatch[Units]",
+            "CONCATENATEX(ALL(",
+        ),
+        (
+            "CALCULATE(1,FILTER(Dispatch,IF(Dispatch[Rate]>0,Dispatch[Units],0)>1))",
+            "Dispatch[Units]",
+            "CONCATENATEX(Dispatch,",
+        ),
+    ] {
+        let a = analyze(&model, &card(body), &cell(0)).unwrap();
+        let at = a.occurrence(&node(&a, step).path).unwrap();
+        a.plan(&a.nodes[at].path).unwrap();
+        let proof = a.proof(&model, at, &cell(0)).unwrap().expect(body);
+        assert!(proof.plan.dax.contains(projection), "{body}");
+    }
+    let mut c = cell(0);
+    c.row.insert("Dispatch[Depot]".into(), Blank);
+    c.row.insert("[d]".into(), Boolean(true));
+    let q = r#"EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Dispatch[Depot],"d"),
+        TREATAS({"East"},Dispatch[Depot]),"v",CALCULATE([Total Units],VALUES(Dispatch[Sku])))"#;
+    let a = analyze(&model, q, &c).unwrap();
+    let at = a
+        .occurrence(&node(&a, "VALUES(Dispatch[Sku])").path)
+        .unwrap();
+    a.plan(&a.nodes[at].path).unwrap();
+    let proof = a.proof(&model, at, &c).unwrap().unwrap();
+    assert!(
+        proof
+            .plan
+            .dax
+            .contains("CONCATENATEX(VALUES(Dispatch[Sku])")
+    );
 }
 
 #[test]
@@ -699,6 +857,52 @@ fn table_inputs_need_closed_bindings_and_keep_the_original_domain() {
 }
 
 #[test]
+fn complete_row_packets_bound_nested_counts_and_charge_every_result() {
+    let model = fixture();
+    let q = card("MAXX(VALUES(Dispatch[Depot]),CALCULATE(SUMX(VALUES(Dispatch[Sku]),1)))");
+    let a = analyze(&model, &q, &cell(0)).unwrap();
+    let at = a.occurrence(&node(&a, "1").path).unwrap();
+    let plan = a.build_bounded(&[at], false, 1, 6).unwrap();
+    let proof = a
+        .proof_bounded(&model, at, &cell(0), 12, 2)
+        .unwrap()
+        .unwrap();
+    for query in [&plan.dax, &proof.plan.dax] {
+        assert!(
+            query.contains(
+                "SUMX(VALUES(Dispatch[Depot]),1+(CALCULATE(COALESCE(COUNTROWS(VALUES(Dispatch[Sku])"
+            ),
+            "{query}"
+        );
+        assert!(query.contains("<= 6"));
+        dax_live::Query::prepare(dax_live::Dax::Query(query), &dax_live::Edits::default()).unwrap();
+    }
+    assert_eq!(plan.dax.matches(r#",6,"|",FALSE())"#).count(), 2);
+    assert!(plan.dax.contains("__dwfits)"));
+    let sets = [set(
+        &["[__dwvalue]", "[__dwproof]"],
+        vec![
+            vec![
+                String("YI2|I1|1:YI1^I1^!|!".into()),
+                String("1:YI2|I1|1:YI1^I1^!|!".into()),
+            ],
+            vec![String("YI3|B|0:Y|!".into()), String("1:YI3|B|0:Y|!".into())],
+        ],
+    )];
+    assert_eq!(plan.packet_rows(&sets), 3);
+    assert_eq!(proof.packet_rows(&sets), 3);
+    let base = [set(&["[v]"], vec![vec![Integer(1)]])];
+    let overflow = [set(
+        &["[v]", "[__dwproof]"],
+        vec![vec![Integer(1), String(replay::OVERFLOW.into())]],
+    )];
+    assert_eq!(
+        proof.evidence(&base, &overflow, 0).unwrap_err().code,
+        "probe-row-limit"
+    );
+}
+
+#[test]
 fn verifier_rebinds_the_selected_occurrence_not_the_companion() {
     let model = fixture();
     let q = card("SUMX(VALUES(Dispatch[Depot]),MAXX(VALUES(Dispatch[Sku]),[Total Units]))");
@@ -874,11 +1078,13 @@ fn equality_includes_subtrees_empty_parents_and_skips_before_display() {
     let run = |evidence: &str| plan.compare_with(&base, &actual, &cell(0), 0, Some(evidence));
     assert!(plan.compare(&base, &actual, &cell(0), 0).is_err());
     let reference = "2:YS1:66|I3|3:YS1:98^B^!;S1:97^I3^!;S1:98^B^!|!\nS1:65|B|0:Y|!";
-    let replay::Answer::Rows(set, info, _) = run(reference).unwrap().pop().unwrap().value.unwrap()
+    let replay::Answer::Rows(set, info, column) =
+        run(reference).unwrap().pop().unwrap().value.unwrap()
     else {
         panic!()
     };
     assert!(info.truncated && set.rows.len() == 1);
+    assert_eq!(column.as_deref(), Some("[__dwvalue]"));
     let children = info.children.unwrap();
     assert!(
         matches!(&children[..], [ProbeChildren::Reached { data, rows }] if data.rows.is_empty() && rows.row_count == 0)
@@ -975,6 +1181,90 @@ fn verify_rows(
 }
 
 #[test]
+fn verification_limits_and_charges_packets_on_unselected_visual_rows() {
+    use dax_contract::Budget;
+    use dax_live::{Edits, Runner};
+    let model = fixture();
+    let mut c = cell(0);
+    c.row
+        .insert("Dispatch[Depot]".into(), String("East".into()));
+    let base = [set(
+        &["Dispatch[Depot]", "[v]"],
+        vec![
+            vec![String("East".into()), Integer(2)],
+            vec![String("West".into()), Integer(2)],
+        ],
+    )];
+    for (body, copies) in [("1", 1), ("IF(TRUE(),1,0)", 2)] {
+        let q = format!(
+            r#"EVALUATE SUMMARIZECOLUMNS(Dispatch[Depot],"v",SUMX(VALUES(Dispatch[Units]),{body}))"#
+        );
+        let analysis = analyze(&model, &q, &c).unwrap();
+        let at = analysis.occurrence(&node(&analysis, "1").path).unwrap();
+        let subject = verify::Subject {
+            analysis,
+            model: &model,
+            edited: false,
+            edits: Edits::default(),
+        };
+        let budget = Budget {
+            queries: copies,
+            rows: 6 * copies,
+            ..EXPLAIN_BUDGET
+        };
+        let mut runner = Runner::new(budget);
+        let (_, samples) = subject
+            .verify(
+                &mut runner,
+                budget.into(),
+                &c,
+                0,
+                verify::Step::Explain(&[at], &base),
+                &mut |r, query, _| {
+                    let mut reply = base[0].clone();
+                    let packet = "YI1|I1|!\nI2|I1|!";
+                    let fields = if query.dax().contains("__dwproof") {
+                        assert!(query.dax().contains("<= 2"));
+                        vec![("[__dwproof]".to_string(), String(format!("2:{packet}")))]
+                    } else {
+                        assert!(query.dax().contains(r#",2,"|",FALSE())"#));
+                        [
+                            ("value", String(packet.into())),
+                            ("reached", Integer(1)),
+                            ("root", Integer(2)),
+                            ("sentinel", Integer(7)),
+                            ("rebuilt", Integer(2)),
+                            ("count", Integer(2)),
+                        ]
+                        .into_iter()
+                        .map(|(name, value)| (format!("[__dwp{at}_{name}]"), value))
+                        .collect()
+                    };
+                    for (name, value) in fields {
+                        reply.columns.push(Column {
+                            name,
+                            node_id: None,
+                        });
+                        for row in &mut reply.rows {
+                            row.push(value.clone());
+                        }
+                    }
+                    r.charge_usage(Budget {
+                        queries: 1,
+                        rows: 2,
+                        time_ms: 0,
+                    })
+                    .unwrap();
+                    Ok(vec![reply])
+                },
+            )
+            .unwrap();
+        assert!(samples[0].value.is_ok());
+        assert_eq!(runner.report().used.rows, budget.rows);
+    }
+}
+
+#[test]
 fn verification_charges_both_complete_bags_and_checks_duplicates_before_clipping() {
     let (answer, used) = verify_rows(2, 8, String(EVIDENCE.into()), false);
     let replay::Answer::Rows(set, info, _) = answer.unwrap() else {
@@ -986,7 +1276,7 @@ fn verification_charges_both_complete_bags_and_checks_duplicates_before_clipping
     let changed = String(EVIDENCE.replacen("I2", "I4", 1));
     let (answer, used) = verify_rows(2, 8, changed, false);
     assert!(matches!(answer, Err(verify::Failure::Comparison(d)) if d.code == "probe-row-proof"));
-    assert_eq!(used, (2, 5));
+    assert_eq!(used, (2, 8));
     let (answer, used) = verify_rows(2, 8, Blank, false);
     assert!(matches!(answer, Err(verify::Failure::Failed(d)) if d.code == "probe-row-count"));
     assert_eq!(used, (1, 1));
@@ -995,6 +1285,9 @@ fn verification_charges_both_complete_bags_and_checks_duplicates_before_clipping
 #[test]
 fn verification_distinguishes_exhaustion_from_a_bag_that_does_not_fit() {
     use verify::Failure::*;
+    let (answer, used) = verify_rows(2, 8, String(replay::OVERFLOW.into()), false);
+    assert!(matches!(answer, Err(Failed(d)) if d.code == "explain-budget"));
+    assert_eq!(used, (1, 1));
     for (queries, rows) in [(1, 8), (2, 2)] {
         let (answer, used) = verify_rows(queries, rows, String(EVIDENCE.into()), false);
         assert!(matches!(answer, Err(Exhausted(d)) if d.code == "explain-budget"));

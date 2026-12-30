@@ -121,8 +121,8 @@ fn run(
                         contexts,
                     )
                 };
-                let x = runner.prepare(Dax::Query(&x), &plain)?;
-                let y = runner.prepare(Dax::Query(&y), &plan.edits)?;
+                let x = runner.prepare_generated(&x, &plain)?;
+                let y = runner.prepare_generated(&y, &plan.edits)?;
                 runner.execute_side(connection, x)?;
                 if !runner.truncated() && runner.report().used.rows < runner.report().budget.rows {
                     runner.execute_side(connection, y)?;

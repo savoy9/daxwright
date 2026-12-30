@@ -45,6 +45,36 @@ enum Event {
     Warning(ServerMessage),
 }
 
+impl Event {
+    fn retained_bytes(&self) -> usize {
+        match self {
+            Self::Start(columns) => {
+                size_of::<ResultSet>()
+                    + columns
+                        .iter()
+                        .map(|(name, _)| {
+                            size_of::<Column>() + size_of::<ColumnType>() + name.capacity()
+                        })
+                        .sum::<usize>()
+            }
+            Self::Row(row) => {
+                size_of::<Vec<Value>>()
+                    + row.len() * size_of::<Value>()
+                    + row
+                        .iter()
+                        .map(|cell| match cell {
+                            Cell::Text(text) => text.capacity(),
+                            Cell::DateTime(_) => 32,
+                            _ => 0,
+                        })
+                        .sum::<usize>()
+            }
+            Self::Warning(message) => size_of::<Diagnostic>() + message.text.len(),
+            Self::End => 0,
+        }
+    }
+}
+
 fn event(item: xmla_rs::Result<ResultEvent>) -> xmla_rs::Result<Event> {
     Ok(match item? {
         ResultEvent::RowsetStart(columns) => {
@@ -132,35 +162,56 @@ fn message(query: &Query<'_>, m: &ServerMessage, impersonating: bool) -> Diagnos
     d
 }
 
-/// Metadata read on either side of a replay. Missing versions are not evidence of drift.
+// Keep the complete driver row for strict cache equality, separating only
+// stamps that can be missing (or reflect a refresh rather than a schema edit).
+macro_rules! revision {
+    ($name:ident, $row:ident, $($field:ident: $ty:ty),+) => {
+        #[derive(Clone, PartialEq)]
+        struct $name<T> {
+            fields: T,
+            $($field: Option<$ty>,)+
+        }
+
+        impl From<$row> for $name<$row> {
+            fn from(mut row: $row) -> Self {
+                Self {
+                    $($field: row.$field.take(),)+
+                    fields: row,
+                }
+            }
+        }
+    };
+}
+
+type Time = chrono::NaiveDateTime;
+revision!(ModelRow, Model, version: i64, modified_time: Time, structure_modified_time: Time);
+revision!(PartitionRow, Partition, modified_time: Time, refreshed_time: Time, refresh_bookmark: String);
+revision!(MeasureRow, Measure, modified_time: Time, structure_modified_time: Time);
+
 #[derive(Clone, PartialEq)]
-pub(super) struct Snapshot {
-    model: Model,
-    partitions: Vec<Partition>,
-    measures: Vec<Measure>,
+pub(super) struct Snapshot<M = Model, P = Partition, D = Measure> {
+    model: ModelRow<M>,
+    partitions: Vec<PartitionRow<P>>,
+    measures: Vec<MeasureRow<D>>,
 }
 
-fn ignore_missing<T>(before: &mut Option<T>, after: &mut Option<T>) {
-    if before.is_none() || after.is_none() {
-        *before = None;
-        *after = None;
+fn differs<T: PartialEq>(before: Option<T>, after: Option<T>) -> bool {
+    matches!((before, after), (Some(a), Some(b)) if a != b)
+}
+
+impl<M: PartialEq> ModelRow<M> {
+    fn changed(&self, after: &Self) -> bool {
+        self.fields != after.fields
+            || differs(self.version, after.version)
+            || differs(self.modified_time, after.modified_time)
+            || differs(self.structure_modified_time, after.structure_modified_time)
     }
-}
-
-fn same_model(a: &mut Model, b: &mut Model) -> bool {
-    ignore_missing(&mut a.version, &mut b.version);
-    ignore_missing(&mut a.modified_time, &mut b.modified_time);
-    ignore_missing(
-        &mut a.structure_modified_time,
-        &mut b.structure_modified_time,
-    );
-    a == b
 }
 
 impl Snapshot {
     fn read(
         c: &mut Connection,
-        model: Model,
+        model: ModelRow<Model>,
         check: impl Fn() -> Result<(), String>,
     ) -> Result<Self, String> {
         check()?;
@@ -177,41 +228,62 @@ impl Snapshot {
         crate::drift::project(&mut partitions, &mut measures);
         Ok(Self {
             model,
-            partitions,
-            measures,
+            partitions: partitions.into_iter().map(Into::into).collect(),
+            measures: measures.into_iter().map(Into::into).collect(),
         })
-    }
-
-    /// A partition refresh alone is not a model change.
-    fn model_changed(mut self, after: Self) -> bool {
-        for partition in &mut self.partitions {
-            partition.refreshed_time = None;
-            partition.refresh_bookmark = None;
-        }
-        self.changed(after)
-    }
-
-    fn changed(mut self, mut after: Self) -> bool {
-        if !same_model(&mut self.model, &mut after.model) {
-            return true;
-        }
-        for (a, b) in self.partitions.iter_mut().zip(&mut after.partitions) {
-            ignore_missing(&mut a.modified_time, &mut b.modified_time);
-            ignore_missing(&mut a.refreshed_time, &mut b.refreshed_time);
-            ignore_missing(&mut a.refresh_bookmark, &mut b.refresh_bookmark);
-        }
-        for (a, b) in self.measures.iter_mut().zip(&mut after.measures) {
-            ignore_missing(&mut a.modified_time, &mut b.modified_time);
-            ignore_missing(
-                &mut a.structure_modified_time,
-                &mut b.structure_modified_time,
-            );
-        }
-        self.partitions != after.partitions || self.measures != after.measures
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Check {
+    ModelOnly,
+    Full,
+}
+
+impl<M: PartialEq, P: PartialEq, D: PartialEq> Snapshot<M, P, D> {
+    /// A partition refresh alone is not a model change.
+    fn model_changed(&self, after: &Self) -> bool {
+        self.model.changed(&after.model)
+            || self.partitions.len() != after.partitions.len()
+            || self.measures.len() != after.measures.len()
+            || self
+                .partitions
+                .iter()
+                .zip(&after.partitions)
+                .any(|(a, b)| a.fields != b.fields || differs(a.modified_time, b.modified_time))
+            || self.measures.iter().zip(&after.measures).any(|(a, b)| {
+                a.fields != b.fields
+                    || differs(a.modified_time, b.modified_time)
+                    || differs(a.structure_modified_time, b.structure_modified_time)
+            })
+    }
+
+    fn verify<B>(
+        &self,
+        model: ModelRow<M>,
+        binding: &mut Option<B>,
+        required: Check,
+        changed: &str,
+        complete: impl FnOnce(ModelRow<M>) -> Result<Self, String>,
+    ) -> Result<Check, String> {
+        // An omitted version isn't drift, but it can't justify a shortcut.
+        // Complete this same read, including any timestamps still present.
+        if model.version.is_none() {
+            *binding = None;
+        }
+        if required == Check::ModelOnly && binding.is_some() && self.model.version.is_some() {
+            if self.model.changed(&model) {
+                return Err(changed.into());
+            }
+            return Ok(Check::ModelOnly);
+        }
+        if self.model_changed(&complete(model)?) {
+            return Err(changed.into());
+        }
+        Ok(Check::Full)
+    }
+}
+
 pub(super) enum Version {
     Full(Box<Snapshot>),
     Visible(Cell),
@@ -233,7 +305,7 @@ impl Version {
             }
             rows => Ok(Self::Full(Box::new(Snapshot::read(
                 c,
-                one_model(rows)?,
+                one_model(rows)?.into(),
                 check,
             )?))),
         }
@@ -260,27 +332,36 @@ impl Version {
     }
 
     pub(super) fn verify(
-        self,
+        &self,
         c: &mut Connection,
         changed: &str,
         check: impl Fn() -> Result<(), String>,
     ) -> Result<(), String> {
-        let drift = match self {
-            Self::Visible(before) => before != visible::stamp(c)?,
-            Self::Full(before) => {
-                let model = read_model(c)?;
-                before.model_changed(Snapshot::read(c, model, check)?)
-            }
-        };
-        if drift { Err(changed.into()) } else { Ok(()) }
+        self.compare(c, &mut None, Check::Full, changed, check)
+            .map(|_| ())
     }
 
-    fn recheck(self, runner: &Runner, c: &mut Sessions, changed: &str) -> Result<(), String> {
-        runner
-            .cancellation
-            .timed(c.metadata(), runner.remaining()?, |c| {
-                self.verify(c, changed, || runner.remaining().map(|_| ()))
-            })
+    fn compare(
+        &self,
+        c: &mut Connection,
+        binding: &mut Option<Binding>,
+        required: Check,
+        changed: &str,
+        check: impl Fn() -> Result<(), String>,
+    ) -> Result<Check, String> {
+        match self {
+            Self::Visible(before) => {
+                if *before != visible::stamp(c)? {
+                    return Err(changed.into());
+                }
+                Ok(Check::Full)
+            }
+            Self::Full(before) => {
+                before.verify(read_model(c)?, binding, required, changed, |model| {
+                    Snapshot::read(c, model, check)
+                })
+            }
+        }
     }
 }
 
@@ -292,32 +373,51 @@ pub struct Replays {
 }
 
 impl Replays {
+    fn recheck(&self, runner: &Runner, c: &mut Sessions, required: Check) -> Result<Check, String> {
+        let (metadata, binding) = c.metadata_and_binding();
+        runner
+            .cancellation
+            .timed(metadata, runner.remaining()?, |c| {
+                self.before.compare(c, binding, required, self.changed, || {
+                    runner.remaining().map(|_| ())
+                })
+            })
+    }
+
     pub fn check(&mut self, runner: &Runner, c: &mut Sessions) -> Result<(), String> {
-        if let Version::Full(before) = &self.before
-            && c.binding.is_some()
-            && before.model.version.is_some()
-        {
-            let mut after =
-                runner
-                    .cancellation
-                    .timed(c.metadata(), runner.remaining()?, read_model)?;
-            if !same_model(&mut before.model.clone(), &mut after) {
-                return Err(self.changed.into());
-            }
-        } else {
-            self.before.clone().recheck(runner, c, self.changed)?;
+        if self.recheck(runner, c, Check::ModelOnly)? == Check::Full {
             self.checked_queries = Some(runner.report.used.queries);
         }
         Ok(())
     }
 
     pub fn finish(self, runner: &Runner, c: &mut Sessions) -> Result<(), String> {
-        if self.checked_queries != Some(runner.report.used.queries) {
-            self.before.recheck(runner, c, self.changed)?;
-        }
-        Ok(())
+        self.publish(runner, c, ())
+    }
+
+    fn publish<T>(self, runner: &Runner, c: &mut Sessions, value: T) -> Result<T, String> {
+        publish(
+            value,
+            self.checked_queries,
+            runner.report.used.queries,
+            || self.recheck(runner, c, Check::Full).map(|_| ()),
+        )
     }
 }
+
+fn publish<T>(
+    value: T,
+    checked_queries: Option<u32>,
+    queries: u32,
+    verify: impl FnOnce() -> Result<(), String>,
+) -> Result<T, String> {
+    if checked_queries != Some(queries) {
+        verify()?;
+    }
+    Ok(value)
+}
+
+type Binding = Box<(Catalog, Snapshot, LiveModel)>;
 
 /// Only the verified query connection can execute DAX. Without impersonation
 /// the caller's connection also handles discovery.
@@ -325,7 +425,7 @@ pub struct Sessions {
     pub(super) query: Connection,
     metadata: Option<Connection>,
     reusable: bool,
-    binding: Option<Box<(Catalog, Snapshot, LiveModel)>>,
+    binding: Option<Binding>,
 }
 
 impl Sessions {
@@ -339,7 +439,14 @@ impl Sessions {
     }
 
     fn metadata(&mut self) -> &mut Connection {
-        self.metadata.as_mut().unwrap_or(&mut self.query)
+        self.metadata_and_binding().0
+    }
+
+    fn metadata_and_binding(&mut self) -> (&mut Connection, &mut Option<Binding>) {
+        (
+            self.metadata.as_mut().unwrap_or(&mut self.query),
+            &mut self.binding,
+        )
     }
 }
 
@@ -488,6 +595,7 @@ impl Runner {
         let mut sets = Vec::new();
         let mut current = None;
         self.last_types.clear();
+        self.charge_result(|| query.dax.capacity() + size_of::<QueryResult>())?;
         for item in stream {
             self.remaining()?;
             let event = match item {
@@ -503,6 +611,10 @@ impl Runner {
                     return Err(reason);
                 }
             };
+            if !matches!(&event, Event::Row(_) if self.report.used.rows == self.report.budget.rows)
+            {
+                self.charge_result(|| event.retained_bytes())?;
+            }
             match event {
                 Event::Start(columns) if current.is_none() => {
                     let mut types = Vec::new();
@@ -552,6 +664,21 @@ impl Runner {
             dax: query.dax,
             result_sets: sets,
         });
+        Ok(())
+    }
+
+    fn charge_result(&mut self, bytes: impl FnOnce() -> usize) -> Result<(), String> {
+        if let Some(remaining) = &mut self.cancellation.0.lock().unwrap().result_bytes {
+            let Some(left) = remaining.checked_sub(bytes()) else {
+                // execute_inner cancels a truncated stream and discards the session.
+                self.truncated = true;
+                return Err(
+                    "Collected results exceed the byte limit. Narrow the query or use the CLI."
+                        .into(),
+                );
+            };
+            *remaining = left;
+        }
         Ok(())
     }
 
@@ -727,14 +854,39 @@ impl Runner {
             (Some(cache), Some(key))
                 if matches!(result, Ok((_, true))) && self.remaining().is_ok() =>
             {
-                cache.put(key, sessions)
+                cache.put(key, sessions);
+                None
             }
             _ => Some(sessions.query),
         };
-        let closed = close.map(Connection::close).transpose();
-        let (value, _) = result?;
-        closed.map_err(|_| "Could not close the XMLA session.")?;
-        Ok((value, verified))
+        let closed = close.map_or(Ok(()), Connection::close);
+        self.finish_trace(result.map(|(value, _)| (value, verified)), closed)
+    }
+
+    fn finish_trace<T>(
+        &mut self,
+        result: Result<T, String>,
+        closed: xmla_rs::Result<()>,
+    ) -> Result<T, String> {
+        let value = result?;
+        if closed.is_err() {
+            self.warnings
+                .push("Could not close the XMLA session.".into());
+        }
+        if let Err(reason) = self.remaining() {
+            self.warnings.push(reason);
+        }
+        Ok(value)
+    }
+
+    /// Run profile administration against the same deadline as the queries.
+    /// Session cancellation cannot interrupt the driver's stateless requests.
+    pub fn trace_admin<T>(
+        &self,
+        connection: &mut Connection,
+        work: impl FnOnce(&mut Connection) -> Result<T, String>,
+    ) -> Result<T, String> {
+        self.cancellation.timed(connection, self.remaining()?, work)
     }
 
     fn preparation_warning(&mut self, query: &Query<'_>) {
@@ -986,6 +1138,22 @@ impl Runner {
         })
     }
 
+    /// Generated DAX has no single input offset. Only edited definitions
+    /// still have an original source to point at.
+    pub fn prepare_generated<'a>(
+        &mut self,
+        text: &str,
+        edits: &Edits<'a>,
+    ) -> Result<Query<'a>, String> {
+        let mut query = Query::prepare(Dax::Query(text), edits).map_err(|mut d| {
+            d.span = dax_span(0, 0);
+            self.diagnostics.push(*d);
+            "Cannot prepare a read-only DAX query. See diagnostics.".to_owned()
+        })?;
+        query.omit_generated_spans();
+        Ok(query)
+    }
+
     fn run(
         &mut self,
         target: Execution<'_>,
@@ -1094,8 +1262,7 @@ impl Runner {
             changed,
         };
         let value = work(self, c, live, &mut replays)?;
-        replays.finish(self, c)?;
-        Ok(value)
+        replays.publish(self, c, value)
     }
 
     /// Bracket operations that need a stable schema but not a binding projection.
@@ -1172,17 +1339,15 @@ impl Runner {
         self.preflight_identity = None;
         self.report.identity = execution.identity;
         self.connected = true;
-        let result = self
-            .cancellation
-            .check()
-            .and_then(|()| work(self, &mut sessions));
+        let result = self.remaining().and_then(|_| work(self, &mut sessions));
         self.connected = false;
         let metadata = sessions.metadata.take();
         let close = match (execution.cache, key) {
             (Some(cache), Some(key))
                 if result.is_ok() && !self.truncated && !self.cancellation.is_cancelled() =>
             {
-                cache.put(key, sessions)
+                cache.put(key, sessions);
+                None
             }
             _ => Some(sessions.query),
         };
@@ -1195,8 +1360,8 @@ impl Runner {
     }
 }
 
-fn read_model(c: &mut Connection) -> Result<Model, String> {
-    one_model(c.metadata::<Model>())
+fn read_model(c: &mut Connection) -> Result<ModelRow<Model>, String> {
+    one_model(c.metadata::<Model>()).map(Into::into)
 }
 
 fn one_model(rows: xmla_rs::Result<Vec<Model>>) -> Result<Model, String> {
@@ -1216,9 +1381,18 @@ pub struct Cancellation(Arc<Mutex<CancelState>>);
 struct CancelState {
     cancelled: bool,
     active: Option<mpsc::Sender<()>>,
+    result_bytes: Option<usize>,
 }
 
 impl Cancellation {
+    /// Limit collected XMLA results across all replays sharing this handle.
+    pub fn with_result_limit(bytes: usize) -> Self {
+        Self(Arc::new(Mutex::new(CancelState {
+            result_bytes: Some(bytes),
+            ..CancelState::default()
+        })))
+    }
+
     pub fn cancel(&self) {
         let mut state = self.0.lock().unwrap();
         state.cancelled = true;
@@ -1312,6 +1486,24 @@ mod tests {
     #[cfg(feature = "live-tests")]
     use crate::Target;
     use serde_json::json;
+
+    #[test]
+    fn trace_reports_survive_session_close_errors_and_late_teardown_with_a_warning() {
+        for (time_ms, closed, message) in [
+            (30_000, Err(Error::Protocol("private".into())), "close"),
+            (0, Ok(()), TIMEOUT),
+        ] {
+            let mut runner = Runner::new(Budget {
+                time_ms,
+                ..DEFAULT_BUDGET
+            });
+            let ids = runner.finish_trace(Ok(["removed"]), closed).unwrap();
+            assert_eq!(ids, ["removed"]);
+            assert!(matches!(runner.finish(Ok(())).outcome,
+                Outcome::Degraded { reason, .. } if reason.contains(message) && !reason.contains("private")
+            ));
+        }
+    }
 
     #[cfg(feature = "live-tests")]
     #[test]
@@ -1408,18 +1600,105 @@ mod tests {
         assert!(result.unwrap_err().contains("identity"));
     }
 
-    #[test]
-    fn only_versions_present_on_both_sides_can_show_drift() {
-        for (mut before, mut after, changed) in [
-            (None, None, false),
-            (Some(1), None, false),
-            (None, Some(2), false),
-            (Some(1), Some(1), false),
-            (Some(1), Some(2), true),
-        ] {
-            ignore_missing(&mut before, &mut after);
-            assert_eq!(before != after, changed);
+    type Synthetic = Snapshot<&'static str, &'static str, &'static str>;
+
+    fn snapshot() -> Synthetic {
+        let time = Some(Time::default());
+        Snapshot {
+            model: ModelRow {
+                fields: "Model",
+                version: Some(1),
+                modified_time: time,
+                structure_modified_time: time,
+            },
+            partitions: vec![PartitionRow {
+                fields: "P",
+                modified_time: time,
+                refreshed_time: time,
+                refresh_bookmark: Some("first".into()),
+            }],
+            measures: vec![MeasureRow {
+                fields: "SUM(T[Cost])",
+                modified_time: time,
+                structure_modified_time: time,
+            }],
         }
+    }
+
+    #[test]
+    fn a_missing_replay_version_discards_the_binding_but_not_other_drift_evidence() {
+        let before = snapshot();
+        let mut after = before.clone();
+        let mut binding = Some("cached");
+        let check = |fresh: &Synthetic, binding: &mut _| {
+            before.verify(
+                fresh.model.clone(),
+                binding,
+                Check::ModelOnly,
+                "changed",
+                |model| {
+                    Ok(Snapshot {
+                        model,
+                        ..fresh.clone()
+                    })
+                },
+            )
+        };
+        after.model.modified_time = None;
+        after.model.structure_modified_time = None;
+        assert_eq!(check(&after, &mut binding).unwrap(), Check::ModelOnly);
+        assert!(binding.is_some());
+        after.model.version = Some(2);
+        assert_eq!(check(&after, &mut binding).unwrap_err(), "changed");
+        after.model.version = None;
+        after.partitions[0].modified_time = None;
+        after.measures[0].structure_modified_time = None;
+        assert_eq!(check(&after, &mut binding).unwrap(), Check::Full);
+        assert!(binding.is_none());
+        assert!(!after.model_changed(&before));
+        after.model.modified_time = Some(Time::MAX);
+        assert_eq!(check(&after, &mut binding).unwrap_err(), "changed");
+        after.model.modified_time = None;
+        after.measures[0].fields = "0";
+        assert_eq!(check(&after, &mut Some("cached")).unwrap_err(), "changed");
+        after.model.version = Some(1);
+        assert_eq!(check(&after, &mut binding).unwrap_err(), "changed");
+        after.measures = before.measures.clone();
+        after.model.fields = "Renamed";
+        assert_eq!(check(&after, &mut binding).unwrap_err(), "changed");
+    }
+
+    #[test]
+    fn publication_checks_measure_changes_but_not_refreshes_after_the_last_query() {
+        let before = snapshot();
+        let mut after = before.clone();
+        let finish = |after: &Synthetic, checked, queries| {
+            publish("answer", checked, queries, || {
+                before
+                    .verify(
+                        after.model.clone(),
+                        &mut Some("cached"),
+                        Check::Full,
+                        "changed",
+                        |model| {
+                            Ok(Snapshot {
+                                model,
+                                ..after.clone()
+                            })
+                        },
+                    )
+                    .map(|_| ())
+            })
+        };
+        after.partitions[0].refresh_bookmark = Some("second".into());
+        after.partitions[0].refreshed_time = Some(Time::MAX);
+        assert!(before != after);
+        assert_eq!(finish(&after, None, 1).unwrap(), "answer");
+        after.measures[0].fields = "1";
+        assert_eq!(finish(&after, None, 0).unwrap_err(), "changed");
+        assert_eq!(finish(&after, Some(1), 2).unwrap_err(), "changed");
+        let value = publish("answer", Some(2), 2, || panic!("redundant closing read"));
+        assert_eq!(value.unwrap(), "answer");
     }
 
     #[cfg(feature = "live-tests")]
@@ -1513,10 +1792,10 @@ mod tests {
                 before.partitions[0].refresh_bookmark = Some("first load".into());
                 let mut after = before.clone();
                 after.partitions[0].refresh_bookmark = Some("new load".into());
-                assert!(before.clone().changed(after.clone()));
-                assert!(!before.clone().model_changed(after.clone()));
+                assert!(before != after);
+                assert!(!before.model_changed(&after));
                 after.measures.pop();
-                assert!(before.model_changed(after));
+                assert!(before.model_changed(&after));
                 for changed in [false, true] {
                     let mut before = snapshot()?;
                     let mut after = snapshot()?;
@@ -1526,7 +1805,7 @@ mod tests {
                         before.model.version = Some(1);
                         after.model.version = Some(2);
                     }
-                    assert_eq!(before.changed(after), changed);
+                    assert_eq!(before.model_changed(&after), changed);
                 }
                 Ok(())
             })
@@ -1566,6 +1845,28 @@ mod tests {
 
     fn query() -> Query<'static> {
         Query::prepare(Dax::Query(DAX), &Edits::default()).unwrap()
+    }
+
+    #[test]
+    fn oversized_text_stops_collection_without_retaining_or_reading_more_rows() {
+        let mut runner =
+            Runner::new(DEFAULT_BUDGET).cancellable(Cancellation::with_result_limit(4096));
+        runner.begin().unwrap();
+        let query = Query::prepare(Dax::Query("EVALUATE {1, 2, 3}"), &Edits::default()).unwrap();
+        let mut stream = [
+            Event::Start(vec![("[Value]".into(), ColumnType::Text)]),
+            Event::Row(vec![Cell::Text("a".repeat(2200))]),
+            Event::Row(vec![Cell::Text("b".repeat(2200))]),
+            Event::Row(vec![Cell::Text("c".into())]),
+            Event::End,
+        ]
+        .into_iter()
+        .map(Ok);
+        let result = runner.collect(query, &mut stream);
+        assert!(matches!(result, Err(ref e) if e.contains("byte")));
+        assert!(runner.truncated());
+        assert_eq!(stream.count(), 2);
+        assert!(runner.report.queries.is_empty());
     }
 
     #[test]

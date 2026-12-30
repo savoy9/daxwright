@@ -233,6 +233,33 @@ fn desktop_witnesses() {
 }
 
 #[test]
+fn generated_kpi_names_yield_to_declared_measures() {
+    let load = load_tmdl([(
+        "kpi",
+        "table T\n\tmeasure Sales = 1\n\t\tkpi\n\t\t\ttargetExpression = 4\n\t\t\tstatusExpression = 1\n\t\t\ttrendExpression = -1\n",
+    )]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    let text = "[_Sales Goal] + [_sales STATUS] + T[_Sales Trend]";
+    let b = bind_expression(&load.model, text);
+    clean(&b, text);
+    assert!(
+        matches!(refs(&b,text,"[_sales STATUS]")[0], Target::KpiStatus(id) if id.name == "Sales")
+    );
+    assert!(
+        matches!(refs(&b,text,"T[_Sales Trend]")[0], Target::KpiTrend(id) if id.name == "Sales")
+    );
+    let mut model = load.model;
+    model.tables[0].measures.push(dax_model::Measure {
+        name: "_Sales Status".into(),
+        ..Default::default()
+    });
+    let b = bind_expression(&model, text);
+    assert!(
+        matches!(refs(&b,text,"[_sales STATUS]")[0], Target::Measure(id) if id.name == "_Sales Status")
+    );
+}
+
+#[test]
 fn calendar_names_are_not_tables() {
     let load = load_tmdl([(
         "clock",

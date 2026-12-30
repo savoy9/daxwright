@@ -364,8 +364,8 @@ fn iterator_lab_damaged_replays() {
             (
                 r#"SUMX(SELECTCOLUMNS(Dispatch,"@place",Dispatch[Depot]&""),[Total Units])"#,
                 "[Total Units]",
-                r#"ADDCOLUMNS(SELECTCOLUMNS(Dispatch,"@place",Dispatch[Depot]&"")"#,
-                r#"ADDCOLUMNS(SELECTCOLUMNS(Dispatch,"@place",IF(Dispatch[Depot]="West","East",Dispatch[Depot]))"#,
+                r#"ADDCOLUMNS(FILTER(SELECTCOLUMNS(Dispatch,"@place",Dispatch[Depot]&"")"#,
+                r#"ADDCOLUMNS(FILTER(SELECTCOLUMNS(Dispatch,"@place",IF(Dispatch[Depot]="West","East",Dispatch[Depot]))"#,
             ),
             (
                 "SUMX(DISTINCT(Outlet[Shop]),Outlet[Shop])",

@@ -276,6 +276,13 @@ impl Source {
         format!("COALESCE(COUNTROWS({}),0)", self.table)
     }
 
+    pub fn size(&self, child: Option<&str>) -> String {
+        match child {
+            Some(child) => format!("COALESCE(SUMX({},1+({child})),0)", self.table),
+            None => self.count(),
+        }
+    }
+
     pub fn selection(&self, expr: &str) -> String {
         // Only propose a candidate. Each reached row must verify it again.
         format!("MAXX({},{expr})", self.table)
@@ -370,13 +377,26 @@ impl Source {
         Ok((i.range.start - start..i.range.end - start, expr))
     }
 
-    pub fn packet(&self, p: &str, value: &str, reached: &str, limit: i64, depth: usize) -> String {
+    pub fn packet(
+        &self,
+        p: &str,
+        value: &str,
+        reached: &str,
+        limit: u32,
+        fits: Option<&str>,
+        depth: usize,
+    ) -> String {
         let mut fields = String::new();
         for (n, key) in self.keys.iter().enumerate() {
             let field = encode(p, &key.reference, key.kind);
             fields.push_str(&format!(r#", "{p}k{n}", {field}"#));
         }
         let mut check = format!("COALESCE(COUNTROWS({p}rows),0) == {}", self.count());
+        // Reject the domain before ADDCOLUMNS can build nested packets.
+        let table = match fits {
+            Some(fits) => format!("FILTER({},{fits})", self.table),
+            None => self.table.clone(),
+        };
         let input = if let Some(i) = &self.iteration {
             let child = if depth > 0 {
                 // The tagged alphabet contains neither separator. Keep the
@@ -398,11 +418,11 @@ impl Source {
                 }
             }
             format!(
-                r#"ADDCOLUMNS({},"{p}full",{},"{p}v",IF(({reached})==1,{child},IF(ISBLANK({reached}),"U","X")))"#,
-                self.table, i.body
+                r#"ADDCOLUMNS({table},"{p}full",{},"{p}v",IF(({reached})==1,{child},IF(ISBLANK({reached}),"U","X")))"#,
+                i.body
             )
         } else {
-            self.table.clone()
+            table
         };
         // Keep TOCSV outside IF. On a failed floating-point reconstruction
         // Desktop can otherwise abort the whole session with a spool error.

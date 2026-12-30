@@ -259,6 +259,10 @@ impl<'a> Query<'a> {
         &self.dax
     }
 
+    pub(crate) fn omit_generated_spans(&mut self) {
+        self.segments.retain(|s| s.body.is_some());
+    }
+
     pub fn evaluations(&self) -> usize {
         self.evaluations
     }

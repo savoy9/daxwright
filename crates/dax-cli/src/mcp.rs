@@ -13,6 +13,7 @@ mod tests;
 mod tools;
 
 const MAX_RESULT: usize = 64 * 1024;
+const MAX_COLLECTED: usize = 16 * 1024 * 1024;
 const MAX_ACTIVE: usize = 8;
 
 fn content(mut result: CommandResult, full: bool) -> Value {
@@ -135,7 +136,7 @@ fn success(id: &Value, result: Value) -> Value {
 }
 
 struct Active {
-    cancel: Cancellation,
+    cancel: Option<Cancellation>,
     profile: bool,
 }
 
@@ -155,11 +156,11 @@ impl Calls {
                 "Too many active calls. Wait for a result or cancel a request.",
             ));
         }
-        let cancellation = Cancellation::default();
+        let cancellation = Cancellation::with_result_limit(MAX_COLLECTED);
         active.insert(
             id.clone(),
             Active {
-                cancel: cancellation.clone(),
+                cancel: Some(cancellation.clone()),
                 profile,
             },
         );
@@ -167,29 +168,69 @@ impl Calls {
     }
 
     fn cancel(&self, id: &Value) {
-        if let Some(call) = self.0.lock().unwrap().get(id) {
-            call.cancel.cancel();
-        }
-    }
-
-    // Ordinary piped calls drain at EOF. Don't keep collecting traces or
-    // clearing shared caches after the client has closed its side of stdio.
-    fn stop_profiles(&self) {
-        for call in self.0.lock().unwrap().values().filter(|c| c.profile) {
-            call.cancel.cancel();
-        }
-    }
-
-    fn finish(&self, id: &Value) -> bool {
-        !self
+        if let Some(cancel) = self
             .0
             .lock()
             .unwrap()
-            .remove(id)
-            .unwrap()
-            .cancel
-            .is_cancelled()
+            .get(id)
+            .and_then(|c| c.cancel.as_ref())
+        {
+            cancel.cancel();
+        }
     }
+
+    // Once the writer owns the reply, keep the ID and slot until the flush
+    // finishes, but don't let a later cancellation claim to have stopped it.
+    fn claim(&self, id: &Value) -> bool {
+        self.0
+            .lock()
+            .unwrap()
+            .get_mut(id)
+            .and_then(|c| c.cancel.take())
+            .is_some_and(|cancel| !cancel.is_cancelled())
+    }
+
+    // Ordinary piped calls drain at clean EOF, but not after a transport failure.
+    fn stop(&self, failed: bool) {
+        for cancel in self
+            .0
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|c| failed || c.profile)
+            .filter_map(|c| c.cancel.as_ref())
+        {
+            cancel.cancel();
+        }
+    }
+
+    fn finish(&self, id: &Value) {
+        self.0.lock().unwrap().remove(id);
+    }
+}
+
+fn send_reply(
+    id: &Value,
+    calls: &Calls,
+    result: Result<(CommandResult, bool), String>,
+    output: &Mutex<impl Fn(Value) -> io::Result<()>>,
+    mut stderr: impl Write,
+) -> io::Result<()> {
+    let cleanup_failed = matches!(&result, Ok((result, _))
+        if matches!(&result.outcome, Outcome::Refused {reason, ..} if reason == dax_profile::TRACE_DELETE_FAILED));
+    let response = match result {
+        Ok((result, full)) => success(id, content(result, full)),
+        Err(message) => error(id, -32602, &message),
+    };
+    let write = output.lock().unwrap();
+    let claimed = calls.claim(id);
+    let sent = if claimed { write(response) } else { Ok(()) };
+    calls.finish(id);
+    drop(write);
+    if cleanup_failed && (!claimed || sent.is_err()) {
+        let _ = writeln!(stderr, "{}", dax_profile::TRACE_DELETE_FAILED);
+    }
+    sent
 }
 
 fn respond(
@@ -229,10 +270,18 @@ fn respond(
                 "2025-06-18" => version,
                 _ => "2025-11-25",
             };
-            json!({
+            let mut result = json!({
                 "protocolVersion":version, "capabilities":{"tools":{}},
                 "serverInfo":{"name":"daxwright", "version":env!("CARGO_PKG_VERSION")}
-            })
+            });
+            if !offline {
+                let limits = tools::LIMITS.map(|(field, max)| format!("{field}: {max}"));
+                result["instructions"] = json!(format!(
+                    "Maximum tool budgets: {}. edits:true previews TMDL. asUser takes a UPN; Desktop requires roles.",
+                    limits.join(", ")
+                ));
+            }
+            result
         }
         "initialize" => return Some(error(id, -32600, "Already initialized")),
         _ if !matches!(phase, Phase::Ready) => return Some(error(id, -32002, "Not initialized")),
@@ -259,12 +308,12 @@ fn respond(
 fn serve_with(
     offline: bool,
     mut lines: impl Iterator<Item = io::Result<String>>,
-    write: impl Fn(Value) -> io::Result<()> + Sync,
+    write: impl Fn(Value) -> io::Result<()> + Send,
     call: impl Fn(Value, Cancellation) -> Result<(CommandResult, bool), String> + Sync,
 ) -> io::Result<()> {
     let mut phase = Phase::New;
     let calls = &Calls::default();
-    let write = &|response| write(response).inspect_err(|_| calls.stop_profiles());
+    let output = &Mutex::new(move |response| write(response).inspect_err(|_| calls.stop(true)));
     let call = &call;
     std::thread::scope(|scope| {
         let mut workers = Vec::<std::thread::ScopedJoinHandle<io::Result<()>>>::new();
@@ -278,22 +327,16 @@ fn serve_with(
             if let Some(response) =
                 respond(&mut phase, calls, offline, &line?, |id, params, cancel| {
                     workers.push(scope.spawn(move || {
-                        let response = match call(params, cancel) {
-                            Ok((result, full)) => success(&id, content(result, full)),
-                            Err(message) => error(&id, -32602, &message),
-                        };
-                        if calls.finish(&id) {
-                            write(response)?;
-                        }
-                        Ok(())
+                        let result = call(params, cancel);
+                        send_reply(&id, calls, result, output, io::stderr())
                     }));
                 })
             {
-                write(response)?;
+                output.lock().unwrap()(response)?;
             }
             Ok(())
         });
-        calls.stop_profiles();
+        calls.stop(input.is_err());
         input?;
         for worker in workers {
             worker
@@ -317,8 +360,6 @@ pub fn serve(folder: Option<&Path>, offline: bool) -> io::Result<()> {
         },
         |params, cancel| tools::call(folder, &cache, &db, params, cancel),
     );
-    cache
-        .close()
-        .map_err(|_| io::Error::other("Could not close XMLA session"))?;
+    let _ = cache.close();
     result
 }

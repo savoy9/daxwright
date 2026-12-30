@@ -32,8 +32,12 @@ resident columns or measure their first load. A failed clear fails the run.
 `--runs` accepts 1 to 100 per version. The default budget is 32 queries,
 100,000 rows and 120,000 ms, including warm-ups and any equivalence check.
 Override it with `--max-queries`, `--max-rows` and `--timeout-ms`. The driver
-buffers each query result before the row check. The driver trace stops after
-five minutes; raising the command timeout does not extend the trace.
+buffers each query result before the row check. Cache clears, trace setup
+and each cleanup deletion share the command deadline. The driver cannot
+interrupt every step of setup or deletion, so these can overrun the deadline.
+An overdue or failed session close degrades a completed report rather than
+discarding it. The driver trace stops after five minutes; raising the command
+timeout does not extend the trace.
 
 Comparisons alternate AB then BA. `savedMs` is the baseline median total
 minus the candidate median total. Use one of:
@@ -73,8 +77,9 @@ connection and metadata setup time, whichever is longer, for closing checks.
 
 Queries run **one at a time** on one connection. As each result finishes,
 a separate reader collects its trace events in issue order while the next
-query runs. This removes a delivery wait between queries, not the final
-wait for outstanding events. No queries run in parallel. The driver still
+query runs. At most two queries await verification: a stalled subscription
+can allow one more query (and one more cold cache clear), not the rest of
+the series. No queries run in parallel. The driver still
 checks each activity, request and event pair. A broken subscription fails
 that run and any already-issued runs after it; earlier verified runs survive.
 The driver's 4,096-event buffer can still overflow, for example during a
@@ -167,8 +172,11 @@ port or service model name. Equal model names wait even across workspaces
 so an ID-qualified URL cannot bypass a profile using the plain URL.
 Waiting counts against the time budget. Other clients or workloads
 can still affect timings. `notifications/cancelled` or closing stdin
-stops the series without a reply. The worker stops the trace before
-exiting. After a forced shutdown or failed deletion, use CLI recovery.
+stops the series without a reply. No further event waits start after
+cancellation is observed, but a wait already in progress can take up to
+30 seconds. The worker stops the trace before exiting. If deletion fails
+after cancellation, the server writes a recovery message to stderr. After
+a forced shutdown or failed deletion, use CLI recovery.
 
 ## Reading `engine.profile`
 
@@ -189,9 +197,10 @@ or result data.
 - `scans` counts outer scans, batches and source queries, not internal scans.
   `cacheHits` counts cache matches. `sourceQueryMs` lists individual
   DirectQuery durations; `directQueryMs` sums them, including parallel time.
-- `topScans` lists up to five scans by duration, then CPU. Each has up to
-  32 recognized qualified columns. Unrecognized source syntax may yield no
-  names. `warnings` flags row-by-row `CallbackDataID` work even outside the
+- `topScans` lists up to five scans by duration, then CPU. VertiPaq scans
+  include up to 32 recognized qualified columns. DirectQuery timings are
+  retained, but source SQL is never used to infer model column names.
+  `warnings` flags row-by-row `CallbackDataID` work even outside the
   top five. `plan` counts logical, physical and source-tree lines and cache
   nodes, with the largest reported record count when present.
 
@@ -210,7 +219,7 @@ either side. `query` holds the engine's xmSQL, or source text when
 `directQuery` is true, if supplied. Internal IDs are left intact. This is
 diagnostic text, not an executable replay. `queryTruncated: true` marks a
 prefix of at most 4,096 UTF-8 bytes, split at whitespace where possible.
-`callback` and column detection use the entire scan, even beyond that prefix.
+`callback` and column detection use the entire xmSQL scan, even beyond that prefix.
 `estimatedRows` and `estimatedBytes` come from the VertiPaq estimated volume
 and marshalling size footer when present. Neither is an actual row count or
 a memory measurement.
@@ -230,7 +239,9 @@ and keeps the local ownership record for cleanup.
 
 Run `daxwright cleanup @target` from the same local account. Read
 `engine.cleanup.traces.removed` and `.active`. `--id <trace ID>` narrows
-the search; it does not override ownership or an active lock.
+the search; it does not override ownership or an active lock. If a later
+deletion fails, the degraded, truncated report retains confirmed removals.
+Retry cleanup to process the remaining ownership records.
 
 Before the server create request, Daxwright writes and syncs the generated
 ID under `~/.daxwright/traces/` and holds an exclusive file lock. A killed
@@ -260,8 +271,9 @@ reuse. This includes sign-in and trace discovery, not trace creation.
 Median end-to-end time fell from 4.48 to 4.18 s; event delivery and
 cleanup vary. These are tool measurements, not agent evaluation results.
 
-On the same disposable 200,000-row Import model in the service, three
-release CLI calls per case measured the following wall times in seconds.
+Before the two-query limit, three release CLI calls per case on the same
+disposable 200,000-row Import model in the service measured the following
+wall times in seconds.
 The comparison replaced a per-row `ROUND` with a sum in a query-scoped
 measure. Each measured query reported one scan in both versions.
 

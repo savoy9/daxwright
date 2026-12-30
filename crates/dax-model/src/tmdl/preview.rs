@@ -1,19 +1,43 @@
 use super::*;
 use alloc::string::ToString;
 
-fn reference(text: &str) -> String {
-    let parts = split_path(text);
-    match parts.as_slice() {
-        [table, member] => facts::path(&[table, member]),
-        _ => parts.join("|"),
-    }
-}
-
 impl Object {
-    fn references(&self, p: &mut Preview, key: &str, fields: &[&str]) {
-        for field in fields {
+    fn setting(&self, key: &str) -> Option<&'static str> {
+        schema::setting_name(key, self.text(key)?)
+    }
+
+    // Match the live reader's names without dropping references to absent targets
+    // when a partial folder is loaded.
+    fn reference(&self, kind: &str, text: &str) -> String {
+        if !dax_tmdl::is_reference(text) {
+            return text.into();
+        }
+        let local = |name: &str| {
+            self.find(kind, name)
+                .map_or_else(|| name.to_string(), |o| o.name.clone())
+        };
+        match split_path(text).as_slice() {
+            [name] => local(name),
+            [table, member]
+                if self.kind == "table" && table.to_lowercase() == self.name.to_lowercase() =>
+            {
+                local(member)
+            }
+            [table, member] => {
+                let Some(t) = self.find("table", table) else {
+                    return facts::path(&[table, member]);
+                };
+                let name = t.find(kind, member).map_or(member.as_ref(), |o| &o.name);
+                facts::path(&[&t.name, name])
+            }
+            _ => text.into(),
+        }
+    }
+
+    fn references(&self, root: &Object, p: &mut Preview, key: &str, fields: &[(&str, &str)]) {
+        for &(field, kind) in fields {
             if let Some(value) = self.text(&field.to_ascii_lowercase()) {
-                p.put(key, field, &reference(value));
+                p.put(key, field, &root.reference(kind, value));
             }
         }
     }
@@ -24,17 +48,17 @@ impl Object {
             p.put("model", "collation", value);
         }
         for field in ["valueFilterBehavior", "selectionExpressionBehavior"] {
-            let value = self
-                .text(&field.to_ascii_lowercase())
-                .unwrap_or("automatic");
-            if !value.eq_ignore_ascii_case("automatic") {
-                p.put("model", field, &value.to_ascii_lowercase());
+            if let Some(value) = self
+                .setting(&field.to_ascii_lowercase())
+                .filter(|v| *v != "automatic")
+            {
+                p.put("model", field, value);
             }
         }
         if let Some(n) = self.integer("disableautoexists").filter(|n| *n != -1) {
             p.put("model", "disableAutoExists", &n.to_string());
         }
-        self.references(&mut p, "model", &["defaultMeasure"]);
+        self.references(self, &mut p, "model", &[("defaultMeasure", "measure")]);
         for r in self
             .all("relationship")
             .filter(|r| r.flag("relyonreferentialintegrity"))
@@ -46,12 +70,12 @@ impl Object {
             );
         }
         for t in self.all("table") {
-            t.table_settings(&mut p);
+            t.table_settings(self, &mut p);
         }
         p
     }
 
-    fn table_settings(&self, p: &mut Preview) {
+    fn table_settings(&self, root: &Object, p: &mut Preview) {
         let table = &self.name;
         if self.flag("showasvariationsonly") {
             p.put(
@@ -70,37 +94,42 @@ impl Object {
         }
         for c in self.all("column") {
             let key = facts::path(&["column", table, &c.name]);
-            if let Some(context) = c
-                .text("expressioncontext")
-                .filter(|v| !v.eq_ignore_ascii_case("standard"))
-            {
-                p.put(&key, "expressionContext", &context.to_ascii_lowercase());
+            if let Some(context) = c.setting("expressioncontext").filter(|v| *v != "standard") {
+                p.put(&key, "expressionContext", context);
             }
             for v in c.all("variation") {
                 let key = facts::path(&["variation", table, &c.name, &v.name]);
                 p.put(&key, "isDefault", &v.flag("isdefault").to_string());
                 v.references(
+                    root,
                     p,
                     &key,
-                    &["relationship", "defaultHierarchy", "defaultColumn"],
+                    &[
+                        ("relationship", "relationship"),
+                        ("defaultHierarchy", "hierarchy"),
+                        ("defaultColumn", "column"),
+                    ],
                 );
             }
             if let Some(d) = c.child("relatedcolumndetails") {
                 let mut names: Vec<_> = d
                     .all("groupbycolumn")
-                    .map(|g| reference(g.text("value").unwrap_or_default()))
+                    .map(|g| self.reference("column", g.text("value").unwrap_or_default()))
                     .collect();
                 names.sort();
                 p.put(&key, "groupByColumns", &format!("{names:?}"));
             }
             if let Some(a) = c.child("alternateof") {
-                a.references(p, &key, &["baseTable", "baseColumn"]);
+                a.references(
+                    root,
+                    p,
+                    &key,
+                    &[("baseTable", "table"), ("baseColumn", "column")],
+                );
                 p.put(
                     &key,
                     "summarization",
-                    &a.text("summarization")
-                        .unwrap_or("groupBy")
-                        .to_ascii_lowercase(),
+                    a.setting("summarization").unwrap_or("groupby"),
                 );
             }
         }
@@ -111,12 +140,14 @@ impl Object {
                     .text("timeunit")
                     .unwrap_or("unknown")
                     .to_ascii_lowercase();
-                let primary = reference(group.text("primarycolumn").unwrap_or_default());
+                let primary =
+                    self.reference("column", group.text("primarycolumn").unwrap_or_default());
                 let others = group
                     .all("associatedcolumn")
                     .chain(group.all("column"))
                     .map(|c| {
-                        reference(
+                        self.reference(
+                            "column",
                             c.text("value")
                                 .or_else(|| c.text("expression"))
                                 .unwrap_or(&c.name),

@@ -1,4 +1,4 @@
-use super::{Event, Exchange, INSTALL, event, valid_run};
+use super::{Cancellation, Event, Exchange, INSTALL, event, valid_run};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
@@ -36,6 +36,7 @@ pub(super) struct Process {
     run: Receiver<String>,
     limits: Limits,
     stalled: bool,
+    cancel: Option<Cancellation>,
 }
 
 impl Process {
@@ -76,7 +77,13 @@ impl Process {
             run,
             limits,
             stalled: false,
+            cancel: None,
         }
+    }
+
+    pub(super) fn cancellable(mut self, cancel: &Cancellation) -> Self {
+        self.cancel = Some(cancel.clone());
+        self
     }
 
     fn exited(&mut self, limit: Duration) -> io::Result<Option<bool>> {
@@ -115,6 +122,10 @@ impl Drop for Process {
 }
 
 impl Exchange for Process {
+    fn cancelled(&self) -> bool {
+        self.cancel.as_ref().is_some_and(Cancellation::is_cancelled)
+    }
+
     fn send(&mut self, bytes: &[u8]) -> io::Result<()> {
         // A large request can fill the pipe before the helper starts reading.
         let mut pipe = self.child.stdin.take().unwrap();
@@ -146,10 +157,24 @@ impl Exchange for Process {
         // progress without a protocol reply must eventually time out.
         let start = Instant::now();
         let maximum = self.limits.reply * 3;
+        let mut idle = start;
         loop {
+            // Only the parent may have received Ctrl+C. EOF cancels setup;
+            // keep reading so the helper can report the cleanup outcome.
+            if self.child.stdin.is_some() && self.cancelled() {
+                self.release();
+                idle = Instant::now();
+            }
             let left = maximum.saturating_sub(start.elapsed());
-            match self.replies.recv_timeout(self.limits.reply.min(left)) {
-                Ok(Notice::Progress) if start.elapsed() < maximum => continue,
+            let remaining = self.limits.reply.saturating_sub(idle.elapsed()).min(left);
+            let wait = if self.child.stdin.is_some() && self.cancel.is_some() {
+                remaining.min(Duration::from_millis(50))
+            } else {
+                remaining
+            };
+            match self.replies.recv_timeout(wait) {
+                Err(RecvTimeoutError::Timeout) if wait < remaining => continue,
+                Ok(Notice::Progress) if start.elapsed() < maximum => idle = Instant::now(),
                 Ok(Notice::Reply(line)) => return event(&line.map_err(|e| e.to_string())?),
                 Err(RecvTimeoutError::Disconnected) => {
                     return Err("Fixture helper output unavailable.".into());

@@ -113,7 +113,15 @@ fn help(args: &[String]) -> bool {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<_> = env::args().skip(1).collect();
+    let Ok(args) = env::args_os()
+        .skip(1)
+        .map(|s| s.into_string())
+        .collect::<Result<Vec<_>, _>>()
+    else {
+        let result = refused("Expected UTF-8 command arguments.".into());
+        println!("{}", serde_json::to_string(&result).unwrap());
+        return ExitCode::from(result.outcome.exit_code());
+    };
     if help(&args) {
         return ExitCode::SUCCESS;
     }
@@ -364,9 +372,10 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let mut user = None;
     let mut rest = rest;
     while let [flag, tail @ ..] = rest {
-        if paired && expressions.is_none() && !flag.starts_with("--") {
+        let expression = |s: &str| !s.starts_with("--") || s.contains(['\r', '\n']);
+        if paired && expressions.is_none() && expression(flag) {
             let (right, tail) = match tail {
-                [b, tail @ ..] if !b.starts_with("--") => (Some(b), tail),
+                [b, tail @ ..] if expression(b) => (Some(b), tail),
                 _ => (None, tail),
             };
             expressions = Some((flag, right));

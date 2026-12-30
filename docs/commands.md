@@ -956,6 +956,12 @@ than `tools/list`. Read **one** of `structuredContent` or the identical JSON tex
 `isError` marks `refused`, not `degraded`. Invalid arguments are JSON-RPC
 errors. CLI budgets apply by default, including 100 rows for `run`, except
 that `profile` defaults to 45,000 ms instead of 120,000 ms.
+MCP accepts at most 100,000 `maxRows`, 1,024 `maxQueries` and 300,000
+`timeoutMs`. Streamed XMLA queries share a 16 MiB collection budget per
+call for replay text, column metadata and typed rows. Crossing it cancels
+the query and refuses the result. This is separate from the reply limit;
+it does not bound a single incoming row or the driver's buffered profile
+and metadata requests.
 **Check `truncated` even on `ok`.**
 
 Offline tools return `CommandResult`. Live tools return
@@ -987,7 +993,8 @@ Use a subtree, tighter filters, a lower `rowLimit` or the CLI for more.
 If even the indivisible evidence won't fit, the tool refuses rather than
 cutting a value in half.
 
-Up to eight calls can run concurrently. Match replies by ID, not order.
+Up to eight calls can run concurrently, including calls still writing
+their replies. Match replies by ID, not order.
 `notifications/cancelled` with the original `requestId` interrupts the
 active engine request and stops further replays. Cancelled calls have no
 tool reply. The server keeps up to eight idle service sessions for reuse
@@ -996,5 +1003,8 @@ on each eligible call and reuses a token for at most one minute. Desktop,
 impersonated calls and requests over two minutes are not pooled. Profiles
 use separate sessions and a fresh trace per call. Profiles of the same
 target wait for each other within the timeout. Closing stdin cancels active
-profiles; keep it open until the reply. See [live models](../crates/dax-live/)
+profiles; keep it open until the reply. Other piped calls drain on clean
+EOF. A stdio error cancels all active calls. If a profile cannot delete
+its trace and the reply cannot be delivered, stderr reports the cleanup
+instruction without any trace or model data. See [live models](../crates/dax-live/)
 for freshness checks.

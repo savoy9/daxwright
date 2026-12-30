@@ -83,7 +83,21 @@ static class FixtureModel
             }
             if (sources.Distinct().Count() > 1 && sources.Any(s => s is not ("m" or "policyRange")))
                 throw new InvalidDataException($"{label}: mixed source families.");
-            if (!pending.Remove(label, out var input))
+            Input? input;
+            if (Items(table, "columns").All(c => c["type"]?.ToString() == "calculated"))
+            {
+                // A measure table has no fixture input, but DATATABLE needs a column.
+                var names = Items(table, "columns").Concat(Items(model, "tables").SelectMany(t => Items(t, "measures")))
+                    .Select(c => c["name"]!.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                string field = "DaxwrightEmpty";
+                while (names.Contains(field)) field += "_";
+                (table["columns"] ??= new JsonArray()).AsArray().Add(new JsonObject
+                {
+                    ["name"] = field, ["dataType"] = "int64", ["isHidden"] = true
+                });
+                input = new(label, [new(field, "integer")], []);
+            }
+            else if (!pending.Remove(label, out input))
                 throw new InvalidDataException($"{label}: missing physical input.");
             table.Remove("refreshPolicy");
             table.Remove("sourceLineageTag");
@@ -140,7 +154,7 @@ static class FixtureModel
         foreach (var (key, value) in obj)
         {
             if (key is "dataSource" or "dataSources" or "dataSourceId" or "connectionString" or
-                "expressionSource" or "refreshPolicy" or "queryGroup" or "relatedColumnDetails" or
+                "expressionSource" or "refreshPolicy" or "queryGroup" or
                 "alternateOf" or "binding" or "sourceLineageTag" or "parameterValues" or
                 "credential" or "members" or "sourceExpression" or "mAttributes" or "expressionContext" ||
                 (key == "source" && value?["type"]?.ToString() is not ("calculated" or "calculationGroup")))

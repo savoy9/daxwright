@@ -5,6 +5,12 @@ use std::ops::Range;
 use std::rc::Rc;
 use support::{Grouped, Guard};
 
+#[cfg(test)]
+#[path = "tests/context_followup.rs"]
+mod followup;
+
+pub(super) const MAX_NODES: usize = 10_000;
+
 #[derive(Clone, PartialEq)]
 pub(super) enum Operation {
     Call(&'static str, usize),
@@ -33,9 +39,12 @@ pub(super) enum Frame {
     Rows(Rc<rows::Source>),
 }
 
+type Handles = Rc<dyn Fn(Id) -> NodeId>;
+
 struct Collector<'a> {
     model: &'a Model,
     query: &'a Body<'a>,
+    handles: HashMap<Option<(String, String)>, Handles>,
     overrides: HashSet<String>,
     active: HashSet<String>,
     definitions: HashMap<Dependency, Stability>,
@@ -79,6 +88,7 @@ pub(super) fn collect(model: &Model, q: &Body<'_>, out: &mut Analysis) -> Result
     let mut ctx = Collector {
         model,
         query: q,
+        handles: HashMap::new(),
         overrides: HashSet::new(),
         active: HashSet::new(),
         definitions: HashMap::new(),
@@ -445,18 +455,37 @@ impl Collector<'_> {
         path: &mut Path,
         out: &mut Analysis,
     ) -> Result<()> {
-        let positions = body
-            .preorder(body.root()?)
-            .enumerate()
-            .map(|(i, id)| (id, i as u32))
-            .collect();
+        // All query measures share one syntax tree. Repeated calls to a
+        // model measure likewise share the same source and preorder.
+        let source = match &body.source {
+            Source::Model {
+                table: Some(table),
+                object,
+                ..
+            } => Some((table.clone(), object.clone())),
+            _ => None,
+        };
+        let unit = body.root()?;
+        let handle = self
+            .handles
+            .entry(source)
+            .or_insert_with(|| {
+                let positions: HashMap<_, _> = body
+                    .preorder(unit)
+                    .enumerate()
+                    .map(|(i, id)| (id, i as u32))
+                    .collect();
+                let node = NodeId::for_source(body.text);
+                Rc::new(move |id| node(positions[&id]))
+            })
+            .clone();
         path.frames.push(Frame::Measure {
             table,
             body: Rc::from(body.raw(root)),
             start: body.range(root).start,
             occurrence: 0..0,
         });
-        let result = self.walk(body, root, &positions, path, out, 0);
+        let result = self.walk(body, root, &*handle, path, out, 0);
         path.frames.pop();
         result
     }
@@ -465,13 +494,13 @@ impl Collector<'_> {
         &mut self,
         b: &Body<'_>,
         id: Id,
-        positions: &HashMap<Id, u32>,
+        handle: &dyn Fn(Id) -> NodeId,
         path: &mut Path,
         out: &mut Analysis,
         depth: usize,
     ) -> Result<()> {
         self.visited += 1;
-        if self.visited > 10000 || depth > 64 || path.frames.len() > 80 {
+        if self.visited > MAX_NODES || depth > 64 || path.frames.len() > 80 {
             return Err(b.unknown(id, "Probe analysis exceeded the supported path size."));
         }
         let tree = &b.bindings.syntax;
@@ -479,6 +508,7 @@ impl Collector<'_> {
         let args = b.args(id);
         let function = lookup(name);
         let row_support = support::rows(name, args.len());
+        let row_context = path.iterator || path.inline_scalar;
         let mut table = false;
         let mut children = vec![];
         let mut reference = false;
@@ -490,7 +520,7 @@ impl Collector<'_> {
                 children = args.clone();
             }
             N::VariableExpression => {
-                table = !scalar(b, id, path.iterator, 0);
+                table = !scalar(b, id, row_context, 0);
                 for decl in tree.declarations(id) {
                     children.push(
                         tree.declaration(decl)
@@ -507,32 +537,36 @@ impl Collector<'_> {
             | N::ParenthesizedExpression
             | N::BinaryExpression
             | N::PrefixUnaryExpression => {
-                table = !scalar(b, id, path.iterator, 0);
+                table = !scalar(b, id, row_context, 0);
                 children.extend(b.children(id))
             }
             N::TableConstructorExpression | N::RowConstructorExpression => {
                 table = true;
                 children.extend(tree.elements(id));
             }
-            N::QualifiedName | N::BracketedName | N::IdentifierName | N::QuotedName => match b
-                .target(id)
-            {
-                // The parent owns the @ token. The bare name is not a replayable expression.
-                Some(Target::QueryParameter(_)) => return Ok(()),
-                Some(Target::Measure(_) | Target::QueryMeasure(_)) => reference = true,
-                Some(Target::Table(_)) if path.table_input => table = true,
-                Some(Target::Column { .. } | Target::QueryColumn(_))
-                    if path.iterator || path.inline_scalar => {}
-                Some(Target::Column { .. } | Target::Table(_) | Target::Keyword) => return Ok(()),
-                Some(Target::Variable(d)) => {
-                    let init = tree
-                        .declaration(*d)
-                        .and_then(|d| d.initializer)
-                        .ok_or_else(|| b.unknown(id, "Unknown variable definition."))?;
-                    table = !scalar(b, init, path.iterator, 0);
+            N::QualifiedName | N::BracketedName | N::IdentifierName | N::QuotedName => {
+                match b.target(id) {
+                    // The parent owns the @ token. The bare name is not a replayable expression.
+                    Some(Target::QueryParameter(_)) => return Ok(()),
+                    Some(Target::Measure(_) | Target::QueryMeasure(_)) => reference = true,
+                    Some(Target::Table(_)) if path.table_input => table = true,
+                    Some(Target::Column { .. } | Target::QueryColumn(_)) if row_context => {}
+                    Some(
+                        Target::Column { .. }
+                        | Target::QueryColumn(_)
+                        | Target::Table(_)
+                        | Target::Keyword,
+                    ) => return Ok(()),
+                    Some(Target::Variable(d)) => {
+                        let init = tree
+                            .declaration(*d)
+                            .and_then(|d| d.initializer)
+                            .ok_or_else(|| b.unknown(id, "Unknown variable definition."))?;
+                        table = !scalar(b, init, row_context, 0);
+                    }
+                    _ => problem = Some(b.unknown(id, "Cannot resolve this reference.")),
                 }
-                _ => problem = Some(b.unknown(id, "Cannot resolve this reference.")),
-            },
+            }
             N::LiteralExpression => (),
             N::OmittedArgument => return Ok(()),
             _ => problem = Some(b.unknown(id, "Cannot replay this expression independently.")),
@@ -550,13 +584,12 @@ impl Collector<'_> {
                 let range = b.range(id);
                 *occurrence = range.start - *start..range.end - *start;
             }
-            let handle = NodeId::new(b.text, positions[&id]);
             let operation = if reference {
                 Operation::Measure
             } else if let Some(Target::Variable(decl)) = b.target(id)
                 && let Some(init) = tree.declaration(*decl).and_then(|d| d.initializer)
             {
-                Operation::Variable(NodeId::new(b.text, positions[&init]))
+                Operation::Variable(handle(init))
             } else {
                 match b.kind(id) {
                     N::CallExpression
@@ -582,7 +615,7 @@ impl Collector<'_> {
                 }
             };
             out.operations.push(operation);
-            path.ids.push(handle);
+            path.ids.push(handle(id));
             let mut frames = path.frames.clone();
             let partial_table = table
                 && path.table_input
@@ -762,22 +795,26 @@ impl Collector<'_> {
             let stability = path.stability;
             let partial = path.partial;
             let inline = path.inline_scalar;
-            let role = function
-                .and_then(|f| f.argument(i, args.len()))
-                .map(|a| a.kind);
+            let argument = function.and_then(|f| f.argument(i, args.len()));
+            let role = argument.map(|a| a.kind);
+            let column = matches!(
+                b.target(child),
+                Some(Target::Column { .. } | Target::QueryColumn(_))
+            );
             // SUM and VALUES take column references, not per-row values,
             // even when the call happens to be inside another iterator.
             if matches!(
                 role,
                 Some(Kind::Column | Kind::GroupBy | Kind::TableOrColumnRef | Kind::DateSet)
-            ) && matches!(b.target(child), Some(Target::Column { .. }))
+            ) && column
             {
                 continue;
             }
             let effect = function.map(|f| f.filter_effect());
             if b.kind(id) == N::CallExpression {
                 path.inline_scalar &= role == Some(Kind::Scalar);
-                path.unsupported |= !supported;
+                // A diagnostic measure read is not a literal fiscal year end.
+                path.unsupported |= !supported || argument.is_some_and(|a| a.name == "YearEndDate");
                 if matches!(name, "CALCULATE" | "CALCULATETABLE")
                     && (i == 0 || b.call(child) == "KEEPFILTERS")
                     && let Some(groups) = &out.visual.grouping
@@ -846,7 +883,7 @@ impl Collector<'_> {
                     path.unsupported = true;
                 }
             } else if path.iterator
-                && matches!(b.target(child), Some(Target::Column { .. }))
+                && column
                 && !matches!(
                     b.kind(id),
                     N::BinaryExpression
@@ -891,8 +928,9 @@ impl Collector<'_> {
                                     if iterator && *check_rows {
                                         path.frames.push(Frame::CheckRows);
                                     }
-                                    let scope =
-                                        &b.text[start..b.range(*children.last().unwrap()).start];
+                                    let scope = return_scope(
+                                        &b.text[start..b.range(*children.last().unwrap()).start],
+                                    );
                                     path.frames.push(Frame::Surround(
                                         format!("IF(({scope}{marker})==1,"),
                                         ",BLANK())".into(),
@@ -903,7 +941,7 @@ impl Collector<'_> {
                         let prefix = if end == start {
                             String::new()
                         } else if i + 1 == children.len() {
-                            b.text[start..end].to_owned()
+                            return_scope(&b.text[start..end])
                         } else {
                             format!("{}\nRETURN ", &b.text[start..end])
                         };
@@ -940,7 +978,7 @@ impl Collector<'_> {
             if let Some(frame) = frame {
                 path.frames.push(frame)
             }
-            self.walk(b, child, positions, path, out, depth + 1)?;
+            self.walk(b, child, handle, path, out, depth + 1)?;
             path.frames.truncate(len);
             path.iterator = iterator;
             path.table_input = table_input;
@@ -955,6 +993,14 @@ impl Collector<'_> {
     }
 }
 
+fn return_scope(text: &str) -> String {
+    let mut scope = text.to_owned();
+    if !text.ends_with(char::is_whitespace) {
+        scope.push(' ');
+    }
+    scope
+}
+
 fn simple_scalar(b: &Body<'_>, id: Id) -> bool {
     !matches!(
         b.target(id),
@@ -962,7 +1008,7 @@ fn simple_scalar(b: &Body<'_>, id: Id) -> bool {
     ) && (b.kind(id) != N::CallExpression || support::grouped_scalar(b.call(id)))
 }
 
-pub(super) fn scalar(b: &Body<'_>, id: Id, iterator: bool, depth: usize) -> bool {
+pub(super) fn scalar(b: &Body<'_>, id: Id, row_context: bool, depth: usize) -> bool {
     if depth > 32 {
         return false;
     }
@@ -975,17 +1021,17 @@ pub(super) fn scalar(b: &Body<'_>, id: Id, iterator: bool, depth: usize) -> bool
         | N::LiteralExpression => true,
         N::ParenthesizedExpression => tree
             .expression(id)
-            .is_some_and(|e| scalar(b, e, iterator, depth + 1)),
+            .is_some_and(|e| scalar(b, e, row_context, depth + 1)),
         N::VariableExpression => tree
             .return_expression(id)
-            .is_some_and(|e| scalar(b, e, iterator, depth + 1)),
+            .is_some_and(|e| scalar(b, e, row_context, depth + 1)),
         _ => match b.target(id) {
             Some(Target::Measure(_) | Target::QueryMeasure(_)) => true,
-            Some(Target::Column { .. }) => iterator,
+            Some(Target::Column { .. } | Target::QueryColumn(_)) => row_context,
             Some(Target::Variable(d)) => tree
                 .declaration(*d)
                 .and_then(|d| d.initializer)
-                .is_some_and(|e| scalar(b, e, iterator, depth + 1)),
+                .is_some_and(|e| scalar(b, e, row_context, depth + 1)),
             _ => false,
         },
     }
@@ -1086,9 +1132,15 @@ fn variable_demand(
     partial_context: impl Fn(&[Id]) -> bool,
 ) -> HashMap<Id, Demand> {
     let mut uses = HashMap::new();
+    let mut constants = Vec::new();
     for n in b.preorder(id) {
         if let Some(Target::Variable(decl)) = b.target(n) {
             *uses.entry(*decl).or_insert(0) += 1;
+        }
+        if b.call(n) == "DIVIDE"
+            && let Some(fallback) = b.bindings.syntax.arguments(n).nth(2)
+        {
+            constants.push(fallback);
         }
     }
     let mut demand = HashMap::new();
@@ -1194,6 +1246,24 @@ fn variable_demand(
                     partial: partial_guards.contains(&decl),
                 },
             );
+        }
+    }
+    // Even a second, eager use cannot make it safe to substitute a
+    // measure into a constant fallback. Follow aliases back to their VARs.
+    let mut visited = HashSet::new();
+    while let Some(root) = constants.pop() {
+        for n in b.preorder(root) {
+            if let Some(Target::Variable(decl)) = b.target(n)
+                && visited.insert(*decl)
+                && let Some(init) = b
+                    .bindings
+                    .syntax
+                    .declaration(*decl)
+                    .and_then(|d| d.initializer)
+            {
+                demand.remove(decl);
+                constants.push(init);
+            }
         }
     }
     demand

@@ -312,6 +312,11 @@ fn overrides_include_transitive_callers_and_map_both_sources() {
     assert_eq!(&changed[at.start as usize..at.end as usize], "3");
     let at = query.span(11, 12, 11, 18).unwrap();
     assert_eq!(&input[at.start as usize..at.end as usize], "[Final]");
+    let replay = crate::Runner::new(crate::DEFAULT_BUDGET)
+        .prepare_generated(input, &edits)
+        .unwrap();
+    assert!(replay.span(11, 12, 11, 18).is_none());
+    assert_eq!(replay.span(5, 1, 5, 1), query.span(5, 1, 5, 1));
     assert!(
         Query::prepare(
             Dax::Query("DEFINE MEASURE T[bAsE] = 5 EVALUATE {[Final]}"),

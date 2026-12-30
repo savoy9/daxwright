@@ -8,12 +8,15 @@ mod summary;
 
 use dax_contract::{
     Budget, CommandResult, Outcome, Verdict,
-    profile::{Cache, Profile, Run, Series},
+    profile::{Cache, Cleanup, Profile, Run, Series},
 };
 use dax_live::{Cancellation, Execution, Runner, ServiceCache, Target};
 use dax_model::Load;
 use std::time::{Duration, Instant};
 use xmla_rs::{Connection, Rowset, trace::ActivityId};
+
+/// Safe to report even when MCP suppresses a cancelled tool's reply.
+pub const TRACE_DELETE_FAILED: &str = "Trace deletion failed. Run daxwright cleanup on this model.";
 
 pub const DEFAULT_BUDGET: Budget = Budget {
     queries: 32,
@@ -61,6 +64,7 @@ fn time_queries(
     connection: &mut Connection,
     plan: query::Prepared<'_>,
     request: &Request<'_>,
+    cancellation: &Cancellation,
 ) -> Result<(Profile, bool), String> {
     let query::Prepared {
         versions,
@@ -96,18 +100,18 @@ fn time_queries(
     }
     let mut comparable = matches!(request.comparison, Comparison::Equiv { .. });
     let mut first: Option<Vec<Rowset>> = None;
-    runner.remaining()?;
-    ownership::traced(connection, |connection, trace| {
+    ownership::traced(runner, connection, |runner, connection, trace| {
         let cache = request.cache;
         let details = request.details;
         let runs = series::run(
             request.runs,
             queries.len(),
             cache,
+            cancellation,
             |index| {
                 if cache == Cache::Cold {
                     runner.check_query_budget()?;
-                    clear_cache(connection)?;
+                    runner.trace_admin(connection, clear_cache)?;
                 }
                 let id = ActivityId::new_v4();
                 let result = if rank && index != 0 {
@@ -383,7 +387,8 @@ pub fn profile_with_cache(
                 model.as_ref(),
                 rank_versions(budget.queries, warm, request.runs),
             )?;
-            let (profile, comparable) = time_queries(runner, connection, plan, &request)?;
+            let (profile, comparable) =
+                time_queries(runner, connection, plan, &request, &cancellation)?;
             let comparison =
                 if check_hint && comparable && saving_above_noise(&profile) == Some(true) {
                     let mut execution = Execution::from(target).cancellable(cancellation.clone());
@@ -431,8 +436,19 @@ pub fn profile_with_cache(
         }
         return result;
     }
-    let mut result = runner.finish(Ok(()));
+    let mut result = completed(runner, failed, |report| {
+        report.profile = Some(Box::new(profile))
+    });
     result.truncated = truncated;
+    result
+}
+
+fn completed(
+    runner: Runner,
+    failed: Option<String>,
+    attach: impl FnOnce(&mut dax_contract::EngineReport),
+) -> CommandResult {
+    let mut result = runner.finish(Ok(()));
     if let Outcome::Ok {
         engine: Some(report),
     }
@@ -441,7 +457,7 @@ pub fn profile_with_cache(
         ..
     } = &mut result.outcome
     {
-        report.profile = Some(Box::new(profile));
+        attach(report);
     }
     if let Some(reason) = failed {
         match &mut result.outcome {
@@ -453,8 +469,12 @@ pub fn profile_with_cache(
             }
             Outcome::Degraded {
                 reason: warning, ..
-            } => *warning = format!("{warning} {reason}"),
-            Outcome::Refused { .. } => unreachable!("successful series"),
+            } => {
+                if !warning.ends_with(&reason) {
+                    *warning = format!("{warning} {reason}");
+                }
+            }
+            Outcome::Refused { .. } => unreachable!("completed operation"),
         }
     }
     result
@@ -466,19 +486,57 @@ pub fn cleanup(target: Target<'_>, id: Option<&str>, timeout_ms: u32) -> Command
         rows: 0,
         time_ms: timeout_ms,
     });
-    match runner.with_trace_connection(target, |_, c| ownership::cleanup(c, id)) {
-        Err(reason) => runner.finish(Err(reason)),
-        Ok(cleanup) => {
-            let mut result = runner.finish(Ok(()));
-            if let Outcome::Ok {
-                engine: Some(report),
-            } = &mut result.outcome
-            {
-                report.cleanup = Some(Box::new(cleanup));
-            }
-            result
-        }
+    let mut cleanup = Cleanup {
+        traces: Default::default(),
+        models: None,
+    };
+    let result = runner.with_trace_connection(target, |r, c| {
+        ownership::cleanup(r, c, id, &mut cleanup.traces)
+    });
+    cleanup_result(runner, cleanup, result)
+}
+
+fn cleanup_result(runner: Runner, cleanup: Cleanup, result: Result<(), String>) -> CommandResult {
+    let partial = result.is_err();
+    if partial && cleanup.traces.removed.is_empty() {
+        return runner.finish(result);
     }
+    let mut report = completed(runner, result.err(), |r| {
+        r.cleanup = Some(Box::new(cleanup))
+    });
+    report.truncated = partial;
+    report
+}
+
+#[test]
+fn degraded_cleanup_keeps_removed_ids() {
+    let mut runner = Runner::new(DEFAULT_BUDGET);
+    runner.note_metadata(&dax_live::LiveModel {
+        model: Default::default(),
+        unavailable: vec!["synthetic"],
+    });
+    let cleanup = Cleanup {
+        traces: dax_contract::profile::TraceCleanup {
+            removed: vec!["removed".into()],
+            active: vec![],
+        },
+        models: None,
+    };
+    let result = cleanup_result(runner, cleanup.clone(), Ok(()));
+    assert!(
+        matches!(result.outcome, Outcome::Degraded {engine: Some(report), ..}
+        if report.cleanup.as_deref() == Some(&cleanup))
+    );
+    let result = cleanup_result(
+        Runner::new(DEFAULT_BUDGET),
+        cleanup.clone(),
+        Err("timeout".into()),
+    );
+    assert!(result.truncated);
+    assert!(
+        matches!(result.outcome, Outcome::Degraded {engine: Some(report), reason}
+        if report.cleanup.as_deref() == Some(&cleanup) && reason == "timeout")
+    );
 }
 
 #[test]

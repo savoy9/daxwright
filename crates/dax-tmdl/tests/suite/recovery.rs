@@ -141,29 +141,48 @@ measure G = 4
 }
 
 #[test]
+fn uppercase_flags_are_properties_and_cannot_have_children() {
+    assert_eq!(
+        errors("table T\n\tannotation x = y\n\tISHIDDEN\n"),
+        ["3 property-after-object"]
+    );
+    assert_eq!(
+        errors("table T\n\tISHIDDEN\n\t\tcolumn C\n"),
+        ["3 unexpected-indentation"]
+    );
+}
+
+#[test]
 fn an_unterminated_fence_does_not_take_the_next_fenced_measure() {
-    let source = "\
+    for indent in ["\t\t\t", "\t\t"] {
+        let source = format!(
+            "\
 table T
 \tmeasure A = ```
-\t\t\tSUM(T[X])
+{indent}SUM(T[X])
 
 \t\tmeasure B = ```
 \t\t\tSUM(T[Y])
 \t\t\t```
 
 \tmeasure C = 1
-";
-    assert_eq!(errors(source)[0], "2 unterminated-fence");
-    let names: Vec<_> = objects(source).into_iter().map(|(name, _)| name).collect();
-    assert_eq!(
-        names,
-        [
-            "/table T",
-            "/table T/measure A",
-            "/table T/measure B",
-            "/table T/measure C"
-        ]
-    );
+"
+        );
+        assert_eq!(
+            errors(&source).first().map(String::as_str),
+            Some("2 unterminated-fence")
+        );
+        let names: Vec<_> = objects(&source).into_iter().map(|(name, _)| name).collect();
+        assert_eq!(
+            names,
+            [
+                "/table T",
+                "/table T/measure A",
+                "/table T/measure B",
+                "/table T/measure C"
+            ]
+        );
+    }
 }
 
 #[test]

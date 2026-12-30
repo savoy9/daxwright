@@ -120,6 +120,31 @@ fn unordered_bags_and_tied_keys_preserve_multiplicity() {
 }
 
 #[test]
+fn unbindable_text_uses_the_same_fallback_as_carriage_returns() {
+    for s in ["a\0", "b\u{1f}", "\u{fffe}", "a\r"] {
+        assert!(
+            probe_inputs([Value::String(s.into()), Value::String("B".into())].iter()).is_none()
+        );
+    }
+    assert!(
+        probe_inputs([Value::String("a\n".into()), Value::String("B".into())].iter()).is_some()
+    );
+}
+
+#[test]
+fn order_resolves_unique_projected_names() {
+    let mut a = set(vec![]);
+    a.columns[0].name = "Lines[OrderID]".into();
+    a.columns[1].name = "[Étage]".into();
+    for label in ["[OrderID]", "[étage]"] {
+        assert_eq!(compare(&a, &a, TYPES, &[label.into()], &[]).unwrap(), []);
+    }
+    a.columns[1].name = "Other[OrderID]".into();
+    assert!(compare(&a, &a, TYPES, &["[OrderID]".into()], &[]).is_err());
+    assert!(compare(&a, &a, TYPES, &["Wrong[OrderID]".into()], &[]).is_err());
+}
+
+#[test]
 fn signed_zero_does_not_change_grain() {
     let a = set(vec![vec![Double(-0.), Integer(1)]]);
     let b = set(vec![vec![Double(0.), Integer(2)]]);

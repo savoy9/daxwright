@@ -14,8 +14,7 @@ record Intent(string Workspace, Guid Group, Guid Run, Guid Owner, bool Desktop =
     }
 }
 
-// The immutable intent doubles as a cross-process lock. A torn ID write
-// must fail closed rather than reverting to name-only discovery.
+// A torn ID write must fail closed rather than reverting to name-only discovery.
 sealed class Ledger : IDisposable
 {
     readonly FileStream lease;
@@ -24,22 +23,35 @@ sealed class Ledger : IDisposable
     public Guid? Id { get; private set; }
     public string WindowFile => Path.ChangeExtension(lease.Name, ".desktop");
 
+    static void EnsureDirectory(string directory)
+    {
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(directory);
+        else Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    static FileStream Exclusive(string path, FileMode mode)
+    {
+        var options = new FileStreamOptions {
+            Mode = mode, Access = FileAccess.ReadWrite, Share = FileShare.None
+        };
+        if (mode != FileMode.Open && !OperatingSystem.IsWindows())
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        return new FileStream(path, options);
+    }
+
+    // Kept generations reuse paths. Never unlink their lock, even between deletion and replacement.
+    public static FileStream LockKept(string directory, Guid run)
+    {
+        EnsureDirectory(directory);
+        return Exclusive(Path.Combine(directory, $"{run:N}.lock"), FileMode.OpenOrCreate);
+    }
+
     public Ledger(string directory, Guid run, Intent? create = null)
     {
-        if (create != null)
-        {
-            if (OperatingSystem.IsWindows()) Directory.CreateDirectory(directory);
-            else Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
+        if (create != null) EnsureDirectory(directory);
         string path = Path.Combine(directory, $"{run:N}.json");
         idFile = Path.ChangeExtension(path, ".id");
-        var options = new FileStreamOptions {
-            Mode = create == null ? FileMode.Open : FileMode.CreateNew,
-            Access = FileAccess.ReadWrite, Share = FileShare.None
-        };
-        if (create != null && !OperatingSystem.IsWindows())
-            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        lease = new FileStream(path, options);
+        lease = Exclusive(path, create == null ? FileMode.Open : FileMode.CreateNew);
         try
         {
             if (create != null)

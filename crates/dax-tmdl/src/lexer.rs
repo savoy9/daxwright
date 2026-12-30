@@ -169,12 +169,19 @@ impl Header<'_> {
         self.operator.is_some_and(|(o, _)| o == operator)
     }
 
+    pub(crate) fn has_is_prefix(&self) -> bool {
+        self.keyword
+            .text
+            .get(..2)
+            .is_some_and(|p| p.eq_ignore_ascii_case("is"))
+    }
+
     /// A property that takes a plain value. TOM keeps these apart from objects and expressions: they
     /// come first, and take no description. A bare word can be either, but only flags start with
     /// `is`.
     pub(crate) fn is_plain_property(&self) -> bool {
         self.has_operator(Operator::Colon)
-            || self.name.is_none() && self.operator.is_none() && self.keyword.text.starts_with("is")
+            || self.name.is_none() && self.operator.is_none() && self.has_is_prefix()
     }
 
     pub(crate) fn opens_fence(&self) -> bool {

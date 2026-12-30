@@ -283,7 +283,6 @@ def expected(case, logs):
                 bag.append((row + (body,), iteration("domain", at)))
             else:
                 bag.append((row + (typed(lookup("step", at)["output"]),), None))
-        require(bag)
         return names, tuple(sorted(bag))
 
     if "<domain>" in case.source:
@@ -685,7 +684,32 @@ def medians(args, cell):
         assert check_value(args, child, keyed_expected(child, logs)) == "match", child.source
 
 
+def empty_domain_controls():
+    for label in ("domain", "outer"):
+        source = ("<outer>" if label == "outer" else "") + "<domain>"
+        case = Case("control", source, {"row": {}}, 2 if label == "outer" else 1)
+        record = {"input": [], "rowCount": 0, "output": []}
+        event = {"label": label, "inputs": [], "outputs": [SKU], "data": [record]}
+        assert expected(case, [event]) == ((SKU,), ())
+        record["rowCount"] = 1
+        try:
+            expected(case, [event])
+        except Unverified:
+            continue
+        raise AssertionError("short domain counted as empty")
+    nested = Case("control", "<outer><domain>", {"row": {}}, 2)
+    logs = [
+        {"label": "outer", "inputs": [], "outputs": [DEPOT],
+         "data": [{"input": [], "rowCount": 1, "output": [["East"]]}]},
+        {"label": "body", "inputs": [DEPOT], "data": [{"input": ["East"], "output": None}]},
+        {"label": "domain", "inputs": [DEPOT], "outputs": [SKU],
+         "data": [{"input": ["East"], "rowCount": 0, "output": []}]},
+    ]
+    assert expected(nested, logs) == ((DEPOT,), (((typed("East"), typed(None)), ((SKU,), ())),))
+
+
 def calibrate(port):
+    empty_domain_controls()
     full = "COUNTROWS(<step>Dispatch</step>)"
     rows = "SUMX(<domain>VALUES(Dispatch[Depot])</domain>,<step>[Total Units]+1</step>)"
     cases = [Case("control", f'EVALUATE ROW("v",{body})', {"row": {}}) for body in [

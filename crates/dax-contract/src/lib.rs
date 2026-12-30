@@ -151,10 +151,13 @@ pub struct NodeId(String);
 impl NodeId {
     /// Count all syntax nodes in source-order preorder from zero, not just probes.
     pub fn new(source: &str, preorder: u32) -> Self {
-        Self(format!(
-            "{:x}:{preorder}",
-            Sha256::digest(source.as_bytes())
-        ))
+        Self::for_source(source)(preorder)
+    }
+
+    /// Hash an exact source once and issue handles by syntax preorder ordinal.
+    pub fn for_source(source: &str) -> impl Fn(u32) -> Self + use<> {
+        let digest = format!("{:x}", Sha256::digest(source.as_bytes()));
+        move |preorder| Self(format!("{digest}:{preorder}"))
     }
 }
 

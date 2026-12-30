@@ -179,7 +179,7 @@ fn details_add_storage_text_only_to_top_scans_without_changing_measurements() {
         source.text = Some(if ms == 1 {
             "omitted"
         } else {
-            "SELECT [Stock].[Qty] WHERE [Sku]='private'"
+            "SELECT [Stock].[Qty], $$[private].[value]$$ /* /* nested */ [hidden].[literal] */"
         });
         events.push(source);
     }
@@ -198,9 +198,9 @@ fn details_add_storage_text_only_to_top_scans_without_changing_measurements() {
     assert_eq!(timings, measured(&events));
     assert_eq!(top_scans.len(), 5);
     assert!(
-        top_scans
-            .iter()
-            .all(|s| s.direct_query && s.query.as_deref() == events[6].text)
+        top_scans.iter().all(|s| s.direct_query
+            && s.columns.is_empty()
+            && s.query.as_deref() == events[6].text)
     );
     assert_eq!(plan.top_operators[0].records, 7);
 }
@@ -212,6 +212,7 @@ fn query_timeout_keeps_earlier_measurements() {
         2,
         2,
         Cache::Warm,
+        &dax_live::Cancellation::default(),
         |index| {
             if index == 1 {
                 return Err("Timeout".into());

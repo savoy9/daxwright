@@ -319,7 +319,38 @@ fn ratio(now: &str, prev: &str) -> String {
 
 pub(super) fn inactive_guard(model: &Model) -> String {
     groups(model)
-        .map(|t| inactive(t).unwrap_or_else(|| "FALSE()".into()))
+        .map(|t| {
+            let inactive = inactive(t).unwrap_or_else(|| "FALSE()".into());
+            let Some(column) = key(t) else {
+                return inactive;
+            };
+            // Only a bare identity leaves the enclosing iterator's domain
+            // unchanged. A REMOVEFILTERS item is not inactive here.
+            let mut identities = vec![];
+            for item in &t.calculation_group.as_ref().unwrap().items {
+                let Some(e) = &item.expression else { continue };
+                let b = item_body(model, t, &item.name, e);
+                if b.root()
+                    .ok()
+                    .and_then(|r| b.bindings.syntax.expression(r))
+                    .is_some_and(|id| selected(&b, id))
+                {
+                    identities.push(format!(
+                        "EXACT(SELECTEDVALUE({column}),{})",
+                        literal(&item.name)
+                    ));
+                }
+            }
+            if identities.is_empty() {
+                inactive
+            } else {
+                let table = dax_core::quote_table_name(&t.name);
+                format!(
+                    "({inactive} || (ISCROSSFILTERED({table}) && ({})))",
+                    identities.join(" || ")
+                )
+            }
+        })
         .collect::<Vec<_>>()
         .join(" && ")
 }
@@ -602,10 +633,16 @@ fn refused(node: &mut ProbeNode) {
 
 impl Analysis {
     pub(super) fn list_items(&mut self, model: &Model) -> Result<()> {
+        self.list_items_for(model, false)
+    }
+
+    pub(super) fn list_items_for(&mut self, model: &Model, edits: bool) -> Result<()> {
         if !self.visual.ignored || self.guard.is_empty() {
             return Ok(());
         }
-        for call in self
+        let mut remaining = context::MAX_NODES.saturating_sub(self.nodes.len());
+        let mut inserts = vec![];
+        'calls: for call in self
             .calls
             .iter()
             .take(MAX_SELECTION_COLUMNS / groups(model).count())
@@ -613,9 +650,11 @@ impl Analysis {
             if self.nodes[call.start].refusal.is_some() || !call.closed_context(self, model) {
                 continue;
             }
+            inserts.push((call.end, vec![], vec![]));
+            let (_, nodes, operations) = inserts.last_mut().unwrap();
             for t in groups(model) {
                 for i in &t.calculation_group.as_ref().unwrap().items {
-                    let Some(mut item) = classify(model, call, t, &i.name, false) else {
+                    let Some(mut item) = classify(model, call, t, &i.name, edits) else {
                         continue;
                     };
                     if (call.in_row(self) && !matches!(item.shape, Shape::Arithmetic(..)))
@@ -625,46 +664,74 @@ impl Analysis {
                     {
                         continue;
                     }
+                    // Reserve the whole candidate before copying any growth
+                    // sites. Reaching the cap must not hide ordinary paths.
+                    let size = match &item.shape {
+                        Shape::Growth(_, sites) => 1 + sites.len() + call.end - call.start,
+                        _ => 1,
+                    };
+                    if size > remaining {
+                        break 'calls;
+                    }
+                    remaining -= size;
                     let root = &self.nodes[call.start];
                     item.node.parent = root.parent;
                     item.node
                         .path
                         .splice(..0, root.path[..root.path.len() - 1].iter().cloned());
-                    let index = self.nodes.len();
-                    self.nodes.push(item.node);
-                    self.operations.push(context::Operation::Item);
+                    let index = nodes.len();
+                    nodes.push(item.node);
+                    operations.push(context::Operation::Item);
                     if let Shape::Growth(_, sites) = item.shape {
                         for mut site in *sites {
-                            site.parent = Some(index);
-                            site.path
-                                .splice(..0, self.nodes[index].path.iter().cloned());
-                            self.nodes.push(site);
-                            self.operations.push(context::Operation::Item);
+                            site.parent = Some(call.end + index);
+                            site.path.splice(..0, nodes[index].path.iter().cloned());
+                            nodes.push(site);
+                            operations.push(context::Operation::Item);
                         }
-                        let prior = self.nodes.len() - 1;
+                        let prior = nodes.len() - 1;
                         for at in call.start..call.end {
                             let mut node = self.nodes[at].clone();
                             node.path.splice(
                                 ..self.nodes[call.start].path.len() - 1,
-                                self.nodes[prior].path.iter().cloned(),
+                                nodes[prior].path.iter().cloned(),
                             );
-                            node.parent = Some(if at == call.start {
-                                prior
-                            } else {
-                                prior + 1 + node.parent.unwrap() - call.start
-                            });
-                            self.nodes.push(node);
-                            self.operations.push(self.operations[at].clone());
+                            node.parent = Some(
+                                call.end
+                                    + if at == call.start {
+                                        prior
+                                    } else {
+                                        prior + 1 + node.parent.unwrap() - call.start
+                                    },
+                            );
+                            nodes.push(node);
+                            operations.push(self.operations[at].clone());
                         }
-                    }
-                    if self.nodes.len() > 10000 {
-                        return Err(error(
-                            "probe-untested",
-                            "Calculation item candidates exceeded the supported path count.",
-                        ));
                     }
                 }
             }
+        }
+        // Insert alternatives immediately after their call's subtree. When
+        // two calls end together, insert the outer first so the inner stays
+        // inside it. Right-to-left keeps all pending indices valid.
+        inserts.sort_by_key(|(end, ..)| std::cmp::Reverse(*end));
+        for (end, nodes, operations) in inserts {
+            if nodes.is_empty() {
+                continue;
+            }
+            let shift = |i: usize| if i >= end { i + nodes.len() } else { i };
+            for node in &mut self.nodes[end..] {
+                node.parent = node.parent.map(shift);
+            }
+            for call in &mut self.calls {
+                call.start = shift(call.start);
+                call.end = shift(call.end - 1) + 1;
+            }
+            self.unclassified = self.unclassified.iter().copied().map(shift).collect();
+            self.frames
+                .splice(end..end, std::iter::repeat_n(vec![], nodes.len()));
+            self.operations.splice(end..end, operations);
+            self.nodes.splice(end..end, nodes);
         }
         Ok(())
     }
@@ -963,11 +1030,8 @@ fn identity(model: &Model, call: &Call, b: &Body<'_>, root: Id) -> Option<Shape>
     })
 }
 
-fn classify(model: &Model, call: &Call, table: &Table, name: &str, edits: bool) -> Option<Item> {
-    let group = table.calculation_group.as_ref()?;
-    let item = group.items.iter().find(|i| i.name == name)?;
-    let e = item.expression.as_ref()?;
-    let b = Body {
+fn item_body<'a>(model: &Model, table: &Table, name: &str, e: &'a Expression) -> Body<'a> {
+    Body {
         text: e.text(),
         bindings: bind(
             model,
@@ -981,7 +1045,14 @@ fn classify(model: &Model, call: &Call, table: &Table, name: &str, edits: bool) 
             object: name.into(),
             property: "calculationItem.expression".into(),
         },
-    };
+    }
+}
+
+fn classify(model: &Model, call: &Call, table: &Table, name: &str, edits: bool) -> Option<Item> {
+    let group = table.calculation_group.as_ref()?;
+    let item = group.items.iter().find(|i| i.name == name)?;
+    let e = item.expression.as_ref()?;
+    let b = item_body(model, table, name, e);
     let root = b.bindings.syntax.expression(b.root().ok()?)?;
     let shape = match b.kind(root) {
         N::BinaryExpression if matches!(operator(&b, root), Some("+" | "-" | "*")) => {

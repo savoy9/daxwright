@@ -244,10 +244,19 @@ fn iteration(parent: &Step, row: usize, child: &Step) -> Option<(usize, Value)> 
     Some((index, record[value].clone()))
 }
 
-fn forward(steps: &[Step], at: usize, finding: &mut Finding) -> usize {
+fn forward(steps: &[Step], at: usize, finding: &mut Finding, side: usize) -> usize {
     let step = &steps[at];
     if let Some(next) = step.forwarded(steps, at) {
-        if finding.iteration.is_none() && matches!(compare(step, &steps[next]), Comparison::Equal) {
+        if let Some(rows) = &mut finding.iteration {
+            let row = rows[side];
+            if let Some((_, value)) = iteration(step, row, step)
+                && let Some((mapped, forwarded)) = iteration(step, row, &steps[next])
+                && value == forwarded
+            {
+                rows[side] = mapped;
+                return next;
+            }
+        } else if matches!(compare(step, &steps[next]), Comparison::Equal) {
             return next;
         }
         finding
@@ -475,7 +484,7 @@ pub(super) fn locate(
     let (mut i, mut j) = (0, 0);
     'descend: loop {
         let (x, y) = (&a[i], &b[j]);
-        let next = (forward(a, i, finding), forward(b, j, finding));
+        let next = (forward(a, i, finding, 0), forward(b, j, finding, 1));
         if next != (i, j) {
             (i, j) = next;
             continue;

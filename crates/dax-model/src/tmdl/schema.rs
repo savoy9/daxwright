@@ -310,6 +310,21 @@ values!(SecurityFiltering: OneDirection=1, BothDirections=2, None=3);
 values!(ModelPermission: None=1, Read=2, ReadRefresh=3, Refresh=4, Administrator=5);
 values!(MetadataPermission: Default=0, None=1, Read=2);
 
+// Preview compares these settings by name even if TMDL used the TOM number.
+pub(super) fn setting_name(key: &str, text: &str) -> Option<&'static str> {
+    let (first, names): (usize, &[&str]) = match key {
+        "expressioncontext" => (1, &["standard", "usercontext"]),
+        "selectionexpressionbehavior" => (0, &["automatic", "visual", "nonvisual"]),
+        "valuefilterbehavior" => (0, &["automatic", "independent", "coalesced"]),
+        "summarization" => (0, &["groupby", "sum", "count", "min", "max"]),
+        _ => return None,
+    };
+    if let Ok(n) = text.parse::<usize>() {
+        return names.get(n.checked_sub(first)?).copied();
+    }
+    names.iter().copied().find(|n| text.eq_ignore_ascii_case(n))
+}
+
 pub(super) fn valid(parent: &str, key: &str, text: &str) -> bool {
     let one_of = |words: &str| {
         words
@@ -320,7 +335,7 @@ pub(super) fn valid(parent: &str, key: &str, text: &str) -> bool {
         _ if flag(key) => one_of("true false"),
         "datatype" => DataType::decode(text).is_some() || one_of("unknown automatic 1 19"),
         "sourcetype" => PartitionKind::decode(text).is_some() || one_of("calculationGroup 7"),
-        "mode" if parent == "refreshpolicy" => one_of("import hybrid"),
+        "mode" if parent == "refreshpolicy" => one_of("import hybrid 0 1"),
         "mode" | "defaultmode" => Mode::decode(text).is_some(),
         "fromcardinality" | "tocardinality" => Cardinality::decode(text).is_some(),
         "crossfilteringbehavior" => CrossFiltering::decode(text).is_some(),
@@ -342,32 +357,38 @@ pub(super) fn valid(parent: &str, key: &str, text: &str) -> bool {
         | "incrementalperiods"
         | "incrementalperiodsoffset"
         | "maxconnections" => text.parse::<i32>().is_ok(),
-        "summarizeby" => one_of("default none sum min max count average distinctCount"),
-        "encodinghint" => one_of("default hash value"),
-        "alignment" => one_of("default left right center"),
-        "expressioncontext" => one_of("standard userContext"),
-        "stringindexingbehavior" | "fulltextindexingbehavior" => one_of("off auto explicit full"),
-        "directlakeindexingbehavior" | "defaultdirectlakeindexingbehavior" => {
-            one_of("auto explicit full default")
+        "expressioncontext"
+        | "selectionexpressionbehavior"
+        | "valuefilterbehavior"
+        | "summarization" => setting_name(key, text).is_some(),
+        "summarizeby" => {
+            one_of("default none sum min max count average distinctCount 1 2 3 4 5 6 7 8")
         }
-        "directlakebehavior" => one_of("automatic directLakeOnly directQueryOnly"),
-        "hidemembers" => one_of("default hideBlankMembers"),
-        "contenttype" => one_of("xml json"),
-        "defaultdataview" | "dataview" => one_of("default full sample"),
-        "defaultpowerbidatasourceversion" => one_of("powerBI_V1 powerBI_V2 powerBI_V3"),
-        "selectionexpressionbehavior" => one_of("automatic visual nonVisual"),
-        "valuefilterbehavior" => one_of("automatic independent coalesced"),
-        "rollingwindowgranularity" | "incrementalgranularity" => one_of("day month quarter year"),
-        "policytype" => one_of("basic"),
-        "summarization" => one_of("groupBy sum count min max"),
-        "metadataaccesspolicy" => one_of("inherited basic calculationDefinitions"),
-        "datasourcevariablesoverridebehavior" => one_of("allow disallow"),
-        "type" if parent == "datasource" => one_of("provider structured"),
+        "encodinghint" => one_of("default hash value 0 1 2"),
+        "alignment" => one_of("default left right center 1 2 3 4"),
+        "stringindexingbehavior" | "fulltextindexingbehavior" => {
+            one_of("off auto explicit full 0 1 2 3")
+        }
+        "directlakeindexingbehavior" | "defaultdirectlakeindexingbehavior" => {
+            one_of("auto explicit full default 0 1 2 3")
+        }
+        "directlakebehavior" => one_of("automatic directLakeOnly directQueryOnly 0 1 2"),
+        "hidemembers" => one_of("default hideBlankMembers 0 1"),
+        "contenttype" => one_of("xml json 0 1"),
+        "defaultdataview" | "dataview" => one_of("full sample default 0 1 3"),
+        "defaultpowerbidatasourceversion" => one_of("powerBI_V1 powerBI_V2 powerBI_V3 0 1 2"),
+        "rollingwindowgranularity" | "incrementalgranularity" => {
+            one_of("day month quarter year 0 1 2 3")
+        }
+        "policytype" => one_of("basic 0"),
+        "metadataaccesspolicy" => one_of("inherited basic calculationDefinitions 0 1 2"),
+        "datasourcevariablesoverridebehavior" => one_of("disallow allow 0 1"),
+        "type" if parent == "datasource" => one_of("provider structured 1 2"),
         "type" if parent == "column" => {
             one_of("data calculated rowNumber calculatedTableColumn 1 2 3 4")
         }
-        "type" if parent == "extendedproperty" => one_of("string json"),
-        "membertype" => one_of("activeDirectory external auto user group"),
+        "type" if parent == "extendedproperty" => one_of("string json 0 1"),
+        "membertype" => one_of("activeDirectory external auto user group 1 2 3"),
         _ => true,
     }
 }

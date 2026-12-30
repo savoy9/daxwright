@@ -109,6 +109,7 @@ fn check_node<'a>(source: &str, node: &Node<'a>, lines: &mut Vec<Line<'a>>) {
         }
         assert!(end <= node.span().end);
         assert_eq!(expression.file_span(0..text.len()).end, end);
+        assert_eq!(expression.file_offset(text.len()), end);
     }
     for child in &node.children {
         check_node(source, child, lines);

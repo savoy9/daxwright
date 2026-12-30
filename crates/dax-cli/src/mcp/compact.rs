@@ -196,13 +196,13 @@ pub(super) fn reduce(result: &mut CompactResult) -> bool {
         if comparison
             .pairs
             .iter()
-            .all(|p| p.first_differences.is_empty())
+            .all(|p| p.first_differences.len() <= 1)
         {
             return false;
         }
         for pair in &mut comparison.pairs {
             pair.first_differences
-                .truncate(pair.first_differences.len() / 2);
+                .truncate((pair.first_differences.len() / 2).max(1));
         }
         examples(engine);
         return true;
@@ -243,14 +243,43 @@ pub(super) fn reduce(result: &mut CompactResult) -> bool {
     }
     // Preorder means all parents of a retained step are still present.
     nodes.truncate(nodes.len() / 2);
-    let mut keep = vec![false; engine.queries.len()];
+    let mut keep = std::collections::BTreeMap::new();
     for replay in nodes.iter().filter_map(|n| n.replay.as_ref()) {
-        keep[replay.query] = true;
-    }
-    for (q, keep) in engine.queries.iter_mut().zip(keep) {
-        if !keep {
-            q.result_sets.clear();
+        let columns = keep
+            .entry((replay.query, replay.result_set))
+            .or_insert_with(|| Some(std::collections::BTreeSet::new()));
+        if let (Some(column), None) = (&replay.column, &replay.rows) {
+            if let Some(names) = columns {
+                names.insert(column.as_str());
+            }
+        } else {
+            // Iteration evidence needs the whole row, including its keys.
+            *columns = None;
         }
+    }
+    for (q, query) in engine.queries.iter_mut().enumerate() {
+        let mut end = 0;
+        for (s, set) in query.result_sets.iter_mut().enumerate() {
+            let Some(columns) = keep.get(&(q, s)) else {
+                set.columns.clear();
+                set.rows.clear();
+                continue;
+            };
+            end = s + 1;
+            if let Some(names) = columns {
+                let selected: Vec<_> = set
+                    .columns
+                    .iter()
+                    .map(|c| names.contains(c.name.as_str()))
+                    .collect();
+                set.columns.retain(|c| names.contains(c.name.as_str()));
+                for row in &mut set.rows {
+                    let mut mask = selected.iter();
+                    row.retain(|_| mask.next() == Some(&true));
+                }
+            }
+        }
+        query.result_sets.truncate(end);
     }
     true
 }

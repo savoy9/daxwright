@@ -5,6 +5,98 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 #[test]
+fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
+    let calls = Calls::default();
+    let mut warnings = Vec::new();
+    for reason in ["private engine details", dax_profile::TRACE_DELETE_FAILED] {
+        calls.start(&json!(1), true).unwrap();
+        calls.cancel(&json!(1));
+        send_reply(
+            &json!(1),
+            &calls,
+            Ok((refused(reason.into()), false)),
+            &Mutex::new(|_| panic!("cancelled call wrote to stdout")),
+            &mut warnings,
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        String::from_utf8(warnings).unwrap(),
+        format!("{}\n", dax_profile::TRACE_DELETE_FAILED)
+    );
+}
+
+#[test]
+fn oversized_execution_budgets_are_argument_errors_before_execution() {
+    let list = tools::list(false);
+    for (field, max) in tools::LIMITS {
+        for tool in list["tools"].as_array().unwrap() {
+            if let Some(schema) = tool["inputSchema"]["properties"].get(field) {
+                assert_eq!(schema["maximum"], max, "{}: {field}", tool["name"]);
+            }
+        }
+        let cancel = Cancellation::default();
+        cancel.cancel();
+        let result = tools::call(
+            None,
+            &dax_live::ServiceCache::default(),
+            &dax_test::suite::DuckDb::isolated(),
+            json!({"name":"equiv","arguments":{"target":{"desktop":1},
+                "left":"1","right":"2", (field):max + 1}}),
+            cancel,
+        );
+        assert!(matches!(result, Err(e) if e.contains(field)), "{field}");
+    }
+}
+
+#[test]
+fn a_pending_write_counts_toward_the_limit_and_a_queued_reply_can_be_cancelled() {
+    let calls = Calls::default();
+    let first = calls.start(&json!(0), false).unwrap();
+    for i in 1..MAX_ACTIVE {
+        calls.start(&json!(i), true).unwrap();
+    }
+    let output = Mutex::new(|reply: Value| {
+        assert_eq!(reply["id"], 0);
+        calls.cancel(&json!(0));
+        assert!(!first.is_cancelled());
+        let error = calls.start(&json!("extra"), false).err().unwrap();
+        assert_eq!(error["error"]["code"], -32000);
+        Ok(())
+    });
+    let mut warnings = Vec::new();
+    std::thread::scope(|s| {
+        let held = output.lock().unwrap();
+        s.spawn(|| {
+            send_reply(
+                &json!(1),
+                &calls,
+                Ok((refused(dax_profile::TRACE_DELETE_FAILED.into()), false)),
+                &output,
+                &mut warnings,
+            )
+            .unwrap();
+        });
+        calls.cancel(&json!(1));
+        drop(held);
+    });
+    assert_eq!(
+        String::from_utf8(warnings).unwrap().trim(),
+        dax_profile::TRACE_DELETE_FAILED
+    );
+    calls.start(&json!(1), false).unwrap();
+    send_reply(
+        &json!(0),
+        &calls,
+        Err("bad arguments".into()),
+        &output,
+        io::sink(),
+    )
+    .unwrap();
+    calls.start(&json!("extra"), false).unwrap();
+}
+
+#[test]
 fn oversized_full_comparison_cannot_publish_a_truncated_match() {
     let body = json!({"status":"ok","truncated":false,"diagnostics":[],
         "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,
@@ -171,6 +263,22 @@ fn a_saved_suite_cannot_be_a_link_outside_the_startup_folder() {
 }
 
 #[test]
+fn local_test_cancellation_precedes_file_loading() {
+    let cancel = Cancellation::default();
+    cancel.cancel();
+    let (result, _) = tools::call(
+        Some(Path::new(".")),
+        &dax_live::ServiceCache::default(),
+        &dax_test::suite::DuckDb::isolated(),
+        json!({"name":"test","arguments":{"target":{"duckdb":"missing.json"},"suite":"missing.json"}}),
+        cancel,
+    ).unwrap();
+    assert!(
+        matches!(result.outcome, Outcome::Refused { reason, .. } if reason.to_lowercase().contains("cancel"))
+    );
+}
+
+#[test]
 fn local_tests_require_a_folder_and_reject_live_options_and_fixture_paths() {
     let db = dax_test::suite::DuckDb::isolated();
     let cache = dax_live::ServiceCache::default();
@@ -305,12 +413,12 @@ fn profile_checks_modes_and_budgets_before_connecting() {
 }
 
 #[test]
-fn profile_disconnect_interrupts_work_before_joining_workers() {
-    for failed in [false, true] {
+fn disconnect_interrupts_profiles_and_io_errors_interrupt_all_work() {
+    for (name, failed) in [("profile", false), ("profile", true), ("run", true)] {
         let mut input = vec![
             Ok(json!({"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}).to_string()),
             Ok(json!({"jsonrpc":"2.0","method":"notifications/initialized"}).to_string()),
-            Ok(json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"profile"}}).to_string()),
+            Ok(json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":name}}).to_string()),
         ];
         if failed {
             input.push(Err(io::Error::other("Disconnected")));
@@ -528,6 +636,46 @@ fn compact_answers_keep_typed_rows_and_full_replays_are_opt_in() {
         serde_json::from_str::<Value>(compact["content"][0]["text"].as_str().unwrap()).unwrap(),
         *body
     );
+}
+
+#[test]
+fn oversized_comparison_cannot_drop_the_last_counterexample() {
+    let query = |n| {
+        json!({"dax":"...","resultSets":[{"columns":[{"name":"[v]"}],
+        "rows":[[{"kind":"string","value":"x".repeat(n)}]]}]})
+    };
+    let result = serde_json::from_value(json!({
+        "status":"degraded","reason":"Different","truncated":false,"diagnostics":[],
+        "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,
+        "queries":[query(MAX_RESULT),query(1)],
+        "comparison":{"verdict":"different","summary":"Different","tolerance":0,"columns":[],"skipped":[],
+        "pairs":[{"subject":"expressions","left":0,"right":1,"coverage":[],"differences":1,
+            "firstDifferences":[{"kind":"value","resultSet":0,"leftRow":0,"rightRow":0}]}]}}
+    })).unwrap();
+    assert_eq!(
+        content(result, false)["structuredContent"]["status"],
+        "refused"
+    );
+}
+
+#[test]
+fn shortening_a_shared_scalar_replay_keeps_only_cited_columns() {
+    let node = |column: &str| {
+        json!({"expression":"1", "path":[],
+        "span":{"source":{"kind":"dax"},"start":0,"end":1},
+        "replay":{"query":0,"resultSet":1,"column":column}})
+    };
+    let result = serde_json::from_value(json!({
+        "status":"ok","truncated":false,"diagnostics":[],
+        "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,
+        "nodes":[node("[root]"),node("[other]")],"queries":[{"dax":"...",
+        "resultSets":[{"columns":[],"rows":[]},{"columns":[{"name":"[other]"},{"name":"[root]"}],
+        "rows":[[{"kind":"string","value":"x".repeat(MAX_RESULT)},{"kind":"integer","value":"1"}]]}]}]}
+    })).unwrap();
+    let reply = content(result, false);
+    let set = &reply["structuredContent"]["engine"]["queries"][0]["resultSets"][1];
+    assert_eq!(set["columns"], json!([{"name":"[root]"}]));
+    assert_eq!(set["rows"], json!([[{"kind":"integer","value":"1"}]]));
 }
 
 #[test]

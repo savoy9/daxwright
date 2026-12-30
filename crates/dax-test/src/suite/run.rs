@@ -127,6 +127,7 @@ impl Run<'_> {
             self.folder,
             fixtures,
             self.budget.time_ms,
+            cancel,
             |target, marker| {
                 let execution = target
                     .view_as(self.identity.roles.clone(), self.identity.user.clone())
@@ -287,6 +288,32 @@ fn existing_target_binds_only_selected_cases_but_checks_the_whole_catalog() {
     }
 }
 
+#[test]
+fn edited_cases_bind_before_the_connection_is_opened() {
+    let input = r#"{"cases":[{"id":"test","kind":"dev model","input":{"measure":{"name":"[Missing]"}},"expect":{"error":"failed"}}]}"#;
+    let cancelled = Cancellation::default();
+    cancelled.cancel();
+    for (text, expected) in [
+        ("table T\n\tmeasure M = 1\n", "test:"),
+        ("table T\n\tbogusProperty: 1\n", "incomplete TMDL"),
+    ] {
+        let folder = dax_model::load_tmdl([("T.tmdl", text)]);
+        let target = Execution::from(dax_live::Target::Desktop(0)).cancellable(cancelled.clone());
+        let result =
+            Suite::run_existing(input, &[], target, Some(&folder), crate::DEFAULT_BUDGET).unwrap();
+        assert!(
+            matches!(&result.outcome, Outcome::Refused {reason, ..} if reason.contains(expected)),
+            "{:?}",
+            result.outcome
+        );
+        let report = result.tests.unwrap();
+        assert_eq!(report.source, TestSource::Edited);
+        assert_eq!(report.cases.len(), 1);
+        assert_eq!(report.cases[0].id, "test");
+        assert_eq!(report.cases[0].verdict, TestVerdict::NotRun);
+    }
+}
+
 impl Catalog {
     fn select_existing(mut self, selected: &[String]) -> Result<Self, String> {
         self.validate_ids(selected)?;
@@ -339,18 +366,26 @@ impl Catalog {
         let status = if unsupported {
             Err("Use DuckDB for local fixtures or the CLI with --model for Power BI fixtures and snapshots. No cases ran; select only dev model assertions.".into())
         } else {
+            enum Binding<'a> {
+                Edited(Suite, &'a Load),
+                Deployed(Catalog),
+            }
+            let binding = match edits {
+                Some(folder) => match catalog.bind(folder, &[], false) {
+                    Ok(suite) => Binding::Edited(suite, folder),
+                    Err(reason) => return Ok(Suite::finish(runner, Err(reason), report)),
+                },
+                None => Binding::Deployed(catalog),
+            };
             runner.with_model(
                 target,
                 edits.is_some(),
                 CHANGED,
                 |runner, sessions, live, _| {
                     let visible_only = live.visible_only();
-                    let (suite, edits) = match edits {
-                        Some(folder) => (
-                            catalog.bind(folder, &[], false)?,
-                            Edits::between(&live, folder)?,
-                        ),
-                        None => (
+                    let (suite, edits) = match binding {
+                        Binding::Edited(suite, folder) => (suite, Edits::between(&live, folder)?),
+                        Binding::Deployed(catalog) => (
                             catalog.bind(
                                 &Load {
                                     model: live.model,
