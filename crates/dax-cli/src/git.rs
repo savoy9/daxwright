@@ -43,7 +43,40 @@ fn output(folder: &Path, args: &[&str]) -> Result<String, String> {
     String::from_utf8(result.stdout).map_err(|_| "Non-UTF-8 Git path.".into())
 }
 
-pub(super) fn load(folder: &Path, revision: &str) -> Result<Load, String> {
+pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
+    let mut files = Vec::new();
+    read_files(
+        folder,
+        revision,
+        |path, regular| {
+            if !regular {
+                return Err(format!("Expected a regular file: {revision}:{path}"));
+            }
+            Ok(Path::new(path)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl")))
+        },
+        |commit, path, text| files.push((format!("{commit}:{path}"), text)),
+    )?;
+    if files.is_empty() {
+        return Err(format!(
+            "No TMDL files under {} at {revision}.",
+            folder.display()
+        ));
+    }
+    Ok(load_tmdl(
+        files
+            .iter()
+            .map(|(path, text)| (path.as_str(), text.as_str())),
+    ))
+}
+
+pub fn read_files(
+    folder: &Path,
+    revision: &str,
+    select: impl Fn(&str, bool) -> Result<bool, String>,
+    mut visit: impl FnMut(&str, &str, String),
+) -> Result<(), String> {
     let commit = output(
         folder,
         &[
@@ -61,13 +94,7 @@ pub(super) fn load(folder: &Path, revision: &str) -> Result<Load, String> {
             .split_once('\t')
             .ok_or("Unexpected git ls-tree output.")?;
         let (mode, oid) = header.rsplit_once(' ').ok_or("Missing blob ID.")?;
-        if !matches!(mode, "100644 blob" | "100755 blob") {
-            return Err(format!("Expected a regular file: {commit}:{path}"));
-        }
-        if Path::new(path)
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl"))
-        {
+        if select(path, matches!(mode, "100644 blob" | "100755 blob"))? {
             // Match read_folder: files before subdirectories at every depth.
             let mut order: Vec<_> = path.split('/').map(|part| (true, part)).collect();
             order.last_mut().unwrap().0 = false;
@@ -75,10 +102,7 @@ pub(super) fn load(folder: &Path, revision: &str) -> Result<Load, String> {
         }
     }
     if blobs.is_empty() {
-        return Err(format!(
-            "No TMDL files under {} at {revision}.",
-            folder.display()
-        ));
+        return Ok(());
     }
     blobs.sort();
     let mut child = git(folder)
@@ -89,11 +113,10 @@ pub(super) fn load(folder: &Path, revision: &str) -> Result<Load, String> {
         .map_err(|e| format!("git cat-file: {e}"))?;
     let mut input = child.stdin.take().unwrap();
     let mut output = BufReader::new(child.stdout.take().unwrap());
-    let mut files = Vec::new();
     let read = blobs.into_iter().try_for_each(|(_, oid, path)| {
         let text =
             read_blob(&mut input, &mut output, oid).map_err(|e| format!("{commit}:{path}: {e}"))?;
-        files.push((format!("{commit}:{path}"), text));
+        visit(commit, path, text);
         Ok::<_, String>(())
     });
     drop(input);
@@ -103,11 +126,7 @@ pub(super) fn load(folder: &Path, revision: &str) -> Result<Load, String> {
     if !status.success() {
         return Err(format!("git cat-file failed: {status}"));
     }
-    Ok(load_tmdl(
-        files
-            .iter()
-            .map(|(path, text)| (path.as_str(), text.as_str())),
-    ))
+    Ok(())
 }
 
 fn read_blob(input: &mut impl Write, output: &mut impl BufRead, oid: &str) -> io::Result<String> {

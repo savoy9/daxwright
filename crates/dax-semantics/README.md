@@ -230,6 +230,7 @@ git -C $suite checkout --detach FETCH_HEAD
 ```powershell
 node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql
 node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql -- --lint
+node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql -- --format
 ```
 
 The [adapter](../../tools/check-dax-sql.mjs) uses the pinned suite's own
@@ -238,7 +239,9 @@ measures and complete calendar column groups into TMDL. The
 [example](../dax-cli/examples/check_dax_sql.rs) prints one JSON line per
 query with diagnostics, including the suite ID and Power BI's `accepted`
 flag. The second command reports default lint findings instead of validity
-diagnostics. Compare these lines, not just the counts, across revisions.
+diagnostics. The third also formats each accepted query, reparses it,
+requires an identical second pass and compares the full `check` result
+before and after. Compare these lines, not just the counts, across revisions.
 
 All **7,585 accepted** queries pass `check` without warnings. DaxParse-RS
 v0.5.0 and the binder cleared the [last 16 false refusals](https://github.com/savoy9/DaxParse-RS/issues/61):
