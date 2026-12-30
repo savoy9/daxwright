@@ -268,6 +268,31 @@ fn inline_to_block_uses_model_indentation_and_preserves_properties_and_eof() {
 }
 
 #[test]
+fn explicit_expression_property_promotes_only_when_it_wraps() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("daxlint.yaml"), "format: {line_width: 8}").unwrap();
+    let file = root.join("T.tmdl");
+    let text = "table T\n\tmeasure A\n\t\texpression: \"divide(1,2)\"  \n\t\tformatString: 0\n\tmeasure B\n\t\texpression: \"1+2\"";
+    fs::write(&file, text).unwrap();
+    let report = String::from_utf8(run(root, &[".", "--check"], "", 1).stderr).unwrap();
+    assert!(
+        report.contains("T[A]") && report.contains("T[B]"),
+        "{report}"
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), text);
+    run(root, &["."], "", 0);
+    let expected = text
+        .replace(
+            ": \"divide(1,2)\"",
+            " = ```\n\t\t\t\tDIVIDE (\n\t\t\t\t    1,\n\t\t\t\t    2\n\t\t\t\t)\n\t\t\t\t```",
+        )
+        .replace("\"1+2\"", "\"1 + 2\"");
+    assert_eq!(fs::read_to_string(file).unwrap(), expected);
+    run(root, &[".", "--check"], "", 0);
+}
+
+#[test]
 fn invalid_dax_is_isolated_from_valid_siblings_and_queries() {
     let dir = tempdir().unwrap();
     let root = dir.path();

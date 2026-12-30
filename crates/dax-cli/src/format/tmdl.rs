@@ -143,7 +143,12 @@ fn encode(
     }
     if let Some(value) = node.value() {
         if output.contains('\n') {
-            return Err("cannot write multiple lines to a colon property");
+            let (_, operator) = node.header.operator.ok_or("missing TMDL operator")?;
+            let space = &text[declaration_end(node)..operator.start];
+            let space = if space.is_empty() { " " } else { space };
+            let gap = &text[operator.end..node.header.value.unwrap().span.start];
+            let block = promote(text, node, nodes, output);
+            return Ok(format!("{space}={gap}{block}"));
         }
         if node.header.value.unwrap().text != value {
             return Ok(format!(
@@ -219,7 +224,11 @@ struct Edit {
     replacement: String,
 }
 
-fn range(node: &Node<'_>) -> Option<Range<usize>> {
+fn declaration_end(node: &Node<'_>) -> usize {
+    node.header.name.unwrap_or(node.header.keyword).span.end
+}
+
+fn range(node: &Node<'_>, output: &str) -> Option<Range<usize>> {
     if let Some(block) = &node.block {
         let last = block.lines.last()?;
         let end = if block.fenced {
@@ -230,14 +239,20 @@ fn range(node: &Node<'_>) -> Option<Range<usize>> {
         return Some(block.lines.first()?.span.start..end);
     }
     let span = node.header.value?.span;
-    Some(span.start..span.end)
+    let start = if node.value().is_some() && output.contains('\n') {
+        declaration_end(node)
+    } else {
+        span.start
+    };
+    Some(start..span.end)
 }
 
 fn rewrite(text: &str, nodes: &[&Node<'_>], edits: &[Edit]) -> Option<String> {
     let mut output = String::new();
     let mut start = 0;
     for edit in edits {
-        let span = range(nodes[edit.index])?;
+        let node = nodes[edit.index];
+        let span = range(node, &edit.output)?;
         output.push_str(text.get(start..span.start)?);
         output.push_str(&edit.replacement);
         start = span.end;
@@ -261,13 +276,18 @@ fn rewrite(text: &str, nodes: &[&Node<'_>], edits: &[Edit]) -> Option<String> {
     for edit in edits {
         let before = nodes[edit.index];
         let node = after[edit.index];
-        let a = range(before)?;
-        let mut b = range(node)?;
+        let a = range(before, &edit.output)?;
+        let mut b = range(node, &edit.output)?;
         if before.block.is_none()
             && let Some(block) = &node.block
         {
             let closing = block.closing?;
-            b = node.header.value?.span.start..closing.span.start + closing.text.trim_end().len();
+            let start = if before.value().is_some() {
+                declaration_end(node)
+            } else {
+                node.header.value?.span.start
+            };
+            b = start..closing.span.start + closing.text.trim_end().len();
         }
         if !reads_as(node, &edit.output) || text.get(old..a.start)? != output.get(new..b.start)? {
             return None;

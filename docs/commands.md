@@ -233,7 +233,8 @@ The formatter uses the same DAX bodies as offline `check`, including calculated
 columns and tables, functions, calculation groups, role filters, detail rows,
 KPIs, data coverage and dynamic format strings. Supply the full folder when
 declarations or references span files. Existing blocks stay indented or fenced;
-an inline expression that needs several lines gets a fenced block. Before
+an inline expression that needs several lines gets a fenced block, switching
+an explicit `expression:` to `expression =` if necessary. Before
 replacing a file, `format` rereads each edit and checks that all bytes outside
 the edits match, including M code, descriptions, properties and annotations.
 
