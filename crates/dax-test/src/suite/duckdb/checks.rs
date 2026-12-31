@@ -155,7 +155,10 @@ pub(super) fn inspector<'a>(
                 | SourceKind::CalculationItem
         ) {
             let deps = inspect_time(&body.bindings, text);
-            roots.reason = roots.reason.or(deps.reason);
+            roots.reason = roots
+                .reason
+                .or(deps.reason)
+                .or_else(|| deps.shift.then(|| time::DISCONTIGUOUS.into()));
             roots.measures.extend(deps.measures);
         }
     }
@@ -165,12 +168,20 @@ pub(super) fn inspector<'a>(
         let mut seen = HashSet::new();
         deps.measures.extend_from_slice(&roots.measures);
         deps.reason = deps.reason.or_else(|| roots.reason.clone());
-        while let Some(name) = deps.measures.pop() {
-            if seen.insert(name.clone())
+        while let Some((name, contiguous)) = deps.measures.pop() {
+            if seen.insert((name.clone(), contiguous))
                 && let Some(child) = measures.get(&name)
             {
                 deps.reason = deps.reason.or_else(|| child.reason.clone());
-                deps.measures.extend_from_slice(&child.measures);
+                if child.shift && !contiguous {
+                    deps.reason = Some(time::DISCONTIGUOUS.into());
+                }
+                deps.measures.extend(
+                    child
+                        .measures
+                        .iter()
+                        .map(|(name, safe)| (name.clone(), contiguous && *safe)),
+                );
             }
         }
         Check {

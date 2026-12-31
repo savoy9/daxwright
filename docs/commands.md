@@ -1591,9 +1591,8 @@ daxwright test regression/suite.json --model definition --fixtures regression/fi
 The same version, inputs and `--seed` (default 1) repeat the sequence.
 `patterns` counts attempts, including inputs excluded by model constraints
 before evaluation. Search tries empty, one-row, blank, zero, duplicate, tied,
-unmatched key, out-of-calendar and fractional inputs. It crosses month,
-quarter and year ends, but four rows per table cannot exercise matching
-prior-year periods. Before seeded mixtures it samples up to 16 short string
+unmatched key, out-of-calendar and fractional inputs. Before seeded
+mixtures it samples up to 16 short string
 literals and 48 numbers (including neighbors) from the expressions and
 referenced measures and functions, across compatible columns. The search
 checks types, nullability, uniqueness, sort mappings, relationships and
@@ -1602,7 +1601,16 @@ contiguous date keys on every subset. Use up to
 matching types and unambiguous Import or Direct Lake semantics. Calculated
 tables and columns, calculation groups and complex calendar tags are out.
 
-The total, blank filters and up to three distinct nonblank samples for
+For date expressions, search starts with sparse sales in matching periods
+of 2023 and 2024, including gaps, leap day and quarter and year boundaries.
+It tries single days, March, January through June 15 and the total. For
+example, on March 1, 2024, subtracting 365 days selects March 2, 2023,
+not March 1. A complete date table stays fixed during shrinking: `initialRows`
+counts variable rows only. `fixtures.calendars` stores the years and column
+rules instead of hundreds of rows. Replay expands them before validation
+and Power BI readback counts them against `--max-rows`.
+
+Otherwise the total, blank filters and up to three distinct nonblank samples for
 each of `equiv`'s top three columns are tried separately. Repeat `--column`
 up to four times to replace that selection. Defaults: `--datasets 256`
 (maximum 10000), `--max-queries 4096`, `--max-rows 10000` result rows,

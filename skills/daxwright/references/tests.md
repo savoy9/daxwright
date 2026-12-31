@@ -29,3 +29,5 @@ or use `--additive-over 'Sales[Ticket]'` instead of the second measure when
 the total should add up. Confirm in Power BI with `--confirm local`. Check
 `verdict` and `skipped`; only `confirmed` reproduces both values. Ask which
 version is right before using `--expect left|right --write <new folder>`.
+For date shifts and running totals, inspect the day, month or partial-year
+filter and sparse facts. `fixtures.calendars` restores full years on replay.

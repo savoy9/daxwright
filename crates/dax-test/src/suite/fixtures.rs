@@ -1,12 +1,15 @@
 use super::{ScalarType, Value, scalar_type, validate};
 use crate::compare;
-use dax_contract::{FixtureDefaults, FixtureHeader as Header, FixtureTable as Table};
+use dax_contract::{
+    FixtureCalendar, FixtureDefaults, FixtureHeader as Header, FixtureTable as Table,
+};
 use dax_live::{Dax, Edits, Runner, Sessions, TypedResult};
 use dax_model::{Cardinality, ColumnRef, DataType, Load, PartitionKind};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU16;
 
+pub(super) mod calendar;
 pub(super) mod generate;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -61,6 +64,8 @@ impl Config {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Fixtures {
     tables: Vec<Table>,
+    #[serde(default, skip_serializing)]
+    calendars: BTreeMap<String, FixtureCalendar>,
     #[serde(default)]
     allow_orphans: Vec<String>,
     #[serde(default, skip_serializing)]
@@ -274,6 +279,7 @@ impl Fixtures {
             // Recover its model coordinates without echoing the input.
             invalid_cell(text).unwrap_or_else(|| super::input_error(error))
         })?;
+        data.expand_calendars()?;
         let mut issues = BTreeSet::new();
         data.check(load, &mut issues);
         if issues.is_empty() {

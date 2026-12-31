@@ -601,6 +601,61 @@ def search(model, *args, code=1):
     return reply
 
 
+def period_model(root):
+    model = root / "dated"
+    (model / "tables").mkdir(parents=True)
+    (model / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1604\n")
+    (model / "model.tmdl").write_text(
+        "model Model\n\tculture: en-US\n\tdefaultPowerBIDataSourceVersion: powerBI_V3\n\n"
+        "ref table Dates\nref table Sales\n")
+    (model / "relationships.tmdl").write_text(
+        "relationship SalesDates\n\tfromColumn: Sales.Stamp\n\ttoColumn: Dates.Stamp\n")
+    for name in ("Dates", "Sales"):
+        body = f"table {name}\n"
+        if name == "Dates":
+            body += "\tdataCategory: Time\n"
+        body += "\n\tcolumn Stamp\n\t\tdataType: dateTime\n\t\tsourceColumn: Stamp\n"
+        if name == "Dates":
+            body += "\t\tisKey\n"
+        else:
+            body += """
+	column Qty
+		dataType: int64
+		sourceColumn: Qty
+
+	measure Volume = SUM(Sales[Qty])
+	measure Prior = CALCULATE([Volume], SAMEPERIODLASTYEAR(Dates[Stamp]))
+	measure Fixed = VAR d = MAX(Dates[Stamp]) - 365 RETURN CALCULATE([Volume], Dates[Stamp] = d)
+	measure Running = TOTALYTD([Volume], Dates[Stamp])
+	measure Exclusive = VAR d = MAX(Dates[Stamp]) RETURN CALCULATE([Volume], FILTER(ALL(Dates[Stamp]), Dates[Stamp] < d && YEAR(Dates[Stamp]) = YEAR(d)))
+"""
+        body += f'\n\tpartition {name} = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n'
+        (model / "tables" / f"{name}.tmdl").write_text(body)
+    return model
+
+
+def period_search(root, confirm=False):
+    model = period_model(root)
+    for left, right in [("[Prior]", "[Fixed]"), ("[Running]", "[Exclusive]")]:
+        out = root / left
+        saved = search(model, left, right, "--datasets", "1", "--expect", "left", "--write", out,
+                       *(["--confirm", "local"] if confirm else []))
+        assert saved["written"] and saved["verdict"] == ("confirmed" if confirm else "unconfirmed"), saved
+        hit = saved["finding"]
+        assert "2024-03-01" in hit["filters"][0] and hit["duckdb"][0] != hit["duckdb"][1], hit
+        assert not hit["shrinkIncomplete"] and hit["initialRows"] == 4
+        assert sum(len(t["rows"]) for t in hit["fixtures"]["tables"]) == 1
+        assert hit["fixtures"]["calendars"]["Dates"]["columns"] == ["day"]
+        failed, = run([out / "suite.json", "--model", model, "--fixtures", out / "fixtures.json"], code=1)
+        assert failed["tests"]["cases"][0]["verdict"] == "failed", failed
+    for left, right in [("[Running]", "CALCULATE([Volume], DATESYTD(Dates[Stamp]))"),
+                        ("[Fixed]", "VAR d = MAX(Dates[Stamp]) - 365 RETURN CALCULATE([Volume], FILTER(ALL(Dates[Stamp]), Dates[Stamp] = d))")]:
+        same = search(model, left, right, "--datasets", "4", "--column", "Dates[Stamp]", code=0)
+        assert same["verdict"] == "nothingFound" and same["compared"] == 24, same
+    unsupported = search(model, "[Running]", 'TOTALYTD([Volume], Dates[Stamp], "6/30")', "--datasets", "1")
+    assert unsupported["verdict"] == "inconclusive" and unsupported["refused"], unsupported
+
+
 def counterexamples(root, confirm=False):
     model = search_model(root)
 
@@ -747,6 +802,7 @@ if __name__ == "__main__":
         date_keys(Path(folder))
         mutations(Path(folder))
         counterexamples(Path(folder), "--confirm-local" in sys.argv)
+        period_search(Path(folder), "--confirm-local" in sys.argv)
         library(Path(folder))
         examples = Path(__file__).resolve().parents[1] / "examples"
         run([examples / "sales-tests.json", "--model", examples / "sales.json"])
