@@ -1327,6 +1327,59 @@ to check just that projection. Explicit columns take precedence. Other
 expectation kinds keep their own assertions. Roles, grouping flags and
 lineage are not engine headers; use `dax-interact check` for those.
 
+### Test performance
+
+Add `performance` beside `expect` on a **dev model** case. Use a live
+development model or a [kept Import model](../crates/dax-test/#kept-import-fixtures)
+with representative data. Temporary fixtures (including partial ones),
+DuckDB, expected errors and View As cannot supply these measurements.
+
+```json
+{"cases":[{
+  "id":"units", "kind":"dev model",
+  "input":{"measure":{"name":"[Total Units]"}},
+  "expect":{"value":{"kind":"integer","value":"21"}},
+  "performance":{"cache":"warm","maxScans":1,"maxCallbackScans":0}
+}]}
+```
+
+Run `daxwright test cases.json --desktop 12345 --format summary` or use
+MCP `test` with the same suite. `--check` checks syntax and bindings only.
+After the result matches, Daxwright [profiles](#profile-a-query) the exact
+query three times. Each limit applies to **every** run. `maxScans` counts
+outer storage engine scans, batches and source queries, including cache
+matches. `maxCallbackScans` counts VertiPaq scans containing `CallbackDataID`,
+not individual row callbacks. Both include scans outside the top five.
+
+To compare a rewrite with the deployed version, add
+`"noSlowerThan":"deployed"` inside `performance` and use `--edits definition`
+(MCP `edits: true`). Or supply `"noSlowerThan":{"query":"EVALUATE ROW(\"value\", SUM(Dispatch[Units]))"}`.
+The baseline runs without edits on the same model. It can use a subset
+of the case parameters. Offline checks validate its syntax and parameters;
+the deployed model resolves its names and function signatures at execution.
+Use `equiv` separately to check agreement; the suite checks the candidate's
+answer against `expect`. Fixed millisecond limits aren't supported.
+
+Paired runs reverse order each round. A median total-time difference must
+exceed **both ranges added together and 17 ms**. A slower candidate or an
+exceeded count fails (exit 1). Within noise the comparison is `inconclusive`
+(`notRun`, exit 2 unless a count already failed). A missing run, incomplete
+trace or missing trace permission refuses the run (exit 2), never a pass.
+Read the case message for cache state, limits and measurements. After a
+confirmed trace permission denial, later answers still run, without retrying
+tracing. Matching answers that need performance remain `notRun`; a wrong
+answer still fails. Uncertain cleanup or a lost trace stops the run.
+If Desktop reports unconfirmed trace
+cleanup, run `cleanup` and try `DAXWRIGHT_NO_BINARY_XML=1` explicitly.
+
+`"cache":"warm"` discards one warm-up per version; it doesn't guarantee a
+hit. `"cache":"cold"` also requires **CLI `--clear-cache`**, which clears
+cached results for **everyone using the model** before each measured query.
+It doesn't unload resident columns or clear warm cases. Including the answer,
+a warm case costs five queries, or nine with a baseline. Increase `--max-queries`,
+`--timeout-ms` and `--max-rows` as needed: keep the row cap **above** all
+results combined, including warm-ups.
+
 ### Run expected results over MCP
 
 The CLI accepts `tests/cases.json`; MCP does **not** accept paths.

@@ -2,6 +2,69 @@ use dax_contract::{CommandResult, Outcome, TestSource, TestVerdict};
 use std::{fs, process::Command};
 
 #[test]
+fn performance_requires_a_live_target_and_explicit_cache_permission() {
+    let root = std::env::temp_dir().join(format!("daxwright-performance-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    fs::write(
+        root.join("model.tmdl"),
+        "table T\n\tcolumn K\n\t\tdataType: int64\n",
+    )
+    .unwrap();
+    fs::write(root.join("partial.json"), r#"{"partial":true,"tables":[]}"#).unwrap();
+    let case = serde_json::json!({"id":"total","kind":"dev model","input":{"query":"EVALUATE {SUM(T[K])}"},
+        "expect":{"value":{"kind":"integer","value":"42"}},"performance":{"cache":"cold","maxScans":1}});
+    let run = |case: &serde_json::Value, args: &[&str], code| {
+        fs::write(
+            root.join("suite.json"),
+            serde_json::json!({"cases":[case]}).to_string(),
+        )
+        .unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(&root)
+            .args(["test", "suite.json", "--model", "."])
+            .args(args)
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(output.status.code(), Some(code), "{text}");
+        text
+    };
+    run(&case, &["--check"], 0);
+    assert!(run(&case, &["--desktop", "1"], 2).contains("--clear-cache"));
+    assert!(run(&case, &["--check", "--target", "duckdb"], 2).contains("DuckDB"));
+    let mut fixture = case.clone();
+    fixture["kind"] = "fixture".into();
+    for args in [
+        vec!["--check"],
+        vec!["--check", "--fixtures", "partial.json"],
+    ] {
+        assert!(run(&fixture, &args, 2).contains("temporary or partial fixture"));
+    }
+    let mut timed = case.clone();
+    for invalid in [
+        serde_json::json!({"cache":"warm","maxMs":200}),
+        serde_json::json!({"cache":"warm"}),
+        serde_json::json!({"cache":"warm","noSlowerThan":{"query":"EVALUATE {@missing}"}}),
+        serde_json::json!(null),
+    ] {
+        timed["performance"] = invalid;
+        run(&timed, &["--check"], 2);
+    }
+    timed["performance"] = serde_json::json!({"cache":"warm","noSlowerThan":"deployed"});
+    assert!(run(&timed, &["--desktop", "1"], 2).contains("--edits"));
+    timed["performance"]["noSlowerThan"] = serde_json::json!({"query":"EVALUATE {COUNTROWS(T)}"});
+    run(&timed, &["--check"], 0);
+    assert!(run(&timed, &["--desktop", "1", "--role", "R"], 2).contains("View As"));
+    timed["input"]["query"] = "EVALUATE { @n }".into();
+    timed["parameters"] = serde_json::json!({"n":{"kind":"integer","value":"42"}});
+    timed["performance"]["noSlowerThan"]["query"] = "EVALUATE { [DeployedOnly] }".into();
+    run(&timed, &["--check"], 0);
+    timed["performance"]["noSlowerThan"]["query"] = "EVALUATE {1} EVALUATE {2}".into();
+    run(&timed, &["--check"], 2);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn partial_fixtures_highlight_selected_transitive_reads_even_when_checking_offline() {
     let root = std::env::temp_dir().join(format!("daxwright-partial-{}", std::process::id()));
     fs::create_dir(&root).unwrap();

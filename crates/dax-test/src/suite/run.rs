@@ -1,6 +1,6 @@
 use super::{
-    Case, Catalog, Config, Expect, Fixtures, Provider, Reply, Suite, helper, test_result,
-    validate_rows,
+    Baseline, Case, Catalog, Config, Expect, Fixtures, Performance, ProfileError, Profiler,
+    Provider, Reply, Suite, helper, performance, test_result, validate_rows,
 };
 use dax_contract::{
     Budget, CommandResult, Identity, Outcome, QueryResult, ScalarType, TestKind, TestReport,
@@ -55,6 +55,7 @@ pub struct Run<'a> {
 pub(super) struct Live<'a, 'b> {
     pub(super) runner: &'a mut Runner,
     pub(super) sessions: &'a mut Sessions,
+    version: Option<&'a mut dax_live::Replays>,
     edits: Edits<'b>,
 }
 
@@ -119,6 +120,86 @@ fn a_wrong_expected_value_fails_the_run_and_retains_the_case_id() {
     assert_eq!(tests.cases[0].verdict, TestVerdict::Failed);
 }
 
+#[test]
+fn confirmed_trace_denial_keeps_later_answers_but_never_retries_or_passes_the_suite() {
+    use TestVerdict::*;
+    struct Answers {
+        row: dax_contract::ResultSet,
+        attempts: usize,
+        queries: usize,
+        denied: bool,
+    }
+    impl Provider for Answers {
+        fn query(&mut self, _: &str, _: &Parameters) -> Result<Reply<'_>, String> {
+            self.queries += 1;
+            Ok(Reply::Rows(&self.row, vec![ScalarType::Integer]))
+        }
+        fn profile(
+            &mut self,
+            _: Profiler,
+            _: &str,
+            _: &Performance,
+        ) -> Result<(TestVerdict, String), ProfileError> {
+            self.attempts += 1;
+            if self.denied {
+                Err(ProfileError::TraceDenied("Trace permission denied.".into()))
+            } else {
+                Err(ProfileError::Incomplete("Unconfirmed cleanup.".into()))
+            }
+        }
+    }
+    let mut answers = Answers {
+        row: dax_contract::ResultSet {
+            columns: vec![dax_contract::Column {
+                name: "[Value]".into(),
+                node_id: None,
+            }],
+            rows: vec![vec![Value::Integer(1)]],
+        },
+        attempts: 0,
+        queries: 0,
+        denied: true,
+    };
+    let load = dax_model::load_tmdl([("T.tmdl", "table T\n\tmeasure M = 1\n")]);
+    let suite = Catalog::inline(r#"{"cases":[
+        {"id":"first","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}},"performance":{"cache":"warm","maxScans":0}},
+        {"id":"wrong","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"2"}},"performance":{"cache":"warm","maxScans":0}},
+        {"id":"right","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}}},
+        {"id":"again","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}},"performance":{"cache":"warm","maxScans":0}}
+    ]}"#).unwrap().with_profiling(|_,_,_,_,_| unreachable!(), false).check(&load, &[]).unwrap();
+    let run = |provider: &mut Answers| {
+        let mut report = suite.checked(&load, None);
+        let status = suite
+            .execute(TestKind::DevModel, provider, &BTreeMap::new(), &mut report)
+            .and_then(performance_status);
+        Suite::finish(Runner::new(crate::DEFAULT_BUDGET), status, report)
+    };
+    let result = run(&mut answers);
+    assert_eq!((answers.queries, answers.attempts), (4, 1));
+    assert_eq!(result.outcome.exit_code(), 2);
+    assert!(
+        matches!(result.outcome, Outcome::Refused {reason,..} if reason.contains("trace permission") || reason.contains("Trace permission"))
+    );
+    let cases = result.tests.unwrap().cases;
+    assert_eq!(
+        cases.iter().map(|c| c.verdict).collect::<Vec<_>>(),
+        [NotRun, Failed, Passed, NotRun]
+    );
+    for i in [0, 3] {
+        assert!(
+            cases[i].message.contains("Answer matched")
+                && cases[i].message.contains("trace permission denied")
+        );
+    }
+    answers.denied = false;
+    answers.queries = 0;
+    let result = run(&mut answers);
+    assert_eq!(answers.queries, 1);
+    assert!(
+        matches!(result.outcome, Outcome::Refused {reason,..} if reason.contains("Unconfirmed cleanup"))
+    );
+}
+
 impl Provider for Live<'_, '_> {
     fn query(&mut self, dax: &str, parameters: &Parameters) -> Result<Reply<'_>, String> {
         self.runner.set_parameters(parameters);
@@ -127,6 +208,35 @@ impl Provider for Live<'_, '_> {
             TypedResult::Rows(set, types) => Reply::Rows(set, types),
             TypedResult::Rejected(messages) => Reply::Rejected(messages),
         })
+    }
+
+    fn profile(
+        &mut self,
+        profiler: Profiler,
+        query: &str,
+        performance: &Performance,
+    ) -> Result<(TestVerdict, String), ProfileError> {
+        let candidate = self.runner.prepare(Dax::Query(query), &self.edits)?;
+        let baseline = performance
+            .no_slower_than
+            .as_ref()
+            .map(|baseline| {
+                let text = match baseline {
+                    Baseline::Deployed => query,
+                    Baseline::Query(text) => text,
+                };
+                self.runner.prepare(Dax::Query(text), &Edits::default())
+            })
+            .transpose()?;
+        let result = profiler(self.runner, self.sessions, candidate, baseline, performance);
+        if matches!(result, Err(ProfileError::TraceDenied(_))) {
+            self.runner.profile_remaining()?;
+            self.runner.check_query_budget()?;
+            if let Some(version) = &mut self.version {
+                version.check(self.runner, self.sessions)?;
+            }
+        }
+        result
     }
 }
 
@@ -178,6 +288,7 @@ impl Run<'_> {
                     work(&mut Live {
                         runner,
                         sessions,
+                        version: None,
                         edits,
                     })?;
                     schema.finish(runner, sessions)
@@ -283,10 +394,7 @@ impl Suite {
         edits: Option<&Load>,
         budget: Budget,
     ) -> Result<CommandResult, String> {
-        let catalog: Catalog = serde_json::from_str(text).map_err(|e| {
-            format!("Invalid test suite at line {}, column {}. Supply a cases array in CLI suite format.", e.line(), e.column())
-        })?;
-        catalog.run_existing(selected, target, edits, budget)
+        Catalog::inline(text)?.run_existing(selected, target, edits, budget)
     }
 }
 
@@ -343,6 +451,12 @@ fn edited_cases_bind_before_the_connection_is_opened() {
 }
 
 impl Catalog {
+    pub fn inline(text: &str) -> Result<Self, String> {
+        serde_json::from_str(text).map_err(|e| {
+            format!("Invalid test suite at line {}, column {}. Supply a cases array in CLI suite format.", e.line(), e.column())
+        })
+    }
+
     fn select_existing(mut self, selected: &[String]) -> Result<Self, String> {
         self.validate_ids(selected)?;
         if !selected.is_empty() {
@@ -363,6 +477,15 @@ impl Catalog {
         budget: Budget,
     ) -> Result<CommandResult, String> {
         let catalog = self.select_existing(selected)?;
+        let trace = performance::tracing(
+            catalog
+                .cases
+                .iter()
+                .filter_map(|c| Some((c.id.as_str(), c.performance.as_ref()?))),
+            catalog.profiling,
+            edits.is_some(),
+        )?;
+        let target = if trace { target.for_tracing() } else { target };
         let mut unsupported = false;
         let mut report = TestReport {
             fixture_defaults: None,
@@ -406,39 +529,44 @@ impl Catalog {
                 },
                 None => Binding::Deployed(catalog),
             };
-            runner.with_model(
-                target,
-                edits.is_some(),
-                CHANGED,
-                |runner, sessions, live, _| {
-                    let visible_only = live.visible_only();
-                    let (suite, edits) = match binding {
-                        Binding::Edited(suite, folder) => (suite, Edits::between(&live, folder)?),
-                        Binding::Deployed(catalog) => (
-                            catalog.bind(
-                                &Load {
-                                    model: live.model,
-                                    diagnostics: vec![],
-                                },
-                                &[],
-                                visible_only,
-                            )?,
-                            Edits::default(),
-                        ),
-                    };
-                    report.injected_definitions = edits.definition_count();
-                    suite.execute(
-                        TestKind::DevModel,
-                        &mut Live {
-                            runner,
-                            sessions,
-                            edits,
-                        },
-                        &BTreeMap::new(),
-                        &mut report,
-                    )
-                },
-            )
+            runner
+                .with_model(
+                    target,
+                    edits.is_some(),
+                    CHANGED,
+                    |runner, sessions, live, version| {
+                        let visible_only = live.visible_only();
+                        let (suite, edits) = match binding {
+                            Binding::Edited(suite, folder) => {
+                                (suite, Edits::between(&live, folder)?)
+                            }
+                            Binding::Deployed(catalog) => (
+                                catalog.bind(
+                                    &Load {
+                                        model: live.model,
+                                        diagnostics: vec![],
+                                    },
+                                    &[],
+                                    visible_only,
+                                )?,
+                                Edits::default(),
+                            ),
+                        };
+                        report.injected_definitions = edits.definition_count();
+                        suite.execute(
+                            TestKind::DevModel,
+                            &mut Live {
+                                runner,
+                                sessions,
+                                version: Some(version),
+                                edits,
+                            },
+                            &BTreeMap::new(),
+                            &mut report,
+                        )
+                    },
+                )
+                .and_then(performance_status)
         };
         Ok(Suite::finish(runner, status, report))
     }
@@ -463,6 +591,17 @@ impl Suite {
     ) -> Result<(CommandResult, Option<Snapshot>), String> {
         use TestVerdict::*;
         let config = request.config;
+        self.check_target(config.target)?;
+        let trace = performance::tracing(
+            self.cases
+                .iter()
+                .filter_map(|c| Some((c.id.as_str(), c.performance.as_ref()?))),
+            self.profiling,
+            request.edits.is_some(),
+        )?;
+        if trace && (!request.identity.roles.is_empty() || request.identity.user.is_some()) {
+            return Err("Engine traces are unavailable under View As.".into());
+        }
         let mode = &request.mode;
         let mut baselines = BTreeMap::new();
         let mut snapshots = 0;
@@ -522,6 +661,7 @@ impl Suite {
             request.with_fixture(&mut runner, |provider| {
                 report.injected_definitions = provider.edits.definition_count();
                 self.execute(TestKind::Fixture, provider, &baselines, &mut report)
+                    .map(|_| ())
             })
         } else {
             Ok(())
@@ -539,8 +679,9 @@ impl Suite {
             let target = target
                 .view_as(request.identity.roles, request.identity.user)
                 .cancellable(request.cancellation);
+            let target = if trace { target.for_tracing() } else { target };
             status = if let Some(folder) = comparison_model(request.base, request.edits) {
-                runner.with_model(target, true, CHANGED, |runner, sessions, live, _| {
+                runner.with_model(target, true, CHANGED, |runner, sessions, live, version| {
                     let edits = Edits::between(&live, folder)?;
                     if request.edits.is_none() && edits.definition_count() != 0 {
                         return Err("The deployed definitions differ from the model with measure families. Use --edits to preview changes.".into());
@@ -551,6 +692,7 @@ impl Suite {
                         &mut Live {
                             runner,
                             sessions,
+                            version: Some(version),
                             edits,
                         },
                         &baselines,
@@ -559,18 +701,26 @@ impl Suite {
                 })
             } else {
                 runner.with_connection(target, |runner, sessions| {
-                    self.execute(
+                    let mut version = trace
+                        .then(|| runner.replays(sessions, CHANGED))
+                        .transpose()?;
+                    let denied = self.execute(
                         TestKind::DevModel,
                         &mut Live {
                             runner,
                             sessions,
+                            version: version.as_mut(),
                             edits: Edits::default(),
                         },
                         &baselines,
                         &mut report,
-                    )
+                    )?;
+                    if let Some(version) = version {
+                        version.finish(runner, sessions)?;
+                    }
+                    Ok(denied)
                 })
-            };
+            }.and_then(performance_status);
         }
         let mut result = Self::finish(runner, status, report);
         let report = result.tests.as_mut().unwrap();
@@ -667,7 +817,8 @@ impl Suite {
         provider: &mut dyn Provider,
         baselines: &BTreeMap<usize, &[Vec<Value>]>,
         report: &mut TestReport,
-    ) -> Result<(), String> {
+    ) -> Result<Option<String>, String> {
+        let mut denied = None;
         let offset = report
             .cases
             .iter()
@@ -688,6 +839,42 @@ impl Suite {
                 .query(&case.query, &case.parameters)
                 .map_err(|e| format!("{}: {e}", case.id))?;
             let mut result = case.assess(reply, baselines.get(&i).copied())?;
+            if let Some(performance) = &case.performance
+                && matches!(result.verdict, TestVerdict::Passed | TestVerdict::Recorded)
+            {
+                let profiler = self
+                    .profiling
+                    .ok_or("Performance requires tracing.")?
+                    .profiler;
+                let cache = performance.cache_name();
+                if denied.is_none() {
+                    match provider.profile(profiler, &case.query, performance) {
+                        Ok((verdict, message)) => {
+                            if verdict != TestVerdict::Passed {
+                                result.verdict = verdict;
+                            }
+                            result
+                                .message
+                                .push_str(&format!(" {cache} cache: {message}"));
+                        }
+                        Err(ProfileError::TraceDenied(reason)) => {
+                            denied = Some(format!("{} ({cache} cache): {reason}", case.id));
+                        }
+                        Err(ProfileError::Incomplete(reason)) => {
+                            report.cases[i] = case.result(TestVerdict::NotRun, &format!(
+                            "{cache} cache: performance measurement incomplete. Check trace permissions, query and budget limits, and trace cleanup in private JSON diagnostics."
+                        ));
+                            return Err(format!("{} ({cache} cache): {reason}", case.id));
+                        }
+                    }
+                }
+                if denied.is_some() {
+                    result.verdict = TestVerdict::NotRun;
+                    result.message = format!(
+                        "Answer matched. {cache} cache: performance not measured; trace permission denied."
+                    );
+                }
+            }
             if result.verdict != TestVerdict::NotRun {
                 result.query = Some(query);
             }
@@ -697,6 +884,11 @@ impl Suite {
             }
             report.cases[i] = result;
         }
-        Ok(())
+        Ok(denied)
     }
+}
+
+// Defer a confirmed refusal until the closing model and catalog checks finish.
+fn performance_status(denied: Option<String>) -> Result<(), String> {
+    denied.map_or(Ok(()), Err)
 }

@@ -226,7 +226,7 @@ fn run(
         if !seen.insert(flag.as_str()) && !matches!(flag.as_str(), "--case" | "--role") {
             return Err(format!("Duplicate option: {flag}."));
         }
-        if matches!(flag.as_str(), "--check" | "--project") {
+        if matches!(flag.as_str(), "--check" | "--project" | "--clear-cache") {
             continue;
         }
         let [value, tail @ ..] = args else {
@@ -327,14 +327,17 @@ fn run(
     let catalog = || {
         let resolve = |name: &str| query_path(suite, name);
         let text = read(suite)?;
-        if seen.contains("--project") {
+        let catalog = if seen.contains("--project") {
             let mut project = crate::project::Project::discover()?;
             Catalog::with_resolver(&text, |name, parameters, inherit| {
                 project.explicit(&resolve(name)?)?.case(parameters, inherit)
             })
         } else {
             Catalog::with_files(&text, |name| super::read_query(&resolve(name)?))
-        }
+        }?;
+        Ok::<_, String>(
+            catalog.with_profiling(dax_profile::test_case, seen.contains("--clear-cache")),
+        )
     };
     let Some(path) = folder.or(edits) else {
         if duck
@@ -376,6 +379,7 @@ fn run(
         .map(|path| Fixtures::parse(&read(path)?, &base).map_err(|e| format!("{path}: {e}")))
         .transpose()?;
     let suite = catalog()?.check(load, &selected)?;
+    suite.check_target(config.target)?;
     if recipe && (suite.needs_fixtures() || edits.is_some()) {
         return Err(
             "Use a recipe only for dev model cases without edits or temporary fixtures.".into(),

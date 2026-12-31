@@ -316,17 +316,24 @@ impl<'a> ReferenceIndex<'a> {
             }
             Err(reason) => Some(reason),
         };
-        self.tests.insert(
-            key,
-            SuggestedTest {
-                suite: suite.into(),
-                id: id.into(),
-                direct: false,
-                references: Vec::new(),
-                not_analysed: not_analysed.or(input_error),
-                changed_file,
-            },
-        );
+        // An answer query and its performance baseline share one suggestion.
+        let test = self.tests.entry(key).or_insert_with(|| SuggestedTest {
+            suite: suite.into(),
+            id: id.into(),
+            direct: false,
+            references: Vec::new(),
+            not_analysed: None,
+            changed_file: None,
+        });
+        if let Some(reason) = not_analysed.or(input_error) {
+            match &mut test.not_analysed {
+                Some(previous) => previous.push_str(&format!("; {reason}")),
+                None => test.not_analysed = Some(reason),
+            }
+        }
+        if changed_file.is_some() {
+            test.changed_file = changed_file;
+        }
     }
 
     fn add_statement(&mut self, owner: Object, text: &str) -> Bindings {

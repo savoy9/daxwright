@@ -1,6 +1,7 @@
 use crate::measure::CLASSES;
 use dax_contract::profile::TraceCleanup;
 use dax_live::{Cancellation, Runner};
+use dax_test::suite::ProfileError;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -74,7 +75,7 @@ pub fn traced<T>(
     connection: &mut Connection,
     cancellation: &Cancellation,
     run: impl FnOnce(&mut Runner, &mut Connection, &mut Trace) -> Result<T, String>,
-) -> Result<T, String> {
+) -> Result<T, ProfileError> {
     let dir = directory()?;
     runner.profile_remaining()?;
     let deadline = runner.deadline();
@@ -93,7 +94,10 @@ pub fn traced<T>(
     let lease = saved.lock().unwrap().take();
     let mut trace = match started {
         Ok(trace) => trace,
-        Err(error) => return Err(startup_failure(runner, lease, error)),
+        Err(Error::TraceCreateRefused(engine)) => {
+            return Err(create_refused(lease, engine));
+        }
+        Err(error) => return Err(startup_failure(runner, lease, error).into()),
     };
     let result = runner
         .profile_remaining()
@@ -101,23 +105,22 @@ pub fn traced<T>(
     // The trace has an independent stop handle, even if Cancel made the
     // query connection unusable. Stop it even when startup raced cancellation.
     let stopped = trace.stop_until(deadline);
-    release(lease.ok_or(STATE)?, stopped)?;
-    result
+    release(lease.ok_or_else(|| STATE.to_owned())?, stopped)?;
+    result.map_err(ProfileError::from)
 }
 
-fn create_refused(lease: Option<Lease>, engine: impl std::fmt::Display) -> String {
-    let mut reason = format!("Trace startup failed: {engine} {ACCESS}");
+fn create_refused(lease: Option<Lease>, engine: impl std::fmt::Display) -> ProfileError {
+    let reason = format!("Trace permission denied: {engine} {ACCESS}");
     if let Some(lease) = lease
         && lease.forget().is_err()
     {
-        reason.push_str(&format!(" {STATE}"));
+        return ProfileError::Incomplete(format!("{reason} {STATE}"));
     }
-    reason
+    ProfileError::TraceDenied(reason)
 }
 
 fn startup_failure(runner: &Runner, lease: Option<Lease>, error: Error) -> String {
     match error {
-        Error::TraceCreateRefused(engine) => create_refused(lease, engine),
         Error::TraceCancelled { trace_id: None } | Error::TraceDeadline { trace_id: None } => {
             if let Some(lease) = lease
                 && lease.forget().is_err()
@@ -271,7 +274,11 @@ mod tests {
             assert!(reason.contains("cancelled") && !reason.contains("cleanup"));
         }
         let lease = Lease::create(&dir, &id).unwrap();
-        let reason = create_refused(Some(lease), "Access denied (0x80070005)");
+        let ProfileError::TraceDenied(reason) =
+            create_refused(Some(lease), "Access denied (0x80070005)")
+        else {
+            panic!("expected confirmed refusal")
+        };
         assert!(reason.contains(ACCESS));
         assert!(reason.contains("Access denied (0x80070005)"));
         assert!(!reason.contains("cleanup"));

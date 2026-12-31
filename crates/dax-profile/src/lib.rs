@@ -2,6 +2,8 @@
 //! storage queries; never return replay DAX, cells or raw trace events.
 mod measure;
 mod ownership;
+mod performance;
+pub use performance::test_case;
 mod query;
 mod series;
 mod summary;
@@ -55,18 +57,26 @@ pub struct Request<'a> {
 const REJECTED_OUTPUT: &str =
     "Engine rejected the query without this output. Check dependent expressions and ordering.";
 
+struct Timing {
+    runs: u32,
+    cache: Cache,
+    details: bool,
+    rank: bool,
+    check_results: bool,
+}
+
 fn time_queries(
     runner: &mut Runner,
     connection: &mut Connection,
     plan: query::Prepared<'_>,
-    request: &Request<'_>,
+    request: Timing,
     cancellation: &Cancellation,
-) -> Result<(Profile, bool), String> {
+) -> Result<(Profile, bool), dax_test::suite::ProfileError> {
     let query::Prepared {
         versions,
         mut columns,
     } = plan;
-    let rank = matches!(request.comparison, Comparison::Rank);
+    let rank = request.rank;
     let mut profile = Profile {
         cache_policy: match request.cache {
             Cache::Warm => "Warm: one discarded warm-up per version, then no cache clears. Cache hits are not guaranteed.",
@@ -94,7 +104,7 @@ fn time_queries(
         }
         queries.push((index, q));
     }
-    let mut comparable = matches!(request.comparison, Comparison::Equiv { .. });
+    let mut comparable = request.check_results;
     let mut first: Option<Vec<Rowset>> = None;
     ownership::traced(
         runner,
@@ -352,8 +362,16 @@ pub fn profile_with_cache(
                 model.as_ref(),
                 rank_versions(budget.queries, warm, request.runs),
             )?;
+            let timing = Timing {
+                runs: request.runs,
+                cache: request.cache,
+                details: request.details,
+                rank: matches!(request.comparison, Comparison::Rank),
+                check_results: matches!(request.comparison, Comparison::Equiv { .. }),
+            };
             let (profile, comparable) =
-                time_queries(runner, connection, plan, &request, &cancellation)?;
+                time_queries(runner, connection, plan, timing, &cancellation)
+                    .map_err(dax_test::suite::ProfileError::reason)?;
             let comparison =
                 if check_hint && comparable && saving_above_noise(&profile) == Some(true) {
                     let mut execution = Execution::from(target).cancellable(cancellation.clone());
