@@ -45,6 +45,45 @@ fn clean(b: &Bindings, text: &str) {
 }
 
 #[test]
+fn model_function_projections_keep_lineage_but_aliases_belong_to_the_call() {
+    let load = load_tmdl([(
+        "model.tmdl",
+        "table T\n\tcolumn A\n\
+         function 'Local.Rows' = () => VAR src = T RETURN SELECTCOLUMNS(src, [A], \"@Extra\", 1)\n\
+         function 'Local.More' = () => ADDCOLUMNS(Local.Rows(), \"@Next\", [@Extra])\n",
+    )]);
+    let text = "SUMX(local.more(), [A] + [@Extra] + [@Next])";
+    let b = bind_expression(&load.model, text);
+    clean(&b, text);
+    assert_eq!(
+        refs(&b, text, "[A]"),
+        [&Target::Column {
+            table: "T".into(),
+            name: "A".into()
+        }]
+    );
+    for token in ["[@Extra]", "[@Next]"] {
+        let Target::QueryColumn(id) = refs(&b, text, token)[0] else {
+            panic!("{token}")
+        };
+        assert_eq!(b.syntax.trimmed_span(*id).text(text), "local.more()");
+    }
+}
+
+#[test]
+fn query_functions_follow_forward_declarations_and_shadow_model_functions() {
+    let text = r#"DEFINE FUNCTION Local.Rows = () => Math.Net()
+        FUNCTION Math.Net = () => ROW("@Val", 1)
+        EVALUATE { SUMX(Local.Rows(), [@Val]) }"#;
+    clean(&bind_query(&model(), text), text);
+    let typo = text.replace("[@Val]", "[@Vla]");
+    assert_eq!(
+        bind_query(&model(), &typo).diagnostics[0].code,
+        "unknown-member"
+    );
+}
+
+#[test]
 fn min_max_overloads_bind_columns_and_scalars_separately() {
     let text = "DEFINE TABLE T = ROW(\"n\",2) MEASURE T[Units] = 11 MEASURE Dispatch[Test] = MAX([Units])+MIN([Units])+MAX([Units],0)+MIN(0,[Units]) EVALUATE { [Test] }";
     let b = bind_query(&model(), text);

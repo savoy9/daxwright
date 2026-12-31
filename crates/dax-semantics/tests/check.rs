@@ -42,6 +42,77 @@ fn function_defaults_apply_by_position_not_by_number_of_required_parameters() {
 }
 
 #[test]
+fn fixed_function_outputs_are_checked_like_inline_tables() {
+    for (table, column) in [
+        (r#"SELECTCOLUMNS(T, "@Val", T[A])"#, "@Val"),
+        (r#"ADDCOLUMNS(T, "@Val", T[A])"#, "@Val"),
+        (r#"SUMMARIZECOLUMNS(T[A], "@Val", COUNTROWS(T))"#, "@Val"),
+        ("T", "A"),
+    ] {
+        let text = format!(
+            "table T\n\tcolumn A\n\tmeasure ViaFunction = SUMX(Local.Rows(), [@Vla])\n\
+             function 'Local.Rows' = () => {table}\n"
+        );
+        let load = load_tmdl([("model.tmdl", text.as_str())]);
+        assert!(!load.has_errors(), "{:?}", load.diagnostics);
+        let result = check(&load, Input::Model);
+        assert_eq!(result.outcome.exit_code(), 2, "{table}: {result:?}");
+        assert_eq!(result.diagnostics[0].code, "unknown-member");
+        let text = text.replace("@Vla", column);
+        let load = load_tmdl([("model.tmdl", text.as_str())]);
+        let result = check(&load, Input::Model);
+        assert!(result.diagnostics.is_empty(), "{table}: {result:?}");
+        let index = dax_semantics::impact::ReferenceIndex::new(&load.model);
+        let root = dax_semantics::impact::select(&load.model, "T[A]").unwrap();
+        let report = index.dependents(&[root]);
+        assert!(report.not_analysed.is_empty(), "{table}: {report:?}");
+        let caller = report
+            .dependents
+            .iter()
+            .find(|d| d.object.name == "ViaFunction")
+            .unwrap();
+        assert_eq!(caller.direct, column == "A");
+    }
+}
+
+#[test]
+fn unknown_function_columns_are_disclosed_at_the_use_without_refusing() {
+    let load = load_tmdl([(
+        "functions.tmdl",
+        "function 'Local.Pass' = (src : TABLE) => src\n\
+         function 'Local.Loop' = () => Local.Loop()\n",
+    )]);
+    for (expr, column) in [
+        ("SUMX(Local.Pass({1}), [Value])", "[Value]"),
+        ("SUMX(Local.Loop(), [Maybe])", "[Maybe]"),
+        ("SUMX(FILTER(Local.Pass({1}), TRUE()), [Maybe])", "[Maybe]"),
+    ] {
+        let result = check(&load, Input::Expression(expr));
+        assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+        assert_eq!(result.diagnostics.len(), 1, "{result:?}");
+        let d = &result.diagnostics[0];
+        assert_eq!(d.code, "unchecked-column");
+        assert_eq!(d.severity, Severity::Warning);
+        assert_eq!(&expr[d.span.start as usize..d.span.end as usize], column);
+    }
+    let query = "DEFINE TABLE X = Local.Pass({1}) EVALUATE { SUMX(X, X[Value]) }";
+    let result = check(&load, Input::Query(query));
+    assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    assert_eq!(result.diagnostics[0].code, "unchecked-column");
+}
+
+#[test]
+fn column_parameters_do_not_close_a_grouping_shape() {
+    let load = load_tmdl([("model.tmdl", "table T\n\tcolumn A\n")]);
+    let query = r#"DEFINE FUNCTION Local.Groups = (col : COLUMNREF) => SUMMARIZECOLUMNS(col, "@N", 1)
+        EVALUATE { SUMX(Local.Groups(T[A]), [A] + [@N]) }"#;
+    let result = check(&load, Input::Query(query));
+    assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    assert_eq!(result.diagnostics.len(), 1, "{result:?}");
+    assert_eq!(result.diagnostics[0].code, "unchecked-column");
+}
+
+#[test]
 fn a_damaged_function_definition_does_not_supply_an_arity() {
     let load = load_tmdl([("functions.tmdl", "function 'Local.F' = (a, ) => a\n")]);
     let result = check(&load, Input::Expression("Local.F()"));

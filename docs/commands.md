@@ -77,7 +77,14 @@ have a separate names-only gate.
 `DEFINE` function. A default makes that position optional. For example,
 `(a = 1, b) => a + b` accepts `(, 2)` but not `(2)` or `(2, )`.
 `unchecked-function` means the declaration was found but its signature
-couldn't be read. Argument types and returned columns aren't inferred.
+couldn't be read. Argument types aren't checked.
+
+`check` uses the columns a model or `DEFINE` function returns when its
+body fixes their names. For example, if `Local.Rows()` returns
+`SELECTCOLUMNS(T, "@Val", T[A])`, `SUMX(Local.Rows(), [@Vla])` reports
+`unknown-member` (exit 2). If a column might come from a table argument
+or another unknown result, `unchecked-column` marks the reference as
+unverified. This warning alone doesn't change the exit code.
 
 Replace the folder with one live source. Use the local Desktop instance's port and your Windows sign-in, or a full XMLA workspace URL and model name with your existing `az login`. The service needs XMLA capacity. `check` only reads metadata; it never executes the supplied DAX, changes or refreshes the model.
 
@@ -682,6 +689,11 @@ each side's `notAnalysed` for locations and reasons. Known references in a
 partially bound body still count. An unreadable folder or incomplete TMDL
 refuses the analysis (exit 2); no missing match means "unaffected" in
 either case.
+
+A model column passed through a function keeps its identity. A named
+addition such as `"@Val", T[A]` belongs to the result: the caller depends
+on the function, which in turn references `T[A]`. Unchecked columns still
+appear in `notAnalysed`.
 
 ## Rename an object
 
