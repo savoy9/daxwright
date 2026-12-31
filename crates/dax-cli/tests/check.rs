@@ -161,14 +161,22 @@ fn single_file_models_use_expression_offsets_and_remain_read_only() {
     )
     .unwrap();
     run(&["lint", ".", "--stats", "one.BIM"], 2);
-    let result = run(&["lint", ".", "--stats", "partial.vpax"], 1);
-    assert!(
-        result["reason"]
-            .as_str()
-            .unwrap()
-            .contains("large-table-iterator was not evaluated")
-    );
-    assert!(!result["reason"].as_str().unwrap().contains("Model.bim"));
+    run(&["lint", ".", "--stats", "absent.vpax"], 2);
+    for args in [
+        &["lint", "."][..],
+        &["lint", ".", "--stats", "partial.vpax"],
+    ] {
+        let result = run(args, 0);
+        let notice = &result["diagnostics"][0];
+        assert_eq!(notice["severity"], "info");
+        assert!(
+            notice["message"]
+                .as_str()
+                .unwrap()
+                .contains("large-table-iterator was not evaluated")
+        );
+        assert!(notice["message"].as_str().unwrap().contains("first: Sale"));
+    }
 }
 
 #[test]

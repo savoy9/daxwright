@@ -1,5 +1,5 @@
 use crate::{Body, Rules, Run, rules::unwrap};
-use dax_contract::Diagnostic;
+use dax_contract::{Diagnostic, Severity, Source, SourceSpan};
 use dax_core::NodeId;
 use dax_model::Model;
 use dax_semantics::{Iteration, Target, lookup};
@@ -11,7 +11,7 @@ const COLUMN: &str = "high-cardinality-iterator";
 #[derive(Default)]
 pub(super) struct Stats {
     pub enabled: bool,
-    pub missing: BTreeMap<&'static str, String>,
+    pub missing: BTreeMap<&'static str, Option<String>>,
     sizes: HashMap<usize, u64>,
 }
 
@@ -32,17 +32,24 @@ impl Stats {
                     }
                 })
             }) {
-                stats.missing.insert(
-                    rule,
-                    format!("{rule} was not evaluated: no matching VPAX statistics."),
-                );
+                stats.missing.insert(rule, None);
             }
         }
         stats
     }
 
-    pub fn reasons(&self) -> impl Iterator<Item = &str> {
-        self.missing.values().map(String::as_str)
+    pub fn notices(&self) -> impl Iterator<Item = Diagnostic> + '_ {
+        self.missing.iter().map(|(rule, input)| Diagnostic {
+            code: "missing-statistics".into(),
+            severity: Severity::Info,
+            span: SourceSpan { source: Source::LintConfig, start: 0, end: 0 },
+            location: None,
+            message: match input {
+                Some(first) => format!("{rule} was not evaluated for inputs without matching VPAX statistics (first: {first})."),
+                None => format!("{rule} was not evaluated: no matching VPAX statistics."),
+            },
+            fix: None,
+        })
     }
 
     pub fn rank(&self, diagnostics: &mut Vec<Diagnostic>) {
@@ -98,9 +105,11 @@ impl Run<'_> {
         }
         let at = tree.trimmed_span(input);
         let Some(fact) = fact else {
-            self.stats.missing.entry(rule).or_insert_with(|| format!(
-                "{rule} was not evaluated for some inputs (first: {}): no matching VPAX {unit}.", at.text(body.text)
-            ));
+            self.stats
+                .missing
+                .entry(rule)
+                .or_default()
+                .get_or_insert_with(|| at.text(body.text).to_owned());
             return;
         };
         let limit = self.config.rules[rule].limit.unwrap();

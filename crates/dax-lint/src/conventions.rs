@@ -1,8 +1,36 @@
 use crate::{Body, Run, rules::unwrap};
 use dax_core::{NodeId, NodeKind as N, SourceKind, TextSpan, TokenKind as K};
-use dax_semantics::Target;
+use dax_semantics::{Kind, Return, Target, lookup};
 
 impl Body<'_> {
+    // A column passed by reference (SUM, SELECTEDVALUE, one-argument MAX)
+    // isn't a value read from the predicate's current row.
+    fn reads_row_column(&self, id: NodeId) -> bool {
+        let b = self.bindings;
+        let tree = &b.syntax;
+        let mut pending = vec![id];
+        while let Some(n) = pending.pop() {
+            if matches!(b.target(n), Some(Target::Column { .. })) {
+                return true;
+            }
+            if let Some(Target::Builtin(name)) = b.target(n)
+                && let Some(function) = lookup(name)
+            {
+                let count = tree.argument_slots(n).count();
+                for (i, arg) in tree.argument_slots(n).enumerate() {
+                    match function.argument(i, count).map(|a| a.kind) {
+                        Some(Kind::Column) => continue,
+                        Some(Kind::ColumnOrScalar) if count == 1 => continue,
+                        _ => pending.extend(arg),
+                    }
+                }
+            } else {
+                pending.extend(tree.children(n).iter().filter_map(|child| child.node()));
+            }
+        }
+        false
+    }
+
     pub(super) fn in_measure(&self, id: NodeId) -> bool {
         let tree = &self.bindings.syntax;
         self.kind == SourceKind::Measure
@@ -120,10 +148,8 @@ impl Run<'_> {
         } else if !(matches!(
             kind,
             N::BinaryExpression | N::MembershipExpression | N::PrefixUnaryExpression
-        ) || matches!(
-            b.target(id),
-            Some(Target::Builtin("NOT" | "ISBLANK" | "AND" | "OR"))
-        )) || !tree.descendant_nodes(id, false).any(column)
+        ) || matches!(b.target(id), Some(Target::Builtin(name)) if lookup(name).is_some_and(|f| f.returns == Return::Scalar)))
+            || !body.reads_row_column(id)
         {
             return;
         }
@@ -135,8 +161,9 @@ impl Run<'_> {
             ) {
                 let left = unwrap(tree, parts[0].node().unwrap());
                 let right = unwrap(tree, parts[2].node().unwrap());
-                let scalar = |n| !column(n) && !tree.descendant_nodes(n, false).any(column);
-                if (column(left) && scalar(right)) || (column(right) && scalar(left)) {
+                if (column(left) && !body.reads_row_column(right))
+                    || (column(right) && !body.reads_row_column(left))
+                {
                     return;
                 }
             }

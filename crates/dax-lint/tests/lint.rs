@@ -34,9 +34,23 @@ fn size_rules_rank_dated_evidence_and_never_guess_missing_counts() {
     let dax = "SUMX(VALUES(Sales[K]), [Revenue]) + SUMX(Sales, Sales[Amount]) + SUMX('Año', 1) + SUMX(DISTINCT(Sales[Amount]), [Revenue])";
     let lint = |load: &dax_model::Load| rules.lint(load, Input::Expression(dax), Path::new(""));
     let no_stats = lint(&load);
-    assert!(matches!(no_stats.outcome, Outcome::Degraded { reason, .. }
-        if reason.contains("large-table-iterator was not evaluated") && reason.contains("high-cardinality-iterator was not evaluated")));
-    assert!(no_stats.diagnostics.is_empty());
+    assert_eq!(no_stats.outcome.exit_code(), 0);
+    assert_eq!(no_stats.diagnostics.len(), 2);
+    assert!(
+        no_stats
+            .diagnostics
+            .iter()
+            .all(|d| d.severity == Severity::Info && d.code == "missing-statistics")
+    );
+    assert!(no_stats.diagnostics.iter().any(|d| {
+        d.message.contains("large-table-iterator was not evaluated")
+            && d.message.contains("first: Sales")
+    }));
+    assert!(no_stats.diagnostics.iter().any(|d| {
+        d.message
+            .contains("high-cardinality-iterator was not evaluated")
+            && d.message.contains("VALUES(Sales[K])")
+    }));
     let metadata = r#"{"ExtractionDate":"2026-01-02","Tables":[
         {"TableName":"Sales","RowsCount":100,"Columns":[
           {"ColumnName":"K","ColumnCardinality":11},{"ColumnName":"Amount","ColumnCardinality":10}]},
@@ -70,9 +84,19 @@ fn size_rules_rank_dated_evidence_and_never_guess_missing_counts() {
         .replace("Amount", "Renamed");
     load.model.attach_stats(export(&changed));
     let partial = lint(&load);
-    assert_eq!(partial.diagnostics.len(), 2);
-    assert!(matches!(partial.outcome, Outcome::Degraded { reason, .. }
-        if reason.contains("Año") && reason.contains("Sales[Amount]")));
+    assert_eq!(partial.outcome.exit_code(), 0);
+    assert_eq!(partial.diagnostics.len(), 4);
+    assert_eq!(&partial.diagnostics[..2], known.diagnostics.as_slice());
+    assert!(
+        partial.diagnostics[2..]
+            .iter()
+            .any(|d| d.message.contains("Año"))
+    );
+    assert!(
+        partial.diagnostics[2..]
+            .iter()
+            .any(|d| d.message.contains("Sales[Amount]"))
+    );
     assert!(
         !load
             .model
@@ -111,14 +135,18 @@ fn undated_stats_do_not_hide_an_error_or_mark_an_unchecked_ignore_unused() {
         Input::Query("EVALUATE TOPN(1, Sales, Sales[K]) ORDER BY Sales[K]"),
         Path::new(""),
     );
-    assert!(
-        matches!(result.outcome, Outcome::Refused { reason, .. } if reason.contains("high-cardinality-iterator was not evaluated"))
-    );
-    assert_eq!(result.diagnostics.len(), 1);
+    assert_eq!(result.outcome.exit_code(), 2);
+    assert_eq!(result.diagnostics.len(), 2);
     assert!(result.diagnostics[0].message.contains("date unknown"));
+    assert!(
+        result.diagnostics[1]
+            .message
+            .contains("high-cardinality-iterator was not evaluated")
+    );
     let result = rules.lint(&load, Input::Model, Path::new(""));
-    assert_eq!(result.outcome.exit_code(), 1);
-    assert!(result.diagnostics.is_empty());
+    assert_eq!(result.outcome.exit_code(), 0);
+    assert_eq!(result.diagnostics.len(), 1);
+    assert_eq!(result.diagnostics[0].code, "missing-statistics");
 }
 
 #[test]
@@ -944,15 +972,34 @@ fn prefix_and_return_conventions_work_together_and_check_the_local_binding() {
 
 #[test]
 fn keepfilters_skips_modifiers_and_distinguishes_single_value_predicates() {
-    let dax = "CALCULATE([Revenue], Sales[K] = 2, Sales[Amount] > 3, KEEPFILTERS(Sales[K] < 10), REMOVEFILTERS(Sales), Sales[K] IN {1,2})";
+    let model = format!("{MODEL}table 'Date'\n\tcolumn Year\n");
+    let dax = r#"CALCULATE([Revenue], Sales[K] = 2, Sales[Amount] > 3,
+        KEEPFILTERS(Sales[K] < 10), REMOVEFILTERS(Sales[K]), VALUES(Sales[Amount]),
+        Sales[K] IN {1,2}, CONTAINSSTRING(Sales[K], "x"), 'Date'[Year] = MAX('Date'[Year]),
+        Sales[K] = SELECTEDVALUE(Sales[K]), Sales[K] = MAX(Sales[Amount], 1))"#;
     assert!(codes(dax).is_empty());
-    for (policy, count) in [("always", 3), ("only-needed", 2)] {
+    for (policy, count) in [("always", 7), ("only-needed", 4)] {
         let ds = run(
-            MODEL,
+            &model,
             Input::Expression(dax),
             &format!("rules: {{keepfilters: {policy}}}"),
         );
         assert_eq!(ds.len(), count, "{ds:?}");
+        if policy == "only-needed" {
+            let inputs: Vec<_> = ds
+                .iter()
+                .map(|d| &dax[d.span.start as usize..d.span.end as usize])
+                .collect();
+            assert_eq!(
+                inputs,
+                [
+                    "Sales[Amount] > 3",
+                    "Sales[K] IN {1,2}",
+                    r#"CONTAINSSTRING(Sales[K], "x")"#,
+                    "Sales[K] = MAX(Sales[Amount], 1)"
+                ]
+            );
+        }
         assert!(
             ds.iter()
                 .all(|d| d.code == "keepfilters" && d.fix.is_none())

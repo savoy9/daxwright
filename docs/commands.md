@@ -727,7 +727,7 @@ are errors. Run `check` separately for validity.
 | `repeated-query-measure` | info | A later file defines the same measure name and normalized expression. The finding names the first file; check local dependencies before moving it |
 | `multiple-evaluate` | off | A second `EVALUATE` in a query. Set to `warning` or `error` for clients expecting one result set |
 | `comments` | off | Set `all` or `todo` to warn on every DAX comment or only those containing `TODO` (case insensitive) |
-| `keepfilters` | off | `always` asks for `KEEPFILTERS` on column predicates in `CALCULATE` and `CALCULATETABLE`, not table arguments or modifiers. `only-needed` also skips bare Boolean columns and single-column equality to a scalar. This is a convention, not proof that intersection is intended |
+| `keepfilters` | off | `always` asks for `KEEPFILTERS` on bare columns, binary, unary and `IN` predicates and catalogued scalar calls such as `CONTAINSSTRING` that read a row column in `CALCULATE` or `CALCULATETABLE`. Skips tables and modifiers. `only-needed` also skips bare Boolean columns and single-column equality to a scalar such as `MAX(T[K])` or `SELECTEDVALUE(T[K])`. This is a convention, not proof that intersection is intended |
 | `add-zero`, `coalesce-zero` | off | `$value + 0` or `COALESCE($value, 0)` can turn blanks into zero |
 | `format-measure` | off | `FORMAT` inside a model or query measure, not in a standalone expression |
 | `variable-prefix`, `return-result` | off | Require a case-sensitive `prefix` (default `_`) on `VAR` names, or `RETURN Result` bound in the same block. With both enabled, the returned `Result` is exempt from the prefix |
@@ -751,9 +751,10 @@ to keep the TMDL definitions and locations. The latter matches table and column
 names exactly, including case, ignores extra objects and never guesses renames.
 Size findings follow ordinary findings, largest count first. They show the
 exported number and extraction date (or `date unknown`), not the rows scanned
-in a particular filter context. Missing counts aren't zero: lint says which
-enabled rule was not evaluated, keeps other findings and exits 1 unless
-errors take precedence. Limits are nonnegative integers; equality passes.
+in a particular filter context. Missing counts aren't zero: lint adds one
+`missing-statistics` info per unevaluated rule, naming the first affected
+input if any. This doesn't change the exit code. An unreadable or invalid
+`--stats` file still exits 2. Limits are nonnegative integers; equality passes.
 
 `manual-time-intelligence` can't tell whether every offset means a calendar
 period. It skips range bounds, whole weeks, calculated tables and arithmetic

@@ -201,6 +201,7 @@ impl Run<'_> {
             dax_semantics::locate_model(self.model, &mut self.diagnostics);
             self.stats.rank(&mut self.diagnostics);
             self.suppress(scope);
+            self.diagnostics.extend(self.stats.notices());
         }
         diagnostics.extend(self.diagnostics);
         let errors = diagnostics.iter().any(|d| d.severity == Severity::Error);
@@ -208,7 +209,7 @@ impl Run<'_> {
             errors.then_some("Lint found errors."),
             self.model.partial_reason(),
             self.incomplete.then_some("Some DAX could not be parsed or fingerprinted. Run check for validity diagnostics."),
-        ].into_iter().flatten().chain(self.stats.reasons()).collect::<Vec<_>>().join(" ");
+        ].into_iter().flatten().collect::<Vec<_>>().join(" ");
         let outcome = if load.has_errors() {
             Outcome::Refused {
                 engine: None,
