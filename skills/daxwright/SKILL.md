@@ -12,13 +12,13 @@ Use available MCP tools or the CLI (`daxwright --help`). Report skipped steps.
 - **Live:** supply the same target and identity on each call. Desktop uses
   Windows sign-in; the service uses `az login`. Keep live data and replay DAX private.
 
-Read JSON `status`, not just MCP `isError`. **Never pass `degraded` or `refused`.**
+Read JSON `status`, not just MCP `isError`. **Never treat `degraded` or `refused` as a pass.**
 
 - `ok` (0): check coverage and `truncated`. Static checks don't verify values.
 - `degraded` (1): investigate missing coverage, differences or failed assertions.
 - `refused` (2): fix the reported cause and retry, or report the blocker.
 
-Read only the guide for the task at hand:
+Read only the relevant task guide:
 
 | Task | Guide |
 |---|---|
