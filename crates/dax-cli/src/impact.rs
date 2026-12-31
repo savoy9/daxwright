@@ -11,7 +11,9 @@ use std::{
     process::ExitCode,
 };
 
-const USAGE: &str = "Expected impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]...";
+mod summary;
+
+const USAGE: &str = "Expected impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]";
 
 // Key both versions by the current path, keeping the actual source for spans.
 type Files = BTreeMap<PathBuf, (String, String)>;
@@ -73,19 +75,32 @@ fn git_queries(folder: &Path, commit: &str, files: &mut Files) -> Result<(), Str
 }
 
 pub fn command(args: &[String]) -> ExitCode {
-    match run(args) {
+    let summary = args
+        .windows(2)
+        .find(|p| p[0] == "--format")
+        .is_some_and(|p| p[1] == "summary");
+    let mut sides = String::new();
+    match run(args, summary.then_some(&mut sides)) {
         Ok(report) => {
-            println!("{}", serde_json::to_string(&report).unwrap());
+            if summary {
+                print!("{}", summary::render(&report, &sides));
+            } else {
+                println!("{}", serde_json::to_string(&report).unwrap());
+            }
             ExitCode::from(report.outcome.exit_code())
         }
         Err(reason) => {
-            println!("{}", serde_json::to_string(&refused(reason)).unwrap());
+            if summary {
+                print!("{}", summary::refused(&reason));
+            } else {
+                println!("{}", serde_json::to_string(&refused(reason)).unwrap());
+            }
             ExitCode::from(2)
         }
     }
 }
 
-fn run(args: &[String]) -> Result<ImpactReport, String> {
+fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport, String> {
     let [folder, action, rest @ ..] = args else {
         return Err(USAGE.into());
     };
@@ -111,6 +126,7 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
     let mut old_files = Files::new();
     let mut suites = BTreeMap::new();
     let mut searched_queries = false;
+    let mut format_seen = false;
     let mut pairs = options.chunks(2).peekable();
     while let Some(pair) = pairs.next() {
         let [flag, path] = pair else {
@@ -118,6 +134,13 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
         };
         if path.starts_with("--") {
             return Err(USAGE.into());
+        }
+        if flag == "--format" {
+            if format_seen || !matches!(path.as_str(), "json" | "summary") {
+                return Err(USAGE.into());
+            }
+            format_seen = true;
+            continue;
         }
         if flag == "--suite" {
             let text = crate::read_text(Path::new(path)).map_err(|e| format!("{path}: {e}"))?;
@@ -189,7 +212,7 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
         .collect();
     let mut diagnostics = Vec::new();
     let compare = before.is_some();
-    let mut analyse = |load: &Load, inputs: &Files| {
+    let mut analyse = |label: &str, load: &Load, inputs: &Files| {
         let mut shapes = BTreeMap::new();
         let mut analysis = if incomplete {
             Analysis::default()
@@ -218,7 +241,11 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
                     crate::read_query(&file).map(|text| (text, false))
                 });
             }
-            index.dependents(&roots)
+            let analysis = index.dependents(&roots);
+            if let Some(out) = summary.as_deref_mut() {
+                summary::side(out, label, &analysis, &index);
+            }
+            analysis
         };
         for d in load_diagnostics(load) {
             if let Source::Tmdl { path } = &d.span.source
@@ -239,10 +266,10 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
         }
         (analysis, shapes)
     };
-    let (current, shapes) = analyse(&current, &files);
+    let (current, shapes) = analyse("Current", &current, &files);
     let mut query_outputs = Vec::new();
     let before = before.as_ref().map(|load| {
-        let (analysis, old_shapes) = analyse(load, &old_files);
+        let (analysis, old_shapes) = analyse("Before", load, &old_files);
         for path in &paths {
             query_outputs.extend(compare_outputs(
                 &path.display().to_string(),

@@ -606,7 +606,24 @@ daxwright impact $model 'Dispatch[Units]' --queries .\app --queries .\shared
 daxwright impact $model --against .\previous\definition
 daxwright impact $model --against .\previous\definition --queries .\app --against-queries .\previous\app
 daxwright impact $model --git HEAD --queries .\app --suite .\tests.json
+daxwright impact $model --git HEAD --queries .\app --suite .\tests.json --format summary
 ```
+
+**For a pull request**, use `--format summary` for Markdown instead of the
+default full JSON (`--format json`). Both formats use the same exit codes.
+Each version counts direct and indirect dependents by kind and by table.
+Each dependent counts once in each breakdown, even if it has many references.
+Tables count under their own names; queries and functions have no table.
+The summary names up to 10 direct dependents and shows the 10 tables with
+the most dependents, combining the rest in one row.
+
+Incomplete results are **a minimum**. Each model expression or app query
+counts once in the total and once per distinct reason, so reason counts can
+overlap. The summary shows the 10 most common reasons. It also lists up to
+10 suggested tests (by suite and ID across both versions) and 10 changed or
+unknown result sets, with up to three removed and three added headers each.
+Lists say how many entries were omitted. Long labels are shortened after 96
+characters. Check names, paths and messages before sharing.
 
 Select one object by exact name (case insensitive), `[Measure]` or
 `'Table Name'[Column]`. Qualify an ambiguous name with the table or a
