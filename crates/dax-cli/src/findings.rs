@@ -51,7 +51,10 @@ impl Format {
             Outcome::Degraded { reason, .. } => Some(("warning", reason.as_str())),
             Outcome::Refused { reason, .. } => match reason.as_str() {
                 "DAX check found errors." | "Lint found errors." => None,
-                reason => match reason.strip_prefix("DAX check found errors. ") {
+                reason => match reason
+                    .strip_prefix("DAX check found errors. ")
+                    .or_else(|| reason.strip_prefix("Lint found errors. "))
+                {
                     Some(note) => Some(("warning", note)),
                     None => Some(("error", reason)),
                 },
@@ -220,20 +223,20 @@ fn sarif(result: &CommandResult, message: Option<(&str, &str)>) -> Value {
             Severity::Warning => "warning",
             Severity::Error => "error",
         };
-        let Some((file, l)) = path(d).zip(d.location.as_deref()) else {
+        let mut finding = json!({"ruleId":d.code, "level":level, "message":{"text":detail(d)}});
+        if let Some((file, l)) = path(d).zip(d.location.as_deref()) {
+            finding["locations"] = json!([{"physicalLocation":{
+                "artifactLocation":{"uri":uri(file)},
+                "region":{"startLine":l.line,"startColumn":l.column}
+            }}]);
+        } else if !matches!(d.span.source, Source::Model { .. }) {
             notifications.push(
                 json!({"level":level,"descriptor":{"id":d.code},"message":{"text":detail(d)}}),
             );
             continue;
-        };
+        }
         rules.insert(&d.code);
-        results.push(
-            json!({"ruleId":d.code, "level":level, "message":{"text":detail(d)},
-            "locations":[{"physicalLocation":{
-                "artifactLocation":{"uri":uri(file)},
-                "region":{"startLine":l.line,"startColumn":l.column}
-            }}]}),
-        );
+        results.push(finding);
     }
     let rules: Vec<_> = rules.into_iter().map(|id| json!({"id":id})).collect();
     let mut invocation = json!({"executionSuccessful":!matches!(message, Some(("error",_))),

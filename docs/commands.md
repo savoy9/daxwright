@@ -65,7 +65,11 @@ DAX (array lines joined with LF), not the JSON or ZIP file.
 Without `Model.bim`, VPAX supplies only exported names and expressions.
 Checks and lookups report `degraded` at best; impact needs the definition.
 Storage statistics are optional and can be stale. Missing counts are
-unknown, not zero. Keep exports private. Files are limited to 64 MiB;
+unknown, not zero. Older exports can write zero unmatched keys even
+without scanning the relationship. Daxwright treats that zero as unknown
+unless the export shows that statistics were enabled and the endpoints
+qualified for a scan. Engine-only row numbers are not model columns.
+Keep exports private. Files are limited to 64 MiB;
 VPAX also allows at most 16 standard package entries and 64 MiB unpacked.
 
 **TMDL.**

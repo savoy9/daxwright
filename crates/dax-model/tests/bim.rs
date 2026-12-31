@@ -128,6 +128,33 @@ fn equivalent_declarations_have_identical_binding_facts() {
 }
 
 #[test]
+fn server_fields_and_internal_row_numbers_do_not_change_the_model() {
+    let db = r#"{"model":{"modifiedTime":"2020-01-01T00:00:00",
+      "automaticAggregationOptions":{"queryCoverage":0.9},
+      "tables":[{"name":"Sale","columns":[
+        {"name":"Internal","type":"rowNumber","state":"ready","attributeHierarchy":{}},
+        {"name":"Net","modifiedTime":"2020-01-01T00:00:00","state":"ready","errorMessage":"",
+         "refreshedTime":"2020-01-01T00:00:00","structureModifiedTime":"2020-01-01T00:00:00",
+         "alternateOf":{"baseColumn":{"table":"Order.Line","column":"Amount"},"summarization":"sum"}},
+        {"name":"K","alternateOf":{"baseTable":"Order.Line"}}],
+        "partitions":[{"name":"P","source":{"query":"select 1","dataSource":"Example"}}]},
+        {"name":"Order.Line","columns":[{"name":"Amount"}]}]}}"#;
+    let tmdl = "table Sale\n\tcolumn Net\n\t\talternateOf\n\t\t\tbaseColumn: 'Order.Line'.Amount\n\t\t\tsummarization: sum\n\tcolumn K\n\t\talternateOf\n\t\t\tbaseTable: 'Order.Line'\n\tpartition P = query\n\t\tsource\n\t\t\tquery: select 1\n\t\t\tdataSource: Example\ntable 'Order.Line'\n\tcolumn Amount\n";
+    let folder = load_tmdl([("model.tmdl", tmdl)]);
+    assert!(!folder.has_errors(), "{:?}", folder.diagnostics);
+    let model = load_bim(db).unwrap().model;
+    assert_eq!(
+        facts::extract(&model).unwrap(),
+        facts::extract(&folder.model).unwrap()
+    );
+    assert_eq!(
+        model.preview.unwrap().fields,
+        folder.model.preview.unwrap().fields
+    );
+    assert!(load_bim(&db.replace("modifiedTime", "unknownTime")).is_err());
+}
+
+#[test]
 fn unsupported_or_broken_declarations_are_not_dropped() {
     for bad in [
         BIM.replace("\"functions\":", "\"otherFunctions\":"),
@@ -146,10 +173,11 @@ fn unsupported_or_broken_declarations_are_not_dropped() {
 }
 
 const METADATA: &str = r#"{
-  "$id":"1","ExtractionDate":"2024-02-03T04:05:06Z",
+  "$id":"1","ExtractionDate":"2024-02-03T04:05:06Z","ExtractorProperties":{"StatisticsEnabled":true},
   "Tables":{"$id":"2","$values":[
     {"$id":"3","TableName":{"Name":"Sale"},"RowsCount":123,
-     "Columns":{"$values":[{"$id":"4","ColumnName":"Key","ColumnCardinality":12,"TotalSize":40,"Encoding":"HASH"}]},
+     "Columns":{"$values":[{"$id":"4","ColumnName":"Key","ColumnCardinality":12,"TotalSize":40,"Encoding":"HASH"},
+        {"ColumnName":"Internal","IsRowNumber":true,"ColumnCardinality":0}]},
      "Measures":[{"MeasureName":"Revenue","MeasureExpression":{"Expression":"1"}}]},
     {"TableName":"Key.Map","Columns":[{"$id":"5","ColumnName":"K"}]}
   ]},
@@ -168,6 +196,7 @@ fn vpax_dates_facts_without_filling_in_absent_defaults() {
     );
     let export = model.vpax.unwrap();
     let t = &export.tables["Sale"];
+    assert_eq!(t.columns.len(), 1);
     let c = &t.columns["Key"];
     let r = &export.relationships[0];
     assert_eq!(t.rows.as_ref().unwrap().value, 123);
@@ -192,6 +221,7 @@ fn vpax_dates_facts_without_filling_in_absent_defaults() {
     assert!(export.tables["Key.Map"].columns["K"].distinct.is_none());
     let partial = vpax::load(None, Some(METADATA)).unwrap().model;
     assert!(partial.partial_reason().is_some());
+    assert_eq!(partial.tables[0].columns.len(), 1);
     assert_eq!(
         partial.tables[0].measures[0]
             .expression
@@ -201,4 +231,57 @@ fn vpax_dates_facts_without_filling_in_absent_defaults() {
         "1"
     );
     assert!(vpax::load(Some("bad"), Some(METADATA)).is_err());
+}
+
+#[test]
+fn legacy_export_does_not_expose_internal_columns_or_claim_zero_missing_keys() {
+    let bim = include_str!("../../../fixtures/vpax/Model.bim");
+    let stats = include_str!("../../../fixtures/vpax/DaxModel.json");
+    for definition in [Some(bim), None] {
+        let model = vpax::load(definition, Some(stats)).unwrap().model;
+        let currency = model.tables.iter().find(|t| t.name == "Currency").unwrap();
+        assert_eq!(currency.columns.len(), 1);
+        assert_eq!(currency.columns[0].name, "CurrencyKey");
+        let export = model.vpax.unwrap();
+        assert_eq!(export.tables["Currency"].columns.len(), 1);
+        assert!(export.statistics_enabled.is_none());
+        assert!(export.relationships[0].unmatched_keys.is_none());
+    }
+}
+
+#[test]
+fn explicit_zero_needs_evidence_that_the_relationship_was_scanned() {
+    let count = |metadata: &str| {
+        let export = vpax::load(None, Some(metadata))
+            .unwrap()
+            .model
+            .vpax
+            .unwrap();
+        export.relationships[0]
+            .unmatched_keys
+            .as_ref()
+            .map(|f| f.value)
+    };
+    let legacy = METADATA.replace(r#","ExtractorProperties":{"StatisticsEnabled":true}"#, "");
+    assert_eq!(count(&legacy), None);
+    assert_eq!(
+        count(&legacy.replace("\"MissingKeys\":0", "\"MissingKeys\":5")),
+        Some(5)
+    );
+    assert_eq!(
+        count(&METADATA.replace("\"StatisticsEnabled\":true", "\"StatisticsEnabled\":false")),
+        None
+    );
+    for (flag, mode) in [
+        ("HasDirectQueryPartitions", "DirectQueryMode"),
+        ("HasDirectLakePartitions", "DirectLakeMode"),
+    ] {
+        let skipped = METADATA.replace("\"RowsCount\"", &format!("\"{flag}\":true,\"RowsCount\""));
+        assert_eq!(count(&skipped), None);
+        let scanned = skipped.replace(
+            "\"StatisticsEnabled\"",
+            &format!("\"{mode}\":1,\"StatisticsEnabled\""),
+        );
+        assert_eq!(count(&scanned), Some(0));
+    }
 }

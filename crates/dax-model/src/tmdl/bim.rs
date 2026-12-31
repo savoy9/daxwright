@@ -1,7 +1,6 @@
 //! Adapt TOM JSON to the same declarations used for TMDL. JSON escapes and
 //! arrays change byte offsets, so only decoded expression spans escape here.
 use super::*;
-use alloc::string::ToString;
 use serde::de::{Deserialize, Deserializer, MapAccess, Visitor};
 use serde_json::value::RawValue;
 
@@ -103,6 +102,20 @@ fn object(kind: &str, raw: &RawValue, path: &str, named: bool) -> Result<Object>
         let field = format!("{path}.{key}");
         let key = key.as_str();
         match (kind, key) {
+            // TOM serializes processing state and internal indexes on live exports.
+            (
+                _,
+                "modifiedtime"
+                | "structuremodifiedtime"
+                | "refreshedtime"
+                | "state"
+                | "errormessage",
+            )
+            | ("column", "attributehierarchy") => continue,
+            ("alternateof", "basecolumn") => {
+                obj.property(key, reference(v, &field, "column")?, &at)?;
+                continue;
+            }
             ("model", "defaultmeasure") | ("variation", "defaulthierarchy" | "defaultcolumn") => {
                 obj.property(key, reference(v, &field, &key["default".len()..])?, &at)?;
                 continue;
@@ -158,7 +171,15 @@ fn object(kind: &str, raw: &RawValue, path: &str, named: bool) -> Result<Object>
                     {
                         let path = format!("{field}[{i}]");
                         let named = schema::kind(kind, child, true) == Kind::Named;
-                        items.push(object(child, item, &path, named)?);
+                        let item = object(child, item, &path, named)?;
+                        if child == "column"
+                            && item
+                                .text("type")
+                                .is_some_and(|t| t.eq_ignore_ascii_case("rowNumber") || t == "3")
+                        {
+                            continue;
+                        }
+                        items.push(item);
                     }
                     if matches!(child, "level" | "calculationitem") {
                         items.sort_by_key(|o| o.integer("ordinal").unwrap_or_default());
@@ -183,10 +204,12 @@ fn object(kind: &str, raw: &RawValue, path: &str, named: bool) -> Result<Object>
                     Kind::Single => {
                         if key == "source" {
                             let Members(source) = parse(v.get(), &field)?;
-                            let ty = source
-                                .get("type")
-                                .ok_or_else(|| format!("{field} needs a type"))?;
-                            obj.property("sourcetype", parse(ty.get(), &field)?, &at)?;
+                            let ty = match source.get("type") {
+                                Some(ty) => parse(ty.get(), &field)?,
+                                None if source.contains_key("query") => "query".into(),
+                                None => return Err(format!("{field} needs a type")),
+                            };
+                            obj.property("sourcetype", ty, &at)?;
                         }
                         obj.children.push(object(key, v, &field, false)?);
                         continue;
@@ -205,9 +228,7 @@ fn object(kind: &str, raw: &RawValue, path: &str, named: bool) -> Result<Object>
                 parse::<Vec<String>>(v.get(), &field)?.join("\n")
             }
             b't' | b'f' if schema::flag(key) => v.get().into(),
-            b'-' | b'0'..=b'9' if !key.ends_with("expression") => {
-                parse::<i32>(v.get(), &field)?.to_string()
-            }
+            b'-' | b'0'..=b'9' if !key.ends_with("expression") => v.get().into(),
             _ => return Err(format!("Unsupported BIM value: {field}")),
         };
         let text = match (kind, key) {
@@ -227,6 +248,7 @@ fn object(kind: &str, raw: &RawValue, path: &str, named: bool) -> Result<Object>
                 )
             }
             ("level", "column")
+            | ("alternateof", "basetable")
             | ("column", "sortbycolumn")
             | ("variation", "relationship")
             | ("calendarcolumngroup", "primarycolumn") => quoted(&text),

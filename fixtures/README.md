@@ -29,6 +29,14 @@ The [binding tests](../crates/dax-semantics/README.md#binding-evidence) also use
 the recovered parts of the four rejected folders. They compare name diagnostics,
 not TOM acceptance: TOM does not check DAX.
 
+The CLI also compares the public Contoso and Vaccini BIM/VPAX pairs from
+[VertiPaq-Analyzer (MIT)](https://github.com/sql-bi/VertiPaq-Analyzer/tree/c4608fc7f40ad445201f13b38e5036385fdd31ce/tests/Dax.Vpax.Tests/_data).
+Run `cargo test --release -p dax-cli --bin daxwright public_exports -- --ignored`
+after fetching. Keep the files in the ignored `vpax-corpus/`: their export metadata
+includes machine names. The offline test uses [two trimmed Contoso parts](vpax/)
+from the same commit, without server or connection details, under the
+[upstream license](vpax/LICENSE).
+
 ## Regenerate the TOM facts
 
 Needed after changing a fixture or `oracle/`. It takes the .NET 9 SDK, and restores TOM from your NuGet feed.

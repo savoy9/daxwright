@@ -14,6 +14,8 @@ pub struct Fact<T> {
 #[derive(Clone, Debug, Default)]
 pub struct Export {
     pub has_definition: bool,
+    /// Extractor setting, not a guarantee that every relationship was scanned.
+    pub statistics_enabled: Option<Fact<bool>>,
     pub tables: BTreeMap<String, TableStats>,
     pub relationships: Vec<RelationshipStats>,
 }
@@ -41,6 +43,24 @@ pub struct RelationshipStats {
 
 type Result<T> = core::result::Result<T, String>;
 
+struct Endpoint {
+    column: ColumnRef,
+    direct_query: bool,
+    direct_lake: bool,
+    resident: bool,
+}
+
+// StatExtractor.LoadRelationshipStatistics can skip either storage mode.
+// The export omits its internal DMV ids, so require both exported endpoints.
+fn scanned(settings: &Value, from: &Endpoint, to: &Endpoint) -> bool {
+    let dq = from.direct_query || to.direct_query;
+    let lake = from.direct_lake || to.direct_lake;
+    (!dq && !lake)
+        || (from.resident && to.resident)
+        || (dq && settings["DirectQueryMode"] == 1)
+        || (lake && matches!(settings["DirectLakeMode"].as_u64(), Some(1 | 2)))
+}
+
 /// Read the two optional UTF-8 parts of a VPAX package. The caller handles ZIP.
 pub fn load(bim: Option<&str>, metadata: Option<&str>) -> Result<Load> {
     let mut load = match bim {
@@ -61,6 +81,13 @@ pub fn load(bim: Option<&str>, metadata: Option<&str>) -> Result<Load> {
             return Err("Expected a DaxModel.json object.".into());
         }
         let date = string(&root, "ExtractionDate")?.map(Arc::from);
+        let settings = &root["ExtractorProperties"];
+        if let Some(enabled) = settings.get("StatisticsEnabled").filter(|v| !v.is_null()) {
+            export.statistics_enabled = Some(Fact {
+                value: enabled.as_bool().ok_or("Invalid VPAX StatisticsEnabled")?,
+                exported_at: date.clone(),
+            });
+        }
         let count = |v: &Value, key: &str| -> Result<Option<Fact<u64>>> {
             if v[key].is_null() {
                 return Ok(None);
@@ -81,14 +108,25 @@ pub fn load(bim: Option<&str>, metadata: Option<&str>) -> Result<Load> {
                 ..Default::default()
             };
             for column in list(table, "Columns")? {
+                if column["IsRowNumber"] == true {
+                    continue;
+                }
                 let member = name(column, "ColumnName")?;
                 if let Some(id) = column["$id"].as_str()
                     && columns
                         .insert(
                             id,
-                            ColumnRef {
-                                table: table_name.clone(),
-                                column: member.clone(),
+                            Endpoint {
+                                column: ColumnRef {
+                                    table: table_name.clone(),
+                                    column: member.clone(),
+                                },
+                                direct_query: table["HasDirectQueryPartitions"] == true
+                                    || table["HasDualPartitions"] == true,
+                                direct_lake: table["HasDirectLakePartitions"] == true,
+                                resident: list(column, "ColumnSegments")?
+                                    .iter()
+                                    .any(|segment| segment["IsResident"] == true),
                             },
                         )
                         .is_some()
@@ -112,21 +150,27 @@ pub fn load(bim: Option<&str>, metadata: Option<&str>) -> Result<Load> {
             }
         }
         for rel in list(&root, "Relationships")? {
-            let endpoint = |key: &str| -> Result<Option<ColumnRef>> {
+            let endpoint = |key: &str| -> Result<Option<&Endpoint>> {
                 let Some(id) = rel[key]["$ref"].as_str() else {
                     return Ok(None);
                 };
                 columns
                     .get(id)
-                    .cloned()
                     .map(Some)
                     .ok_or_else(|| format!("Unknown VPAX {key} reference"))
             };
+            let from = endpoint("FromColumn")?;
+            let to = endpoint("ToColumn")?;
+            let unmatched_keys = count(rel, "MissingKeys")?.filter(|fact| {
+                fact.value > 0
+                    || (export.statistics_enabled.as_ref().is_some_and(|f| f.value)
+                        && from.zip(to).is_some_and(|(a, b)| scanned(settings, a, b)))
+            });
             let stats = RelationshipStats {
                 name: string(rel, "Name")?,
-                from: endpoint("FromColumn")?,
-                to: endpoint("ToColumn")?,
-                unmatched_keys: count(rel, "MissingKeys")?,
+                from: from.map(|e| e.column.clone()),
+                to: to.map(|e| e.column.clone()),
+                unmatched_keys,
             };
             if stats.unmatched_keys.is_some()
                 && stats.name.is_none()
@@ -218,6 +262,9 @@ fn partial(root: &Value) -> Result<Model> {
             });
         }
         for c in list(t, "Columns")? {
+            if c["IsRowNumber"] == true {
+                continue;
+            }
             table.columns.push(Column {
                 name: name(c, "ColumnName")?,
                 expression: expression(c, "ColumnExpression")?,

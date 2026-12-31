@@ -95,6 +95,59 @@ mod tests {
     use std::io::Write;
     use zip::{ZipWriter, write::SimpleFileOptions};
 
+    #[test]
+    #[ignore = "run python fixtures/fetch.py first"]
+    fn public_exports_match_and_check_every_measure() {
+        use dax_model::facts;
+        use dax_semantics::{Input, check};
+
+        let root = Path::new("../../fixtures/vpax-corpus");
+        for (name, measures) in [("Contoso", 5), ("Vaccini", 49)] {
+            let bim = load(&root.join(format!("{name}.bim"))).unwrap();
+            let vpax = load(&root.join(format!("{name}.vpax"))).unwrap();
+            assert_eq!(
+                facts::extract(&bim.model).unwrap(),
+                facts::extract(&vpax.model).unwrap()
+            );
+            for model in [&bim, &vpax] {
+                let result = check(model, Input::Model);
+                assert_eq!(
+                    result.outcome.exit_code(),
+                    0,
+                    "{name}: {:?}",
+                    result.diagnostics
+                );
+                let counts = result.coverage.unwrap();
+                assert_eq!(counts.checked["measures"], measures);
+                assert!(counts.skipped.is_empty());
+                assert!(
+                    model
+                        .model
+                        .tables
+                        .iter()
+                        .flat_map(|t| &t.columns)
+                        .all(|c| !c.name.starts_with("RowNumber-"))
+                );
+            }
+            let export = vpax.model.vpax.unwrap();
+            assert!(
+                export
+                    .tables
+                    .values()
+                    .flat_map(|t| t.columns.keys())
+                    .all(|name| !name.starts_with("RowNumber-"))
+            );
+            assert_eq!(
+                export
+                    .relationships
+                    .iter()
+                    .filter(|r| r.unmatched_keys.is_some())
+                    .count(),
+                1
+            );
+        }
+    }
+
     fn archive(names: &[&str]) -> Vec<u8> {
         let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
         for name in names {
