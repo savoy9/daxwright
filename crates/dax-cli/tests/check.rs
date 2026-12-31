@@ -114,6 +114,88 @@ fn check(args: &[&str]) -> CommandResult {
     command("check", args)
 }
 
+#[test]
+fn broken_model_calls_fail_the_folder_and_each_input_mode() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().to_str().unwrap();
+    std::fs::write(
+        root.path().join("functions.tmdl"),
+        "function 'Local.Two' = (a, b) => a + b\nfunction 'Local.Caller' = () => Local.Two(1)\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.path().join("T.tmdl"),
+        "table T\n\tmeasure U = Local.Gone(1)\n\tmeasure Three = local.two(1,2,3)\n",
+    )
+    .unwrap();
+    let result = check(&[path]);
+    assert_eq!(result.outcome.exit_code(), 2, "{result:?}");
+    assert_eq!(result.diagnostics.len(), 3, "{result:?}");
+    let coverage = result.coverage.as_ref().unwrap();
+    assert_eq!(coverage.checked["functions"], 2);
+    assert_eq!(coverage.checked["measures"], 2);
+    assert!(coverage.skipped.is_empty());
+    for (code, part) in [
+        ("unknown-function", "Local.Gone"),
+        ("argument-count", "Local.Two expects 2 arguments; got 1"),
+        ("argument-count", "Local.Two expects 2 arguments; got 3"),
+    ] {
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|d| d.severity == Severity::Error
+                    && d.code == code
+                    && d.message.contains(part)),
+            "{result:?}"
+        );
+    }
+    for (flag, text) in [
+        ("--expression", "Local.Two(1)"),
+        ("--query", "EVALUATE {Local.Two(1,2,3)}"),
+    ] {
+        let result = check(&[path, flag, text]);
+        assert_eq!(result.outcome.exit_code(), 2);
+        assert_eq!(result.diagnostics[0].code, "argument-count");
+    }
+    std::fs::write(root.path().join("one.dax"), "EVALUATE { Local.Two() }").unwrap();
+    std::fs::write(root.path().join("two.dax"), "EVALUATE { Gone.Last() }").unwrap();
+    let files = check(&[path, "--file", path]);
+    assert_eq!(files.outcome.exit_code(), 2);
+    assert_eq!(files.diagnostics.len(), 2);
+    assert_eq!(files.coverage.unwrap().checked["queries"], 2);
+    assert!(
+        files
+            .diagnostics
+            .iter()
+            .all(|d| matches!(d.span.source, Source::DaxFile { .. })
+                && d.severity == Severity::Error)
+    );
+}
+
+#[test]
+fn strict_model_check_closes_catalog_gaps_without_rejecting_builtins_by_default() {
+    for expr in [
+        "FutureFunction()",
+        "info /* family */ . view.Future()",
+        "STDEV.Future(1)",
+    ] {
+        let normal = check(&[LAB, "--expression", expr]);
+        assert_eq!(normal.outcome.exit_code(), 0, "{normal:?}");
+        assert_eq!(normal.diagnostics[0].severity, Severity::Warning);
+        let strict = check(&[LAB, "--strict", "--expression", expr]);
+        assert_eq!(strict.outcome.exit_code(), 2);
+        assert_eq!(strict.diagnostics[0].code, "unknown-function");
+        assert_eq!(strict.diagnostics[0].severity, Severity::Error);
+    }
+    for expr in ["VAR.P(Dispatch[Units])", "INFO.VIEW.MEASURES()"] {
+        let result = check(&[LAB, "--expression", expr, "--strict"]);
+        assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    }
+    let missing = check(&[LAB, "--expression", "Gone.Last()"]);
+    assert_eq!(missing.outcome.exit_code(), 2, "{missing:?}");
+}
+
 const SCHEMA: &str = "../../fixtures/app/schema.json";
 
 fn in_project(root: &std::path::Path, args: &[&str]) -> CommandResult {
@@ -432,7 +514,7 @@ fn strict_saved_schema_never_passes_truncation_or_invalid_input() {
         check(&[LAB, "--query", "EVALUATE Dispatch", "--strict"])
             .outcome
             .exit_code(),
-        2
+        0
     );
 }
 

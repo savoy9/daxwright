@@ -63,6 +63,22 @@ daxwright check $model --query 'EVALUATE { [Billed] }'
 
 With no flag, check the model's DAX bodies and measure dependencies. `--expression`, `--query` or [`--file`](#query-files-and-parameters) checks **only** that input against the loaded model. Use `-` to read UTF-8 from stdin. A standalone expression has no home table or current row; use `DEFINE MEASURE` or `DEFINE COLUMN` in a query to supply that context. `dax-interact check` answers a different question: whether a query supports interactions.
 
+**Function calls.** With a complete model, `Local.Gone(1)` fails with
+`unknown-function` (exit 2) even if the last `Local.*` definition was deleted.
+An unknown bare name or a new member of a built-in family such as `INFO.*`
+is a warning: the engine may be newer than the catalog. Use
+`daxwright check $model --strict` (MCP `strict: true`) to fail on those too.
+The default rule treats a wholly new dotted family as a model namespace.
+When the engine cannot list model functions, unknown calls are reported as
+not checked, even with `--strict`. [Saved schemas](#check-app-queries-without-signing-in)
+have a separate names-only gate.
+
+`argument-count` reports too many or too few arguments to a model or
+`DEFINE` function. A default makes that position optional. For example,
+`(a = 1, b) => a + b` accepts `(, 2)` but not `(2)` or `(2, )`.
+`unchecked-function` means the declaration was found but its signature
+couldn't be read. Argument types and returned columns aren't inferred.
+
 Replace the folder with one live source. Use the local Desktop instance's port and your Windows sign-in, or a full XMLA workspace URL and model name with your existing `az login`. The service needs XMLA capacity. `check` only reads metadata; it never executes the supplied DAX, changes or refreshes the model.
 
 If several workspaces share a name, append ` - <workspace object ID>` to
@@ -107,6 +123,14 @@ replayed automatically in the other format.
 Live model spans identify the `object`, `property` and, where applicable, `table` in `source` (`kind: model`). Offsets are bytes within that DAX body, not a file. An unavailable versioned rowset is named in `reason` and makes an otherwise successful check `degraded`, except for calendars below level 1701 and functions below 1702. See [coverage and comparison](../crates/dax-live/README.md).
 
 Stdout is one compact [CommandResult](../crates/dax-contract/daxwright.schema.json).
+
+`coverage` counts DAX bodies by kind, for example
+`{"checked":{"columns":2,"functions":1,"measures":4,"roles":1},"skipped":{}}`.
+Each query file counts once; each role filter counts separately. A body
+with semantic errors still counts as checked. A syntax diagnostic or an
+incomplete model load puts the affected bodies under `skipped` instead.
+Absent kinds count as zero. Counts cover the supplied input, not hidden
+definitions or every name inside it.
 
 - `ok` (0): no proven errors, not a guarantee of engine acceptance.
 - `degraded` (1): read the warnings. A parser limitation skips semantic checks for that body.
@@ -195,7 +219,7 @@ from `fixtures/app`, or point it at your app's schema and query folder:
 daxwright check schema.json --file queries --strict
 ```
 
-`--strict` applies only to saved schemas. Exit **0** (`ok`) means the
+With a saved schema, `--strict` and exit **0** (`ok`) mean the
 names-only gate passed, not that the query will run. The JSON includes a
 `schema-coverage` note. Exit **1** (`degraded`) means a table, column or
 measure couldn't be verified against the file (try `--file typo.dax`),
@@ -1154,7 +1178,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 
 | Tool | Example arguments | Result |
 |---|---|---|
-| `check` | `{}`, `{"expression":"[Billed]"}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL; add `lint: true` for [lint instead](#lint-dax). A target reads live metadata instead, never executes the supplied DAX. Omit expression and query for the whole model. |
+| `check` | `{}`, `{"expression":"[Billed]","strict":true}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL; add `lint: true` for [lint instead](#lint-dax). A target reads live metadata instead, never executes the supplied DAX. Omit expression and query for the whole model. |
 | `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | [Matching definitions](#find-definitions) with DAX and source spans where available. Page with `offset`. |
 | `run` | `{"target":{"desktop":12345},"expression":"[Billed]"}` | Get typed rows. For debugging, run the original `query` and note the exact output labels. |
 | `test` | `{"target":{"desktop":12345},"suite":"cases.json"}` or `{"target":{"duckdb":"data.json"},"suite":"cases.json"}` | [Run saved or inline assertions](#run-expected-results-over-mcp) on a live model or synthetic fixtures. |

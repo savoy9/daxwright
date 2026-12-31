@@ -33,6 +33,7 @@ pub fn lookup_model(
             diagnostics: load_diagnostics(load),
             truncated: false,
             objects: None,
+            coverage: None,
             tests: None,
         };
     }
@@ -134,6 +135,7 @@ pub fn lookup_model(
         diagnostics: load_diagnostics(load),
         truncated,
         objects: Some(objects),
+        coverage: None,
         tests: None,
     }
 }

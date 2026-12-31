@@ -163,6 +163,7 @@ impl Run<'_> {
             diagnostics: self.diagnostics,
             truncated: false,
             objects: None,
+            coverage: None,
             tests: None,
         }
     }

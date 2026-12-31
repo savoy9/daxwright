@@ -189,6 +189,32 @@
         "removed"
       ]
     },
+    "CheckCoverage": {
+      "type": "object",
+      "properties": {
+        "checked": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
+        "skipped": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "checked",
+        "skipped"
+      ]
+    },
     "Cleanup": {
       "type": "object",
       "properties": {
@@ -289,6 +315,17 @@
       "description": "One command invocation. Truncation is independent of a fallback.",
       "type": "object",
       "properties": {
+        "coverage": {
+          "description": "DAX bodies by kind, only for check. An absent kind has zero bodies.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CheckCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "diagnostics": {
           "type": "array",
           "items": {
@@ -560,6 +597,16 @@
     "CompactResult": {
       "type": "object",
       "properties": {
+        "coverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CheckCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "diagnostics": {
           "type": "array",
           "items": {

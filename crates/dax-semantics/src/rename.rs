@@ -311,6 +311,7 @@ fn analyse(
             targets: Vec::new(),
         };
         body.collect(
+            model,
             &b.bindings,
             b.expression.text(),
             Some(b.expression),
@@ -330,7 +331,7 @@ fn analyse(
             property: "query",
             targets: Vec::new(),
         };
-        body.collect(&bindings, dax, None, rename, edits)?;
+        body.collect(model, &bindings, dax, None, rename, edits)?;
         if let Some(r) = rename
             && let Some((at, name)) = r.override_name(&bindings, dax)
         {
@@ -417,6 +418,7 @@ impl Rename<'_> {
 impl Body {
     fn collect(
         &mut self,
+        model: &Model,
         bindings: &Bindings,
         text: &str,
         expr: Option<&Expression>,
@@ -437,7 +439,7 @@ impl Body {
             return Err(error(d.span.start, &d.message));
         }
         if expr.is_none()
-            && let Some(d) = crate::check::query_error(bindings, text)
+            && let Some(d) = crate::check::query_error(model, bindings, text)
         {
             return Err(error(d.span.start as usize, &d.message));
         }

@@ -16,6 +16,7 @@ impl Binder<'_> {
         code: &'static str,
         suggestion: Option<String>,
     ) -> Target {
+        let model_function = code == "unknown-function" && model_namespace(name);
         let (code, severity, mut message) = match target {
             Target::Ambiguous => (
                 "ambiguous-name",
@@ -25,9 +26,7 @@ impl Binder<'_> {
             Target::Unknown if code == "unknown-function" => (
                 code,
                 Severity::Warning,
-                format!(
-                    "Function '{name}' is not in the model or catalog. It may be newer than the catalog."
-                ),
+                format!("Function '{name}' is not in the model or catalog."),
             ),
             Target::Unknown => (
                 code,
@@ -36,6 +35,9 @@ impl Binder<'_> {
             ),
             _ => return target,
         };
+        if code == "unknown-function" && !model_function {
+            message.push_str(" It may be newer than the catalog.");
+        }
         let span = self.tree.trimmed_span(id);
         if span.length == 0 || self.tree.nodes[id.index()].contains_recovery {
             return Target::Unresolved;
@@ -47,6 +49,7 @@ impl Binder<'_> {
             code,
             severity,
             query_local: code == "unknown-member" && self.query_local_member(id),
+            model_function,
             outside_schema: match code {
                 "unknown-function" => Some("model function"),
                 "unknown-table" | "unknown-name" if self.allows_calendar(id) => {
@@ -63,6 +66,19 @@ impl Binder<'_> {
         });
         target
     }
+}
+
+// Use the bound spelling, not source text with comments around dots. Reserve
+// whole built-in families (including future INFO.VIEW.* names), even when the
+// last function in a different namespace has been deleted.
+fn model_namespace(name: &str) -> bool {
+    name.split_once('.').is_some_and(|(prefix, _)| {
+        !functions().iter().any(|f| {
+            f.name
+                .split_once('.')
+                .is_some_and(|(family, _)| family.eq_ignore_ascii_case(prefix))
+        })
+    })
 }
 
 /// Suggest only a unique nearby spelling. Bound work on pathological identifiers.

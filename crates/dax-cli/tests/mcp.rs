@@ -144,6 +144,49 @@ fn offline_mode_limits_both_discovery_and_invocation() {
 }
 
 #[test]
+fn offline_check_reports_broken_calls_and_strict_catalog_gaps() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(
+        root.path().join("functions.tmdl"),
+        "function 'Local.Two' = (a,b) => a+b\n",
+    )
+    .unwrap();
+    let replies = session_with(
+        &["--offline", root.path().to_str().unwrap()],
+        &[
+            request(
+                1,
+                "tools/call",
+                json!({"name":"check","arguments":{"expression":"Local.Two(1)"}}),
+            ),
+            request(
+                2,
+                "tools/call",
+                json!({"name":"check","arguments":{"expression":"Local.Gone(1)"}}),
+            ),
+            request(
+                3,
+                "tools/call",
+                json!({"name":"check","arguments":{"expression":"FutureFunction()", "strict":true}}),
+            ),
+        ],
+    );
+    for (reply, code) in
+        replies
+            .iter()
+            .zip(["argument-count", "unknown-function", "unknown-function"])
+    {
+        assert_eq!(reply["result"]["isError"], true);
+        let body = &reply["result"]["structuredContent"];
+        assert_eq!(body["diagnostics"][0]["code"], code);
+        assert_eq!(
+            body["coverage"],
+            json!({"checked":{"expressions":1},"skipped":{}})
+        );
+    }
+}
+
+#[test]
 fn lint_is_explicit_and_folder_only() {
     let expression = "EVALUATEANDLOG([Billed])";
     let requests = [
