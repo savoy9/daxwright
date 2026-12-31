@@ -1,12 +1,76 @@
 use crate::{git, load, read_folder, refused};
-use dax_contract::impact::{Analysis, Gap, ImpactReport, Object};
+use dax_contract::impact::{Analysis, Gap, HeaderChange, ImpactReport, Object};
 use dax_contract::{Outcome, Severity, Source};
 use dax_model::Load;
-use dax_semantics::impact::{ReferenceIndex, changes, select};
+use dax_semantics::impact::{ReferenceIndex, changes, compare_outputs, select};
 use dax_semantics::load_diagnostics;
-use std::{path::Path, process::ExitCode};
+use dax_test::suite::ImpactSuite;
+use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
 
-const USAGE: &str = "Expected impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder>]...";
+const USAGE: &str = "Expected impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]...";
+
+// Key both versions by the current path, keeping the actual source for spans.
+type Files = BTreeMap<PathBuf, (String, String)>;
+
+fn queries(folder: &Path, source: &Path) -> Result<Files, String> {
+    let mut files = Files::new();
+    let mut entries = Vec::new();
+    read_folder(source, "dax", &mut entries)
+        .map_err(|e| format!("Queries in {} not analysed: {e}", source.display()))?;
+    for (path, text) in entries {
+        let relative = Path::new(&path).strip_prefix(source).unwrap();
+        files.insert(folder.join(relative), (path, text));
+    }
+    Ok(files)
+}
+
+// Match suite-relative paths even if the query has since been deleted.
+fn app_key(path: &Path) -> Result<PathBuf, String> {
+    let full = std::path::absolute(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    for parent in full.ancestors() {
+        match parent.canonicalize() {
+            Ok(root) => return Ok(root.join(full.strip_prefix(parent).unwrap())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        }
+    }
+    Err(format!("Cannot resolve {}.", path.display()))
+}
+
+fn git_queries(folder: &Path, commit: &str, files: &mut Files) -> Result<(), String> {
+    // The entire query folder may have been removed from the working tree.
+    let root = folder
+        .ancestors()
+        .find(|p| p.is_dir())
+        .unwrap_or(Path::new("."));
+    let prefix = folder.strip_prefix(root).unwrap_or(folder);
+    git::read_files(
+        root,
+        commit,
+        |name, regular| {
+            let path = Path::new(name);
+            if !path.starts_with(prefix)
+                || !path
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("dax"))
+            {
+                return Ok(false);
+            }
+            if !regular {
+                return Err(format!("Expected a regular file: {commit}:{name}"));
+            }
+            Ok(true)
+        },
+        |id, name, text| {
+            let path = folder.join(Path::new(name).strip_prefix(prefix).unwrap());
+            files.insert(path, (format!("{id}:{name}"), text));
+        },
+    )
+}
 
 pub fn command(args: &[String]) -> ExitCode {
     match run(args) {
@@ -27,42 +91,86 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
     };
     let folder = Path::new(folder);
     let current = load(folder).map_err(|e| format!("Model not analysed: {e}"))?;
+    let mut commit = None;
     let (before, selector, options) = match (action.as_str(), rest) {
         ("--against", [path, options @ ..]) if !path.starts_with("--") => (
             Some(load(Path::new(path)).map_err(|e| format!("Earlier model not analysed: {e}"))?),
             None,
             options,
         ),
-        ("--git", [rev, options @ ..]) if !rev.starts_with("--") => (
-            Some(git::load(folder, rev).map_err(|e| format!("Git model not analysed: {e}"))?),
-            None,
-            options,
-        ),
+        ("--git", [rev, options @ ..]) if !rev.starts_with("--") => {
+            let id = git::commit(folder, rev)?;
+            let old = git::load(folder, &id).map_err(|e| format!("Git model not analysed: {e}"))?;
+            commit = Some(id);
+            (Some(old), None, options)
+        }
         (name, options) if !name.starts_with("--") => (None, Some(name), options),
         _ => return Err(USAGE.into()),
     };
-    let mut files = Vec::new();
-    for pair in options.chunks(2) {
+    let mut files = Files::new();
+    let mut old_files = Files::new();
+    let mut suites = BTreeMap::new();
+    let mut searched_queries = false;
+    let mut pairs = options.chunks(2).peekable();
+    while let Some(pair) = pairs.next() {
         let [flag, path] = pair else {
             return Err(USAGE.into());
         };
-        if flag != "--queries" || path.starts_with("--") {
+        if path.starts_with("--") {
             return Err(USAGE.into());
         }
-        read_folder(Path::new(path), "dax", &mut files)
-            .map_err(|e| format!("Queries in {path} not analysed: {e}"))?;
+        if flag == "--suite" {
+            let text = crate::read_text(Path::new(path)).map_err(|e| format!("{path}: {e}"))?;
+            let suite = ImpactSuite::parse(&text).map_err(|e| format!("{path}: {e}"))?;
+            suites.insert(path, suite);
+            continue;
+        }
+        if flag != "--queries" {
+            return Err(USAGE.into());
+        }
+        searched_queries = true;
+        let folder = Path::new(path);
+        if let Some(id) = &commit {
+            git_queries(folder, id, &mut old_files)?;
+            if !folder.try_exists().map_err(|e| format!("{path}: {e}"))?
+                && old_files.keys().any(|key| key.starts_with(folder))
+            {
+                continue;
+            }
+        }
+        let current_files = queries(folder, folder)?;
+        if before.is_some() && commit.is_none() {
+            if let Some([flag, older]) = pairs.peek().copied()
+                && flag == "--against-queries"
+                && !older.starts_with("--")
+            {
+                old_files.extend(queries(folder, Path::new(older))?);
+                pairs.next();
+            } else {
+                old_files.extend(current_files.clone());
+            }
+        }
+        files.extend(current_files);
     }
-    files.sort_by(|a, b| a.0.cmp(&b.0));
-    files.dedup_by(|a, b| a.0 == b.0);
+    let paths: BTreeSet<_> = files.keys().chain(old_files.keys()).collect();
+    let mut app_paths = BTreeMap::new();
+    if before.is_some() && !suites.is_empty() {
+        for &path in &paths {
+            app_paths.insert(app_key(path)?, path);
+        }
+    }
 
     let mut scope = String::from(
         "Static references, not evaluated results. Power BI reports were not searched.",
     );
-    if files.is_empty() {
+    if paths.is_empty() {
         scope.push_str(" App queries were not searched.");
-        if !options.is_empty() {
+        if searched_queries {
             scope.push_str(" No .dax files were found.");
         }
+    }
+    if suites.is_empty() {
+        scope.push_str(" Test suites were not searched.");
     }
     let incomplete = current.has_errors() || before.as_ref().is_some_and(Load::has_errors);
     let selected = if incomplete {
@@ -80,13 +188,35 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
         .cloned()
         .collect();
     let mut diagnostics = Vec::new();
-    let mut analyse = |load: &Load| {
+    let compare = before.is_some();
+    let mut analyse = |load: &Load, inputs: &Files| {
+        let mut shapes = BTreeMap::new();
         let mut analysis = if incomplete {
             Analysis::default()
         } else {
             let mut index = ReferenceIndex::new(&load.model);
-            for (path, text) in &files {
-                index.add_query(path, text);
+            for (key, (path, text)) in inputs {
+                if compare {
+                    shapes.insert(key.clone(), index.add_query_with_outputs(path, text));
+                } else {
+                    index.add_query(path, text);
+                }
+            }
+            for (path, suite) in &suites {
+                suite.index(path, load, &mut index, |name| {
+                    let file = crate::test::query_path(path, name)?;
+                    if !app_paths.is_empty()
+                        && let Some(&key) = app_paths.get(&app_key(&file)?)
+                    {
+                        let (_, text) = inputs
+                            .get(key)
+                            .ok_or_else(|| format!("No {name} in this version."))?;
+                        let previous = old_files.get(key).map(|(_, t)| t.replace("\r\n", "\n"));
+                        let current = files.get(key).map(|(_, t)| t.replace("\r\n", "\n"));
+                        return Ok((text.clone(), previous != current));
+                    }
+                    crate::read_query(&file).map(|text| (text, false))
+                });
             }
             index.dependents(&roots)
         };
@@ -107,19 +237,34 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
             }
             diagnostics.push(d);
         }
-        analysis
+        (analysis, shapes)
     };
-    let current = analyse(&current);
-    let before = before.as_ref().map(analyse);
+    let (current, shapes) = analyse(&current, &files);
+    let mut query_outputs = Vec::new();
+    let before = before.as_ref().map(|load| {
+        let (analysis, old_shapes) = analyse(load, &old_files);
+        for path in &paths {
+            query_outputs.extend(compare_outputs(
+                &path.display().to_string(),
+                old_shapes.get(*path),
+                shapes.get(*path),
+            ));
+        }
+        analysis
+    });
     let outcome = if incomplete {
         Outcome::Refused {
             engine: None,
             reason: "Incomplete TMDL. The models and queries were not analysed.".into(),
         }
-    } else if !current.not_analysed.is_empty()
-        || before.as_ref().is_some_and(|a| !a.not_analysed.is_empty())
+    } else if query_outputs
+        .iter()
+        .any(|q| matches!(q.change, HeaderChange::Unknown { .. }))
+        || std::iter::once(&current).chain(&before).any(|a| {
+            !a.not_analysed.is_empty() || a.suggested_tests.iter().any(|t| t.not_analysed.is_some())
+        })
     {
-        Outcome::Degraded { engine: None, reason: "Some expressions were not analysed completely. Only resolved references are shown; missing results do not establish no impact.".into() }
+        Outcome::Degraded { engine: None, reason: "Some expressions, tests or output columns were not analysed completely. Missing results do not establish no impact.".into() }
     } else {
         Outcome::Ok { engine: None }
     };
@@ -128,7 +273,9 @@ fn run(args: &[String]) -> Result<ImpactReport, String> {
         diagnostics,
         truncated: false,
         scope,
-        query_files: files.len(),
+        query_files: paths.len(),
+        query_outputs,
+        test_suites: suites.len(),
         selected,
         changes,
         current,

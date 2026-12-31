@@ -1,0 +1,4 @@
+EVALUATE Items
+EVALUATE SELECTCOLUMNS(Items, Items[qty])
+EVALUATE SELECTCOLUMNS(Items, "quantity", Items[qty])
+EVALUATE { ([Total], 1) }

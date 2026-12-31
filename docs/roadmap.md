@@ -321,10 +321,10 @@ Local Direct Lake semantics do not provision a lake or measure its performance.
 General workspace and model discovery (`find`), storage statistics (`stats`)
 and TMDL export from a live model (`export`) are possible future commands.
 Other work: language server, applying mechanical lint fixes, model-wide safe rename and full model-level semantic diff.
-The first offline [impact index](commands.md#trace-change-impact) compares
-binding-model properties and traces references. [Remaining impact work](https://github.com/savoy9/daxwright/issues/81)
-includes test suggestions, VPAX sizes and CI limits, changed query output
-columns, report files and MCP.
+The offline [impact index](commands.md#trace-change-impact) compares
+binding-model properties, traces references, suggests test cases and compares
+query output names. [Remaining impact work](https://github.com/savoy9/daxwright/issues/81)
+includes rename, VPAX sizes and CI limits, report files and MCP.
 
 ### Not planned
 

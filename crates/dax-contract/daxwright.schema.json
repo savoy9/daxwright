@@ -33,12 +33,19 @@
           "items": {
             "$ref": "#/$defs/Gap"
           }
+        },
+        "suggestedTests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SuggestedTest"
+          }
         }
       },
       "additionalProperties": false,
       "required": [
         "dependents",
-        "notAnalysed"
+        "notAnalysed",
+        "suggestedTests"
       ]
     },
     "BlankCause": {
@@ -1230,6 +1237,70 @@
         "reason"
       ]
     },
+    "HeaderChange": {
+      "oneOf": [
+        {
+          "description": "A possible rename is a removal and an addition, never inferred from position.",
+          "type": "object",
+          "properties": {
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "status": {
+              "type": "string",
+              "const": "changed"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "removed",
+            "added"
+          ]
+        },
+        {
+          "description": "Missing files or result sets have zero columns. Null denotes an unknown shape.",
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "current": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "status": {
+              "type": "string",
+              "const": "unknown"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ]
+        }
+      ]
+    },
     "Identity": {
       "description": "Explicit, engine-confirmed settings needed to replay the queries.",
       "type": "object",
@@ -1286,6 +1357,12 @@
           "format": "uint",
           "minimum": 0
         },
+        "queryOutputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueryOutput"
+          }
+        },
         "scope": {
           "type": "string"
         },
@@ -1298,6 +1375,11 @@
               "type": "null"
             }
           ]
+        },
+        "testSuites": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
         },
         "truncated": {
           "type": "boolean"
@@ -1385,6 +1467,8 @@
         "truncated",
         "scope",
         "queryFiles",
+        "testSuites",
+        "queryOutputs",
         "changes",
         "current"
       ],
@@ -2064,6 +2148,28 @@
         "cell"
       ]
     },
+    "QueryOutput": {
+      "type": "object",
+      "properties": {
+        "change": {
+          "$ref": "#/$defs/HeaderChange"
+        },
+        "path": {
+          "type": "string"
+        },
+        "resultSet": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "resultSet",
+        "change"
+      ]
+    },
     "QueryPair": {
       "type": "object",
       "properties": {
@@ -2623,6 +2729,45 @@
         "end"
       ]
     },
+    "SuggestedTest": {
+      "type": "object",
+      "properties": {
+        "changedFile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direct": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "notAnalysed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestReference"
+          }
+        },
+        "suite": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "suite",
+        "id",
+        "direct",
+        "references"
+      ]
+    },
     "TestIssue": {
       "type": "object",
       "properties": {
@@ -2648,6 +2793,22 @@
       "enum": [
         "dev model",
         "fixture"
+      ]
+    },
+    "TestReference": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/Object"
+        },
+        "via": {
+          "$ref": "#/$defs/Evidence"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "via"
       ]
     },
     "TestReport": {

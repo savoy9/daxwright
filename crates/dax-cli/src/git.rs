@@ -71,13 +71,8 @@ pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
     ))
 }
 
-pub fn read_files(
-    folder: &Path,
-    revision: &str,
-    select: impl Fn(&str, bool) -> Result<bool, String>,
-    mut visit: impl FnMut(&str, &str, String),
-) -> Result<(), String> {
-    let commit = output(
+pub fn commit(folder: &Path, revision: &str) -> Result<String, String> {
+    output(
         folder,
         &[
             "rev-parse",
@@ -85,8 +80,18 @@ pub fn read_files(
             "--end-of-options",
             &format!("{revision}^{{commit}}"),
         ],
-    )?;
-    let commit = commit.trim();
+    )
+    .map(|id| id.trim().to_owned())
+}
+
+pub fn read_files(
+    folder: &Path,
+    revision: &str,
+    select: impl Fn(&str, bool) -> Result<bool, String>,
+    mut visit: impl FnMut(&str, &str, String),
+) -> Result<(), String> {
+    let id = commit(folder, revision)?;
+    let commit = id.as_str();
     let tree = output(folder, &["ls-tree", "-rz", commit, "--", "."])?;
     let mut blobs = Vec::new();
     for entry in tree.split_terminator('\0') {

@@ -32,7 +32,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright format <query.dax|file.tmdl|folder> [--git <revision> | --against <folder>] [--check] [--config <file>]
        daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
-       daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder>]...
+       daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]...
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--project] [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
@@ -110,7 +110,7 @@ fn help(args: &[String]) -> bool {
             "\nFormat .dax queries in place, or read a query from stdin (-) and write to stdout. --check reports differences without writing. Settings come from daxlint.yaml."
         ),
         "impact" => println!(
-            "\nOffline references to [Measure], Table[Column], a table, function or relationship. Use a kind: prefix for ambiguous names. Compare the first folder to an older model with --against or --git. Repeat --queries for folders of .dax files."
+            "\nOffline references to [Measure], Table[Column], a table, function or relationship. Use a kind: prefix for ambiguous names. Repeat --suite for suggested test cases. Repeat --queries for .dax folders. --git compares model and query files at the revision. With --against, follow each --queries with --against-queries to compare an older query folder, or omit it to compare the same queries against both models."
         ),
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),

@@ -4,7 +4,9 @@
 use crate::{
     Bindings, Iteration, Target, bind_model, bind_query, file_span, lookup, model_lookup::member,
 };
-use dax_contract::impact::{Analysis, Dependent, Evidence, Gap, Object, Reference};
+use dax_contract::impact::{
+    Analysis, Dependent, Evidence, Gap, Object, Reference, SuggestedTest, TestReference,
+};
 use dax_contract::{Source, SourceSpan};
 use dax_core::{NodeKind, TextSpan};
 use dax_model::{CrossFiltering, Expression, Model};
@@ -12,6 +14,8 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 mod changes;
 pub use changes::changes;
+mod outputs;
+pub use outputs::{QueryShape, compare_outputs};
 
 fn object(kind: &str, table: Option<&str>, name: &str) -> Object {
     Object {
@@ -147,6 +151,7 @@ pub struct ReferenceIndex<'a> {
     model: &'a Model,
     uses: BTreeMap<Object, Vec<Site>>,
     gaps: Vec<Gap>,
+    tests: BTreeMap<Object, SuggestedTest>,
 }
 
 impl<'a> ReferenceIndex<'a> {
@@ -155,6 +160,7 @@ impl<'a> ReferenceIndex<'a> {
             model,
             uses: BTreeMap::new(),
             gaps: Vec::new(),
+            tests: BTreeMap::new(),
         };
         for b in bind_model(model) {
             let kind = b.property.split_once('.').unwrap().0;
@@ -205,8 +211,44 @@ impl<'a> ReferenceIndex<'a> {
     }
 
     pub fn add_query(&mut self, path: &str, text: &str) {
+        self.add_statement(object("query", None, path), text);
+    }
+
+    /// Suite queries can be generated from a measure and filters. Their byte
+    /// offsets are not locations in the suite file.
+    pub fn add_test(
+        &mut self,
+        suite: &str,
+        id: &str,
+        query: Result<&str, String>,
+        changed_file: Option<String>,
+        input_error: Option<String>,
+    ) {
+        let key = object("test", Some(suite), id);
+        let not_analysed = match query {
+            Ok(text) => {
+                let start = self.gaps.len();
+                self.add_statement(key.clone(), text);
+                self.gaps.drain(start..).next().map(|g| g.reason)
+            }
+            Err(reason) => Some(reason),
+        };
+        self.tests.insert(
+            key,
+            SuggestedTest {
+                suite: suite.into(),
+                id: id.into(),
+                direct: false,
+                references: Vec::new(),
+                not_analysed: not_analysed.or(input_error),
+                changed_file,
+            },
+        );
+    }
+
+    fn add_statement(&mut self, owner: Object, text: &str) {
         let body = Body {
-            owner: object("query", None, path),
+            owner,
             property: "query",
             expression: None,
         };
@@ -224,6 +266,18 @@ impl<'a> ReferenceIndex<'a> {
                 TextSpan {
                     start: d.span.start as u32,
                     length: d.span.len() as u32,
+                },
+                &d.message,
+            ));
+        }
+        if body.expression.is_none()
+            && bindings.diagnostics.is_empty()
+            && let Some(d) = crate::check::query_error(bindings, text)
+        {
+            self.gaps.push(body.gap(
+                TextSpan {
+                    start: d.span.start,
+                    length: d.span.end - d.span.start,
                 },
                 &d.message,
             ));
@@ -390,6 +444,52 @@ impl<'a> ReferenceIndex<'a> {
     /// Retain all occurrences, including alternate paths. Visit each target at
     /// most once, even with cycles or multiple changed roots.
     pub fn dependents(&self, roots: &[Object]) -> Analysis {
+        let mut found = self.trace(roots);
+        let mut suggested_tests = Vec::new();
+        if !self.tests.is_empty() {
+            // A case can bind cleanly but reach a model body we couldn't read.
+            let unknown = self.trace(
+                &self
+                    .gaps
+                    .iter()
+                    .filter(|g| g.object.kind != "query")
+                    .map(|g| g.object.clone())
+                    .collect::<Vec<_>>(),
+            );
+            for (key, test) in &self.tests {
+                let mut test = test.clone();
+                if let Some(d) = found.remove(key) {
+                    test.direct = d.direct;
+                    for r in d.references {
+                        let reference = TestReference {
+                            target: r.target,
+                            via: r.via,
+                        };
+                        if !test.references.contains(&reference) {
+                            test.references.push(reference);
+                        }
+                    }
+                }
+                if test.not_analysed.is_none() && unknown.contains_key(key) {
+                    test.not_analysed =
+                        Some("Depends on an incompletely analysed model expression.".into());
+                }
+                if test.not_analysed.is_some()
+                    || test.changed_file.is_some()
+                    || !test.references.is_empty()
+                {
+                    suggested_tests.push(test);
+                }
+            }
+        }
+        Analysis {
+            dependents: found.into_values().collect(),
+            not_analysed: self.gaps.clone(),
+            suggested_tests,
+        }
+    }
+
+    fn trace(&self, roots: &[Object]) -> BTreeMap<Object, Dependent> {
         let mut pending = VecDeque::from(roots.to_vec());
         let roots: BTreeSet<_> = roots.iter().collect();
         let mut visited = BTreeSet::new();
@@ -456,10 +556,7 @@ impl<'a> ReferenceIndex<'a> {
                 }
             }
         }
-        Analysis {
-            dependents: found.into_values().collect(),
-            not_analysed: self.gaps.clone(),
-        }
+        found
     }
 
     // An active relationship can change reads downstream even when DAX

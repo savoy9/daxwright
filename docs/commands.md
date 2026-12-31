@@ -576,10 +576,11 @@ No sign-in, model connection or app configuration is needed.
 
 ```powershell
 $model = 'benchmarks/agent-eval/DispatchLab.SemanticModel/definition'
-daxwright impact $model '[Billed]'
+daxwright impact $model '[Billed]' --suite .\tests.json
 daxwright impact $model 'Dispatch[Units]' --queries .\app --queries .\shared
 daxwright impact $model --against .\previous\definition
-daxwright impact $model --git HEAD --queries .\app
+daxwright impact $model --against .\previous\definition --queries .\app --against-queries .\previous\app
+daxwright impact $model --git HEAD --queries .\app --suite .\tests.json
 ```
 
 Select one object by exact name (case insensitive), `[Measure]` or
@@ -618,11 +619,40 @@ at a local revision without checking it out, fetching or touching the index.
 properties, not file locations. A rename is removal plus addition.
 Partitions and calculation group settings count toward their table.
 This is not a diff of every TOM property, external data or refresh state.
-`before` and `current` trace the other objects separately, binding the same
-query files to each version. Check both: after a removal only `before`
+`before` and `current` trace the other objects separately.
+Check both: after a removal only `before`
 may identify the original caller. Git spans use `commit:relative/path`.
 
-`degraded` (exit 1) means some DAX could not be parsed or bound. Inspect
+**Which tests to run.** Repeat `--suite` for each current suite. Combine
+`current.suggestedTests` and `before.suggestedTests` by `suite` and `id`.
+Pass the IDs to `daxwright test .\tests.json --model $model --case first --case second`.
+`direct` and `references` have the same meaning as for callers. A case with
+`notAnalysed` is a candidate too, even without a known reference. `testSuites`
+counts searched suites. Impact reads measure names and filters, inline
+queries and suite-relative `queryFile` inputs, not assertions, project
+defaults or parameter values. It does not run tests. A `queryFile` in a
+compared app folder uses that version's text; `changedFile` also selects
+the case for an app-only edit. Other inputs are checked against both models
+as supplied.
+
+**Which app columns could break.** With `--git`, keep `--queries` folders
+in the model's repository. With `--against`, follow a `--queries` folder
+immediately with `--against-queries` to pair files by relative path. Omit
+the latter to bind today's queries against both models. `queryFiles` counts
+paths on either side, including deleted files.
+
+`queryOutputs` lists differences by current path and zero-based `resultSet`.
+`change.status: changed` gives exact `removed` and `added` names. For example,
+renaming a `ROW` alias from `Net` to `net` removes `[Net]` and adds `[net]`.
+An inherited column such as `Dispatch[Units]` keeps the model spelling.
+Reordering alone loses no name. Impact does not guess which added column
+replaces a removed one. For unsupported shapes or broken queries,
+`change.status: unknown` gives the known headers on either side, `null` for
+an unknown shape and `[]` for an absent result set. A deleted measure can
+break a query rather than simply remove a column. Impact does not compare
+values, types or app-side filter rewrites.
+
+`degraded` (exit 1) means some DAX, test input or output shape could not be analysed. Inspect
 each side's `notAnalysed` for locations and reasons. Known references in a
 partially bound body still count. An unreadable folder or incomplete TMDL
 refuses the analysis (exit 2); no missing match means "unaffected" in

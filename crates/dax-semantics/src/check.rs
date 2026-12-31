@@ -147,6 +147,17 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
     }
 }
 
+/// Check an already bound query without reparsing it or losing its references.
+pub(crate) fn query_error(bindings: &Bindings, text: &str) -> Option<Diagnostic> {
+    let mut report = Report::default();
+    report.body(bindings, text, None, SourceKind::Query);
+    report.cycles();
+    report
+        .diagnostics
+        .into_iter()
+        .find(|d| d.severity == Severity::Error)
+}
+
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Measure {
     Model(MeasureId),

@@ -145,6 +145,16 @@ pub(crate) fn parse_options(kind: SourceKind) -> ParseOptions {
 
 /// Bind edited text in its original context. `table` is the home table, if any.
 pub fn bind(model: &Model, text: &str, kind: SourceKind, table: Option<&str>) -> Bindings {
+    bind_with_outputs(model, text, kind, table, None)
+}
+
+pub(crate) fn bind_with_outputs(
+    model: &Model,
+    text: &str,
+    kind: SourceKind,
+    table: Option<&str>,
+    outputs: Option<&mut Vec<Option<Vec<String>>>>,
+) -> Bindings {
     let syntax = parse(text, parse_options(kind));
     let references: Vec<_> = syntax.references(text).collect();
     let mut binder = Binder {
@@ -180,6 +190,16 @@ pub fn bind(model: &Model, text: &str, kind: SourceKind, table: Option<&str>) ->
     for (id, source) in forward {
         if let Some(column) = binder.projection(source) {
             binder.record(id, column);
+        }
+    }
+    if let Some(outputs) = outputs
+        && syntax.diagnostics.is_empty()
+        && let Some(root) = syntax.root()
+    {
+        for id in syntax.descendant_nodes(root, false) {
+            if binder.kind(id) == N::EvaluateStatement {
+                outputs.push(syntax.expression(id).and_then(|expr| binder.headers(expr)));
+            }
         }
     }
     let Binder {

@@ -1,0 +1,2 @@
+EVALUATE SUMMARIZECOLUMNS(products[key], "net", [Total])
+EVALUATE SELECTCOLUMNS(Orders, "price", Orders[Amount], "id", Orders[Key])

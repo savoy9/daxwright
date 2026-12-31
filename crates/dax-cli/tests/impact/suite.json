@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"id":"direct","kind":"dev model","input":{"measure":{"name":"[Total]"}},"expect":{"structure":{"minRows":1}}},
+    {"id":"indirect","kind":"dev model","input":{"query":"EVALUATE { [Twice] }"},"expect":{"structure":{"minRows":1}}},
+    {"id":"file","kind":"dev model","input":{"queryFile":"app/pages/totals.dax"},"parameters":{"minimum":{"kind":"integer","value":"1"}},"expect":{"structure":{"minRows":1}}},
+    {"id":"filtered","kind":"dev model","input":{"measure":{"name":"[Other]","filters":["Orders[Amount] > 0"]}},"expect":{"structure":{"minRows":1}}},
+    {"id":"override","kind":"dev model","input":{"queryFile":"app/override.dax"},"expect":{"structure":{"minRows":1}}}
+  ]
+}

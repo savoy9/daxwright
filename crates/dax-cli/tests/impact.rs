@@ -1,8 +1,102 @@
 use dax_contract::Source;
-use dax_contract::impact::{Analysis, ChangeKind, Dependent, Evidence, ImpactReport};
+use dax_contract::impact::{Analysis, ChangeKind, Dependent, Evidence, HeaderChange, ImpactReport};
 use std::{fs, path::Path, process::Command};
 
 const MODEL: &str = "tests/impact/model";
+const SUITE: &str = "tests/impact/suite.json";
+const PARTIAL: &str = "tests/impact/partial.json";
+
+#[test]
+fn suggests_cases_by_suite_including_filters_and_external_queries() {
+    let report = run(&[MODEL, "[Total]", "--suite", SUITE, "--suite", PARTIAL], 1);
+    assert_eq!(report.test_suites, 2);
+    assert!(report.scope.contains("App queries were not searched"));
+    let tests = &report.current.suggested_tests;
+    let mut selected = tests.iter().filter(|t| t.suite == SUITE);
+    let first = selected.next().unwrap();
+    assert_eq!(first.id, "direct");
+    assert!(first.direct);
+    assert_eq!(first.references[0].target.name, "Total");
+    for id in ["file", "indirect"] {
+        let test = selected.next().unwrap();
+        assert_eq!(test.id, id);
+        assert!(!test.direct);
+        assert_eq!(test.references[0].target.name, "Twice");
+    }
+    assert!(selected.next().is_none());
+    assert_eq!(
+        tests
+            .iter()
+            .filter(|t| t.suite == PARTIAL && t.not_analysed.is_some())
+            .count(),
+        6
+    );
+    let partial = tests.iter().find(|t| t.id == "partial").unwrap();
+    assert!(partial.direct);
+    assert_eq!(partial.references[0].target.name, "Total");
+    let broken = run(&[MODEL, "Orders[Amount]", "--suite", PARTIAL], 1);
+    assert!(
+        broken
+            .current
+            .suggested_tests
+            .iter()
+            .any(|t| t.id == "broken-filtered" && t.direct && t.not_analysed.is_some())
+    );
+    let column = run(&[MODEL, "Orders[Amount]", "--suite", SUITE], 0);
+    assert!(
+        column
+            .current
+            .suggested_tests
+            .iter()
+            .any(|t| t.id == "filtered" && t.direct)
+    );
+    let rel = run(&[MODEL, "relationship:ProductKey", "--suite", SUITE], 0);
+    let filtered = rel
+        .current
+        .suggested_tests
+        .iter()
+        .find(|t| t.id == "filtered")
+        .unwrap();
+    assert!(
+        filtered
+            .references
+            .iter()
+            .any(|r| r.via == Evidence::PossibleFilter)
+    );
+}
+
+#[test]
+fn suggestions_keep_old_bindings_and_unanalysable_current_cases() {
+    let report = run(
+        &[
+            "tests/impact/after",
+            "--against",
+            "tests/impact/before",
+            "--suite",
+            PARTIAL,
+        ],
+        1,
+    );
+    assert!(
+        report
+            .current
+            .suggested_tests
+            .iter()
+            .all(|t| t.not_analysed.is_some())
+    );
+    assert_eq!(report.current.suggested_tests.len(), 6);
+    let old = report.before.unwrap();
+    assert!(
+        old.suggested_tests
+            .iter()
+            .any(|t| t.id == "direct" && t.direct)
+    );
+    assert!(
+        old.suggested_tests
+            .iter()
+            .any(|t| t.id == "caller" && t.references[0].target.name == "Caller")
+    );
+}
 
 fn run(args: &[&str], exit: i32) -> ImpactReport {
     let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
@@ -58,6 +152,7 @@ fn bound_occurrences_across_properties_and_query_scopes() {
         0,
     );
     assert!(report.scope.contains("Power BI reports were not searched"));
+    assert!(report.scope.contains("Test suites were not searched"));
     assert_eq!(report.query_files, 5);
     let a = &report.current;
     let twice = find(a, "Twice");
@@ -173,6 +268,9 @@ fn compares_both_graphs_including_callers_of_removed_names() {
     );
     assert_eq!(report.changes.len(), 3);
     assert!(
+        matches!(&report.query_outputs[0].change, HeaderChange::Unknown { before: Some(old), current: None } if old == &["[Value]"])
+    );
+    assert!(
         report
             .changes
             .iter()
@@ -196,6 +294,72 @@ fn compares_both_graphs_including_callers_of_removed_names() {
     assert!(find(&old, "old.dax").direct);
     assert!(find(&report.current, "Twice").direct);
     assert_eq!(report.current.not_analysed.len(), 2);
+}
+
+#[test]
+fn compares_exact_labels_per_result_set_and_keeps_unknowns() {
+    let report = run(
+        &[
+            MODEL,
+            "--against",
+            MODEL,
+            "--queries",
+            "tests/impact/new-app",
+            "--against-queries",
+            "tests/impact/old-app",
+        ],
+        1,
+    );
+    assert!(report.changes.is_empty());
+    assert_eq!(report.query_files, 3);
+    assert_eq!(report.query_outputs.len(), 4, "{:?}", report.query_outputs);
+    let change = |name, n| {
+        &report
+            .query_outputs
+            .iter()
+            .find(|q| Path::new(&q.path).ends_with(name) && q.result_set == n)
+            .unwrap()
+            .change
+    };
+    assert!(
+        matches!(change("page.dax", 0), HeaderChange::Changed {removed,added}
+        if removed == &["[Net]", "Product Info[Cost]"] && added == &["[net]"])
+    );
+    assert!(
+        matches!(change("page.dax", 2), HeaderChange::Changed {removed,added}
+        if removed == &["[Value1]", "[Value2]"] && added.is_empty())
+    );
+    assert!(
+        matches!(change("gone.dax", 0), HeaderChange::Changed {removed,added}
+        if removed == &["Orders[Key]", "[Label]"] && added.is_empty())
+    );
+    assert!(matches!(
+        change("unknown.dax", 0),
+        HeaderChange::Unknown { .. }
+    ));
+}
+
+#[test]
+fn same_query_exposes_model_column_renames_but_not_measure_values() {
+    let report = run(
+        &[
+            "tests/impact/new-model",
+            "--against",
+            "tests/impact/old-model",
+            "--queries",
+            "tests/impact/columns",
+        ],
+        0,
+    );
+    assert_eq!(report.query_outputs.len(), 2, "{:?}", report.query_outputs);
+    assert!(
+        matches!(&report.query_outputs[0].change, HeaderChange::Changed { removed, added }
+        if removed == &["Items[Cost]", "Items[Qty]"] && added == &["Items[Price]", "Items[QTY]"])
+    );
+    assert!(
+        matches!(&report.query_outputs[1].change, HeaderChange::Changed { removed, added }
+        if removed == &["Items[Qty]"] && added == &["Items[QTY]"])
+    );
 }
 
 #[test]
@@ -228,6 +392,14 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
     fs::create_dir(&folder).unwrap();
     let path = folder.join("orders.tmdl");
     fs::copy("tests/impact/before/Model.tmdl", &path).unwrap();
+    let app = dir.join("app");
+    fs::create_dir(&app).unwrap();
+    let query = app.join("page.dax");
+    fs::write(&query, "EVALUATE ROW(\"Old\", [Old])").unwrap();
+    let removed = app.join("removed.dax");
+    fs::write(&removed, "EVALUATE { 1 }").unwrap();
+    let suite = dir.join("suite.json");
+    fs::write(&suite, r#"{"cases":[{"id":"page","kind":"dev model","input":{"queryFile":"app/page.dax"},"expect":{"structure":{"minRows":1}}}]}"#).unwrap();
     fs::write(dir.join("other.tmdl"), "table Unrelated").unwrap();
     git(&["add", "."]);
     git(&[
@@ -244,6 +416,8 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
     fs::write(&path, "table Staged").unwrap();
     git(&["add", "."]);
     fs::copy("tests/impact/after/Model.tmdl", &path).unwrap();
+    fs::write(&query, "EVALUATE ROW(\"New\", [New])").unwrap();
+    fs::remove_file(&removed).unwrap();
     let snapshot = || {
         (
             git(&["rev-parse", "HEAD"]),
@@ -252,10 +426,44 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
         )
     };
     let initial = snapshot();
-    let report = run(&[folder.to_str().unwrap(), "--git", "HEAD"], 1);
+    let report = run(
+        &[
+            folder.to_str().unwrap(),
+            "--git",
+            "HEAD",
+            "--queries",
+            app.to_str().unwrap(),
+            "--suite",
+            suite.to_str().unwrap(),
+        ],
+        1,
+    );
     assert_eq!(initial, snapshot());
     assert_eq!(report.changes.len(), 3);
     let old = report.before.unwrap();
+    assert_eq!(old.suggested_tests[0].references[0].target.name, "Old");
+    assert_eq!(
+        report.current.suggested_tests[0].changed_file.as_deref(),
+        Some("app/page.dax")
+    );
+    assert_eq!(
+        report.current.suggested_tests[0].references[0].target.name,
+        "New"
+    );
+    assert!(
+        old.dependents
+            .iter()
+            .any(|d| d.object.name.ends_with(":page.dax") && d.references[0].target.name == "Old")
+    );
+    assert_eq!(report.query_outputs.len(), 2);
+    assert!(
+        matches!(&report.query_outputs[0].change, HeaderChange::Changed { removed, added }
+        if removed == &["[Old]"] && added == &["[New]"])
+    );
+    assert!(
+        matches!(&report.query_outputs[1].change, HeaderChange::Changed { removed, added }
+        if removed == &["[Value]"] && added.is_empty())
+    );
     let Source::Tmdl { path } = &find(&old, "Caller").references[0].span.source else {
         panic!()
     };
