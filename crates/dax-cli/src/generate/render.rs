@@ -46,10 +46,22 @@ fn declaration(out: &mut String, measure: &Measure, tag: &str) -> Result<(), Str
 }
 
 pub(super) fn render(model: &Model, files: &[(String, String)]) -> Result<String, String> {
+    let has_variants =
+        |table: &dax_model::Table| table.measures.iter().any(|m| m.generated.is_some());
+    if !model.tables.iter().any(has_variants) {
+        return Ok(String::new());
+    }
+    let mut ordered = BTreeSet::new();
     let mut tags = BTreeSet::new();
     let mut bases = BTreeMap::new();
     for (_, text) in files {
-        for node in dax_tmdl::parse(text).nodes {
+        let tree = dax_tmdl::parse(text);
+        let nested = tree
+            .nodes
+            .iter()
+            .filter(|n| n.is("model"))
+            .flat_map(|n| &n.children);
+        for node in tree.nodes.iter().chain(nested) {
             if node.is("database")
                 && let Some(level) = node.child("compatibilityLevel")
                 && level
@@ -63,6 +75,11 @@ pub(super) fn render(model: &Model, files: &[(String, String)]) -> Result<String
             }
             if !node.is("table") {
                 continue;
+            }
+            if node.is_ref()
+                && let Some(table) = node.name()
+            {
+                ordered.insert(table.into_owned());
             }
             for m in node.children.iter().filter(|m| m.is("measure")) {
                 if let Some(tag) = m.child("lineageTag").and_then(|n| n.value())
@@ -78,13 +95,22 @@ pub(super) fn render(model: &Model, files: &[(String, String)]) -> Result<String
 
     let mut out = String::new();
     let mut members = BTreeMap::<_, BTreeMap<_, Vec<_>>>::new();
-    for table in &model.tables {
+    // A partial table can be the first declaration read. Keep unreferenced
+    // predecessors ahead of it without adding a competing ref list.
+    let last = model
+        .tables
+        .iter()
+        .rposition(|t| has_variants(t) && !ordered.contains(&t.name));
+    for (i, table) in model.tables.iter().enumerate() {
         let mut measures: Vec<_> = table
             .measures
             .iter()
             .filter_map(|m| m.generated.as_ref().map(|origin| (m, origin)))
             .collect();
         if measures.is_empty() {
+            if last.is_some_and(|end| i < end) && !ordered.contains(&table.name) {
+                writeln!(out, "table {}\n", name(&table.name)).unwrap();
+            }
             continue;
         }
         measures.sort_by_key(|(m, _)| &m.name);

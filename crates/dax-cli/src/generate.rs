@@ -7,7 +7,7 @@ use dax_contract::{GenerationReport, Outcome};
 use dax_model::{Load, load_tmdl};
 use std::{collections::BTreeMap, path::Path, process::ExitCode};
 
-const GENERATED: &str = "daxwright.measures.tmdl";
+const GENERATED: &str = "definition/daxwright.measures.tmdl";
 type Files = BTreeMap<String, String>;
 
 pub fn command(args: &[String]) -> ExitCode {
@@ -69,7 +69,7 @@ fn run(args: &[String]) -> Result<GenerationReport, String> {
                 engine: None,
             };
         } else if mode == "--write" {
-            stage::publish(&output, &old, &files, &source)?;
+            report.outcome = stage::publish(&output, &old, &files, &source)?;
             report.written = true;
         }
     }
@@ -108,32 +108,45 @@ fn build(source: &Path) -> Result<Files, String> {
             source.display()
         ));
     }
-    let mut files = Files::new();
     let generated = render::render(&expanded.model, &inputs)?;
-    for (path, text) in inputs {
-        let relative = Path::new(&path).strip_prefix(source).unwrap();
-        let key = stage::key(relative)?;
+    for (path, _) in &mut inputs {
+        let relative = Path::new(path).strip_prefix(source).unwrap();
+        let key = format!("definition/{}", stage::key(relative)?);
         if key.eq_ignore_ascii_case(GENERATED) {
             return Err(format!(
                 "{path} is reserved for generated measures. Pass the source, not the stage."
             ));
         }
-        files.insert(key, text);
+        *path = key;
     }
     if !generated.is_empty() {
-        files.insert(GENERATED.into(), generated);
+        // read_folder visits root files before subdirectories, not in full path order.
+        let index = inputs.partition_point(|(path, _)| {
+            !path["definition/".len()..].contains('/') && path.as_str() < GENERATED
+        });
+        inputs.insert(index, (GENERATED.into(), generated));
     }
     let staged = load_tmdl(
-        files
+        inputs
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
     );
     validate(&staged)?;
+    if !expanded.model.tables.iter().map(|t| &t.name).eq(staged
+        .model
+        .tables
+        .iter()
+        .map(|t| &t.name))
+    {
+        return Err("Generated TMDL changed the table order.".into());
+    }
     if let Some(change) = dax_semantics::impact::changes(&expanded.model, &staged.model)?.first() {
         return Err(format!(
             "Generated TMDL changed {} during round trip.",
             change.object.name
         ));
     }
+    let mut files = inputs.into_iter().collect();
+    stage::include_item_files(source, &mut files)?;
     Ok(files)
 }

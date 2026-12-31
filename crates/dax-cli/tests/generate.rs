@@ -58,6 +58,12 @@ fn previews_and_stages_only_tmdl_with_the_same_bindings_and_metadata() {
     generate(root, "--check", 2);
     assert!(!root.join("stage").exists());
     assert_eq!(generate(root, "--write", 0)["written"], true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let permissions = fs::metadata(root.join("stage")).unwrap().permissions();
+        assert_eq!(permissions.mode() & 0o077, 0);
+    }
     let text = fs::read_to_string(root.join(GENERATED)).unwrap();
     assert_eq!(preview["after"], text);
     assert!(text.contains("measure 'Sam''s Sales | %'"));
@@ -103,7 +109,10 @@ fn tracks_stale_sources_and_removes_variants_without_reusing_staged_definitions(
     recipe(root, json!(["Sam's Sales"]), "${base} * 2");
     let stale = generate(root, "--check", 2);
     assert_eq!(stale["before"], written["after"]);
-    assert_eq!(stale["modified"], json!(["daxwright.measures.tmdl"]));
+    assert_eq!(
+        stale["modified"],
+        json!(["definition/daxwright.measures.tmdl"])
+    );
     assert_eq!(tags(&written), tags(&generate(root, "--write", 0)));
     fs::write(
         root.join("definition/tables/T.tmdl"),
@@ -124,10 +133,68 @@ fn tracks_stale_sources_and_removes_variants_without_reusing_staged_definitions(
     run(root, &["impact", "definition", "[Revenue Variance]"], 2);
     assert_eq!(
         generate(root, "--write", 0)["removed"],
-        json!(["daxwright.measures.tmdl"])
+        json!(["definition/daxwright.measures.tmdl"])
     );
     assert!(!root.join(GENERATED).exists());
     generate(root, "--check", 0);
+}
+
+#[test]
+fn stages_only_deployable_item_files_and_protects_their_contents() {
+    let dir = setup();
+    let root = dir.path();
+    let item = root.join("Sales.SemanticModel");
+    let write = [
+        "generate",
+        "definition",
+        "--output",
+        "Sales.SemanticModel",
+        "--write",
+    ];
+    fs::create_dir(root.join(".pbi")).unwrap();
+    for name in [
+        ".pbi/localSettings.json",
+        ".pbi/cache.abf",
+        "daxwright.lock.json",
+        "notes.json",
+    ] {
+        fs::write(root.join(name), "local").unwrap();
+    }
+    let parts = ["definition.pbism", ".platform", "diagramLayout.json"];
+    for name in parts {
+        fs::write(root.join(name), "\u{feff}{}\r\n").unwrap();
+    }
+    run(root, &write, 0);
+    for name in parts {
+        assert_eq!(
+            fs::read(item.join(name)).unwrap(),
+            fs::read(root.join(name)).unwrap()
+        );
+    }
+    assert_eq!(fs::read_dir(&item).unwrap().count(), 5);
+    fs::remove_file(root.join("diagramLayout.json")).unwrap();
+    fs::write(root.join("definition.pbism"), "{\"version\":\"4.2\"}").unwrap();
+    let drift = run(
+        root,
+        &[
+            "generate",
+            "definition",
+            "--output",
+            "Sales.SemanticModel",
+            "--check",
+        ],
+        2,
+    );
+    assert_eq!(drift["modified"], json!(["definition.pbism"]));
+    assert_eq!(drift["removed"], json!(["diagramLayout.json"]));
+    run(root, &write, 0);
+    assert_eq!(run(root, &write, 0)["written"], false);
+    fs::write(item.join(".platform"), "hand edit").unwrap();
+    run(root, &write, 2);
+    assert_eq!(
+        fs::read_to_string(item.join(".platform")).unwrap(),
+        "hand edit"
+    );
 }
 
 #[test]
@@ -203,4 +270,62 @@ fn refuses_collisions_invalid_recipes_and_unsafe_metadata_before_writing() {
     .unwrap();
     generate(root, "--write", 2);
     assert!(!root.join("stage").exists());
+}
+
+#[test]
+fn checks_compatibility_only_when_emitting_tags() {
+    let dir = setup();
+    let root = dir.path();
+    generate(root, "--write", 0);
+    fs::write(
+        root.join("definition/database.tmdl"),
+        "database\n\tcompatibilityLevel: 1500\n",
+    )
+    .unwrap();
+    assert!(
+        generate(root, "--write", 2)["reason"]
+            .as_str()
+            .unwrap()
+            .contains("1540")
+    );
+    recipe(root, json!([]), "${base}");
+    generate(root, "--write", 0);
+    assert!(!root.join(GENERATED).exists());
+}
+
+#[test]
+fn preserves_partial_table_and_calculation_item_order_and_nested_tags() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let definition = root.join("definition");
+    fs::create_dir_all(definition.join("a")).unwrap();
+    fs::write(definition.join("z.tmdl"), "ref table Zed\ntable Zed\n\tcalculationGroup\n\t\tcalculationItem First = 1\ntable Alpha\n\tmeasure Budget = 3\n").unwrap();
+    fs::write(
+        definition.join("a/second.tmdl"),
+        "table Zed\n\tcalculationGroup\n\t\tcalculationItem Second = 2\n",
+    )
+    .unwrap();
+    let base = "model Model\n\ttable Beta\n\t\tmeasure Sales = 1\n\t\t\tlineageTag: source-tag\n";
+    let path = definition.join("a/third.tmdl");
+    fs::write(&path, base).unwrap();
+    recipe(root, json!(["Sales"]), "${base}");
+    let initial = generate(root, "--write", 0);
+    let lookup = run(root, &["lookup", "stage/definition", "--kind", "table"], 0);
+    let tables: Vec<_> = lookup["objects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| o["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(tables, ["Zed", "Alpha", "Beta"]);
+    fs::write(&path, base.replace("Sales", "Revenue")).unwrap();
+    recipe(root, json!(["Revenue"]), "${base}");
+    let updated = generate(root, "--write", 0);
+    assert_eq!(
+        initial["after"]
+            .as_str()
+            .unwrap()
+            .replace("Sales", "Revenue"),
+        updated["after"]
+    );
 }

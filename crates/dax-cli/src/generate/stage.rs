@@ -1,5 +1,6 @@
 use super::Files;
 use crate::read_text;
+use dax_contract::Outcome;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -8,6 +9,51 @@ use std::{
 };
 
 const MANIFEST: &str = "daxwright.generated.json";
+const PBISM: &str = "definition.pbism";
+const ITEM_FILES: &[&str] = &[
+    PBISM,
+    ".platform",
+    "diagramLayout.json",
+    "item.metadata.json",
+    "item.config.json",
+];
+
+pub(super) fn include_item_files(source: &Path, files: &mut Files) -> Result<(), String> {
+    if !crate::is_definition(source) {
+        return Ok(());
+    }
+    let root = crate::model_root(source)?;
+    for &name in ITEM_FILES {
+        let path = root.join(name);
+        match read_text(&path) {
+            Ok(text) => {
+                files.insert(name.into(), text);
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                if name == PBISM {
+                    if root
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("SemanticModel"))
+                    {
+                        return Err(format!("Missing required {}.", path.display()));
+                    }
+                    return Ok(());
+                }
+            }
+            Err(e) => return Err(format!("Cannot read {}: {e}", path.display())),
+        }
+    }
+    let metadata = files.contains_key("item.metadata.json");
+    if metadata != files.contains_key("item.config.json")
+        || metadata && files.contains_key(".platform")
+    {
+        return Err(
+            "Use either .platform or a complete item.metadata.json and item.config.json pair."
+                .into(),
+        );
+    }
+    Ok(())
+}
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -124,6 +170,14 @@ pub(super) fn read(output: &Path) -> Result<Files, String> {
     for entry in entries {
         let entry = entry.map_err(fail)?;
         let meta = entry.path().symlink_metadata().map_err(fail)?;
+        if !link(&meta)
+            && meta.is_file()
+            && let Some(name) = entry.file_name().to_str()
+            && ITEM_FILES.contains(&name)
+        {
+            files.insert(name.into(), read_text(&entry.path()).map_err(fail)?);
+            continue;
+        }
         if link(&meta)
             || !(entry.file_name() == MANIFEST && meta.is_file()
                 || entry.file_name() == "definition" && meta.is_dir())
@@ -139,8 +193,7 @@ pub(super) fn read(output: &Path) -> Result<Files, String> {
     if manifest.format != 1 {
         return Err(format!("Unknown {MANIFEST} format."));
     }
-    let root = output.join("definition");
-    collect(&root, &root, &mut files).map_err(fail)?;
+    collect(output, &output.join("definition"), &mut files).map_err(fail)?;
     for (path, text) in &files {
         if manifest.files.get(path) != Some(&digest(text)) {
             return Err(format!(
@@ -157,13 +210,16 @@ pub(super) fn read(output: &Path) -> Result<Files, String> {
 }
 
 fn populate(next: &Path, files: &Files) -> io::Result<()> {
-    let definition = next.join("definition");
+    let mut directory = fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut directory, 0o700);
+    directory.recursive(false).create(next)?;
     let mut manifest = Manifest {
         format: 1,
         files: Files::new(),
     };
     for (name, text) in files {
-        let path = definition.join(name);
+        let path = next.join(name);
         fs::create_dir_all(path.parent().unwrap())?;
         fs::write(&path, text)?;
         manifest.files.insert(name.clone(), digest(text));
@@ -179,7 +235,7 @@ pub(super) fn publish(
     old: &Files,
     files: &Files,
     source: &Path,
-) -> Result<(), String> {
+) -> Result<Outcome, String> {
     let temp = tempfile::tempdir_in(output.parent().unwrap()).map_err(|e| e.to_string())?;
     let next = temp.path().join("next");
     let previous = temp.path().join("previous");
@@ -207,10 +263,12 @@ pub(super) fn publish(
         }
         return Err(reason);
     }
-    temp.close().map_err(|e| {
-        format!(
-            "Stage written, but cannot remove {}: {e}",
-            previous.display()
-        )
+    let leftover = temp.path().display().to_string();
+    Ok(match temp.close() {
+        Ok(()) => Outcome::Ok { engine: None },
+        Err(e) => Outcome::Degraded {
+            reason: format!("Stage written, but cleanup failed at {leftover}: {e}"),
+            engine: None,
+        },
     })
 }

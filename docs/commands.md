@@ -234,34 +234,49 @@ directory. Use an existing parent and a new or empty output directory on
 the first run. Neither folder may contain the other.
 
 ```powershell
-daxwright generate .\Sales.SemanticModel\definition --output .\stage
-daxwright generate .\Sales.SemanticModel\definition --output .\stage --write
-daxwright generate .\Sales.SemanticModel\definition --output .\stage --check
-daxwright check .\stage\definition
+daxwright generate .\Sales.SemanticModel\definition --output .\stage\Sales.SemanticModel
+daxwright generate .\Sales.SemanticModel\definition --output .\stage\Sales.SemanticModel --write
+daxwright generate .\Sales.SemanticModel\definition --output .\stage\Sales.SemanticModel --check
+daxwright check .\stage\Sales.SemanticModel\definition
 ```
 
-Deploy **only `stage/definition/`** with your usual tools. It contains
-byte-for-byte copies of the source `.tmdl` files and, for nonempty families,
-`daxwright.measures.tmdl` with the measures and explicit perspective memberships.
-It needs neither Daxwright nor the recipe. This command doesn't deploy, copy
-other project files or check all callers; run `check` separately.
+For a [Power BI project](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-dataset),
+deploy the staged `Sales.SemanticModel` item. It includes `definition.pbism`
+and, when present, `diagramLayout.json` and `.platform` (or the legacy
+`item.metadata.json` and `item.config.json` pair). Keep the source and stage
+out of the same [Fabric Git](https://learn.microsoft.com/en-us/fabric/cicd/git-integration/source-code-format)
+sync folder: the copied `.platform` has the same logical ID. The stage excludes
+`.pbi` settings and cache, the recipe and the library lock file.
+
+For standalone TMDL, deploy just the staged `definition/`. In either case
+it contains byte-for-byte copies of the source `.tmdl` files and, for nonempty
+families, `daxwright.measures.tmdl` with measures and perspective memberships.
+Deployment needs no Daxwright. Run `check` separately to check all callers.
 
 Keep editing and testing the **source**. It always expands the current recipe.
 The stage alone is a snapshot. `--check` compares it to a fresh build and
 refuses drift (exit 2) without writing. `added`, `modified` and `removed`
-list paths relative to `definition/`; `before` and `after` show the generated
+list paths relative to the output directory; `before` and `after` show the generated
 TMDL, which can contain private DAX. `written` is false on a no-op.
 Remove a variant or base from the recipe and regenerate; to remove all
 variants use `{"families":[]}`. A missing recipe refuses generation.
 
-If committing the stage, include `stage/daxwright.generated.json`, preserve
-line endings in Git for both inputs and outputs and run `--check` in CI.
+If committing the stage, include `daxwright.generated.json` at its root,
+preserve line endings for inputs and outputs and run `--check` in CI.
+Exclude this manifest from Fabric API definition parts.
 The manifest fingerprints every staged file. Restore edited, deleted or
 untracked output before regenerating, or choose a fresh directory. There
 is no force option. The folder swap attempts rollback on error, not crash
-recovery. [Measure lineage tags](adr/0016-stage-generated-measures-outside-source.md)
+recovery. A degraded result with `written: true` means the new stage is in
+place but cleanup failed; inspect the reported path for the previous copy.
+
+[Generated lineage tags](adr/0016-stage-generated-measures-outside-source.md)
 require compatibility level 1540 or later. Keep the family, base identity
-and suffix stable when changing a generated name or expression.
+and suffix stable when changing a generated name or expression. **Replacing
+an existing measure with a recipe does not preserve its deployed tag.**
+Power BI uses [lineage tags](https://learn.microsoft.com/en-us/analysis-services/tom/lineage-tags-for-power-bi-semantic-models)
+to track objects across renames. Before switching, verify bindings and
+customizations in downstream composite models, even if the name is unchanged.
 
 ### Read findings and annotate CI
 

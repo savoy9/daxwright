@@ -11,6 +11,9 @@ Own the entire stage. Record file fingerprints beside its `definition/` so
 regeneration can distinguish obsolete output from local edits, even when a
 base or a whole source file disappears. Never use manifest paths as write
 targets. A fresh stage needs no history to reproduce the same measures.
+For PBIP, include the deployment files beside `definition/` in that same
+ownership boundary. Preserve the Fabric logical ID: the stage represents
+the same item, not a second item to sync alongside the source.
 
 [Lineage tags](https://learn.microsoft.com/en-us/analysis-services/tom/lineage-tags-for-power-bi-semantic-models)
 identify objects across renames, must be unique in scope and need not be
