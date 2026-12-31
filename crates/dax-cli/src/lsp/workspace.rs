@@ -1,6 +1,7 @@
 use super::{Buffer, navigation::Navigation, text::Text};
 use crate::{config, project::Project, read_text, schema};
 use dax_contract::{Diagnostic, Source};
+use dax_interact_core::ProjectQuery;
 use dax_lint::Rules;
 use dax_live::{Dax, Parameters};
 use dax_model::load_tmdl;
@@ -18,7 +19,7 @@ pub enum Workspace {
         folder: PathBuf,
         queries: Option<PathBuf>,
     },
-    Project,
+    Project(Option<(Project, Vec<ProjectQuery>)>),
 }
 
 #[derive(Default)]
@@ -36,7 +37,10 @@ fn extension(path: &Path, ext: &str) -> bool {
 
 fn read(open: &Open, path: &Path) -> io::Result<String> {
     match open.get(path) {
-        Some(buffer) => Ok(buffer.text.clone()),
+        Some(buffer) => buffer
+            .text
+            .clone()
+            .ok_or_else(|| io::Error::other("Buffer out of sync.")),
         None => read_text(path),
     }
 }
@@ -52,7 +56,7 @@ fn files(open: &Open, folder: Option<&Path>, ext: &str) -> Result<Vec<(String, S
     }
     for path in open.keys().filter(|p| extension(p, ext)) {
         if ext == "tmdl" && !folder.is_some_and(|f| path.starts_with(f)) {
-            return Err("Open TMDL file is outside the configured model.".into());
+            continue;
         }
         if !paths.contains(path) {
             paths.push(path.clone());
@@ -60,6 +64,7 @@ fn files(open: &Open, folder: Option<&Path>, ext: &str) -> Result<Vec<(String, S
     }
     paths
         .into_iter()
+        .filter(|p| ext != "dax" || !open.get(p).is_some_and(|b| b.text.is_none()))
         .map(|path| {
             let name = path.to_str().ok_or("Non-UTF-8 file path.")?;
             Ok((
@@ -80,7 +85,7 @@ impl Workspace {
             path.canonicalize().map_err(|e| e.to_string())
         };
         match args {
-            [flag] if flag == "--project" => Ok(Self::Project),
+            [flag] if flag == "--project" => Ok(Self::Project(None)),
             [model] => Ok(Self::Model {
                 folder: folder(model)?,
                 queries: None,
@@ -93,9 +98,69 @@ impl Workspace {
         }
     }
 
-    pub fn analyze(&self, open: &Open, cache: &mut BindingCache) -> Result<Analysis, String> {
-        let Self::Model { folder, queries } = self else {
-            return project(open);
+    pub fn file(&self, uri: &str) -> Result<PathBuf, String> {
+        super::text::path(uri, matches!(self, Self::Project(_)))
+    }
+
+    pub fn outside(&self, file: &Path) -> bool {
+        match self {
+            Self::Model { folder, .. } => extension(file, "tmdl") && !file.starts_with(folder),
+            Self::Project(Some((project, _))) => !file.starts_with(project.root()),
+            Self::Project(None) => false,
+        }
+    }
+
+    pub fn invalidate(&mut self) {
+        if let Self::Project(state) = self {
+            *state = None;
+        }
+    }
+
+    pub fn patterns(&self) -> Vec<String> {
+        let mut patterns = vec![
+            "**/*.tmdl".into(),
+            "**/*.dax".into(),
+            "**/measure-families.json".into(),
+            "**/daxlint.yaml".into(),
+        ];
+        if matches!(self, Self::Project(_)) {
+            patterns.push("**/dax-interact.config.json".into());
+            // Include schemas outside the workspace or with nonstandard extensions.
+            if let Ok(project) = Project::discover()
+                && let Ok(files) = project.selected()
+            {
+                for name in files.iter().filter_map(|f| f.schema.as_deref()) {
+                    patterns.push(
+                        project
+                            .schema_path(name)
+                            .to_string_lossy()
+                            .replace('\\', "/"),
+                    );
+                }
+            }
+            patterns.push("**/*.json".into());
+            patterns.sort();
+            patterns.dedup();
+        }
+        patterns
+    }
+
+    pub fn analyze(&mut self, open: &Open, cache: &mut BindingCache) -> Result<Analysis, String> {
+        let (folder, queries) = match self {
+            Self::Project(state) => {
+                if state.is_none() {
+                    let project = Project::discover()?;
+                    let selected = project.selected_with(
+                        open.keys()
+                            .filter(|p| extension(p, "dax"))
+                            .map(PathBuf::as_path),
+                    )?;
+                    *state = Some((project, selected));
+                }
+                let (project, selected) = state.as_mut().unwrap();
+                return analyze_project(project, selected, open);
+            }
+            Self::Model { folder, queries } => (folder.as_path(), queries.as_deref()),
         };
         let source = files(open, Some(folder), "tmdl")?;
         if source.is_empty() {
@@ -131,6 +196,9 @@ impl Workspace {
         let bodies = cache.bind(&load.model);
         let mut index = ReferenceIndex::from_bodies(&load.model, bodies.iter().cloned());
         let mut nav = Navigation::default();
+        nav.partial = open
+            .iter()
+            .any(|(p, b)| extension(p, "dax") && b.text.is_none());
         nav.declarations(&load.model);
         for body in &bodies {
             nav.model_body(body);
@@ -140,7 +208,7 @@ impl Workspace {
         result
             .diagnostics
             .extend(check.diagnostics.into_iter().skip(load.diagnostics.len()));
-        let queries_found = files(open, queries.as_deref(), "dax")?;
+        let queries_found = files(open, queries, "dax")?;
         for (path, text) in &queries_found {
             nav.query(&mut index, path, text);
             let check = dax_semantics::check(&load, Input::Query(text));
@@ -149,6 +217,7 @@ impl Workspace {
                 .into_iter()
                 .skip(load.diagnostics.len())
                 .chain(Parameters::default().diagnostics(Dax::Query(text)))
+                .filter(|d| d.code != "missing-parameter")
             {
                 d.span.source = Source::DaxFile { path: path.clone() };
                 result.diagnostics.push(d);
@@ -175,7 +244,7 @@ impl Workspace {
             }
         }
         result.add_files(queries_found);
-        nav.collect(&index);
+        nav.collect(&index, &result.files);
         result.navigation.push(nav);
         Ok(result)
     }
@@ -201,21 +270,23 @@ impl Analysis {
     }
 }
 
-fn project(open: &Open) -> Result<Analysis, String> {
-    let mut project = Project::discover()?;
-    let root = project.canonicalize_root()?;
+fn analyze_project(
+    project: &mut Project,
+    selected: &[ProjectQuery],
+    open: &Open,
+) -> Result<Analysis, String> {
+    let root = project.root().to_owned();
     let mut result = Analysis::default();
     let rules = result.rules(&root);
-    let selected = project.selected_with(
-        open.keys()
-            .filter(|p| extension(p, "dax"))
-            .map(PathBuf::as_path),
-    )?;
     // A model name in one saved schema is not evidence about another.
     let mut groups = BTreeMap::new();
     for file in selected {
         let schema = file.schema.clone();
-        let query = project.query_with(file, |p| open.get(p).map(|b| b.text.clone()))?;
+        let path = root.join(&file.path);
+        if open.get(&path).is_some_and(|b| b.text.is_none()) {
+            continue;
+        }
+        let query = project.query_with(file, |p| open.get(p).and_then(|b| b.text.clone()))?;
         result
             .diagnostics
             .extend(schema::check_project_query(&query, false)?.diagnostics);
@@ -231,7 +302,7 @@ fn project(open: &Open) -> Result<Analysis, String> {
         for (path, text) in &files {
             nav.query(&mut index, path, text);
         }
-        nav.collect(&index);
+        nav.collect(&index, &result.files);
         result.navigation.push(nav);
         if let Some(rules) = &rules {
             result

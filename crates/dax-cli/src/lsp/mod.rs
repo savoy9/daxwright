@@ -13,14 +13,16 @@ use std::{
     io::{self, Write},
     path::Path,
     process::ExitCode,
+    sync::mpsc,
+    time::Duration,
 };
-use text::{Encoding, Position, Text, path};
+use text::{Encoding, Position, Text};
 use workspace::{Analysis, Open, Workspace};
 
 struct Buffer {
     uri: String,
     version: i64,
-    text: String,
+    text: Option<String>,
 }
 
 struct Server {
@@ -29,6 +31,7 @@ struct Server {
     open: Open,
     cache: BindingCache,
     analysis: Analysis,
+    watches: bool,
 }
 
 #[derive(Deserialize)]
@@ -41,6 +44,36 @@ struct Range {
 struct Change {
     range: Option<Range>,
     text: String,
+}
+
+impl Buffer {
+    fn change(&mut self, version: i64, changes: &Value, encoding: Encoding) -> Result<(), String> {
+        if version <= self.version {
+            return Err("Ignored out-of-order document change.".into());
+        }
+        self.version = version;
+        // Never apply later ranges to a revision the client no longer has.
+        let mut value = self.text.take();
+        let changes: Vec<Change> =
+            serde_json::from_value(changes.clone()).map_err(|e| e.to_string())?;
+        for change in changes {
+            if let Some(range) = change.range {
+                let text = Text::new(value.ok_or("Expected a full document update.")?);
+                let offset = |p| text.offset(p, encoding).ok_or("Invalid edit position.");
+                let (start, end) = (offset(range.start)?, offset(range.end)?);
+                if end < start {
+                    return Err("Invalid edit range.".into());
+                }
+                let mut next = text.value;
+                next.replace_range(start..end, &change.text);
+                value = Some(next);
+            } else {
+                value = Some(change.text);
+            }
+        }
+        self.text = value;
+        Ok(())
+    }
 }
 
 fn notify(method: &str, params: Value) -> Message {
@@ -59,6 +92,10 @@ fn uri(params: &Value) -> Result<&str, String> {
 
 impl Server {
     fn initialize(&mut self, params: &Value) -> Value {
+        self.watches = params
+            .pointer("/capabilities/workspace/didChangeWatchedFiles/dynamicRegistration")
+            .and_then(Value::as_bool)
+            == Some(true);
         let encoding = params
             .pointer("/capabilities/general/positionEncodings")
             .and_then(Value::as_array)
@@ -80,70 +117,68 @@ impl Server {
         })
     }
 
-    fn update(&mut self, n: Notification) -> Result<Vec<Message>, String> {
-        let mut messages = Vec::new();
+    fn update(&mut self, n: Notification, messages: &mut Vec<Message>) -> Result<bool, String> {
         let params = n.params;
         let doc = &params["textDocument"];
         match n.method.as_str() {
+            "initialized" if self.watches => {
+                let watchers: Vec<_> = self
+                    .workspace
+                    .patterns()
+                    .into_iter()
+                    .map(|pattern| json!({"globPattern":pattern}))
+                    .collect();
+                messages.push(Request::new("watch".to_string().into(), "client/registerCapability".into(),
+                    json!({"registrations":[{"id":"daxwright-files","method":"workspace/didChangeWatchedFiles",
+                        "registerOptions":{"watchers":watchers}}]})).into());
+                return Ok(false);
+            }
             "textDocument/didOpen" | "textDocument/didChange" => {
                 let uri = uri(&params)?;
-                let file = path(uri)?;
+                let file = self.workspace.file(uri)?;
                 let version = doc["version"]
                     .as_i64()
                     .ok_or("Expected a document version.")?;
-                let text = if n.method == "textDocument/didOpen" {
-                    doc["text"]
+                if n.method == "textDocument/didOpen" {
+                    let text = doc["text"]
                         .as_str()
                         .ok_or("Expected document text.")?
-                        .to_owned()
+                        .to_owned();
+                    self.open.insert(
+                        file,
+                        Buffer {
+                            uri: uri.into(),
+                            version,
+                            text: Some(text),
+                        },
+                    );
                 } else {
-                    let old = self.open.get(&file).ok_or("Document is not open.")?;
-                    if version <= old.version {
-                        return Err("Ignored out-of-order document change.".into());
+                    let buffer = self.open.get_mut(&file).ok_or("Document is not open.")?;
+                    if let Err(e) = buffer.change(version, &params["contentChanges"], self.encoding)
+                        && buffer.text.is_some()
+                    {
+                        return Err(e);
                     }
-                    let changes: Vec<Change> =
-                        serde_json::from_value(params["contentChanges"].clone())
-                            .map_err(|e| e.to_string())?;
-                    let mut value = old.text.clone();
-                    for change in changes {
-                        if let Some(range) = change.range {
-                            let text = Text::new(value);
-                            let offset = |p| {
-                                text.offset(p, self.encoding)
-                                    .ok_or("Invalid edit position.")
-                            };
-                            let (start, end) = (offset(range.start)?, offset(range.end)?);
-                            if end < start {
-                                return Err("Invalid edit range.".into());
-                            }
-                            value = text.value;
-                            value.replace_range(start..end, &change.text);
-                        } else {
-                            value = change.text;
-                        }
-                    }
-                    value
-                };
-                self.open.insert(
-                    file,
-                    Buffer {
-                        uri: uri.into(),
-                        version,
-                        text,
-                    },
-                );
+                }
             }
             "textDocument/didClose" => {
                 let uri = uri(&params)?;
-                self.open.remove(&path(uri)?);
+                self.open.remove(&self.workspace.file(uri)?);
                 messages.push(notify(
                     "textDocument/publishDiagnostics",
                     json!({"uri":uri,"diagnostics":[]}),
                 ));
             }
             "textDocument/didSave" | "workspace/didChangeWatchedFiles" => (),
-            _ => return Ok(messages),
+            _ => return Ok(false),
         }
+        if !self.watches || n.method != "textDocument/didChange" {
+            self.workspace.invalidate();
+        }
+        Ok(true)
+    }
+
+    fn publish(&mut self, messages: &mut Vec<Message>) {
         self.analysis = if self.open.is_empty() {
             Analysis::default()
         } else {
@@ -156,7 +191,14 @@ impl Server {
         };
         for (file, buffer) in &self.open {
             let mut diagnostics = Vec::new();
-            if let Some(message) = &self.analysis.warning {
+            let warning = if self.workspace.outside(file) {
+                Some("File is outside the configured workspace.")
+            } else if buffer.text.is_none() {
+                Some("Buffer out of sync. Reopen the file or send a full-text update.")
+            } else {
+                self.analysis.warning.as_deref()
+            };
+            if let Some(message) = warning {
                 diagnostics.push(
                     json!({"range":{"start":Position::default(),"end":Position::default()},
                     "source":"daxwright","severity":2,"code":"workspace","message":message}),
@@ -181,7 +223,6 @@ impl Server {
                 }),
             ));
         }
-        Ok(messages)
     }
 
     fn range(&self, span: &SourceSpan) -> Option<Value> {
@@ -205,7 +246,7 @@ impl Server {
 
     fn navigate(&self, request: &Request, messages: &mut Vec<Message>) -> Result<Value, String> {
         let params = &request.params;
-        let file = path(uri(params)?)?;
+        let file = self.workspace.file(uri(params)?)?;
         let position: Position =
             serde_json::from_value(params["position"].clone()).map_err(|e| e.to_string())?;
         let Some(text) = self.analysis.files.get(&file) else {
@@ -262,13 +303,27 @@ pub fn serve(args: &[String]) -> Result<ExitCode, String> {
         open: Open::new(),
         cache: BindingCache::default(),
         analysis: Analysis::default(),
+        watches: false,
     };
     let (mut initialized, mut shutdown) = (false, false);
-    let mut input = io::stdin().lock();
+    // Read ahead while analysis runs. Stop batching at the first request:
+    // it must see exactly the revisions that precede it on the wire.
+    let (tx, rx) = mpsc::sync_channel(128);
+    std::thread::spawn(move || {
+        let mut input = io::stdin().lock();
+        while let Some(message) = Message::read(&mut input).transpose() {
+            let stop = message.is_err()
+                || matches!(&message, Ok(Message::Notification(n)) if n.method == "exit");
+            if tx.send(message).is_err() || stop {
+                break;
+            }
+        }
+    });
     let mut output = io::stdout().lock();
-    while let Some(message) = Message::read(&mut input).map_err(|e| e.to_string())? {
+    let mut pending = None;
+    while let Some(message) = pending.take().or_else(|| rx.recv().ok()) {
         let mut messages = Vec::new();
-        match message {
+        match message.map_err(|e| e.to_string())? {
             Message::Request(r) => {
                 let id = r.id.clone();
                 let response = match r.method.as_str() {
@@ -301,8 +356,39 @@ pub fn serve(args: &[String]) -> Result<ExitCode, String> {
                     ExitCode::FAILURE
                 });
             }
-            Message::Notification(n) if initialized && !shutdown => {
-                messages = server.update(n).unwrap_or_else(|e| vec![warn(&e)]);
+            Message::Notification(mut n) if initialized && !shutdown => {
+                let mut dirty = false;
+                loop {
+                    let edit = n.method == "textDocument/didChange";
+                    match server.update(n, &mut messages) {
+                        Ok(changed) => dirty |= changed,
+                        Err(e) => messages.push(warn(&e)),
+                    }
+                    if !edit {
+                        break;
+                    }
+                    match rx.recv_timeout(Duration::from_millis(3)) {
+                        Ok(Ok(Message::Notification(next)))
+                            if next.method == "textDocument/didChange" =>
+                        {
+                            n = next
+                        }
+                        other => {
+                            pending = other.ok();
+                            break;
+                        }
+                    }
+                }
+                if dirty {
+                    server.publish(&mut messages);
+                }
+            }
+            Message::Response(r)
+                if r.id == "watch".to_string().into() && r.response_result.is_err() =>
+            {
+                server.watches = false;
+                server.workspace.invalidate();
+                messages.push(warn("File watching unavailable. Edit or save to refresh."));
             }
             _ => (),
         }

@@ -2,7 +2,7 @@ use percent_encoding::percent_decode_str;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-pub fn path(uri: &str) -> Result<PathBuf, String> {
+pub fn path(uri: &str, project: bool) -> Result<PathBuf, String> {
     let raw = uri
         .strip_prefix("file://")
         .ok_or("Expected a local file URI.")?;
@@ -21,8 +21,16 @@ pub fn path(uri: &str) -> Result<PathBuf, String> {
     {
         return Err("Expected a local drive path.".into());
     }
-    if !path.is_absolute() {
-        return Err("Expected an absolute file URI.".into());
+    if !path.is_absolute()
+        || path
+            .components()
+            .any(|p| p == std::path::Component::ParentDir)
+    {
+        return Err("Expected an absolute file URI without parent components.".into());
+    }
+    if project {
+        // The project resolver matches visible paths, including directory links.
+        return Ok(path);
     }
     // A new buffer may not have been saved yet. Canonicalize the existing
     // parent so Windows drive case and verbatim prefixes match the loader.
@@ -83,7 +91,9 @@ impl Text {
     }
 
     pub fn offset(&self, position: Position, encoding: Encoding) -> Option<usize> {
-        let start = *self.starts.get(position.line)?;
+        let Some(&start) = self.starts.get(position.line) else {
+            return Some(self.value.len());
+        };
         let end = self
             .starts
             .get(position.line + 1)

@@ -772,7 +772,18 @@ it opens the template in `measure-families.json`; hover shows expanded
 DAX. Function hover shows a signature. Installed functions have ordinary
 definitions in `functions.tmdl`.
 
-Open buffers override disk text until closed. The server publishes `check`
+Use local file URIs, not Windows network shares. An unrelated TMDL file
+or a query outside a configured project gets its own workspace warning.
+Open buffers override disk text until closed. An invalid incremental edit
+that loses synchronization requires a full-text update or reopening that
+file. If a model file is out of sync, model analysis pauses rather than
+using stale definitions.
+
+The server asks clients that support dynamic file watching to report
+changes to TMDL, DAX, the measure recipe, lint settings, project config
+and saved schemas. Without file watching, edit or save to refresh disk
+changes. Save to refresh changes outside the client's watch scope.
+The server publishes `check`
 and `lint` diagnostics for open files, honoring `daxlint.yaml` and object
 ignores. It negotiates UTF-8 or UTF-16 positions (default UTF-16), including
 inside multiline TMDL expressions. If the model cannot load, a workspace
@@ -787,13 +798,23 @@ flag for references. Don't treat an empty list as proof of no uses if
 the client hides warnings. Use [`impact`](#trace-change-impact) for the
 full impact report and its analysis gaps.
 
-On a synthetic Windows release run with 5,000 measures in 50 files,
-the median time from opening a document to diagnostics was 232 ms
-(three initialized processes). Changing one digit in a base measure took
-71 ms median, 92 ms p95 over 60 edits. Unchanged model bodies reuse
-bindings. Changes to names or function bodies invalidate them. Each
-update still reloads TMDL, checks queries and rebuilds diagnostics and
-the reference index.
+Queued edits apply in order before the next request. Unchanged model
+bodies reuse bindings; name or function-body changes invalidate them.
+Each analysis still reloads TMDL, checks queries and rebuilds diagnostics
+and the reference index. Project mode reuses file selection and saved
+schemas between edits when watching is available.
+
+Windows release timings to diagnostics for 5,000 synthetic measures in
+50 files, changing one digit in a base measure:
+
+| Other measures | First open | Edit median | Edit p95 | Last of 20 queued edits |
+|---|---:|---:|---:|---:|
+| One line, one reference | 237 ms | 82 ms | 98 ms | 76 ms |
+| 12 lines, seven variables and three measure references | 1,200 ms | 351 ms | 448 ms | 358 ms |
+
+First open excludes initialization. Open and burst times are medians of
+three processes per model; edit times cover 60 individual edits per model.
+Each burst published only its final version.
 
 The [protocol comparison](../crates/dax-cli/tests/lsp.rs) found the same
 direct uses as `impact` for `[Total]` (10), `[Twice]` (1) and

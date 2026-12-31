@@ -61,9 +61,12 @@ impl Project {
         self.selected_with(std::iter::empty())
     }
 
-    pub fn canonicalize_root(&mut self) -> Result<PathBuf, String> {
-        self.root = self.root.canonicalize().map_err(|e| e.to_string())?;
-        Ok(self.root.clone())
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    pub fn schema_path(&self, name: &str) -> PathBuf {
+        absolute(&self.root, Path::new(name))
     }
 
     pub fn selected_with<'a>(
@@ -73,7 +76,7 @@ impl Project {
         let mut paths = Vec::new();
         self.inventory(&self.root, &mut Vec::new(), &mut paths)
             .map_err(|e| format!("{}: {e}", self.root.display()))?;
-        for file in open {
+        for file in open.filter(|p| p.starts_with(&self.root)) {
             paths.push(relative(&self.root, file).map_err(|e| e.to_string())?);
         }
         paths.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
@@ -120,18 +123,18 @@ impl Project {
     }
 
     pub fn query(&mut self, query: ProjectQuery) -> Result<Query<'_>, String> {
-        self.query_with(query, |_| None)
+        self.query_with(&query, |_| None)
     }
 
     pub fn query_with(
         &mut self,
-        query: ProjectQuery,
+        query: &ProjectQuery,
         overlay: impl FnOnce(&Path) -> Option<String>,
     ) -> Result<Query<'_>, String> {
         let path = absolute(&self.root, Path::new(&query.path));
         require_query_path(&path)?;
-        let load: Option<&Load> = if let Some(name) = query.schema {
-            let schema = absolute(&self.root, Path::new(&name));
+        let load: Option<&Load> = if let Some(name) = &query.schema {
+            let schema = self.schema_path(name);
             Some(match self.schemas.entry(schema) {
                 std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
                 std::collections::hash_map::Entry::Vacant(entry) => {
@@ -145,7 +148,8 @@ impl Project {
         };
         let config = query
             .config
-            .map(|raw| serde_json::from_str(&raw))
+            .as_deref()
+            .map(serde_json::from_str)
             .transpose()
             .map_err(|e| format!("{}: {e}", query.path))?
             .unwrap_or(Json::Null);

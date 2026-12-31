@@ -1,9 +1,12 @@
-use dax_contract::{Source, SourceSpan, impact::Object};
+use dax_contract::{
+    Source, SourceSpan,
+    impact::{Evidence, Object},
+};
 use dax_core::{NodeKind, TextSpan, quote_bracketed_name};
 use dax_model::{Expression, Model};
 use dax_semantics::{Bindings, Target, file_span, impact::ReferenceIndex};
-use std::collections::BTreeMap;
-use std::path::Path;
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub struct Symbol {
@@ -129,6 +132,45 @@ impl Navigation {
         if !tree.diagnostics.is_empty() {
             return;
         }
+        let Some(root) = tree.root() else { return };
+        let mut locals = HashMap::new();
+        for id in tree.descendant_nodes(root, false) {
+            let Some(decl) = tree.declaration(id) else {
+                continue;
+            };
+            let name = if let Some(n) = decl.name.node() {
+                tree.trimmed_span(tree.qualified_name(n).map_or(n, |(_, member)| member))
+            } else if let Some(t) = decl.name.token() {
+                tree.tokens[t.index()].span
+            } else {
+                continue;
+            };
+            let Some(definition) = span(name) else {
+                continue;
+            };
+            let local = key("local", file(&definition), &definition.start.to_string());
+            let hover = decl
+                .initializer
+                .and_then(|init| match tree.nodes[id.index()].kind {
+                    NodeKind::FunctionDefinition => parameters(tree, init, text)
+                        .map(|args| format!("{}{args}", name.text(text))),
+                    NodeKind::MeasureDefinition => Some(format!(
+                        "{} = {}",
+                        name.text(text),
+                        tree.trimmed_span(init).text(text)
+                    )),
+                    _ => None,
+                });
+            locals.insert(id, local.clone());
+            self.symbols.insert(
+                local,
+                Symbol {
+                    definition: Some(definition),
+                    hover,
+                    references: vec![],
+                },
+            );
+        }
         for r in tree.references(text) {
             let Some(at) = span(tree.trimmed_span(r.node)) else {
                 continue;
@@ -149,39 +191,10 @@ impl Navigation {
                     | Target::QueryColumn(id)
                     | Target::QueryFunction(id),
                 ) => {
-                    let Some(decl) = tree.declaration(*id) else {
+                    let Some(symbol) = locals.get(id).and_then(|k| self.symbols.get_mut(k)) else {
                         continue;
                     };
-                    let name = if let Some(n) = decl.name.node() {
-                        tree.trimmed_span(tree.qualified_name(n).map_or(n, |(_, member)| member))
-                    } else if let Some(t) = decl.name.token() {
-                        tree.tokens[t.index()].span
-                    } else {
-                        continue;
-                    };
-                    let Some(definition) = span(name) else {
-                        continue;
-                    };
-                    let local = key("local", file(&definition), &definition.start.to_string());
-                    self.symbols.entry(local).or_insert_with(|| {
-                        let hover =
-                            decl.initializer
-                                .and_then(|init| match tree.nodes[id.index()].kind {
-                                    NodeKind::FunctionDefinition => parameters(tree, init, text)
-                                        .map(|args| format!("{}{args}", name.text(text))),
-                                    NodeKind::MeasureDefinition => Some(format!(
-                                        "{} = {}",
-                                        name.text(text),
-                                        tree.trimmed_span(init).text(text)
-                                    )),
-                                    _ => None,
-                                });
-                        Symbol {
-                            definition: Some(definition),
-                            hover,
-                            references: vec![],
-                        }
-                    })
+                    symbol
                 }
                 _ => continue,
             };
@@ -189,10 +202,28 @@ impl Navigation {
         }
     }
 
-    pub fn collect(&mut self, index: &ReferenceIndex<'_>) {
+    pub fn collect(&mut self, index: &ReferenceIndex<'_>, files: &BTreeMap<PathBuf, super::Text>) {
         self.partial |= index.has_gaps();
-        for (object, span) in index.occurrences() {
+        for (object, span, via) in index.occurrences() {
             let at = match &span.source {
+                Source::Tmdl { path } if via == Evidence::Endpoint => {
+                    let raw = &files[Path::new(path)].value[span.start as usize..span.end as usize];
+                    let parts = dax_tmdl::path_parts(raw);
+                    let [table, column] = parts.as_slice() else {
+                        self.partial = true;
+                        continue;
+                    };
+                    let part = if object.kind == "table" {
+                        table
+                    } else {
+                        column
+                    };
+                    Some(SourceSpan {
+                        start: span.start + part.start as u32,
+                        end: span.start + part.end as u32,
+                        source: span.source.clone(),
+                    })
+                }
                 Source::Model {
                     table,
                     object,

@@ -39,8 +39,10 @@ fn run(root: &Path, args: &[&str], encoding: &str, messages: Vec<Value>) -> Vec<
         .unwrap();
     let mut input = child.stdin.take().unwrap();
     let mut all = vec![
-        json!({"id":0,"method":"initialize","params":{"capabilities":{"general":{"positionEncodings":[encoding]}}}}),
+        json!({"id":0,"method":"initialize","params":{"capabilities":{"general":{"positionEncodings":[encoding]},
+            "workspace":{"didChangeWatchedFiles":{"dynamicRegistration":true}}}}}),
         json!({"method":"initialized","params":{}}),
+        json!({"id":"watch","result":null}),
     ];
     all.extend(messages);
     all.push(json!({"id":"stop","method":"shutdown"}));
@@ -79,6 +81,27 @@ fn run(root: &Path, args: &[&str], encoding: &str, messages: Vec<Value>) -> Vec<
         replies.last().unwrap(),
         &json!({"id":"stop","jsonrpc":"2.0","result":null})
     );
+    let registration = replies.remove(1);
+    assert_eq!(registration["method"], "client/registerCapability");
+    let watch = &registration["params"]["registrations"][0];
+    assert_eq!(watch["method"], "workspace/didChangeWatchedFiles");
+    let patterns = watch["registerOptions"]["watchers"].as_array().unwrap();
+    for glob in [
+        "**/*.tmdl",
+        "**/*.dax",
+        "**/measure-families.json",
+        "**/daxlint.yaml",
+    ] {
+        assert!(patterns.contains(&json!({"globPattern":glob})));
+    }
+    if args == ["--project"] {
+        assert!(patterns.contains(&json!({"globPattern":"**/dax-interact.config.json"})));
+        assert!(
+            patterns
+                .iter()
+                .any(|p| p["globPattern"].as_str().unwrap().ends_with("/stock.json"))
+        );
+    }
     replies
 }
 
@@ -204,6 +227,7 @@ fn resolves_a_recipe_and_model_function_and_invalidates_dependents_on_rename() {
 fn project_uses_named_schema_defaults_and_visible_names_only() {
     let dir = Path::new("../../fixtures/project/src/queries/stock");
     let file = uri(&dir.join("top.dax"));
+    let outside = uri(Path::new("tests/impact/app")) + "/outside.dax";
     let replies = run(
         dir,
         &["--project"],
@@ -214,6 +238,7 @@ fn project_uses_named_schema_defaults_and_visible_names_only() {
                 "EVALUATE TOPN(@n, VALUES('Item'[RowId]), 'Item'[Typo], ASC)",
             ),
             request(1, "definition", &file, 0, 34),
+            open(&outside, "EVALUATE { 1 }"),
             request(2, "references", &file, 0, 34),
         ],
     );
@@ -228,6 +253,154 @@ fn project_uses_named_schema_defaults_and_visible_names_only() {
     assert!(response(&replies, 1).is_null());
     assert_eq!(response(&replies, 2).as_array().unwrap().len(), 1);
     assert!(replies.iter().any(|r| r["method"] == "window/showMessage"));
+    assert_only_outside_warned(&replies, &outside);
+}
+
+fn assert_only_outside_warned(replies: &[Value], outside: &str) {
+    let warned: Vec<_> = replies
+        .iter()
+        .filter(|r| r["params"]["diagnostics"][0]["code"] == "workspace")
+        .map(|r| r["params"]["uri"].as_str().unwrap())
+        .collect();
+    assert_eq!(warned, [outside]);
+}
+
+#[test]
+fn project_overlay_uses_visible_directory_link_path() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("app");
+    let shared = temp.path().join("shared");
+    fs::create_dir(&root).unwrap();
+    fs::create_dir(&shared).unwrap();
+    fs::write(shared.join("q.dax"), "EVALUATE { 1 }").unwrap();
+    fs::copy("../../fixtures/project/stock.json", root.join("stock.json")).unwrap();
+    fs::write(
+        root.join("dax-interact.config.json"),
+        r#"{"version":1,"schema":"stock.json","include":["queries/*.dax"]}"#,
+    )
+    .unwrap();
+    let link = root.join("queries");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&shared, &link).unwrap();
+    #[cfg(windows)]
+    if let Err(e) = std::os::windows::fs::symlink_dir(&shared, &link) {
+        if e.raw_os_error() == Some(1314) {
+            return;
+        }
+        panic!("{e}");
+    }
+    let file = uri(&root) + "/queries/q.dax";
+    let replies = run(
+        &root,
+        &["--project"],
+        "utf-16",
+        vec![
+            open(&file, "EVALUATE VALUES('Item'[RowId])"),
+            request(1, "references", &file, 0, 24),
+        ],
+    );
+    assert_eq!(response(&replies, 1)[0]["uri"], file);
+}
+
+#[test]
+fn outside_model_does_not_clear_navigation_or_diagnostics() {
+    let root = Path::new("tests/impact");
+    let file = uri(&root.join("model/Orders.tmdl"));
+    let outside = uri(root) + "/other.tmdl";
+    let replies = run(
+        root,
+        &["model"],
+        "utf-16",
+        vec![
+            open(
+                &file,
+                &fs::read_to_string(root.join("model/Orders.tmdl")).unwrap(),
+            ),
+            open(&outside, "table Other\n"),
+            request(1, "definition", &file, 34, 14),
+            request(2, "definition", &file, 34, 20),
+        ],
+    );
+    assert_only_outside_warned(&replies, &outside);
+    assert_eq!(response(&replies, 1)["range"]["start"]["line"], 0);
+    assert_eq!(response(&replies, 2)["range"]["start"]["line"], 1);
+}
+
+#[test]
+fn unused_declarations_and_qualified_query_overrides_keep_their_own_targets() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = dir.path().join("T.tmdl");
+    fs::write(&model, "table T\n\tmeasure M = 1\n").unwrap();
+    let file = uri(dir.path()) + "/q.dax";
+    let mut refs = request(2, "references", &file, 0, 18);
+    refs["params"]["context"]["includeDeclaration"] = json!(true);
+    let replies = run(
+        dir.path(),
+        &["."],
+        "utf-16",
+        vec![
+            open(&file, "DEFINE MEASURE T[M] = 2\nEVALUATE { @x }"),
+            request(1, "hover", &file, 0, 18),
+            refs,
+            json!({"method":"textDocument/didChange","params":{"textDocument":{"uri":file,"version":2},
+            "contentChanges":[{"text":"DEFINE MEASURE T[M] = 2\nEVALUATE { T[M] }"}]}}),
+            request(3, "definition", &file, 1, 11),
+            request(4, "definition", &file, 1, 13),
+            request(5, "references", &file, 1, 11),
+        ],
+    );
+    assert!(
+        !replies[1]["params"]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "missing-parameter")
+    );
+    assert_eq!(response(&replies, 1)["contents"]["value"], "[M] = 2");
+    assert_eq!(response(&replies, 2).as_array().unwrap().len(), 1);
+    assert_eq!(response(&replies, 3)["uri"], uri(&model));
+    assert_eq!(response(&replies, 4)["uri"], file);
+    assert_eq!(response(&replies, 5).as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn invalid_edits_require_resync_and_past_end_lines_append() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("T.tmdl"), "table T\n\tmeasure M = 1\n").unwrap();
+    let file = uri(dir.path()) + "/q.dax";
+    let change = |version, edit: Value| {
+        json!({"method":"textDocument/didChange","params":{
+        "textDocument":{"uri":file,"version":version},"contentChanges":[edit]}})
+    };
+    let insert = |line, character, text| {
+        let p = json!({"line":line,"character":character});
+        json!({"range":{"start":p,"end":p},"text":text})
+    };
+    let replies = run(
+        dir.path(),
+        &["."],
+        "utf-16",
+        vec![
+            open(&file, "EVALUATE { [M], \"🙂\" }"),
+            change(2, insert(0, 18, "x")),
+            request(1, "hover", &file, 0, 12),
+            change(3, insert(0, 0, " ")),
+            request(2, "hover", &file, 0, 13),
+            change(4, json!({"text":"EVALUATE { "})),
+            change(5, insert(99, 0, "[M] }")),
+            request(3, "hover", &file, 0, 12),
+        ],
+    );
+    for version in [2, 3] {
+        assert!(
+            replies.iter().any(|r| r["params"]["version"] == version
+                && r["params"]["diagnostics"][0]["code"] == "workspace"),
+            "{replies:?}"
+        );
+    }
+    assert!(response(&replies, 1).is_null());
+    assert!(response(&replies, 2).is_null());
+    assert_eq!(response(&replies, 3)["contents"]["value"], "[M] = 1");
 }
 
 #[test]

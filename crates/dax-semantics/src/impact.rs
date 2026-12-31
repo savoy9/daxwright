@@ -228,12 +228,12 @@ impl<'a> ReferenceIndex<'a> {
     }
 
     /// Direct occurrences only, without transitive or possible filter paths.
-    pub fn occurrences(&self) -> impl Iterator<Item = (&Object, &SourceSpan)> {
+    pub fn occurrences(&self) -> impl Iterator<Item = (&Object, &SourceSpan, Evidence)> {
         self.uses.iter().flat_map(|(target, sites)| {
             sites
                 .iter()
                 .filter(|s| s.via != Evidence::PossibleFilter)
-                .map(move |s| (target, &s.span))
+                .map(move |s| (target, &s.span, s.via))
         })
     }
 
@@ -405,6 +405,17 @@ impl<'a> ReferenceIndex<'a> {
         for r in tree.references(text) {
             let at = tree.trimmed_span(r.node);
             let target = match bindings.target(r.node) {
+                Some(Target::QueryMeasure(_) | Target::QueryColumn(_)) => {
+                    if let Some((q, _)) = tree.qualified_name(r.node)
+                        && let Some(Target::Table(home)) = bindings.target(q)
+                    {
+                        self.uses
+                            .entry(table(home))
+                            .or_default()
+                            .push(body.qualifier(tree.trimmed_span(q)));
+                    }
+                    continue;
+                }
                 Some(Target::Column { table: home, name }) => {
                     let qualifier = tree
                         .qualified_name(r.node)
