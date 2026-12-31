@@ -764,16 +764,24 @@ relationship CalendarOrders
         let text = MODEL.replace("table Orders", "\tcolumn Id\n\t\tdataType: int64\n\tcolumn Weekend\n\t\tdataType: boolean\n\t\tsortByColumn: FlagOrder\n\tcolumn FlagOrder\n\t\tdataType: int64\ntable Orders")
             .replace("column Stamp\n\t\tdataType: dateTime", "column Stamp\n\t\tdataType: int64")
             .replace("toColumn: Dates.Day", "toColumn: Dates.Id");
-        let model = dax_model::load_tmdl([("model.tmdl", text.as_str())]);
+        let unique = text.replace("isKey", "isUnique");
+        let model = dax_model::load_tmdl([("model.tmdl", unique.as_str())]);
         let mut generator = Generator::new(&model, 88).unwrap();
-        generator.inspect(["MAX(Dates[Day])", "0"]).unwrap();
+        generator
+            .inspect([
+                "CALCULATE(SUM(Orders[Amount]), SAMEPERIODLASTYEAR(Dates[Day]))",
+                "0",
+            ])
+            .unwrap();
         let (_, mut data) = generator.generate(0);
         assert!(generator.valid(&mut data));
-        let text = serde_json::to_string(&data.generated()).unwrap();
-        let mut replay = Fixtures::parse(&text, &model).unwrap();
+        let json = serde_json::to_string(&data.generated()).unwrap();
+        let mut replay = Fixtures::parse(&json, &model).unwrap();
         assert!(generator.valid(&mut replay));
         let days = replay.modern_dates("Dates", "Day", true).unwrap();
         assert!(replay.complete_calendar(&model.model, "Dates", "Day", &days));
+        let marked = dax_model::load_tmdl([("model.tmdl", text.as_str())]);
+        assert!(replay.complete_calendar(&marked.model, "Dates", "Day", &days));
         let orders = replay.tables.iter().find(|t| t.name == "Orders").unwrap();
         let stamp = orders
             .columns

@@ -8,10 +8,16 @@ use dax_semantics::{
 };
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(super) enum Call {
+    Measure(String),
+    Function(String),
+}
+
 #[derive(Default)]
 pub(super) struct Dependencies {
     pub reason: Option<String>,
-    pub measures: Vec<(String, bool)>,
+    pub calls: Vec<(Call, bool)>,
     pub shift: bool,
 }
 
@@ -21,9 +27,14 @@ pub(super) const DISCONTIGUOUS: &str = "Cannot verify a contiguous date selectio
 // the call site back through measures, admitting only our single range filter.
 fn contiguous(b: &Bindings, text: &str, node: NodeId, filters: &BTreeSet<String>) -> bool {
     let tree = &b.syntax;
-    tree.ancestors(node)
-        .filter(|id| tree.nodes[id.index()].kind == NodeKind::CallExpression)
-        .all(|call| match b.target(call) {
+    tree.ancestors(node).all(|call| {
+        match tree.nodes[call.index()].kind {
+            // A DEFINE initializer's ancestors do not include its call sites.
+            NodeKind::MeasureDefinition | NodeKind::FunctionDefinition => return false,
+            NodeKind::CallExpression => {}
+            _ => return true,
+        }
+        match b.target(call) {
             Some(Target::Builtin("ROW")) => true,
             Some(Target::Builtin("CALCULATE")) => {
                 tree.argument_slots(call).nth(1) == Some(Some(node))
@@ -43,7 +54,8 @@ fn contiguous(b: &Bindings, text: &str, node: NodeId, filters: &BTreeSet<String>
                     && f.implicit_context() == ImplicitContext::None
             }),
             _ => false,
-        })
+        }
+    })
 }
 
 // A returned classic date table doesn't need the calendar's clearing rules.
@@ -195,6 +207,7 @@ pub(super) fn inspector<'a>(
     fixtures: Option<&'a Fixtures>,
     semantics: Semantics,
     calendars: Calendars<'a>,
+    filters: BTreeSet<String>,
 ) -> impl FnMut(&Bindings, &str) -> Dependencies + 'a {
     let tagged: HashSet<_> = model
         .tables
@@ -220,30 +233,41 @@ pub(super) fn inspector<'a>(
         .map(|t| t.name.as_str())
         .collect();
     let mut dates = HashMap::new();
-    let filters = fixtures.map(Fixtures::calendar_filters).unwrap_or_default();
     move |b: &Bindings, text: &str| {
         let mut deps = Dependencies::default();
-        let mut query_calls = false;
         if !b.syntax.diagnostics.is_empty() {
             deps.reason = Some("Cannot verify time intelligence after syntax recovery.".into());
             return deps;
         }
+        // Prepared queries include every model function, even unused ones.
+        let used = b
+            .syntax
+            .root()
+            .filter(|_| !filters.is_empty())
+            .map(|root| super::checks::reachable(b, root).collect::<HashSet<_>>());
         for r in b.syntax.references(text) {
+            if used.as_ref().is_some_and(|nodes| !nodes.contains(&r.node)) {
+                continue;
+            }
             let name = match b.target(r.node) {
                 Some(Target::Builtin(name)) => *name,
-                Some(Target::QueryMeasure(_) | Target::QueryFunction(_)) => {
-                    query_calls = true;
-                    continue;
-                }
                 Some(Target::Measure(id)) => {
-                    deps.measures.push((
-                        id.name.to_lowercase(),
+                    deps.calls.push((
+                        Call::Measure(id.name.to_lowercase()),
                         filters.is_empty() || contiguous(b, text, r.node, &filters),
                     ));
                     continue;
                 }
+                Some(Target::Function(name)) if !filters.is_empty() => {
+                    deps.calls.push((
+                        Call::Function(name.clone()),
+                        contiguous(b, text, r.node, &filters),
+                    ));
+                    continue;
+                }
                 Some(Target::Unknown | Target::Unresolved | Target::Ambiguous) => {
-                    deps.measures.push((r.name.to_lowercase(), false));
+                    deps.calls
+                        .push((Call::Measure(r.name.to_lowercase()), false));
                     continue;
                 }
                 Some(Target::Calendar { .. }) => {
@@ -389,15 +413,6 @@ pub(super) fn inspector<'a>(
             if let Some(reason) = reason {
                 deps.reason = Some(format!("{name} time intelligence: {reason}."));
                 break;
-            }
-        }
-        // A DEFINE initializer's ancestors do not include its call sites.
-        if query_calls && !filters.is_empty() {
-            if deps.shift {
-                deps.reason = Some(DISCONTIGUOUS.into());
-            }
-            for (_, safe) in &mut deps.measures {
-                *safe = false;
             }
         }
         deps

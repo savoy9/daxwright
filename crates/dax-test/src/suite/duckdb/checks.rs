@@ -153,9 +153,11 @@ pub(super) fn inspector<'a>(
     semantics: Semantics,
     calendars: time::Calendars<'a>,
 ) -> impl FnMut(&str) -> Check + 'a {
-    let mut inspect_time = time::inspector(model, fixtures, semantics, calendars);
+    let filters = fixtures.map(Fixtures::calendar_filters).unwrap_or_default();
+    let check_functions = !filters.is_empty();
+    let mut inspect_time = time::inspector(model, fixtures, semantics, calendars, filters);
     let mut definitions = HashMap::new();
-    let mut measures = HashMap::new();
+    let mut calls = HashMap::new();
     let mut roots = time::Dependencies::default();
     for body in bind_model(model) {
         let text = body.expression.text();
@@ -174,7 +176,15 @@ pub(super) fn inspector<'a>(
         // Implicit calculations can require a refusal, but cannot authorize
         // an error in an unrelated query.
         if let Some(id) = body.measure {
-            measures.insert(id.name.to_lowercase(), inspect_time(&body.bindings, text));
+            calls.insert(
+                time::Call::Measure(id.name.to_lowercase()),
+                inspect_time(&body.bindings, text),
+            );
+        } else if body.kind == SourceKind::UdfBody && check_functions {
+            calls.insert(
+                time::Call::Function(body.object.into()),
+                inspect_time(&body.bindings, text),
+            );
         } else if matches!(
             body.kind,
             SourceKind::CalculatedTable
@@ -187,27 +197,27 @@ pub(super) fn inspector<'a>(
                 .or(deps.reason)
                 .or_else(|| deps.shift.then(|| time::DISCONTIGUOUS.into()));
             roots
-                .measures
-                .extend(deps.measures.into_iter().map(|(name, _)| (name, false)));
+                .calls
+                .extend(deps.calls.into_iter().map(|(name, _)| (name, false)));
         }
     }
     move |text| {
         let b = bind_query(model, text);
         let mut deps = inspect_time(&b, text);
         let mut seen = HashSet::new();
-        deps.measures.extend_from_slice(&roots.measures);
+        deps.calls.extend_from_slice(&roots.calls);
         deps.reason = deps.reason.or_else(|| roots.reason.clone());
-        while let Some((name, contiguous)) = deps.measures.pop() {
+        while let Some((name, contiguous)) = deps.calls.pop() {
             if seen.insert((name.clone(), contiguous))
-                && let Some(child) = measures.get(&name)
+                && let Some(child) = calls.get(&name)
             {
                 deps.reason = deps.reason.or_else(|| child.reason.clone());
                 if child.shift && !contiguous {
                     deps.reason = Some(time::DISCONTIGUOUS.into());
                 }
-                deps.measures.extend(
+                deps.calls.extend(
                     child
-                        .measures
+                        .calls
                         .iter()
                         .map(|(name, safe)| (name.clone(), contiguous && *safe)),
                 );

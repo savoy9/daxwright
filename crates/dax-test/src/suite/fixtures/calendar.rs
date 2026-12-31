@@ -134,10 +134,12 @@ impl Fixtures {
                 });
             }
             // A surrogate relationship does not itself mark the date column.
-            let marked = model
-                .tables
-                .iter()
-                .any(|t| t.name == table && t.columns.iter().any(|c| c.name == column && c.is_key));
+            let marked = model.tables.iter().any(|t| {
+                t.name == table
+                    && t.columns
+                        .iter()
+                        .any(|c| c.name == column && (c.is_key || c.is_unique))
+            });
             let ordinal = self
                 .tables
                 .iter()

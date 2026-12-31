@@ -701,6 +701,21 @@ def period_search(root, confirm=False):
         ]]
     refused, = run([write(root, "indirect.json", {"cases": indirect}), *args[1:]], code=2)
     assert all("contiguous" in c["message"] for c in refused["tests"]["cases"]), refused
+    functions = model / "functions.tmdl"
+    functions.write_text("function 'Lab.Shift' = (x : NUMERIC) => [Prior] + x\n"
+                         "function 'Lab.Direct' = (x : NUMERIC) => CALCULATE([Volume], SAMEPERIODLASTYEAR(Dates[Stamp])) + x\n")
+    sales = model / "tables" / "Sales.tmdl"
+    original = sales.read_text()
+    sales.write_text(original + "\n\tmeasure Wrapped = Lab.Shift(1)\n\tmeasure Direct = Lab.Direct(1)\n")
+    wrapped = [hosted.case(name, f"""EVALUATE CALCULATETABLE(ROW("v", [{name}]),
+        Dates[Stamp] <> dt"2024-03-02")""", 0) for name in ("Wrapped", "Direct")]
+    refused, = run([write(root, "wrapped.json", {"cases": wrapped}), *args[1:]], code=2)
+    assert all("contiguous" in c["message"] for c in refused["tests"]["cases"]), refused
+    run(args)
+    sales.write_text(original)
+    functions.write_text("function 'Lab.Left' = (x : NUMERIC) => Lab.Right(x)\n"
+                         "function 'Lab.Right' = (x : NUMERIC) => Lab.Left(x)\n")
+    run(args)
     dates = model / "tables" / "Dates.tmdl"
     dates.write_text(dates.read_text().replace("\tdataCategory: Time\n", "").replace("\t\tisKey\n", ""))
     run(args)
