@@ -49,6 +49,7 @@ fn error(code: &str, message: &str) -> Box<Diagnostic> {
             end: 0,
         },
         message: message.into(),
+        location: None,
         fix: None,
     })
 }

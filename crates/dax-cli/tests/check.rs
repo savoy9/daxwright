@@ -74,6 +74,159 @@ fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
 }
 
 #[test]
+fn check_and_lint_formats_point_to_the_same_original_bytes() {
+    let root = tempfile::tempdir().unwrap();
+    let file = "Café ##1;]%.tmdl";
+    let model = "\u{feff}table T\r\n\tmeasure M =\r\n\t\t\t/* 🚲é */ IFERROR([Missing], 0)\r\n";
+    std::fs::write(root.path().join(file), model).unwrap();
+    let run = |cmd: &str, format: &str, status| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(root.path())
+            .args([cmd, ".", "--format", format])
+            .output()
+            .unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(status), "{text}");
+        text
+    };
+    for (cmd, code, level, status, token, column) in [
+        ("check", "unknown-member", "error", 2, "[Missing]", 22),
+        ("lint", "iferror", "warning", 0, "IFERROR", 14),
+    ] {
+        let result: CommandResult = serde_json::from_str(&run(cmd, "json", status)).unwrap();
+        let d = &result.diagnostics[0];
+        assert_eq!(d.code, code);
+        assert_eq!(d.span.start as usize, model.find(token).unwrap());
+        let location = d.location.as_ref().unwrap();
+        assert_eq!((location.line, location.column), (3, column));
+        let summary = run(cmd, "summary", status);
+        assert_eq!(summary.lines().count(), 1);
+        assert!(
+            summary.contains(&format!(
+                "Café #\\#1;]%.tmdl:3:{column}: {level} [{code}] measure T[M]:"
+            )),
+            "{summary}"
+        );
+        let azure = run(cmd, "azure", status);
+        assert!(azure.starts_with(&format!("##vso[task.logissue type={level};code={code};")));
+        assert!(azure.contains(&format!(
+            "Café ##1%3B%5D%AZP25.tmdl;linenumber=3;columnnumber={column};"
+        )));
+        let sarif: serde_json::Value = serde_json::from_str(&run(cmd, "sarif", status)).unwrap();
+        let report = &sarif["runs"][0];
+        assert_eq!(report["columnKind"], "utf16CodeUnits");
+        assert_eq!(report["invocations"][0]["executionSuccessful"], true);
+        let finding = &report["results"][0];
+        assert_eq!(finding["level"], level);
+        assert_eq!(finding["ruleId"], code);
+        let at = &finding["locations"][0]["physicalLocation"];
+        assert_eq!(
+            at["region"],
+            serde_json::json!({"startLine":3,"startColumn":column})
+        );
+        assert!(
+            at["artifactLocation"]["uri"]
+                .as_str()
+                .unwrap()
+                .ends_with("Caf%C3%A9%20%23%231%3B%5D%25.tmdl")
+        );
+    }
+}
+
+#[test]
+fn sarif_separates_inline_findings_and_coverage_notes_from_load_failures() {
+    let report = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .args(["check", "--format", "sarif"])
+            .args(args)
+            .output()
+            .unwrap();
+        let sarif: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(2), "{sarif}");
+        sarif["runs"][0].clone()
+    };
+    let inline = report(&[SCHEMA, "--query", "EVALUATE {1 + }"]);
+    assert_eq!(inline["results"], serde_json::json!([]));
+    let invocation = &inline["invocations"][0];
+    assert_eq!(invocation["executionSuccessful"], true);
+    let notes = invocation["toolExecutionNotifications"].as_array().unwrap();
+    assert!(
+        notes
+            .iter()
+            .any(|n| n["level"] == "error" && n["descriptor"]["id"].is_string())
+    );
+    assert!(notes.iter().any(|n| {
+        n["message"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Saved schema:")
+    }));
+
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(
+        root.path().join("bad.tmdl"),
+        "table T\n\tcolumn C\n\tcolumn D\n\t\tsortByColumn: 'C\n",
+    )
+    .unwrap();
+    let failed = report(&[root.path().to_str().unwrap()]);
+    assert_eq!(failed["invocations"][0]["executionSuccessful"], false);
+    assert!(
+        failed["invocations"][0]["toolExecutionNotifications"]
+            .to_string()
+            .contains("incomplete model")
+    );
+}
+
+#[test]
+fn query_owners_and_untrusted_messages_survive_ci_formatting() {
+    let root = tempfile::tempdir().unwrap();
+    let query = "\u{feff}DEFINE MEASURE T[Ratio] = IFERROR(1/0, 0)\r\nEVALUATE { [Ratio] }";
+    std::fs::write(root.path().join("a.dax"), query).unwrap();
+    std::fs::write(
+        root.path().join("daxlint.yaml"),
+        "rules:\n  iferror:\n    message: \"bad%0A;]\\r\\n##vso[task.complete]oops ##[error]\"\n",
+    )
+    .unwrap();
+    let run = |format| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(root.path())
+            .args(["lint", "--format", format, "a.dax"])
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let json = run("json");
+    assert!(!json.contains("##"));
+    let result: CommandResult = serde_json::from_str(&json).unwrap();
+    for d in &result.diagnostics {
+        let loc = d.location.as_ref().unwrap();
+        assert_eq!(loc.object.to_string(), "measure T[Ratio]");
+        assert_eq!(loc.column, d.span.start as usize - 3 + 1);
+    }
+    assert!(
+        result
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("\r\n##vso["))
+    );
+    let azure = run("azure");
+    assert_eq!(azure.matches("##").count(), 1, "{azure}");
+    assert_eq!(azure.lines().count(), 2);
+    assert!(azure.contains("bad%AZP250A%3B%5D%0D%0A"));
+    assert!(!run("summary").contains("##"));
+    assert!(!run("sarif").contains("##"));
+    std::fs::write(
+        root.path().join("daxlint.yaml"),
+        "rules: {divide: {ignore: [{object: {kind: measure, table: T, name: Ratio}}]}}",
+    )
+    .unwrap();
+    let result: CommandResult = serde_json::from_str(&run("json")).unwrap();
+    assert_eq!(result.diagnostics.len(), 1);
+    assert_eq!(result.diagnostics[0].code, "iferror");
+}
+
+#[test]
 fn lint_discovers_sparse_rules_without_altering_check() {
     let root = std::env::temp_dir().join(format!("daxwright-lint-{}", std::process::id()));
     let folder = root.join("definition");
@@ -665,6 +818,9 @@ fn query_files_keep_their_own_spans_and_share_only_the_supplied_values() {
         .find(|d| d.code == "missing-parameter")
         .unwrap();
     assert_eq!(missing.span.source, Source::DaxFile { path: path.into() });
+    let location = missing.location.as_ref().unwrap();
+    assert_eq!((location.line, location.column), (2, 24));
+    assert_eq!(location.object.kind, "query");
     assert_eq!(
         &query[missing.span.start as usize..missing.span.end as usize],
         "@Amount"

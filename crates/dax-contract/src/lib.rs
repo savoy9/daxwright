@@ -105,10 +105,51 @@ pub struct Diagnostic {
     pub code: String,
     pub severity: Severity,
     pub span: SourceSpan,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub location: Option<Box<Location>>,
     pub message: String,
     /// Safe replacement for exactly `span`; an empty replacement deletes it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<Fix>,
+}
+
+/// Editor position at the start of a diagnostic, independent of its edit span.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "DiagnosticLocation")]
+pub struct Location {
+    #[schemars(range(min = 1))]
+    pub line: usize,
+    /// One-based UTF-16 code units. A leading BOM occupies no column.
+    #[schemars(range(min = 1))]
+    pub column: usize,
+    pub object: Owner,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Owner {
+    pub kind: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub table: Option<String>,
+}
+
+impl std::fmt::Display for Owner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.kind == "query" {
+            return f.write_str("query");
+        }
+        write!(f, "{} ", self.kind)?;
+        if let Some(table) = &self.table {
+            if self.kind == "role" {
+                return write!(f, "{} on {table}", self.name);
+            }
+            write!(f, "{table}[{}]", self.name.replace(']', "]]"))
+        } else {
+            f.write_str(&self.name)
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -137,6 +178,7 @@ pub struct SourceSpan {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Source {
+    LintConfig,
     Tmdl {
         path: String,
     },
