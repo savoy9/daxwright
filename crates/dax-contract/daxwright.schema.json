@@ -3,6 +3,9 @@
   "title": "Daxwright",
   "anyOf": [
     {
+      "$ref": "#/$defs/GenerationReport"
+    },
+    {
       "$ref": "#/$defs/LibraryReport"
     },
     {
@@ -1397,6 +1400,129 @@
         "span",
         "reason"
       ]
+    },
+    "GenerationReport": {
+      "description": "Changed definition paths and the generated declarations, not copied source text.",
+      "type": "object",
+      "properties": {
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "before": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "modified": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "written": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "written",
+        "added",
+        "modified",
+        "removed"
+      ],
+      "unevaluatedProperties": false
     },
     "HeaderChange": {
       "oneOf": [

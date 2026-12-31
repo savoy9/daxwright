@@ -15,6 +15,20 @@ pub use value::Value;
 mod tests;
 pub use tests::*;
 
+/// Changed definition paths and the generated declarations, not copied source text.
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("unevaluatedProperties" = false))]
+pub struct GenerationReport {
+    #[serde(flatten)]
+    pub outcome: Outcome,
+    pub written: bool,
+    pub added: Vec<String>,
+    pub modified: Vec<String>,
+    pub removed: Vec<String>,
+    pub before: Option<String>,
+    pub after: Option<String>,
+}
+
 /// One command invocation. Truncation is independent of a fallback.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[schemars(extend("unevaluatedProperties" = false))]

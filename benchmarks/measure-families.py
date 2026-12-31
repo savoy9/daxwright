@@ -30,18 +30,17 @@ def benchmark(root):
             {"suffix": "Delta", "expression": "${base} - [Budget]"},
             {"suffix": "Pct", "expression": "DIVIDE(${variant:Delta}, [Budget])"},
             {"suffix": "Met", "expression": "${variant:Delta} >= 0"}]}]}
-        staged = "".join(
-            f"\tmeasure '{b} Delta' = [{b}] - [Budget]\n"
-            f"\tmeasure '{b} Pct' = DIVIDE([{b} Delta], [Budget])\n"
-            f"\tmeasure '{b} Met' = [{b} Delta] >= 0\n" for b in bases)
         # A stale expansion or broken sibling reference must fail this iteration.
         caller = f"\tmeasure Result = IF([{bases[-1]} Met], [{bases[-1]} Pct], 0)\n"
-        for name, extra in (("source", ""), ("in-memory", caller), ("staged", caller + staged)):
+        for name, extra in (("source", ""), ("in-memory", caller)):
             folder = root / name
             (folder / "Orders.tmdl").write_text(source + extra, encoding="utf-8")
             if name == "in-memory":
                 (folder / "measure-families.json").write_text(json.dumps(recipe), encoding="utf-8")
             timings[name].append(check(folder, 201 if name == "source" else 802))
+        subprocess.run([sys.argv[1], "generate", root / "in-memory", "--output", root / "staged", "--write"],
+                       capture_output=True, check=True, timeout=30)
+        timings["staged"].append(check(root / "staged" / "definition", 802))
     for name, (cold, *edits) in timings.items():
         print(f"{name}: first {cold:.1f} ms, median of {len(edits)} edits {statistics.median(edits):.1f} ms")
 

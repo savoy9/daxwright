@@ -82,6 +82,7 @@ def check_skill(folder, exe):
         "impact model '[Total]' --queries app --suite suite.json",
         "impact model --git HEAD --queries app",
         "rename model '[Total]' 'Net' --queries app --suite suite.json",
+        "generate model --output stage",
         "test suite.json --model model --check",
     }
     documented = set(re.findall(r"`daxwright ([^`]+)`", skill))
@@ -89,6 +90,13 @@ def check_skill(folder, exe):
         raise RuntimeError(f"Update skill examples and smoke cases together: {documented ^ examples}")
     for example in sorted(examples - {"--help"}):
         cwd = "fixtures/project" if "--project" in example else "crates/dax-cli/tests/impact"
+        if example.startswith("generate "):
+            cwd = exe.parent
+            model = shutil.copytree(cwd / SAMPLE, cwd / "model")
+            (model / "measure-families.json").write_text(json.dumps({"families": [{
+                "name": "sample", "bases": ["Total Units"],
+                "variants": [{"suffix": "Double", "expression": "${base} * 2"}],
+            }]}), encoding="utf-8")
         result = subprocess.run(
             [exe, *shlex.split(example)], cwd=cwd, input="", capture_output=True,
             text=True, encoding="utf-8", timeout=30,

@@ -266,6 +266,7 @@ fn expand(model: &Model, file: &Arc<str>, text: &str) -> Result<Vec<Expansion>, 
                         generated: Some(MeasureOrigin {
                             family: family.name.clone(),
                             base: base.name.clone(),
+                            suffix: variant.suffix.clone(),
                         }),
                         expression: Some(expression.into()),
                         description: metadata(&variant.description, &base.description),
