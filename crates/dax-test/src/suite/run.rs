@@ -52,9 +52,9 @@ pub struct Run<'a> {
     pub mode: Mode,
 }
 
-struct Live<'a, 'b> {
-    runner: &'a mut Runner,
-    sessions: &'a mut Sessions,
+pub(super) struct Live<'a, 'b> {
+    pub(super) runner: &'a mut Runner,
+    pub(super) sessions: &'a mut Sessions,
     edits: Edits<'b>,
 }
 
@@ -131,7 +131,7 @@ impl Provider for Live<'_, '_> {
 }
 
 impl Run<'_> {
-    fn with_fixture(
+    pub(super) fn with_fixture(
         &self,
         runner: &mut Runner,
         work: impl FnOnce(&mut Live<'_, '_>) -> Result<(), String>,

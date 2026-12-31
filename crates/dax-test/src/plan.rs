@@ -41,6 +41,10 @@ struct Dependencies {
     cautions: BTreeSet<String>,
 }
 
+pub(crate) fn stable_query(model: &Model, text: &str) -> Result<(), String> {
+    Dependencies::default().inspect(model, &[(text, SourceKind::Query)], None)
+}
+
 impl Dependencies {
     fn inspect(
         &mut self,
@@ -195,6 +199,14 @@ impl Dependencies {
 }
 
 pub(crate) fn plan<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'a>, String> {
+    checked_contexts(live, request, false)
+}
+
+pub(crate) fn checked_contexts<'a>(
+    live: &LiveModel,
+    request: &Request<'a>,
+    subject_only: bool,
+) -> Result<Plan<'a>, String> {
     if live
         .model
         .tables
@@ -203,7 +215,7 @@ pub(crate) fn plan<'a>(live: &LiveModel, request: &Request<'a>) -> Result<Plan<'
     {
         return Err("Cannot exclude calculation items that change the selected measure.".into());
     }
-    contexts(live, request, false)
+    contexts(live, request, subject_only)
 }
 
 /// The debugger checks active items during replay and traces only the requested
@@ -379,8 +391,20 @@ pub(crate) fn generate(
     expression: &str,
     count_values: bool,
 ) -> (String, Vec<String>) {
-    let mut dax = String::new();
-    let mut contexts = Vec::new();
+    let (contexts, dax): (Vec<_>, String) = statements(columns, filters, expression, count_values)
+        .into_iter()
+        .unzip();
+    (dax, contexts)
+}
+
+/// Fixture runners accept one EVALUATE at a time. Keep the exact same contexts.
+pub(crate) fn statements(
+    columns: &[String],
+    filters: &[&str],
+    expression: &str,
+    count_values: bool,
+) -> Vec<(String, String)> {
+    let mut statements = Vec::new();
     let mut emit = |label: String, mut table: String, order: &str| {
         if !filters.is_empty() {
             let args = filters
@@ -390,8 +414,7 @@ pub(crate) fn generate(
                 .join(", ");
             table = format!("CALCULATETABLE({table}, {args})");
         }
-        contexts.push(label);
-        dax.push_str(&format!("EVALUATE {table}{order}\n"));
+        statements.push((label, format!("EVALUATE {table}{order}\n")));
     };
     let row = format!("ROW(\"value\",\n{expression}\n");
     // Count in the filtered total, before TOPN or the explicit blank filters.
@@ -432,5 +455,5 @@ pub(crate) fn generate(
             group(&[c, d]);
         }
     }
-    (dax, contexts)
+    statements
 }

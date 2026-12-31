@@ -197,6 +197,14 @@ impl<'a> Edits<'a> {
         Ok(edits)
     }
 
+    /// Local compilers need all functions, including ones outside the edit closure.
+    pub fn with_model_functions(self, model: &'a Model) -> Result<Self, String> {
+        let mut all = Self::model_functions(model)?;
+        all.definitions
+            .extend(self.definitions.into_iter().filter(|d| d.table.is_some()));
+        Ok(all)
+    }
+
     pub fn definition_count(&self) -> usize {
         self.definitions.len()
     }

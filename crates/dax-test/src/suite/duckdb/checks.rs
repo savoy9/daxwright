@@ -98,6 +98,10 @@ fn explicit_errors(b: &Bindings, text: &str) -> Errors {
     errors
 }
 
+pub(in crate::suite) fn literal_errors(b: &Bindings, text: &str) -> BTreeSet<String> {
+    explicit_errors(b, text).messages
+}
+
 pub(super) fn inspect(
     model: &Model,
     fixtures: Option<&Fixtures>,

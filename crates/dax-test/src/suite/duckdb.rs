@@ -16,7 +16,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Mutex, TryLockError};
 use std::time::Duration;
 
-mod checks;
+pub(super) mod checks;
 mod recipe;
 mod time;
 pub use recipe::Recipe;
@@ -158,7 +158,7 @@ enum Response {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-enum Answer {
+pub(super) enum Answer {
     Data {
         set: ResultSet,
         types: Vec<ScalarType>,
@@ -299,7 +299,7 @@ fn compiler_model(model: &Model, calendars: &time::Calendars<'_>) -> Result<Json
     Ok(json!({"tables":tables,"relationships":relationships,"culture":model.culture}))
 }
 
-fn inferred(model: &Model) -> Result<Semantics, String> {
+pub(super) fn inferred(model: &Model) -> Result<Semantics, String> {
     use dax_model::Mode::*;
     let mut physical = model
         .tables
@@ -374,6 +374,29 @@ impl DuckDb {
         }
         *slot = Some(worker);
         Ok(answers)
+    }
+
+    pub(super) fn batch(
+        &self,
+        runner: &Runner,
+        run: &Run<'_>,
+        model: &Model,
+        recipe: Option<&Recipe>,
+        dax: &[String],
+        schemas: &[Json],
+    ) -> Result<Vec<Answer>, String> {
+        runner.check_query_budget()?;
+        let semantics = run
+            .config
+            .semantics
+            .map_or_else(|| inferred(&run.base.model), Ok)?;
+        let calendars = time::calendars(model, run.fixtures, semantics);
+        let checks = checks::inspect(model, run.fixtures, semantics, &calendars, dax);
+        runner.remaining()?;
+        let request = json!({"model":compiler_model(model, &calendars)?, "semantics":semantics, "queries":dax,
+            "schemas":schemas, "checks":checks, "isolated":self.isolated,
+            "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows - runner.report().used.rows});
+        self.exchange(request, runner, dax.len())
     }
 
     pub(super) fn execute(
@@ -456,14 +479,7 @@ impl DuckDb {
                 .iter()
                 .map(|(_, case)| expected_types(case))
                 .collect();
-            runner.remaining()?;
-            let calendars = time::calendars(model, run.fixtures, semantics);
-            let checks = checks::inspect(model, run.fixtures, semantics, &calendars, &dax);
-            runner.remaining()?;
-            let request = json!({"model":compiler_model(model, &calendars)?, "semantics":semantics, "queries":dax,
-                "schemas":schemas, "checks":checks, "isolated":self.isolated,
-                "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows});
-            let answers = self.exchange(request, &runner, dax.len())?;
+            let answers = self.batch(&runner, run, model, recipe, &dax, &schemas)?;
             for ((i, case), (answer, dax)) in runnable.into_iter().zip(answers.into_iter().zip(dax))
             {
                 attempted += 1;
