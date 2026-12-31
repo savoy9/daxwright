@@ -1,4 +1,7 @@
-use crate::{Body, Run, rules::unwrap};
+use crate::{
+    Body, Run,
+    rules::{row_input, unwrap},
+};
 use dax_core::{NodeId, NodeKind as N, SourceKind, TextSpan, TokenKind as K};
 use dax_semantics::{Kind, Return, Target, lookup};
 
@@ -8,27 +11,73 @@ impl Body<'_> {
     fn reads_row_column(&self, id: NodeId) -> bool {
         let b = self.bindings;
         let tree = &b.syntax;
-        let mut pending = vec![id];
-        while let Some(n) = pending.pop() {
-            if matches!(b.target(n), Some(Target::Column { .. })) {
+        let mut pending = vec![(id, Vec::new())];
+        while let Some((n, rows)) = pending.pop() {
+            if let Some(column @ Target::Column { .. }) = b.target(n) {
+                if rows.iter().any(|&input| self.row_may_supply(input, column)) {
+                    continue;
+                }
                 return true;
             }
             if let Some(Target::Builtin(name)) = b.target(n)
                 && let Some(function) = lookup(name)
             {
-                let count = tree.argument_slots(n).count();
-                for (i, arg) in tree.argument_slots(n).enumerate() {
-                    match function.argument(i, count).map(|a| a.kind) {
-                        Some(Kind::Column) => continue,
-                        Some(Kind::ColumnOrScalar) if count == 1 => continue,
-                        _ => pending.extend(arg),
+                let args: Vec<_> = tree.argument_slots(n).collect();
+                for (i, &arg) in args.iter().enumerate() {
+                    let Some(arg) = arg else { continue };
+                    match function.argument(i, args.len()).map(|a| a.kind) {
+                        Some(Kind::Column | Kind::TableOrColumnRef) => continue,
+                        Some(Kind::ColumnOrScalar) if args.len() == 1 => continue,
+                        Some(Kind::ColumnOrTable)
+                            if matches!(
+                                b.target(unwrap(tree, arg)),
+                                Some(Target::Column { .. })
+                            ) =>
+                        {
+                            continue;
+                        }
+                        _ => (),
                     }
+                    let mut inner = rows.clone();
+                    inner.extend(row_input(function, &args, i));
+                    pending.push((arg, inner));
                 }
             } else {
-                pending.extend(tree.children(n).iter().filter_map(|child| child.node()));
+                pending.extend(
+                    tree.children(n)
+                        .iter()
+                        .filter_map(|child| child.node())
+                        .map(|n| (n, rows.clone())),
+                );
             }
         }
         false
+    }
+
+    fn row_may_supply(&self, mut input: NodeId, column: &Target) -> bool {
+        let b = self.bindings;
+        let tree = &b.syntax;
+        let supplies = |id| match (b.target(unwrap(tree, id)), column) {
+            (Some(Target::Table(t)), Target::Column { table, .. }) => t == table,
+            (target, _) => target == Some(column),
+        };
+        loop {
+            input = unwrap(tree, input);
+            let index = match b.target(input) {
+                Some(Target::Builtin("FILTER" | "CALCULATETABLE" | "DISTINCT")) => 0,
+                Some(Target::Builtin("TOPN")) => 1,
+                Some(Target::Builtin("VALUES" | "ALL" | "ALLSELECTED" | "ALLNOBLANKROW")) => {
+                    return tree.arguments(input).any(supplies);
+                }
+                Some(Target::Table(_) | Target::Column { .. }) => return supplies(input),
+                // Unknown lineage isn't evidence of an outer-row read.
+                _ => return true,
+            };
+            let Some(inner) = tree.argument_slots(input).nth(index).flatten() else {
+                return false;
+            };
+            input = inner;
+        }
     }
 
     pub(super) fn in_measure(&self, id: NodeId) -> bool {

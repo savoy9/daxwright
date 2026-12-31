@@ -6,7 +6,7 @@ use dax_core::{
     is_valid_bare_identifier, quote_table_name,
 };
 use dax_model::{ColumnRef, DataType, Model, SecurityFiltering};
-use dax_semantics::{FilterEffect, Iteration, Target, file_span, lookup};
+use dax_semantics::{FilterEffect, Function, Iteration, Target, file_span, lookup};
 use std::collections::{HashSet, hash_map::Entry};
 
 pub(super) fn unwrap(tree: &ParseArena, mut id: NodeId) -> NodeId {
@@ -14,6 +14,25 @@ pub(super) fn unwrap(tree: &ParseArena, mut id: NodeId) -> NodeId {
         id = tree.expression(id).unwrap();
     }
     id
+}
+
+// Return the table input only for expressions evaluated exclusively per row.
+pub(super) fn row_input(f: &Function, args: &[Option<NodeId>], index: usize) -> Option<NodeId> {
+    let Iteration::Rows { table, expressions } = f.iteration() else {
+        return None;
+    };
+    // Without Value, RANKX also evaluates Expression outside the row.
+    if f.name == "RANKX" && args.get(2).is_none_or(Option::is_none) {
+        return None;
+    }
+    let slot = f.argument(index, args.len())?;
+    if expressions
+        .iter()
+        .any(|&i| f.arguments[i].name == slot.name)
+    {
+        return *args.get(table)?;
+    }
+    None
 }
 
 fn has_comment(tree: &ParseArena, span: TextSpan) -> bool {

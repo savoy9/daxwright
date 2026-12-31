@@ -1008,6 +1008,36 @@ fn keepfilters_skips_modifiers_and_distinguishes_single_value_predicates() {
 }
 
 #[test]
+fn keepfilters_distinguishes_iterator_rows_from_the_predicate_row() {
+    let config = "rules: {keepfilters: only-needed}";
+    for rhs in [
+        "MAXX(Sales, Sales[K])",
+        "MAXX(VALUES(Sales[K]), Sales[K])",
+        "MAXX(FILTER(Sales, Sales[K] > 0), Sales[K])",
+        "MAXX(ALL(Sales[K], Sales[Amount]), Sales[Amount])",
+        "MAXX(TOPN(1, Sales, Sales[K]), Sales[Amount])",
+        "MAXX(Sales, SUMX('Año', Sales[Amount]))",
+        "MAXX(UNION(Sales, Sales), Sales[Amount])",
+    ] {
+        let dax = format!("CALCULATE([Revenue], Sales[K] = {rhs})");
+        assert!(
+            run(MODEL, Input::Expression(&dax), config).is_empty(),
+            "{rhs}"
+        );
+    }
+    for rhs in [
+        "MAXX('Año', Sales[Amount])",
+        "MAXX(VALUES(Sales[K]), Sales[Amount])",
+        "MAXX(Sales, Sales[K]) + Sales[Amount]",
+    ] {
+        let dax = format!("CALCULATE([Revenue], Sales[K] = {rhs})");
+        let ds = run(MODEL, Input::Expression(&dax), config);
+        assert_eq!(ds.len(), 1, "{rhs}");
+        assert_eq!(ds[0].code, "keepfilters");
+    }
+}
+
+#[test]
 fn limits_count_measure_lines_and_calculations_on_one_path_not_siblings() {
     let query = "DEFINE MEASURE Sales[M] =\n CALCULATE(1) +\n CALCULATE(COUNTROWS(CALCULATETABLE(Sales)))\nEVALUATE { [M] }";
     assert!(
