@@ -137,6 +137,7 @@ pub enum Target<'a> {
 /// One query identity for the entire invocation. Metadata always uses the caller.
 pub struct Execution<'a> {
     target: Target<'a>,
+    trace: bool,
     parameters: Parameters,
     identity: Option<Identity>,
     cancellation: Cancellation,
@@ -147,6 +148,7 @@ impl<'a> From<Target<'a>> for Execution<'a> {
     fn from(target: Target<'a>) -> Self {
         Self {
             target,
+            trace: false,
             parameters: Parameters::default(),
             identity: None,
             cancellation: Cancellation::default(),
@@ -156,6 +158,12 @@ impl<'a> From<Target<'a>> for Execution<'a> {
 }
 
 impl<'a> Execution<'a> {
+    /// Reserve an isolated application name for a suite containing traced queries.
+    pub fn for_tracing(mut self) -> Self {
+        self.trace = true;
+        self
+    }
+
     pub fn parameters(&self) -> &Parameters {
         &self.parameters
     }

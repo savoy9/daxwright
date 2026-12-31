@@ -596,7 +596,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
         tool("check","Check DAX or model without execution. Omit target for TMDL; strict:true rejects unknown functions when definitions are available; lint:true for rules. Parameter kinds: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers.",schema::<CheckArgs>(),true),
         lookup,
         tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
-        tool("test",r#"Startup .json or {cases:[{id:"a",kind:"dev model",input:{query:"EVALUATE {@p}"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. For kind:"fixture" use duckdb, TMDL, optional import/directlake. First use installs via npm/Git."#,schema::<Call<Test>>(),true),
+        tool("test",r#"Startup .json or {cases:[{id:"a",kind:"dev model",input:{query:"EVALUATE {@p}"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. Warm performance needs trace permission. For kind:"fixture" use duckdb, TMDL, optional import/directlake. First use installs via npm/Git."#,schema::<Call<Test>>(),true),
         tool("equiv","Compare scalars or queries:true for whole queries (columns=keys, parameterSets x filters).",schema::<Call<Comparison,Equiv>>(),true),
         tool("probe","node:\"list\" for steps, or an engine.nodes path for a value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a cell or engine.nodes path.",schema::<Call<Visual,Explain>>(),true),

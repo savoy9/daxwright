@@ -20,11 +20,16 @@ pub use helper::{cleanup, kept, recipe_schema};
 mod mutate;
 mod run;
 pub use run::{Mode, Run, Snapshot};
+mod performance;
+use performance::Profiling;
+pub use performance::{Baseline, Performance, Profiler};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Catalog {
     cases: Vec<Spec>,
+    #[serde(skip)]
+    profiling: Option<Profiling>,
 }
 
 #[derive(Deserialize)]
@@ -38,6 +43,8 @@ struct Spec {
     #[serde(skip)]
     blocked: Option<String>,
     expect: Expect,
+    #[serde(default, deserialize_with = "performance::present")]
+    performance: Option<Performance>,
     #[serde(default)]
     compare: Options,
 }
@@ -140,6 +147,7 @@ where
 
 pub struct Suite {
     cases: Vec<Case>,
+    profiling: Option<Profiling>,
 }
 
 /// Read only DAX inputs, independently of expectations and live parameters.
@@ -230,6 +238,7 @@ struct Case {
     parameters: Parameters,
     blocked: Option<String>,
     expect: Expect,
+    performance: Option<Performance>,
     error: Option<Regex>,
     keys: Vec<usize>,
     ordered: bool,
@@ -345,6 +354,9 @@ impl Statement {
 
 impl Spec {
     fn validate_expectation(&self) -> Result<(Option<Regex>, Vec<usize>, Tolerance), String> {
+        if let Some(performance) = &self.performance {
+            performance.validate(self)?;
+        }
         let mut error = None;
         let columns: &[Column] = match &self.expect {
             Expect::Value(value) => {
@@ -421,6 +433,15 @@ impl Spec {
     fn prepare(self, load: &Load, visible_only: bool) -> Result<Case, String> {
         let (error, keys, tolerance) = self.validate_expectation()?;
         let query = self.input.prepare(load, visible_only)?;
+        if let Some(Baseline::Query(text)) = self
+            .performance
+            .as_ref()
+            .and_then(|p| p.no_slower_than.as_ref())
+        {
+            Statement::Query(text.clone())
+                .prepare(load, visible_only)
+                .map_err(|e| format!("Performance baseline: {e}"))?;
+        }
         if self.blocked.is_none()
             && let Some(error) = self.parameters.diagnostics(Dax::Query(&query)).first()
         {
@@ -433,6 +454,7 @@ impl Spec {
             parameters: self.parameters,
             blocked: self.blocked,
             expect: self.expect,
+            performance: self.performance,
             error,
             keys,
             ordered: self.compare.ordered,
@@ -566,7 +588,10 @@ impl Catalog {
                 cases.push(case);
             }
         }
-        Ok(Suite { cases })
+        Ok(Suite {
+            cases,
+            profiling: self.profiling,
+        })
     }
 }
 
@@ -727,6 +752,15 @@ fn test_result(id: &str, kind: TestKind, verdict: TestVerdict, message: &str) ->
 /// One prepared model per provider. A missing fixture never falls back to the dev model.
 pub trait Provider {
     fn query(&mut self, dax: &str, parameters: &Parameters) -> Result<Reply<'_>, String>;
+
+    fn profile(
+        &mut self,
+        _profiler: Profiler,
+        _query: &str,
+        _performance: &Performance,
+    ) -> Result<(TestVerdict, String), String> {
+        Err("This provider cannot measure performance.".into())
+    }
 }
 
 pub enum Reply<'a> {

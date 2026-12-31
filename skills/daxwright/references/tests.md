@@ -9,6 +9,11 @@
    With `"partial": true` in fixture data, omitted tables are empty and
    omitted columns blank. Inspect `tests.fixtureDefaults.referencedBy` even on `ok`.
 
+On representative dev or kept models, add `"performance":{"cache":"warm","maxScans":3,"maxCallbackScans":0}`
+beside `expect`. With edits, `"noSlowerThan":"deployed"` compares medians.
+Tracing needs permission. Inconclusive is not a pass. Cold requires CLI
+`--clear-cache` and affects everyone on the model.
+
 CLI only: `test` supports snapshots and Power BI fixtures (hosted writes a
 temporary model). Use `fixture` for kept synthetic models and `cleanup` for
 interrupted temporary fixtures.

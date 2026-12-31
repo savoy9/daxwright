@@ -1,6 +1,6 @@
 use super::{
-    Case, Catalog, Config, Expect, Fixtures, Provider, Reply, Suite, helper, test_result,
-    validate_rows,
+    Baseline, Case, Catalog, Config, Expect, Fixtures, Performance, Profiler, Provider, Reply,
+    Suite, helper, performance, test_result, validate_rows,
 };
 use dax_contract::{
     Budget, CommandResult, Identity, Outcome, QueryResult, ScalarType, TestKind, TestReport,
@@ -127,6 +127,27 @@ impl Provider for Live<'_, '_> {
             TypedResult::Rows(set, types) => Reply::Rows(set, types),
             TypedResult::Rejected(messages) => Reply::Rejected(messages),
         })
+    }
+
+    fn profile(
+        &mut self,
+        profiler: Profiler,
+        query: &str,
+        performance: &Performance,
+    ) -> Result<(TestVerdict, String), String> {
+        let candidate = self.runner.prepare(Dax::Query(query), &self.edits)?;
+        let baseline = performance
+            .no_slower_than
+            .as_ref()
+            .map(|baseline| {
+                let text = match baseline {
+                    Baseline::Deployed => query,
+                    Baseline::Query(text) => text,
+                };
+                self.runner.prepare(Dax::Query(text), &Edits::default())
+            })
+            .transpose()?;
+        profiler(self.runner, self.sessions, candidate, baseline, performance)
     }
 }
 
@@ -283,10 +304,7 @@ impl Suite {
         edits: Option<&Load>,
         budget: Budget,
     ) -> Result<CommandResult, String> {
-        let catalog: Catalog = serde_json::from_str(text).map_err(|e| {
-            format!("Invalid test suite at line {}, column {}. Supply a cases array in CLI suite format.", e.line(), e.column())
-        })?;
-        catalog.run_existing(selected, target, edits, budget)
+        Catalog::inline(text)?.run_existing(selected, target, edits, budget)
     }
 }
 
@@ -343,6 +361,12 @@ fn edited_cases_bind_before_the_connection_is_opened() {
 }
 
 impl Catalog {
+    pub fn inline(text: &str) -> Result<Self, String> {
+        serde_json::from_str(text).map_err(|e| {
+            format!("Invalid test suite at line {}, column {}. Supply a cases array in CLI suite format.", e.line(), e.column())
+        })
+    }
+
     fn select_existing(mut self, selected: &[String]) -> Result<Self, String> {
         self.validate_ids(selected)?;
         if !selected.is_empty() {
@@ -363,6 +387,15 @@ impl Catalog {
         budget: Budget,
     ) -> Result<CommandResult, String> {
         let catalog = self.select_existing(selected)?;
+        let trace = performance::tracing(
+            catalog
+                .cases
+                .iter()
+                .filter_map(|c| Some((c.id.as_str(), c.performance.as_ref()?))),
+            catalog.profiling,
+            edits.is_some(),
+        )?;
+        let target = if trace { target.for_tracing() } else { target };
         let mut unsupported = false;
         let mut report = TestReport {
             fixture_defaults: None,
@@ -463,6 +496,17 @@ impl Suite {
     ) -> Result<(CommandResult, Option<Snapshot>), String> {
         use TestVerdict::*;
         let config = request.config;
+        self.check_target(config.target)?;
+        let trace = performance::tracing(
+            self.cases
+                .iter()
+                .filter_map(|c| Some((c.id.as_str(), c.performance.as_ref()?))),
+            self.profiling,
+            request.edits.is_some(),
+        )?;
+        if trace && (!request.identity.roles.is_empty() || request.identity.user.is_some()) {
+            return Err("Engine traces are unavailable under View As.".into());
+        }
         let mode = &request.mode;
         let mut baselines = BTreeMap::new();
         let mut snapshots = 0;
@@ -539,6 +583,7 @@ impl Suite {
             let target = target
                 .view_as(request.identity.roles, request.identity.user)
                 .cancellable(request.cancellation);
+            let target = if trace { target.for_tracing() } else { target };
             status = if let Some(folder) = comparison_model(request.base, request.edits) {
                 runner.with_model(target, true, CHANGED, |runner, sessions, live, _| {
                     let edits = Edits::between(&live, folder)?;
@@ -559,6 +604,9 @@ impl Suite {
                 })
             } else {
                 runner.with_connection(target, |runner, sessions| {
+                    let version = trace
+                        .then(|| runner.replays(sessions, CHANGED))
+                        .transpose()?;
                     self.execute(
                         TestKind::DevModel,
                         &mut Live {
@@ -568,7 +616,11 @@ impl Suite {
                         },
                         &baselines,
                         &mut report,
-                    )
+                    )?;
+                    if let Some(version) = version {
+                        version.finish(runner, sessions)?;
+                    }
+                    Ok(())
                 })
             };
         }
@@ -688,6 +740,31 @@ impl Suite {
                 .query(&case.query, &case.parameters)
                 .map_err(|e| format!("{}: {e}", case.id))?;
             let mut result = case.assess(reply, baselines.get(&i).copied())?;
+            if let Some(performance) = &case.performance
+                && matches!(result.verdict, TestVerdict::Passed | TestVerdict::Recorded)
+            {
+                let profiler = self
+                    .profiling
+                    .ok_or("Performance requires tracing.")?
+                    .profiler;
+                let cache = performance.cache_name();
+                match provider.profile(profiler, &case.query, performance) {
+                    Ok((verdict, message)) => {
+                        if verdict != TestVerdict::Passed {
+                            result.verdict = verdict;
+                        }
+                        result
+                            .message
+                            .push_str(&format!(" {cache} cache: {message}"));
+                    }
+                    Err(reason) => {
+                        report.cases[i] = case.result(TestVerdict::NotRun, &format!(
+                            "{cache} cache: performance measurement incomplete. Tracing requires more permissions than querying. See private JSON diagnostics."
+                        ));
+                        return Err(format!("{} ({cache} cache): {reason}", case.id));
+                    }
+                }
+            }
             if result.verdict != TestVerdict::NotRun {
                 result.query = Some(query);
             }

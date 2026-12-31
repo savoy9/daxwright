@@ -129,6 +129,8 @@ pub struct Timings<T> {
     /// VertiPaq CPU, not time spent waiting on an external source.
     pub vertipaq_cpu_ms: T,
     pub scans: T,
+    /// VertiPaq scans containing CallbackDataID, before limiting scan details.
+    pub callback_scans: T,
     pub cache_hits: T,
     pub direct_query_ms: T,
 }

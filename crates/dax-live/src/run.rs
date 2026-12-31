@@ -426,6 +426,7 @@ type Binding = Box<(Catalog, Snapshot, LiveModel)>;
 /// the caller's connection also handles discovery.
 pub struct Sessions {
     pub(super) query: Connection,
+    trace: bool,
     metadata: Option<Connection>,
     reusable: bool,
     binding: Option<Binding>,
@@ -435,6 +436,7 @@ impl Sessions {
     pub(super) fn new(query: Connection, reusable: bool) -> Self {
         Self {
             query,
+            trace: false,
             metadata: None,
             reusable,
             binding: None,
@@ -894,6 +896,19 @@ impl Runner {
         if let Some(note) = crate::availability_note(&live.unavailable) {
             self.warnings.push(note);
         }
+    }
+
+    /// Only a dedicated application name can isolate ExecutionMetrics.
+    pub fn trace_session<T>(
+        &mut self,
+        sessions: &mut Sessions,
+        work: impl FnOnce(&mut Self, &mut Connection, &Cancellation) -> Result<T, String>,
+    ) -> Result<T, String> {
+        if !sessions.trace || self.report.identity.is_some() {
+            return Err("Tracing requires an isolated session without View As.".into());
+        }
+        let cancellation = self.cancellation.clone();
+        work(self, &mut sessions.query, &cancellation)
     }
 
     /// ExecutionMetrics has no session ID. Isolate it by application name.
@@ -1567,8 +1582,17 @@ impl Runner {
             return Err("Cannot change the query identity during an invocation.".into());
         }
         self.cancellation = execution.cancellation.clone();
-        let (mut sessions, key) =
-            execution.acquire(self.remaining()?, self.report.budget.time_ms, false)?;
+        let _slot = execution
+            .cache
+            .filter(|_| execution.trace)
+            .map(|cache| cache.profile_slot(execution.target, self))
+            .transpose()?;
+        let (mut sessions, key) = execution.acquire(
+            self.remaining()?,
+            self.report.budget.time_ms,
+            execution.trace,
+        )?;
+        sessions.trace = execution.trace;
         self.parameters = execution.parameters;
         self.preflight_identity = None;
         self.report.identity = execution.identity;

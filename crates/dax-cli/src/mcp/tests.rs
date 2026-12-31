@@ -243,6 +243,19 @@ fn tests_refuse_unsupported_selections_before_connecting_and_confine_saved_suite
     }
 
     let mut case = json!({"id":"a","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}}});
+    for (cache, reason) in [("cold", "--clear-cache"), ("warm", "cancelled")] {
+        let mut performance = case.clone();
+        performance["performance"] = json!({"cache":cache,"maxScans":0});
+        let reply = call(None, json!({"cases":[performance]}), json!([]), true).unwrap();
+        assert_eq!(reply["isError"], true);
+        assert!(
+            reply["structuredContent"]["reason"]
+                .as_str()
+                .unwrap()
+                .contains(reason),
+            "{reply}"
+        );
+    }
     let mut suite = json!({"cases":[case]});
     case["kind"] = json!("fixture");
     case["id"] = json!("b");
@@ -501,7 +514,7 @@ fn compact_ranking_keeps_partial_evidence_but_not_storage_text() {
                 {"column":"a","measured":1,"savedMs":20,"savingAboveNoise":false,
                  "runs":[{"status":"measured","cache":"warm",
                     "timings":{"totalMs":30,"feMs":10,"seMs":20,"cpuMs":0,
-                        "vertipaqCpuMs":0,"scans":1,"cacheHits":0,"directQueryMs":0},
+                        "vertipaqCpuMs":0,"scans":1,"callbackScans":0,"cacheHits":0,"directQueryMs":0},
                     "topScans":[{"durationMs":20,"columns":[],"directQuery":false,
                         "moreColumns":false,"callback":false,"query":"private"}],
                     "warnings":[],"sourceQueryMs":[],
@@ -527,7 +540,7 @@ fn compact_ranking_keeps_partial_evidence_but_not_storage_text() {
 fn compact_profile_preserves_noise_failures_and_slowest_scan_on_fallback() {
     let series = |total, duration| {
         let timings = json!({"totalMs":total,"feMs":10,"seMs":duration,"cpuMs":0,
-            "vertipaqCpuMs":0,"scans":1,"cacheHits":0,"directQueryMs":0});
+            "vertipaqCpuMs":0,"scans":1,"callbackScans":1,"cacheHits":0,"directQueryMs":0});
         let run = json!({"status":"measured","cache":"warm","timings":timings,
             "topScans":[{"durationMs":duration,"columns":["'T'[x]"],"directQuery":false,
                          "moreColumns":false,"callback":true,"query":"private storage query"}],
