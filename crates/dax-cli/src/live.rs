@@ -69,10 +69,7 @@ pub enum Check<'a> {
 pub enum Operation<'a> {
     Check(Check<'a>, &'a Parameters, bool),
     Run(Dax<'a>),
-    Test {
-        suite: dax_test::suite::Catalog,
-        selected: &'a [String],
-    },
+    Test(dax_test::suite::Catalog),
     Equiv {
         pair: Pair<'a>,
         tolerance: Option<f64>,
@@ -103,7 +100,7 @@ impl Operation<'_> {
     pub fn defaults(&self) -> Budget {
         match self {
             Self::Check(..) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
-            Self::Equiv { .. } | Self::Test { .. } | Self::Queries(_) => dax_test::DEFAULT_BUDGET,
+            Self::Equiv { .. } | Self::Test(_) | Self::Queries(_) => dax_test::DEFAULT_BUDGET,
             Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
             _ => dax_debug::EXPLAIN_BUDGET,
         }
@@ -146,11 +143,9 @@ impl Operation<'_> {
                 check(target, input, limits.budget, parameters, strict)
             }
             Self::Run(input) => dax_live::run(target, input, edits, limits.budget),
-            Self::Test { suite, selected } => {
-                suite
-                    .with_profiling(dax_profile::test_case, false)
-                    .run_existing(selected, target, edits, limits.budget)?
-            }
+            Self::Test(suite) => suite
+                .with_profiling(dax_profile::test_case, false)
+                .run_existing(&[], target, edits, limits.budget)?,
             Self::Equiv { pair, tolerance } => {
                 dax_test::equiv(target, &pair.request(edits, tolerance)?, limits.budget)
             }

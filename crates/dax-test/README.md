@@ -63,11 +63,11 @@ One case has one `EVALUATE`, even for a negative test. A measure takes one
 reference and optional DAX filter expressions intersected with `KEEPFILTERS`;
 it returns `[value]`. Use a full query for other contexts or projections.
 
-The CLI accepts paths such as `tests/cases.json`. Over MCP use a bare
-filename such as `cases.json` only for a regular file directly in the
-startup folder or `--root`. To keep the suite in `tests/`, [pass the JSON inline](../../docs/commands.md#run-expected-results-over-mcp).
+Both the CLI and MCP accept suite paths such as `tests/cases.json`.
+Over MCP keep files inside `--root` or the startup model folder, without
+links. You can also [pass the JSON inline](../../docs/commands.md#run-expected-results-over-mcp).
 
-In a CLI suite, `input.queryFile` reads a UTF-8 `.dax` file relative to
+In a saved suite, `input.queryFile` reads a UTF-8 `.dax` file relative to
 the suite, not the working directory. For example, with
 `EVALUATE ROW("n", @n)` in `queries/count.dax`, use this case in
 `tests/cases.json`:
@@ -81,8 +81,7 @@ the suite, not the working directory. For example, with
 }
 ```
 
-Over MCP use `input.queryFile` relative to `--root` or the startup folder
-(e.g. `queries/count.dax`, no `..` or links), or `input.query` for text. In both forms,
+Inline MCP suites use paths relative to the root (no `..`), or `input.query` for text. In both forms,
 [parameters](../../docs/commands.md#query-files-and-parameters) belong
 to the case, so two cases can use the same query with different values.
 Snapshots store the bindings privately and reject mismatches. Engine

@@ -40,6 +40,9 @@ pub struct ImpactReport {
     pub outcome: Outcome,
     pub diagnostics: Vec<Diagnostic>,
     pub truncated: bool,
+    /// Original lengths of shortened lists, keyed by JSON Pointer.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub totals: std::collections::BTreeMap<String, usize>,
     pub scope: String,
     pub query_files: usize,
     pub test_suites: usize,

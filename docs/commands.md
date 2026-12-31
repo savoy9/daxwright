@@ -1401,11 +1401,11 @@ results combined, including warm-ups.
 
 ### Run expected results over MCP
 
-The CLI accepts `tests/cases.json`; MCP `test` takes a bare suite filename.
-With `daxwright mcp definition`, `"suite":"cases.json"` reads only
-`definition/cases.json`, a regular file directly in the startup folder
-(no links or subfolders). `--root` changes this folder for suites, fixture JSON
-and `input.queryFile`, not for model edits. You can also pass JSON inline:
+With `daxwright mcp definition --root app`, `"suite":"tests/cases.json"`
+reads `app/tests/cases.json`. Like the CLI, MCP resolves `input.queryFile`
+relative to the saved suite: `../src/queries/total.dax` stays in `app`.
+Inline suites resolve paths from the root. Keep fixture JSON files directly
+in the root. `--root` doesn't change the model used for edits. You can also pass JSON inline:
 
 ```json
 {
@@ -1842,29 +1842,36 @@ Both modes reread their input on each call.
 or `daxwright mcp --root app` for live queries. Choose a trusted folder and
 don't let other processes replace its directories while the server runs.
 Paths are relative to `--root` (defaults to the startup model directory;
-no default with a single file or no model). No absolute paths, `..`, links or
-Windows reparse points. The server reads files anew on each call, never writes them.
+no default with a single file or no model). No absolute paths, links or
+Windows reparse points. Only saved suites can use `..` in `queryFile`, within
+the root. The server reads files anew on each call, never writes them.
 
 Use `{"queryFile":"src/queries/total.dax"}` instead of `query` wherever it
 appears, including templates and test inputs. Use `compareFile` for `profile`
 and `leftFile`/`rightFile` for whole-query `equiv`. Don't supply both text
 and a file for the same input. Individual query, fixture and test inputs
-are regular UTF-8 files up to 16 MiB. `impact` uses CLI scan limits instead.
+are regular UTF-8 files up to 16 MiB. Selected test cases share a 16 MiB
+limit for expanded query files. `impact` uses CLI scan limits instead.
 
 For a [Rayfin semantic model connector](https://github.com/microsoft/rayfin/blob/0979439a7a0806abd0ee48c2619b37f297ae1324/packages/guide/assets/docs/cli/connectors/index.md),
 call `run` with `{"target":{"rayfin":"sales"},"queryFile":"src/queries/total.dax"}`.
 On each live call, name exactly one `fabric-semanticmodel` entry in
 `rayfin/rayfin.yml` under the root. Its `config.workspaceId` and `config.itemId`
-must be literal GUIDs. Daxwright uses `az rest` to read and verify both Fabric
-resources, then uses XMLA as the signed-in caller, not the app. No auto-selection,
-environment substitution or fallback. Without Fabric read access, supply the XMLA target directly.
+must be literal GUIDs. Daxwright rereads the file and caches names by ID pair
+after `az rest` verifies the workspace and finds a unique model name in its
+semantic model list. It checks the XMLA database ID against `itemId` before
+running DAX, including on reused connections. Retry after a failure to refresh
+the names. Calls use your sign-in, not the app's. No auto-selection, environment
+substitution or fallback. Without list access, supply the XMLA target directly.
 
 For `impact`, supply exactly one of `object`, `git` (local revision) or
 `against` (older model under the root). Add `queries` folders and `suites`
-JSON paths; suite `queryFile` paths must stay below the suite directory.
+JSON paths under the root.
 For `against`, optionally pair `againstQueries` folders in the same order.
 Read `scope`, `status`, `notAnalysed` and `truncated` before ruling out impact.
-The default 8 KiB reply keeps examples; retry with `full:true` (64 KiB) or use the CLI.
+The default 8 KiB reply prioritizes direct callers, tests and gaps. `totals`
+maps shortened lists (e.g. `/current/dependents`) to their original counts.
+Retry with `full:true` (64 KiB) or use the CLI.
 
 Example team guidance for `AGENTS.md` or a skill:
 

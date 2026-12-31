@@ -270,6 +270,9 @@ fn main() -> ExitCode {
             }
         };
     }
+    if args == ["--mcp-impact-worker"] {
+        return mcp::worker();
+    }
     if let [command, options @ ..] = args.as_slice()
         && command == "mcp"
     {
@@ -829,6 +832,13 @@ fn query_files(path: &Path) -> Result<Vec<(String, String)>, String> {
 }
 
 fn read_text(path: &Path) -> io::Result<String> {
+    if mcp::in_worker() {
+        let file = mcp::open_input(path)?;
+        if file.metadata()?.len() > u32::MAX.into() {
+            return Err(io::Error::other("Expected a regular file under 4 GiB"));
+        }
+        return io::read_to_string(file);
+    }
     let metadata = path.symlink_metadata()?;
     if !metadata.is_file() || metadata.len() > u32::MAX.into() {
         return Err(io::Error::other("Expected a regular file under 4 GiB"));
@@ -892,7 +902,9 @@ fn visit_files(
         .map(|entry| {
             let entry = entry?;
             let kind = entry.file_type()?;
-            if kind.is_symlink() || (cfg!(windows) && is_link(&entry.metadata()?)) {
+            if kind.is_symlink()
+                || (cfg!(windows) && mcp::in_worker() && is_link(&entry.metadata()?))
+            {
                 return Err(io::Error::other(format!(
                     "Unexpected link: {}",
                     entry.path().display()

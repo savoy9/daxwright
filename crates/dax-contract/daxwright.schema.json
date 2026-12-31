@@ -1819,6 +1819,15 @@
           "format": "uint",
           "minimum": 0
         },
+        "totals": {
+          "description": "Original lengths of shortened lists, keyed by JSON Pointer.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
         "truncated": {
           "type": "boolean"
         }

@@ -83,18 +83,47 @@ fn impact_traces_queries_tests_and_both_model_versions_without_a_live_target() {
 }
 
 #[test]
+fn impact_accepts_git_revision_syntax_but_not_options() {
+    let replies = session_with(
+        &["--offline", "tests/impact/model"],
+        &[
+            call(1, "impact", json!({"git":"HEAD^{commit}"})),
+            call(2, "impact", json!({"git":"-x"})),
+        ],
+    );
+    assert!(
+        replies[0]["result"]["structuredContent"]["before"].is_object(),
+        "{replies:?}"
+    );
+    assert_eq!(replies[1]["error"]["code"], -32602);
+}
+
+#[test]
 fn impact_shortens_large_evidence_without_losing_gaps() {
     let root = tempfile::tempdir().unwrap();
     let mut model = String::from("table T\n\tmeasure M = 1\n\tmeasure Gap = [Missing]\n");
     for i in 0..70 {
-        model.push_str(&format!("\tmeasure N{i} = [M]\n"));
+        let source = if i < 3 { "M" } else { "N0" };
+        model.push_str(&format!("\tmeasure N{i} = [{source}]\n"));
     }
     std::fs::write(root.path().join("t.tmdl"), model).unwrap();
+    let cases: Vec<_> = (0..4)
+        .map(|i| json!({"id":format!("case{i}"), "input":{"query":"EVALUATE {[M]}"}}))
+        .collect();
+    std::fs::write(
+        root.path().join("suite.json"),
+        json!({"cases":cases}).to_string(),
+    )
+    .unwrap();
     let replies = session_with(
         &[root.path().to_str().unwrap()],
         &[
-            call(1, "impact", json!({"object":"[M]"})),
-            call(2, "impact", json!({"object":"[M]","full":true})),
+            call(1, "impact", json!({"object":"[M]","suites":["suite.json"]})),
+            call(
+                2,
+                "impact",
+                json!({"object":"[M]","suites":["suite.json"],"full":true}),
+            ),
         ],
     );
     for (i, reply) in replies.iter().enumerate() {
@@ -108,6 +137,21 @@ fn impact_shortens_large_evidence_without_losing_gaps() {
         let count = body["current"]["dependents"].as_array().unwrap().len();
         assert!(count > 0);
         assert_eq!(count == 70, i == 1);
+        assert_eq!(
+            body["current"]["suggestedTests"].as_array().unwrap().len(),
+            4
+        );
+        if i == 0 {
+            assert_eq!(body["totals"]["/current/dependents"], 70);
+            assert!(
+                body["current"]["dependents"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .take(3)
+                    .all(|d| d["direct"] == true)
+            );
+        }
     }
 }
 
@@ -160,11 +204,12 @@ fn query_files_work_with_saved_names_and_are_not_implicit_targets() {
 fn saved_suite_references_cannot_leave_the_impact_root() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("app");
-    std::fs::create_dir(&root).unwrap();
+    std::fs::create_dir_all(root.join("tests")).unwrap();
+    std::fs::write(root.join("inside.dax"), "EVALUATE {[Total]}").unwrap();
     std::fs::write(dir.path().join("outside.dax"), "EVALUATE {[Total]}").unwrap();
     std::fs::write(
-        root.join("cases.json"),
-        r#"{"cases":[{"id":"outside","input":{"queryFile":"../outside.dax"}}]}"#,
+        root.join("tests/cases.json"),
+        r#"{"cases":[{"id":"outside","input":{"queryFile":"../../outside.dax"}},{"id":"inside","input":{"queryFile":"../inside.dax"}}]}"#,
     )
     .unwrap();
     let replies = session_with(
@@ -172,12 +217,18 @@ fn saved_suite_references_cannot_leave_the_impact_root() {
         &[call(
             1,
             "impact",
-            json!({"object":"[Total]","suites":["cases.json"]}),
+            json!({"object":"[Total]","suites":["tests/cases.json"]}),
         )],
     );
     let body = &replies[0]["result"]["structuredContent"];
     assert_eq!(body["status"], "degraded");
-    let case = &body["current"]["suggestedTests"][0];
+    let cases = body["current"]["suggestedTests"].as_array().unwrap();
+    let case = cases.iter().find(|c| c["id"] == "outside").unwrap();
+    assert!(
+        cases
+            .iter()
+            .any(|c| c["id"] == "inside" && c["notAnalysed"].is_null())
+    );
     assert!(
         case["notAnalysed"]
             .as_str()

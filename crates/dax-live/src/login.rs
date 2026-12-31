@@ -8,7 +8,7 @@ pub(super) const FAILED: &str = "cannot get a Power BI token; install Azure CLI 
 const LOOKUP: &str = "Cannot resolve Fabric workspace and semantic model IDs. Check az login and read access, or supply the XMLA workspace URL and model name.";
 
 /// Resolve explicit Fabric IDs to the display names used by XMLA.
-pub fn service_names(
+pub(super) fn service_names(
     workspace: &str,
     model: &str,
     timeout: Duration,
@@ -60,7 +60,17 @@ fn resolve(
     if !matches_id(&group["id"], workspace) {
         return Err(LOOKUP.into());
     }
-    let item = get(&format!("{url}/semanticModels/{model}"))?;
+    const LIST: &str = "Cannot read the complete Fabric semantic model list. Check workspace access or supply the XMLA workspace URL and model name directly.";
+    let list = get(&format!("{url}/semanticModels"))
+        .map_err(|e| if e == LOOKUP { LIST.to_owned() } else { e })?;
+    if !list["continuationToken"].is_null() || !list["continuationUri"].is_null() {
+        return Err(LIST.into());
+    }
+    let items = list["value"].as_array().ok_or(LIST)?;
+    let item = items
+        .iter()
+        .find(|v| matches_id(&v["id"], model))
+        .ok_or(LOOKUP)?;
     if !matches_id(&item["workspaceId"], workspace)
         || !matches_id(&item["id"], model)
         || item["type"] != "SemanticModel"
@@ -74,7 +84,24 @@ fn resolve(
             .map(str::to_owned)
             .ok_or(LOOKUP)
     };
-    Ok((name(&group)?, name(&item)?))
+    let catalog = name(item)?;
+    let key = catalog.to_lowercase();
+    if items
+        .iter()
+        .filter(|v| {
+            v["displayName"]
+                .as_str()
+                .is_none_or(|n| n.to_lowercase() == key)
+        })
+        .count()
+        != 1
+    {
+        return Err(
+            "Ambiguous Fabric semantic model name. Supply a disambiguated XMLA target directly."
+                .into(),
+        );
+    }
+    Ok((name(&group)?, catalog))
 }
 
 #[derive(Debug)]
@@ -190,9 +217,9 @@ mod tests {
             if url == base {
                 return Ok(serde_json::json!({"id":ws,"displayName":"Example"}));
             }
-            assert_eq!(url, format!("{base}/semanticModels/{model}"));
+            assert_eq!(url, format!("{base}/semanticModels"));
             Ok(
-                serde_json::json!({"id":model,"workspaceId":ws,"displayName":"Sales","type":"SemanticModel"}),
+                serde_json::json!({"value":[{"id":model,"workspaceId":ws,"displayName":"Sales","type":"SemanticModel"}]}),
             )
         };
         assert_eq!(
@@ -203,10 +230,34 @@ mod tests {
         assert!(
             resolve(ws, model, |url| {
                 let mut item = get(url)?;
-                item["workspaceId"] = serde_json::json!(model);
+                if let Some(items) = item["value"].as_array_mut() {
+                    items[0]["workspaceId"] = serde_json::json!(model);
+                }
                 Ok(item)
             })
             .is_err()
+        );
+        assert!(
+            resolve(ws, model, |url| {
+                let mut list = get(url)?;
+                if let Some(items) = list["value"].as_array_mut() {
+                    items.push(serde_json::json!({"id":ws,"displayName":"SALES"}));
+                }
+                Ok(list)
+            })
+            .unwrap_err()
+            .contains("Ambiguous")
+        );
+        assert!(
+            resolve(ws, model, |url| {
+                if url.ends_with("/semanticModels") {
+                    Err(LOOKUP.into())
+                } else {
+                    get(url)
+                }
+            })
+            .unwrap_err()
+            .contains("semantic model list")
         );
     }
 

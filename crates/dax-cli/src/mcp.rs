@@ -15,6 +15,9 @@ mod rayfin;
 mod tests;
 mod tools;
 
+pub(crate) use files::open as open_input;
+pub(crate) use impact::{in_worker, worker};
+
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
     Live,
@@ -30,7 +33,7 @@ fn command((result, full): (CommandResult, bool)) -> (McpResult, bool) {
     (McpResult::Full(Box::new(result)), full)
 }
 
-fn encode(mut reply: McpResult, full: bool) -> Value {
+fn bounded(mut reply: McpResult, full: bool) -> (McpResult, String) {
     let usage = if let McpResult::Full(result) = &reply {
         match &result.outcome {
             Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => engine
@@ -154,6 +157,11 @@ fn encode(mut reply: McpResult, full: bool) -> Value {
         }
         reply = McpResult::Full(Box::new(result));
     };
+    (reply, text)
+}
+
+fn encode(reply: McpResult, full: bool) -> Value {
+    let (reply, text) = bounded(reply, full);
     let is_error = match &reply {
         McpResult::Impact(report) => matches!(report.outcome, Outcome::Refused { .. }),
         McpResult::Full(result) => matches!(result.outcome, Outcome::Refused { .. }),
@@ -324,7 +332,7 @@ fn respond(
                 "protocolVersion":version, "capabilities":{"tools":{}},
                 "serverInfo":{"name":"daxwright", "version":env!("CARGO_PKG_VERSION")}
             });
-            let files = "Use queryFile instead of query for .dax files. Paths are relative to --root or the startup model directory; no links or .. components.";
+            let files = "Use queryFile instead of query for .dax files. Paths are relative to --root or the startup model directory. No links; only saved suites can use .. in suite-relative queryFile paths within the root.";
             result["instructions"] = if mode == Mode::Live {
                 let limits = tools::LIMITS.map(|(field, max)| format!("{field}: {max}"));
                 json!(format!(
@@ -426,9 +434,16 @@ pub fn serve(folder: Option<&Path>, offline: bool, root: Option<&Path>) -> io::R
             if mode == Mode::Schema {
                 tools::schema_check(folder.unwrap(), root, params).map(command)
             } else if params["name"] == "impact" {
-                impact::call(folder, root, params)
+                impact::call(folder, root, params, &cancel)
             } else {
-                tools::call(folder, root, &cache, &db, params, cancel).map(command)
+                let rayfin = params["arguments"]["target"].get("rayfin").is_some();
+                let reply = tools::call(folder, root, &cache, &db, params, cancel);
+                if rayfin
+                    && !matches!(&reply, Ok((result, _)) if !matches!(result.outcome, Outcome::Refused { .. }))
+                {
+                    cache.clear_service_names();
+                }
+                reply.map(command)
             }
         },
     );

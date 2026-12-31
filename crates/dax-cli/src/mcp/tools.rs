@@ -69,9 +69,22 @@ struct Lookup {
 #[derive(Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 enum Model {
-    Desktop { desktop: NonZeroU16 },
-    Service { workspace: String, model: String },
-    Rayfin { rayfin: String },
+    Desktop {
+        desktop: NonZeroU16,
+    },
+    Service {
+        workspace: String,
+        model: String,
+    },
+    Rayfin {
+        rayfin: String,
+    },
+    #[serde(skip)]
+    Fabric {
+        workspace: String,
+        model: String,
+        item_id: String,
+    },
 }
 
 // Describe nested objects by example in discovery. Serde still checks their full types.
@@ -87,6 +100,7 @@ impl Model {
     fn resolve(
         self,
         root: Option<&Path>,
+        cache: &dax_live::ServiceCache,
         timeout: &mut Option<NonZeroU32>,
         default_ms: u32,
         cancel: &Cancellation,
@@ -94,14 +108,27 @@ impl Model {
         let Self::Rayfin { rayfin } = self else {
             return Ok(self);
         };
-        let (workspace, model) =
-            super::rayfin::resolve(root, &rayfin, timeout, default_ms, cancel)?;
-        Ok(Self::Service { workspace, model })
+        let (workspace, model, item_id) =
+            super::rayfin::resolve(root, &rayfin, cache, timeout, default_ms, cancel)?;
+        Ok(Self::Fabric {
+            workspace,
+            model,
+            item_id,
+        })
     }
 
     fn target(&self) -> Result<Target<'_>, String> {
         match self {
             Self::Desktop { desktop } => Ok(Target::Desktop(desktop.get())),
+            Self::Fabric {
+                workspace,
+                model,
+                item_id,
+            } => Ok(Target::Fabric {
+                workspace,
+                model,
+                item_id,
+            }),
             Self::Service { workspace, model }
                 if !workspace.trim().is_empty() && !model.trim().is_empty() =>
             {
@@ -157,13 +184,13 @@ struct ProfilePair {
 
 impl Profile {
     fn run(
-        &self,
+        mut self,
         folder: Option<&Path>,
+        root: Option<&Path>,
         cache: &dax_live::ServiceCache,
         cancellation: Cancellation,
     ) -> Result<CommandResult, String> {
         use dax_profile::{Comparison, DEFAULT_BUDGET, Request};
-        let target = self.target.target()?;
         if self.runs.is_some_and(|n| n.get() > 100) {
             return Err("Supply runs: an integer from 1 to 100 per version.".into());
         }
@@ -204,15 +231,19 @@ impl Profile {
                 Cache::Warm
             },
         };
+        const PROFILE_MS: u32 = 45_000;
+        let model =
+            self.target
+                .resolve(root, cache, &mut self.timeout_ms, PROFILE_MS, &cancellation)?;
         let budget = dax_contract::Budget {
             queries: self
                 .max_queries
                 .map_or(DEFAULT_BUDGET.queries, NonZeroU32::get),
             rows: self.max_rows.map_or(DEFAULT_BUDGET.rows, NonZeroU32::get),
-            time_ms: self.timeout_ms.map_or(45_000, NonZeroU32::get),
+            time_ms: self.timeout_ms.map_or(PROFILE_MS, NonZeroU32::get),
         };
         Ok(dax_profile::profile_with_cache(
-            target,
+            model.target()?,
             request,
             budget,
             cancellation,
@@ -260,6 +291,43 @@ struct Test {
     max_queries: Option<NonZeroU32>,
 }
 
+impl Test {
+    fn read(
+        &self,
+        root: Option<&Path>,
+        check: impl Fn() -> Result<(), String>,
+    ) -> Result<(String, Option<std::path::PathBuf>), String> {
+        let JsonInput::File(name) = &self.suite else {
+            return Ok((self.suite.read(root, check)?, None));
+        };
+        check()?;
+        if !name.ends_with(".json") {
+            return Err("Expected a .json suite.".into());
+        }
+        let path = files::resolve(root.ok_or(files::ROOT)?, name)?;
+        Ok((files::read(&path, check)?, Some(path)))
+    }
+
+    fn catalog(
+        &self,
+        (text, suite): (String, Option<std::path::PathBuf>),
+        root: Option<&Path>,
+        check: impl Fn() -> Result<(), String>,
+    ) -> Result<Catalog, String> {
+        let mut remaining = super::MAX_COLLECTED;
+        Catalog::inline(&text)?
+            .select_existing(&self.select)?
+            .resolve_files(|name| {
+                check()?;
+                let path = files::resolve_from(root.ok_or(files::ROOT)?, suite.as_deref(), name)?;
+                crate::require_query_path(&path)?;
+                let text = files::read_limited(&path, &check, remaining)?;
+                remaining -= text.len();
+                Ok(text)
+            })
+    }
+}
+
 #[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
 enum JsonInput {
@@ -269,13 +337,13 @@ enum JsonInput {
 
 impl JsonInput {
     fn read(
-        self,
+        &self,
         folder: Option<&Path>,
         check: impl Fn() -> Result<(), String>,
     ) -> Result<String, String> {
         check()?;
         let name = match self {
-            Self::Inline(data) => return serde_json::to_string(&data).map_err(|e| e.to_string()),
+            Self::Inline(data) => return serde_json::to_string(data).map_err(|e| e.to_string()),
             Self::File(name) => name,
         };
         let folder = folder
@@ -327,19 +395,14 @@ impl LocalTest {
         };
         let preparation = dax_live::Runner::new(budget).cancellable(cancellation.clone());
         let check = || preparation.remaining().map(|_| ());
-        let suite = self.input.suite.read(root, check)?;
+        let suite = self.input.read(root, check)?;
         let fixtures = self.target.duckdb.read(root, check)?;
         check()?;
         let base = crate::execution_model(folder)?;
         check()?;
         let fixtures = Fixtures::parse(&fixtures, &base)?;
         check()?;
-        let suite = Catalog::inline(&suite)?
-            .resolve_files(|name| {
-                check()?;
-                files::query(root, name)
-            })?
-            .check(&base, &self.input.select)?;
+        let suite = self.input.catalog(suite, root, check)?.check(&base, &[])?;
         let config = Config {
             target: Some(Location::DuckDb),
             semantics: self.target.semantics,
@@ -616,7 +679,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
         tool("check","No execution. Omit target for offline; strict rejects unknown functions on full models; lint for rules. Use query or queryFile (.dax).",schema::<CheckArgs>(),true),
         lookup, impact,
         tool("run","Run DAX. Check truncated; reuse typed rows.",schema::<Call<Check>>(),true),
-        tool("test",r#"Root .json or {cases:[{id:"a",kind:"dev model",input:{queryFile:"q.dax"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. Warm tests need trace permission. For "fixture" use duckdb, TMDL, optional import/directlake. Installs via npm/Git."#,schema::<Call<Test>>(),true),
+        tool("test",r#"Suite .json or {cases:[{id:"a",kind:"dev model",input:{queryFile:"q.dax"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. Warm tests need trace permission. For "fixture" use duckdb, TMDL, optional import/directlake. Installs via npm/Git."#,schema::<Call<Test>>(),true),
         tool("equiv","Scalars or queries:true for queries/files (columns=keys, parameterSets x filters).",schema::<Call<Comparison,Equiv>>(),true),
         tool("probe","node:\"list\" for steps, or an engine.nodes path for a value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a cell or engine.nodes path.",schema::<Call<Visual,Explain>>(),true),
@@ -855,6 +918,7 @@ pub(super) fn call(
             if let Some(model) = args.target {
                 let model = model.resolve(
                     root,
+                    cache,
                     &mut args.timeout_ms,
                     dax_live::DEFAULT_BUDGET.time_ms,
                     &cancellation,
@@ -928,14 +992,9 @@ pub(super) fn call(
     }
     if name == "profile" {
         expand(&mut args, "compare", root)?;
-        let mut args = parse::<Profile>(args)?;
-        args.target = args
-            .target
-            .resolve(root, &mut args.timeout_ms, 45_000, &cancellation)?;
-        return Ok((
-            args.run(folder, cache, cancellation)?,
-            args.full || args.details,
-        ));
+        let args = parse::<Profile>(args)?;
+        let full = args.full || args.details;
+        return Ok((args.run(folder, root, cache, cancellation)?, full));
     }
     let execute = |mut live: Live,
                    op: Operation<'_>,
@@ -952,6 +1011,7 @@ pub(super) fn call(
         };
         let model = live.target.resolve(
             root,
+            cache,
             &mut live.timeout_ms,
             op.defaults().time_ms,
             &cancellation,
@@ -992,19 +1052,14 @@ pub(super) fn call(
         }
         "test" => {
             let Call { live, input, .. } = parse::<Call<Test>>(args)?;
-            let suite = input.suite.read(root, || Ok(()))?;
-            let suite = match Catalog::inline(&suite)
-                .and_then(|catalog| catalog.resolve_files(|name| files::query(root, name)))
-            {
+            let suite = input.read(root, || Ok(()))?;
+            let suite = match input.catalog(suite, root, || Ok(())) {
                 Ok(catalog) => catalog,
                 Err(reason) => return Ok((refused(reason), live.full)),
             };
             execute(
                 live,
-                Operation::Test {
-                    suite,
-                    selected: &input.select,
-                },
+                Operation::Test(suite),
                 Parameters::default(),
                 input.max_queries,
                 None,

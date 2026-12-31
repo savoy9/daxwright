@@ -9,6 +9,70 @@ fn content(result: CommandResult, full: bool) -> Value {
 }
 
 #[test]
+fn only_selected_cases_expand_files_and_share_a_size_limit() {
+    let root = tempfile::tempdir().unwrap();
+    let suite = json!({"cases":[
+        {"id":"inline","kind":"dev model","input":{"query":"EVALUATE {1}"},"expect":{"value":{"kind":"integer","value":"1"}}},
+        {"id":"a","kind":"dev model","input":{"queryFile":"q.dax"},"expect":{"structure":{"minRows":1}}},
+        {"id":"b","kind":"dev model","input":{"queryFile":"q.dax"},"expect":{"structure":{"minRows":1}}}
+    ]});
+    let reason = |suite: &Value, select: Value| {
+        let cancel = Cancellation::default();
+        cancel.cancel();
+        let (result, _) = tools::call(
+            None,
+            Some(root.path()),
+            &dax_live::ServiceCache::default(),
+            &dax_test::suite::DuckDb::isolated(),
+            json!({"name":"test","arguments":{"suite":suite,"select":select,"target":{"desktop":1}}}),
+            cancel,
+        ).unwrap();
+        let Outcome::Refused { reason, .. } = result.outcome else {
+            panic!()
+        };
+        reason
+    };
+    let selected = reason(&suite, json!(["inline"]));
+    assert!(selected.to_lowercase().contains("cancelled"), "{selected}");
+    std::fs::create_dir(root.path().join("tests")).unwrap();
+    let saved = root.path().join("tests/cases.json");
+    let nested = |file: &str| {
+        let mut suite = suite.clone();
+        suite["cases"][1]["input"]["queryFile"] = json!(file);
+        std::fs::write(&saved, suite.to_string()).unwrap();
+        reason(&json!("tests/cases.json"), json!(["a"]))
+    };
+    std::fs::write(root.path().join("q.dax"), "EVALUATE {1}").unwrap();
+    assert!(nested("../q.dax").to_lowercase().contains("cancelled"));
+    assert!(nested("../../q.dax").contains("relative path"));
+    std::fs::write(root.path().join("q.dax"), vec![b' '; MAX_COLLECTED / 2 + 1]).unwrap();
+    assert!(reason(&suite, json!([])).contains("16 MiB"));
+}
+
+#[test]
+fn invalid_profile_modes_do_not_lookup_a_rayfin_connector() {
+    for (options, expected) in [
+        (json!({"runs":101}), "runs"),
+        (json!({"rank":true,"compare":"EVALUATE {1}"}), "at most one"),
+        (json!({"edits":true}), "TMDL"),
+    ] {
+        let mut args = options;
+        args["target"] = json!({"rayfin":"sales"});
+        args["query"] = json!("EVALUATE {1}");
+        let error = tools::call(
+            None,
+            None,
+            &dax_live::ServiceCache::default(),
+            &dax_test::suite::DuckDb::isolated(),
+            json!({"name":"profile","arguments":args}),
+            Cancellation::default(),
+        )
+        .unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    }
+}
+
+#[test]
 fn files_are_read_at_call_time_for_checks_comparisons_and_tests() {
     let root = tempfile::tempdir().unwrap();
     let file = root.path().join("q.dax");

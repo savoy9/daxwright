@@ -1,10 +1,15 @@
-use super::{command, files};
+use super::{bounded, command, files};
 use crate::refused;
+use command_group::CommandGroup;
 use dax_contract::{McpResult, impact::ImpactReport};
+use dax_live::Cancellation;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::path::Path;
+use std::process::{Command, ExitCode, Stdio};
+use std::sync::OnceLock;
+use std::time::Duration;
 
 #[derive(Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
@@ -22,6 +27,7 @@ pub(super) fn call(
     folder: Option<&Path>,
     root: Option<&Path>,
     params: Value,
+    cancel: &Cancellation,
 ) -> Result<(McpResult, bool), String> {
     let input: Impact = serde_json::from_value(params.get("arguments").cloned().unwrap_or_else(|| json!({})))
         .map_err(|_| "Supply object, against or git; queries, againstQueries and suites take arrays of paths.")?;
@@ -54,11 +60,7 @@ pub(super) fn call(
             args.extend(["--against".into(), older]);
         }
         (None, None, Some(revision))
-            if !revision.is_empty()
-                && !revision.starts_with('-')
-                && revision
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || b"._/-~^".contains(&c)) =>
+            if !revision.is_empty() && !revision.starts_with('-') && !revision.contains('\0') =>
         {
             args.extend(["--git".into(), revision.clone()])
         }
@@ -87,40 +89,176 @@ pub(super) fn call(
         }
         args.extend(["--suite".into(), path(suite)?]);
     }
-    let report = crate::impact::run(&args, None, |suite, name| {
-        let parent = Path::new(suite).parent().ok_or("Expected a suite file.")?;
-        let file = files::resolve(parent, name)?;
-        crate::require_query_path(&file)?;
-        Ok(file)
-    });
-    Ok(match report {
-        Ok(report) => (McpResult::Impact(Box::new(report)), input.full),
-        Err(reason) => command((refused(reason), true)),
+    let result = analyse(&args, root, input.full, cancel)
+        .unwrap_or_else(|e| command((refused(format!("Impact worker: {e}")), true)).0);
+    Ok((result, true))
+}
+
+// A process group lets cancellation interrupt the binder and any Git subprocess
+// without adding a cancellation dependency to the portable analysis crates.
+fn analyse(
+    args: &[String],
+    root: Option<&Path>,
+    full: bool,
+    cancel: &Cancellation,
+) -> std::io::Result<McpResult> {
+    use std::io::{Error, Read};
+    let mut child = Command::new(std::env::current_exe()?)
+        .arg("--mcp-impact-worker")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .group_spawn()?;
+    let stdin = child.inner().stdin.take().unwrap();
+    let stdout = child.inner().stdout.take().unwrap();
+    std::thread::scope(|scope| {
+        let writer = scope.spawn(move || serde_json::to_writer(stdin, &(args, root, full)));
+        let reader =
+            scope.spawn(move || std::io::read_to_string(stdout.take(super::MAX_RESULT as u64 + 1)));
+        loop {
+            if cancel.is_cancelled() {
+                let killed = child.kill();
+                child.wait()?;
+                killed?;
+                return Err(Error::other("Cancelled"));
+            }
+            if let Some(status) = child.try_wait()? {
+                if !status.success() {
+                    return Err(Error::other("Analysis failed."));
+                }
+                writer.join().unwrap()?;
+                let text = reader.join().unwrap()?;
+                return Ok(serde_json::from_str(&text)?);
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
     })
 }
 
-// Keep at least one example of every kind of evidence, on both sides.
+// This process only runs one analysis. Its shared CLI readers must not follow links.
+static WORKER: OnceLock<()> = OnceLock::new();
+
+pub(crate) fn in_worker() -> bool {
+    WORKER.get().is_some()
+}
+
+pub(crate) fn worker() -> ExitCode {
+    WORKER.set(()).unwrap();
+    let Ok((args, root, full)) = serde_json::from_reader::<
+        _,
+        (Vec<String>, Option<std::path::PathBuf>, bool),
+    >(std::io::stdin().lock()) else {
+        return ExitCode::FAILURE;
+    };
+    let report = crate::impact::run(&args, None, |suite, name| {
+        let file = files::resolve_from(
+            root.as_deref().ok_or(files::ROOT)?,
+            Some(Path::new(suite)),
+            name,
+        )?;
+        crate::require_query_path(&file)?;
+        Ok(file)
+    });
+    let reply = match report {
+        Ok(report) => McpResult::Impact(Box::new(report)),
+        Err(reason) => command((refused(reason), true)).0,
+    };
+    print!("{}", bounded(reply, full).1);
+    ExitCode::SUCCESS
+}
+
+// Keep tests and gaps until other lists are down to one example.
 pub(super) fn reduce(report: &mut ImpactReport) -> bool {
-    fn halve<T>(items: &mut Vec<T>) -> bool {
-        if items.len() <= 1 {
-            return false;
-        }
+    fn trim<T>(
+        items: &mut Vec<T>,
+        path: String,
+        totals: &mut std::collections::BTreeMap<String, usize>,
+    ) {
+        totals.entry(path).or_insert(items.len());
         items.truncate(items.len().div_ceil(2));
-        true
     }
+    let sides = |report: &ImpactReport| {
+        std::iter::once(&report.current).chain(&report.before).fold(
+            [0, 0, 0],
+            |[callers, tests, gaps], side| {
+                [
+                    callers.max(side.dependents.len()),
+                    tests.max(side.suggested_tests.len()),
+                    gaps.max(side.not_analysed.len()),
+                ]
+            },
+        )
+    };
+    let [callers, tests, gaps] = sides(report);
+    let ordinary = callers
+        .max(report.changes.len())
+        .max(report.query_outputs.len());
+    let longest = if ordinary > 1 {
+        ordinary
+    } else {
+        tests.max(gaps).max(report.diagnostics.len())
+    };
     report.truncated = true;
-    let mut reduced = halve(&mut report.changes);
-    reduced |= halve(&mut report.diagnostics);
-    reduced |= halve(&mut report.query_outputs);
-    for side in std::iter::once(&mut report.current).chain(&mut report.before) {
-        reduced |= halve(&mut side.dependents);
-        reduced |= halve(&mut side.not_analysed);
-        reduced |= halve(&mut side.suggested_tests);
+    let totals = &mut report.totals;
+    if longest > 1 {
+        if report.changes.len() == longest {
+            trim(&mut report.changes, "/changes".into(), totals);
+        } else if report.query_outputs.len() == longest {
+            trim(&mut report.query_outputs, "/queryOutputs".into(), totals);
+        } else if ordinary <= 1 && report.diagnostics.len() == longest {
+            trim(&mut report.diagnostics, "/diagnostics".into(), totals);
+        } else {
+            for (name, side) in std::iter::once(("current", &mut report.current))
+                .chain(report.before.as_mut().map(|s| ("before", s)))
+            {
+                if side.dependents.len() == longest {
+                    side.dependents.sort_by_key(|item| !item.direct);
+                    trim(&mut side.dependents, format!("/{name}/dependents"), totals);
+                    break;
+                }
+                if ordinary <= 1 && side.suggested_tests.len() == longest {
+                    trim(
+                        &mut side.suggested_tests,
+                        format!("/{name}/suggestedTests"),
+                        totals,
+                    );
+                    break;
+                }
+                if ordinary <= 1 && side.not_analysed.len() == longest {
+                    trim(
+                        &mut side.not_analysed,
+                        format!("/{name}/notAnalysed"),
+                        totals,
+                    );
+                    break;
+                }
+            }
+        }
+        return true;
+    }
+    let mut reduced = false;
+    for (name, side) in std::iter::once(("current", &mut report.current))
+        .chain(report.before.as_mut().map(|s| ("before", s)))
+    {
         for item in &mut side.dependents {
-            reduced |= halve(&mut item.references);
+            if item.references.len() > 1 {
+                trim(
+                    &mut item.references,
+                    format!("/{name}/dependents/0/references"),
+                    totals,
+                );
+                reduced = true;
+            }
         }
         for test in &mut side.suggested_tests {
-            reduced |= halve(&mut test.references);
+            if test.references.len() > 1 {
+                trim(
+                    &mut test.references,
+                    format!("/{name}/suggestedTests/0/references"),
+                    totals,
+                );
+                reduced = true;
+            }
         }
     }
     reduced

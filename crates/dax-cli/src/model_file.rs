@@ -31,9 +31,12 @@ pub fn load(path: &Path) -> Result<Load, String> {
             return Err("Expected a regular model file at most 64 MiB".into());
         }
         let mut bytes = Vec::new();
-        File::open(path)?
-            .take(MAX_BYTES + 1)
-            .read_to_end(&mut bytes)?;
+        let file = if crate::mcp::in_worker() {
+            crate::mcp::open_input(path)?
+        } else {
+            File::open(path)?
+        };
+        file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > MAX_BYTES {
             return Err("Model file exceeds 64 MiB".into());
         }

@@ -309,6 +309,7 @@ pub(crate) fn run(
         outcome,
         diagnostics,
         truncated: false,
+        totals: BTreeMap::new(),
         scope,
         query_files: paths.len(),
         query_outputs,

@@ -523,7 +523,7 @@ impl Catalog {
 
     pub fn resolve_files(
         self,
-        read: impl Fn(&str) -> Result<String, String>,
+        mut read: impl FnMut(&str) -> Result<String, String>,
     ) -> Result<Self, String> {
         self.resolve(|name, _, _| {
             Ok(QueryFile {

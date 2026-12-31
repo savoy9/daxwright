@@ -10,11 +10,18 @@ const MAX_IDLE: usize = 8;
 /// Never share an impersonated connection or pin a Desktop port across launches.
 #[derive(Default)]
 pub struct ServiceCache {
+    names: Mutex<Vec<Names>>,
     idle: Mutex<Vec<(Key, Instant, Sessions)>>,
     login: Mutex<LoginState>,
     refreshed: Condvar,
     profiles: Mutex<Vec<ProfileTarget>>,
     available: Condvar,
+}
+
+struct Names {
+    workspace_id: String,
+    item_id: String,
+    names: (String, String),
 }
 
 #[derive(Clone, PartialEq)]
@@ -154,9 +161,14 @@ impl Execution<'_> {
     fn reusable_service(&self, timeout_ms: u32) -> Option<(&ServiceCache, &str, &str)> {
         // Keep the driver's renewable token source for long-running work.
         match (self.cache, self.target, &self.identity) {
-            (Some(cache), Target::Service { workspace, model }, None)
-                if timeout_ms <= 120_000 && workspace.starts_with("powerbi://") =>
-            {
+            (
+                Some(cache),
+                Target::Service { workspace, model }
+                | Target::Fabric {
+                    workspace, model, ..
+                },
+                None,
+            ) if timeout_ms <= 120_000 && workspace.starts_with("powerbi://") => {
                 Some((cache, workspace, model))
             }
             _ => None,
@@ -204,18 +216,20 @@ impl Execution<'_> {
             workspace: workspace.into(),
             model: model.into(),
             token,
-            timeout_ms,
+            timeout_ms: timeout_ms.div_ceil(1000) * 1000,
             login: login.unwrap_or(start),
             trace,
         };
         let remaining = sign_in.remaining()?;
         let login = login.filter(|_| key.compatible_timeout(remaining));
-        if login.is_some()
-            && let Some(connection) = checkout(&mut cache.idle.lock().unwrap(), &key)
-        {
+        let cached = login.and_then(|_| checkout(&mut cache.idle.lock().unwrap(), &key));
+        if let Some(mut connection) = cached {
+            self.target
+                .verify_item(&mut connection.query)
+                .map_err(|e| failure("XMLA catalog", e))?;
             return Ok((connection, Some(key)));
         }
-        let connection = Connection::service(
+        let mut connection = Connection::service(
             workspace,
             model,
             AccessToken::new(&key.token),
@@ -228,6 +242,9 @@ impl Execution<'_> {
                 failure("XMLA connection", e)
             }
         })?;
+        self.target
+            .verify_item(&mut connection)
+            .map_err(|e| failure("XMLA catalog", e))?;
         Ok((
             Sessions::new(connection, login.is_some()),
             login.map(|_| key),
@@ -243,12 +260,50 @@ fn trace_error(target: Target<'_>, e: Error) -> String {
             "Power BI Desktop requires Windows".into()
         }
         // InvalidInput can include the supplied address. Keep trace errors private.
-        Error::InvalidInput(_) if matches!(target, Target::Service { .. }) => "Check the workspace address and model name. If the workspace name is ambiguous, append \" - <workspace object ID>\" to the address.".into(),
+        Error::InvalidInput(_) if matches!(target, Target::Service { .. } | Target::Fabric { .. }) => "Check the workspace address and model name. If the workspace name is ambiguous, append \" - <workspace object ID>\" to the address.".into(),
         _ => "Cannot connect to the model. Check the address, sign-in and permissions.".into(),
     }
 }
 
 impl ServiceCache {
+    pub fn service_names(
+        &self,
+        workspace: &str,
+        model: &str,
+        timeout: Duration,
+        cancel: &crate::Cancellation,
+    ) -> Result<(String, String), String> {
+        let matches = |entry: &Names| {
+            entry.workspace_id.eq_ignore_ascii_case(workspace)
+                && entry.item_id.eq_ignore_ascii_case(model)
+        };
+        if let Some(entry) = self
+            .names
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|entry| matches(entry))
+        {
+            return Ok(entry.names.clone());
+        }
+        let names = crate::login::service_names(workspace, model, timeout, cancel)?;
+        let mut entries = self.names.lock().unwrap();
+        entries.retain(|entry| !matches(entry));
+        if entries.len() == MAX_IDLE {
+            entries.remove(0);
+        }
+        entries.push(Names {
+            workspace_id: workspace.into(),
+            item_id: model.into(),
+            names: names.clone(),
+        });
+        Ok(names)
+    }
+
+    pub fn clear_service_names(&self) {
+        self.names.lock().unwrap().clear();
+    }
+
     fn token(
         &self,
         sign_in: &SignIn,
@@ -299,7 +354,9 @@ impl ServiceCache {
             Target::Desktop(port) => ProfileTarget::Desktop(port),
             // The driver resolves workspace aliases only after we take the slot.
             // Serialize equal model names, but never share sessions across URLs.
-            Target::Service { model, .. } => ProfileTarget::Service(model.to_lowercase()),
+            Target::Service { model, .. } | Target::Fabric { model, .. } => {
+                ProfileTarget::Service(model.to_lowercase())
+            }
         };
         let mut active = self.profiles.lock().unwrap();
         while active.contains(&model) {

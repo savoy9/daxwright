@@ -45,15 +45,16 @@ fn ids(text: &str, name: &str) -> Result<Ids, String> {
 pub(super) fn resolve(
     root: Option<&Path>,
     name: &str,
+    cache: &dax_live::ServiceCache,
     timeout: &mut Option<NonZeroU32>,
     default_ms: u32,
     cancel: &Cancellation,
-) -> Result<(String, String), String> {
+) -> Result<(String, String, String), String> {
     let deadline =
         Instant::now() + Duration::from_millis(timeout.map_or(default_ms, NonZeroU32::get).into());
     let path = files::resolve(root.ok_or(files::ROOT)?, "rayfin/rayfin.yml")?;
     let ids = ids(&files::read(&path, || Ok(()))?, name)?;
-    let (workspace, model) = dax_live::service_names(
+    let (workspace, model) = cache.service_names(
         &ids.workspace_id,
         &ids.item_id,
         deadline.saturating_duration_since(Instant::now()),
@@ -64,15 +65,13 @@ pub(super) fn resolve(
         .as_millis();
     *timeout =
         Some(NonZeroU32::new(remaining as u32).ok_or("Timeout resolving the Rayfin target.")?);
+    Ok((xmla(&workspace, &ids.workspace_id), model, ids.item_id))
+}
+
+fn xmla(workspace: &str, workspace_id: &str) -> String {
     let workspace =
-        percent_encoding::utf8_percent_encode(&workspace, percent_encoding::NON_ALPHANUMERIC);
-    Ok((
-        format!(
-            "powerbi://api.powerbi.com/v1.0/myorg/{workspace} - {}",
-            ids.workspace_id
-        ),
-        model,
-    ))
+        percent_encoding::utf8_percent_encode(workspace, percent_encoding::NON_ALPHANUMERIC);
+    format!("powerbi://api.powerbi.com/v1.0/myorg/{workspace} - {workspace_id}")
 }
 
 #[test]
