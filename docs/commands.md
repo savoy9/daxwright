@@ -1393,9 +1393,11 @@ until `fixture remove`. Query the returned model name with `--service`.
 daxwright mutate definition --measure '[Sales in selection]' --suite tests/cases.json --fixtures tests/data.json --target duckdb
 ```
 
-`tests` reports the unchanged run. It must pass first. The [impact index](#trace-change-impact)
+`tests` reports the unchanged run. The [impact index](#trace-change-impact)
 selects fixture cases that can reach the measure, including callers and
-uncertain references. Use value or table expectations. The command loads
+uncertain references. At least one value or table assertion must run and
+all that run must pass. Check `tests.cases` for `notRun`: a skipped case
+could catch any survivor. The command loads
 one synthetic fixture and changes only query definitions, never files or
 deployed measures. Confirm DuckDB evidence with `--target local` (Desktop)
 or `--target hosted --config tests/targets.json` (creates and deletes a
@@ -1403,17 +1405,19 @@ or `--target hosted --config tests/targets.json` (creates and deletes a
 
 Read `mutations` in source order. Each entry shows the original span,
 changed DAX and a case to try. Changes replace `ALLSELECTED` with `ALL`,
-drop `KEEPFILTERS` or one calculation filter, or exclude a `<=` or `>=`
-boundary. For example, test a slicer selecting only one product before
+drop `KEEPFILTERS` or one calculation filter, or switch between strict
+and inclusive inequalities. For example, test a slicer selecting only one product before
 trusting a total computed with `ALLSELECTED`.
 
-- `caught`: `case` missed its expected value or hit an explicit DAX `ERROR` (`cause`).
-- `survivedDifferent`: the tests passed, but [equiv](#compare-a-rewrite)
-  found a gap. Inspect `context`, `row`, `before`, `after` and the two replay query indices.
-- `survivedNoDifferenceFound`: agreement in `contexts` sampled rows, **not proof**. Check `skipped`.
+- `caught`: `case` failed its assertion or hit an attributable literal DAX `ERROR` (`cause`).
+  Unknown engine errors never count. A later case can still catch the change.
+- `survivedDifferent`: the cases run passed, but [equiv](#compare-a-rewrite)
+  found a difference. It's a proven suite gap only if no cases were skipped.
+  Inspect `context`, `row`, `before`, `after` and the two replay query indices.
+- `survivedNoDifferenceFound`: agreement in `contexts` nonblank pairs, **not proof**. Check `skipped`.
 - `notRun`: check, execution or comparison was incomplete. Read `reason`; this isn't a catch.
 
-Exit 1 for a demonstrated gap or incomplete search, 2 for a refusal
+Exit 1 for a demonstrated gap, skipped cases or incomplete search, 2 for a refusal
 (including a broken baseline), otherwise 0. A survivor without a
 counterexample alone doesn't fail CI. Defaults: `--max-mutations 32`
 (maximum 100), `--timeout-ms 120000`, `--max-queries 1024`, `--max-rows 10000`.

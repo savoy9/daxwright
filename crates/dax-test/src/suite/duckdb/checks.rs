@@ -9,9 +9,9 @@ use serde::Serialize;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Serialize)]
-pub(super) struct Check {
+pub(in crate::suite) struct Check {
     refusal: Option<String>,
-    errors: BTreeSet<String>,
+    pub(in crate::suite) errors: BTreeSet<String>,
 }
 
 // Follow bindings, not names. DEFINE and VAR initializers are only reachable
@@ -98,17 +98,34 @@ fn explicit_errors(b: &Bindings, text: &str) -> Errors {
     errors
 }
 
-pub(in crate::suite) fn literal_errors(b: &Bindings, text: &str) -> BTreeSet<String> {
-    explicit_errors(b, text).messages
+fn resolve_errors(
+    b: &Bindings,
+    text: &str,
+    definitions: &HashMap<Definition, Errors>,
+) -> BTreeSet<String> {
+    let mut errors = explicit_errors(b, text);
+    let mut seen = HashSet::new();
+    while let Some(key) = errors.references.pop() {
+        if let Some(child) = definitions.get(&key)
+            && seen.insert(key)
+        {
+            errors.messages.extend(child.messages.iter().cloned());
+            errors.references.extend_from_slice(&child.references);
+        }
+    }
+    errors.messages
 }
 
-pub(super) fn inspect(
-    model: &Model,
-    fixtures: Option<&Fixtures>,
+pub(in crate::suite) fn reachable_errors(model: &Model, text: &str) -> BTreeSet<String> {
+    inspector(model, None, Semantics::Import, HashMap::new())(text).errors
+}
+
+pub(super) fn inspector<'a>(
+    model: &'a Model,
+    fixtures: Option<&'a Fixtures>,
     semantics: Semantics,
-    calendars: &time::Calendars<'_>,
-    queries: &[String],
-) -> Vec<Check> {
+    calendars: time::Calendars<'a>,
+) -> impl FnMut(&str) -> Check + 'a {
     let mut inspect_time = time::inspector(model, fixtures, semantics, calendars);
     let mut definitions = HashMap::new();
     let mut measures = HashMap::new();
@@ -142,36 +159,23 @@ pub(super) fn inspect(
             roots.measures.extend(deps.measures);
         }
     }
-    queries
-        .iter()
-        .map(|text| {
-            let b = bind_query(model, text);
-            let mut deps = inspect_time(&b, text);
-            let mut seen = HashSet::new();
-            deps.measures.extend_from_slice(&roots.measures);
-            deps.reason = deps.reason.or_else(|| roots.reason.clone());
-            while let Some(name) = deps.measures.pop() {
-                if seen.insert(name.clone())
-                    && let Some(child) = measures.get(&name)
-                {
-                    deps.reason = deps.reason.or_else(|| child.reason.clone());
-                    deps.measures.extend_from_slice(&child.measures);
-                }
+    move |text| {
+        let b = bind_query(model, text);
+        let mut deps = inspect_time(&b, text);
+        let mut seen = HashSet::new();
+        deps.measures.extend_from_slice(&roots.measures);
+        deps.reason = deps.reason.or_else(|| roots.reason.clone());
+        while let Some(name) = deps.measures.pop() {
+            if seen.insert(name.clone())
+                && let Some(child) = measures.get(&name)
+            {
+                deps.reason = deps.reason.or_else(|| child.reason.clone());
+                deps.measures.extend_from_slice(&child.measures);
             }
-            let mut errors = explicit_errors(&b, text);
-            let mut seen = HashSet::new();
-            while let Some(key) = errors.references.pop() {
-                if let Some(child) = definitions.get(&key)
-                    && seen.insert(key)
-                {
-                    errors.messages.extend(child.messages.iter().cloned());
-                    errors.references.extend_from_slice(&child.references);
-                }
-            }
-            Check {
-                refusal: deps.reason,
-                errors: errors.messages,
-            }
-        })
-        .collect()
+        }
+        Check {
+            refusal: deps.reason,
+            errors: resolve_errors(&b, text, &definitions),
+        }
+    }
 }

@@ -165,6 +165,7 @@ pub(super) enum Answer {
     },
     Refused(String),
     Rejected(String),
+    RowLimit(String),
 }
 
 fn body(expr: &Option<Expression>) -> Option<&str> {
@@ -324,6 +325,48 @@ pub(super) fn inferred(model: &Model) -> Result<Semantics, String> {
     }
 }
 
+/// A private worker for a single fixture. Only query definitions vary.
+pub(super) struct Replays<'a> {
+    db: DuckDb,
+    setup: Option<Json>,
+    inspect: Box<dyn FnMut(&str) -> checks::Check + 'a>,
+}
+
+impl<'a> Replays<'a> {
+    pub(super) fn new(run: &Run<'a>, semantics: Semantics) -> Result<Self, String> {
+        let model = &run.base.model;
+        let calendars = time::calendars(model, run.fixtures, semantics);
+        let setup = json!({"pin": true, "model": compiler_model(model, &calendars)?,
+            "semantics": semantics, "fixtures": run.fixtures});
+        Ok(Self {
+            db: DuckDb::default(),
+            setup: Some(setup),
+            inspect: Box::new(checks::inspector(model, run.fixtures, semantics, calendars)),
+        })
+    }
+
+    pub(super) fn query(
+        &mut self,
+        runner: &Runner,
+        dax: &str,
+        schema: Json,
+    ) -> Result<Answer, String> {
+        let mut request = self.setup.take().unwrap_or_else(|| json!({"resume": true}));
+        request["queries"] = json!([dax]);
+        request["schemas"] = json!([schema]);
+        let check = (self.inspect)(dax);
+        request["checks"] = json!([check]);
+        request["maxRows"] = json!(runner.report().budget.rows - runner.report().used.rows);
+        let answer = self.db.exchange(request, runner, 1)?.pop().unwrap();
+        match answer {
+            Answer::Rejected(message) if !check.errors.contains(&message) => {
+                Ok(Answer::Refused("Unattributed query rejection.".into()))
+            }
+            other => Ok(other),
+        }
+    }
+}
+
 impl DuckDb {
     /// Share the worker, but never the database, between independent callers.
     pub fn isolated() -> Self {
@@ -376,7 +419,7 @@ impl DuckDb {
         Ok(answers)
     }
 
-    pub(super) fn batch(
+    fn batch(
         &self,
         runner: &Runner,
         run: &Run<'_>,
@@ -391,9 +434,11 @@ impl DuckDb {
             .semantics
             .map_or_else(|| inferred(&run.base.model), Ok)?;
         let calendars = time::calendars(model, run.fixtures, semantics);
-        let checks = checks::inspect(model, run.fixtures, semantics, &calendars, dax);
+        let compiler = compiler_model(model, &calendars)?;
+        let mut inspect = checks::inspector(model, run.fixtures, semantics, calendars);
+        let checks: Vec<_> = dax.iter().map(|text| inspect(text)).collect();
         runner.remaining()?;
-        let request = json!({"model":compiler_model(model, &calendars)?, "semantics":semantics, "queries":dax,
+        let request = json!({"model":compiler, "semantics":semantics, "queries":dax,
             "schemas":schemas, "checks":checks, "isolated":self.isolated,
             "fixtures":run.fixtures, "recipe":recipe, "maxRows":run.budget.rows - runner.report().used.rows});
         self.exchange(request, runner, dax.len())
@@ -498,7 +543,7 @@ impl DuckDb {
                         case.assess(Reply::Rejected(vec![message]), baseline)?,
                         vec![],
                     ),
-                    Answer::Refused(reason) => {
+                    Answer::RowLimit(reason) | Answer::Refused(reason) => {
                         report.cases[i] = case.result(TestVerdict::NotRun, &reason);
                         continue;
                     }

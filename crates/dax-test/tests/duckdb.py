@@ -420,6 +420,11 @@ def mutations(root, target="duckdb"):
 	measure Twice = CALCULATE(SUM(Sales[Units]), Sales[Units] = 2, Sales[Units] = 2)
 	measure Guarded = IF(MAX(Sales[Units]) <= 3, 1, ERROR("outside range"))
 	measure Selected = CALCULATE(SUM(Sales[Units]), ALLSELECTED(Sales))
+	measure Visual = CALCULATE(SUM(Sales[Units]), ALLSELECTED())
+	measure Strict = IF(MAX(Sales[Units]) < 3 || MIN(Sales[Units]) > 1, 0, 1)
+	measure EmptyResult = IF(MAX(Sales[Units]) > 9, 1)
+	measure Gate = IF(MAX(Sales[Units]) <= 3, 1, 0)
+	measure CallerGuard = IF([Gate] = 1, 1, ERROR("wrong group"))
 
 	column Units
 		dataType: int64
@@ -466,12 +471,41 @@ def mutations(root, target="duckdb"):
     same = mutate("Twice", 0)["mutations"]
     assert len(same) == 2 and all(m["verdict"] == "survivedNoDifferenceFound"
                                   and m["contexts"] > 1 for m in same), same
+    error, = mutate("Guarded", 0)["mutations"]
+    assert error["verdict"] == "caught" and error["cause"] == "daxError", error
+    print(f"{target}: explicit ERROR caught")
     if target != "duckdb":
+        cases.append(hosted.case("visual", 'EVALUATE ROW("v",[Visual])', 6))
+        visual = mutate("Visual", 1)["mutations"][-1]
+        assert visual["replacement"] == "ALL" and "ALL()" in visual["dax"], visual
         return
     selected = mutate("Selected", 1)["mutations"][-1]
     assert selected["replacement"] == "ALL" and selected["verdict"] == "survivedDifferent", selected
-    error, = mutate("Guarded", 0)["mutations"]
-    assert error["verdict"] == "caught" and error["cause"] == "daxError", error
+    cases.append(hosted.case("strict", 'EVALUATE ROW("v",[Strict])', 1))
+    strict = mutate("Strict", 0)["mutations"]
+    assert [m["replacement"] for m in strict] == ["<=", ">="] and all(m["verdict"] == "caught" for m in strict)
+    cases.append(hosted.case("outer", 'EVALUATE ROW("v",[CallerGuard])', 1))
+    assert mutate("Gate", 0)["mutations"][0]["cause"] == "daxError"
+    cases[-1] = hosted.case("inline", 'EVALUATE ROW("v",IF([Gate]=1,1,ERROR("wrong total")))', 1)
+    assert mutate("Gate", 0)["mutations"][0]["cause"] == "daxError"
+    cases.append({**hosted.case("empty", 'EVALUATE ROW("v",[EmptyResult])', 0),
+                  "expect": {"value": {"kind": "blank"}}})
+    empty, = mutate("EmptyResult", 1)["mutations"]
+    assert empty["verdict"] == "notRun" and "nonblank" in empty["reason"], empty
+    cases.append({**hosted.case("param", 'EVALUATE ROW("v",[Twice]+@n)', 3),
+                  "parameters": {"n": hosted.cell("integer", "1")}})
+    partial = mutate("Twice", 1)
+    passed, skipped = partial["tests"]["cases"]
+    assert passed["verdict"] == "passed" and skipped["verdict"] == "notRun" and "parameters" in skipped["message"]
+    assert partial["mutations"][0]["verdict"] == "survivedNoDifferenceFound" and "param" in partial["reason"]
+    cases.pop()
+    cases.append({**hosted.case("negative", 'EVALUATE ROW("v",[Selected])', 0),
+                  "expect": {"error": "failure"}})
+    partial = mutate("Selected", 1)
+    assert partial["mutations"][-1]["verdict"] == "survivedDifferent" and "negative" in partial["reason"]
+    cases.pop()
+    row_limit = mutate("Twice", 1, "--max-rows", "5")
+    assert row_limit["truncated"] and row_limit["mutations"][0]["verdict"] == "notRun", row_limit
     limited = mutate("Eligible", 1, "--max-queries", "2", "--max-mutations", "1")
     assert limited["truncated"] and limited["omitted"] == 2
     assert limited["mutations"][0]["verdict"] == "notRun"
@@ -479,19 +513,25 @@ def mutations(root, target="duckdb"):
     hook = root / "fault.mjs"
     hook.write_text("""
 import { createInterface } from 'node:readline';
-let baseline = true;
+let attempt = 0;
 for await (const line of createInterface({input: process.stdin})) {
-    const [dax] = JSON.parse(line).queries;
-    if (baseline) {
-        baseline = false;
+    const input = JSON.parse(line);
+    const [dax] = input.queries;
+    if (attempt++ && (!input.resume || input.fixtures || input.model)) process.exit(5);
+    if (!dax.includes('MEASURE')) {
         console.log(JSON.stringify({answers: [{data: {types: ['integer'],
             set: {columns: [{name: '[v]'}], rows: [[{kind: 'integer', value: '1'}]]}}}]}));
         continue;
     }
-    if (!dax.includes('MEASURE')) process.exit(3);
+    if (process.env.FAULT === 'first' && attempt === 4) {
+        console.log(JSON.stringify({answers: [{data: {types: ['string'],
+            set: {columns: [{name: '[v]'}], rows: [[{kind: 'string', value: 'one'}]]}}}]}));
+        continue;
+    }
     if (process.env.FAULT === 'timeout') await new Promise(resolve => setTimeout(resolve, 30000));
     if (process.env.FAULT === 'exit') process.exit(4);
-    console.log(JSON.stringify({answers: [{[process.env.FAULT]: 'could not execute'}]}));
+    const fault = process.env.FAULT === 'first' ? 'refused' : process.env.FAULT;
+    console.log(JSON.stringify({answers: [{[fault]: 'could not execute'}]}));
 }
 """)
     for fault in ("refused", "rejected", "exit", "timeout"):
@@ -502,6 +542,10 @@ for await (const line of createInterface({input: process.stdin})) {
         assert change["verdict"] == "notRun" and change["reason"], reply
         if fault == "timeout":
             assert reply["truncated"] and "time budget" in change["reason"], reply
+    cases.append(hosted.case("later", 'EVALUATE ROW("v",[Guarded]+0)', 1))
+    env = dict(os.environ, NODE_OPTIONS=f"--import={hook.as_uri()}", FAULT="first")
+    later, = mutate("Guarded", 0, env=env)["mutations"]
+    assert later["case"] == "later" and later["cause"] == "expectedValue", later
     cases[0]["expect"]["value"]["value"] = "9"
     failed = mutate("Eligible", 2)
     assert "Unchanged case caller failed" in failed["reason"] and failed["engine"]["used"]["queries"] == 1

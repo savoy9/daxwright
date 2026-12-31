@@ -1,14 +1,14 @@
 //! One verified fixture, one unchanged run, then independent query-scoped edits.
-use super::{Case, DuckDb, Expect, Location, Mode, Reply, Run, Suite, duckdb};
+use super::{Case, Expect, Location, Mode, Reply, Run, Suite, duckdb};
 use crate::{Candidate, Request, compare, plan};
 use dax_contract::{
-    Budget, Catch, Mutation, MutationReport, MutationVerdict as Verdict, Outcome, QueryResult,
-    ScalarType, Severity, TestKind, TestReport, TestResult, TestSource, TestVerdict,
+    Budget, Catch, MutationReport, MutationVerdict as Verdict, Outcome, QueryResult, ScalarType,
+    Severity, TestKind, TestReport, TestResult, TestSource, TestVerdict,
 };
 use dax_core::{quote_bracketed_name, quote_table_name};
 use dax_live::{Dax, Edits, LiveModel, Parameters, Query, Runner, Sessions, TypedResult};
 use dax_model::Load;
-use dax_semantics::{Input, SourceKind, bind, check, impact};
+use dax_semantics::{Input, check, impact};
 use std::collections::BTreeMap;
 
 mod edits;
@@ -84,15 +84,6 @@ impl Suite {
         if self.cases.is_empty() {
             return Err(format!("No fixture tests reach {measure}."));
         }
-        for case in &self.cases {
-            if !matches!(case.expect, Expect::Value(_) | Expect::Table { .. }) {
-                return Err(format!(
-                    "{}: mutation tests require expected values or tables.",
-                    case.id
-                ));
-            }
-            plan::stable_query(model, &case.query).map_err(|e| format!("{}: {e}", case.id))?;
-        }
         let (mut mutations, omitted) = edits::generate(model, table, &object.name, body, limit);
         let mut tests = self.checked(run.base, run.fixtures);
         for test in &mut tests.cases {
@@ -112,17 +103,28 @@ impl Suite {
             );
         }
         let mut local_queries = Vec::new();
+        let mut row_limit = false;
         let mut work = |runner: &mut Runner, sessions: Option<&mut Sessions>| {
             let mut fixture = Fixture {
                 runner,
                 sessions,
                 run: &run,
-                db: DuckDb::default(),
+                db: tests
+                    .semantics
+                    .map(|s| duckdb::Replays::new(&run, s))
+                    .transpose()?,
+                row_limit: &mut row_limit,
                 local_queries: &mut local_queries,
                 originals: BTreeMap::new(),
                 stopped: None,
             };
             fixture.baseline(&self, &mut tests)?;
+            self.cases.retain(|case| {
+                tests
+                    .cases
+                    .iter()
+                    .any(|test| test.id == case.id && test.verdict == TestVerdict::Passed)
+            });
             let live = LiveModel {
                 model: model.clone(),
                 unavailable: vec![],
@@ -131,7 +133,7 @@ impl Suite {
             for change in &mut mutations {
                 candidate.model.tables[t].measures[m].expression = Some(change.dax.clone().into());
                 change.verdict = fixture
-                    .try_change(&self, &live, &candidate, &measure, table, change)
+                    .try_change(&self, &live, &candidate, &measure)
                     .unwrap_or_else(|reason| Verdict::NotRun { reason });
             }
             Ok(())
@@ -139,31 +141,53 @@ impl Suite {
         let status = if local {
             work(&mut runner, None)
         } else {
-            run.with_fixture(&mut runner, |live| work(live.runner, Some(live.sessions)))
+            run.with_fixture(&mut runner, |live| {
+                live.runner
+                    .reserving_verification(|runner| work(runner, Some(live.sessions)))
+            })
         };
         let incomplete = mutations
             .iter()
             .any(|m| matches!(m.verdict, Verdict::NotRun { .. }));
-        let cut = omitted > 0 || runner.check_query_budget().is_err() && incomplete;
+        let skipped: Vec<_> = tests
+            .cases
+            .iter()
+            .filter(|t| t.verdict == TestVerdict::NotRun)
+            .map(|t| t.id.as_str())
+            .collect();
+        let cut = omitted > 0
+            || row_limit
+            || runner.check_query_budget().is_err() && (incomplete || !skipped.is_empty());
         let mut result = runner.finish(status);
         result.truncated |= cut;
-        let reason = if result.truncated || incomplete {
-            Some("Mutation run incomplete. Inspect notRun and omitted.")
+        let reason = if !skipped.is_empty() {
+            Some(format!(
+                "Cases not run: {}. Survivors apply only to passing cases, not the full suite. See tests.cases, notRun and omitted.",
+                skipped.join(", ")
+            ))
+        } else if result.truncated || incomplete {
+            Some("Mutation run incomplete. Inspect notRun and omitted.".into())
         } else if mutations
             .iter()
             .any(|m| matches!(m.verdict, Verdict::SurvivedDifferent { .. }))
         {
-            Some("A change passed the tests but differs in a sampled context.")
+            Some("A change passed the tests but differs in a sampled context.".into())
         } else {
             None
         };
-        if let Some(reason) = reason
-            && let Outcome::Ok { engine } = &mut result.outcome
-        {
-            result.outcome = Outcome::Degraded {
-                engine: engine.take(),
-                reason: reason.into(),
-            };
+        if let Some(reason) = reason {
+            match &mut result.outcome {
+                Outcome::Ok { engine } => {
+                    result.outcome = Outcome::Degraded {
+                        engine: engine.take(),
+                        reason,
+                    }
+                }
+                Outcome::Degraded {
+                    reason: existing, ..
+                } => existing.push_str(&format!(" {reason}")),
+                Outcome::Refused { .. } => {}
+            }
         }
         match &mut result.outcome {
             Outcome::Refused { reason, .. } => {
@@ -197,7 +221,8 @@ struct Fixture<'a, 'r> {
     runner: &'a mut Runner,
     sessions: Option<&'a mut Sessions>,
     run: &'a Run<'r>,
-    db: DuckDb,
+    db: Option<duckdb::Replays<'r>>,
+    row_limit: &'a mut bool,
     local_queries: &'a mut Vec<QueryResult>,
     originals: BTreeMap<String, usize>,
     stopped: Option<String>,
@@ -207,7 +232,7 @@ struct Observation {
     query: usize,
     replay: QueryResult,
     types: Vec<ScalarType>,
-    errors: Vec<String>,
+    explicit_error: bool,
 }
 
 impl Fixture<'_, '_> {
@@ -231,9 +256,15 @@ impl Fixture<'_, '_> {
             self.runner
                 .set_parameters(parameters.unwrap_or(&Parameters::default()));
             let query = self.runner.report().queries.len();
-            let (types, errors) = match self.runner.execute_typed(sessions, prepared) {
-                Ok(TypedResult::Rows(_, types)) => (types, vec![]),
-                Ok(TypedResult::Rejected(messages)) => (vec![], messages),
+            let (types, explicit_error) = match self.runner.execute_typed(sessions, prepared) {
+                Ok(TypedResult::Rows(_, types)) => (types, false),
+                Ok(TypedResult::Rejected(_)) => {
+                    let text = &self.runner.report().queries[query].dax;
+                    let matches = duckdb::checks::reachable_errors(&self.run.base.model, text)
+                        .iter()
+                        .any(|literal| self.runner.last_calculation_error_is(literal));
+                    (vec![], matches)
+                }
                 Err(e) => {
                     self.stopped = Some(e.clone());
                     return Err(e);
@@ -244,7 +275,7 @@ impl Fixture<'_, '_> {
                 query,
                 replay,
                 types,
-                errors,
+                explicit_error,
             });
         }
         if parameters.is_some_and(|p| !p.is_empty()) {
@@ -252,31 +283,26 @@ impl Fixture<'_, '_> {
         }
         let dax = prepared.dax().to_owned();
         let schema = case.map_or(serde_json::Value::Null, duckdb::expected_types);
-        let answers = self.db.batch(
-            self.runner,
-            self.run,
-            &self.run.base.model,
-            None,
-            std::slice::from_ref(&dax),
-            &[schema],
-        );
+        let answer = self.db.as_mut().unwrap().query(self.runner, &dax, schema);
         self.runner.charge_usage(Budget {
             queries: 1,
             rows: 0,
             time_ms: 0,
         })?;
-        let answer = answers
-            .inspect_err(|e| self.stopped = Some(e.clone()))?
-            .pop()
-            .unwrap();
-        let (result_sets, types, errors) = match answer {
+        let answer = answer.inspect_err(|e| self.stopped = Some(e.clone()))?;
+        let (result_sets, types, explicit_error) = match answer {
             duckdb::Answer::Data { set, types } => {
                 self.runner
                     .charge_rows(set.rows.len().try_into().map_err(|_| "Too many rows.")?)?;
-                (vec![set], types, vec![])
+                (vec![set], types, false)
             }
-            duckdb::Answer::Rejected(message) => (vec![], vec![], vec![message]),
+            duckdb::Answer::Rejected(_) => (vec![], vec![], true),
             duckdb::Answer::Refused(reason) => return Err(reason),
+            duckdb::Answer::RowLimit(reason) => {
+                *self.row_limit = true;
+                self.stopped = Some(reason.clone());
+                return Err(reason);
+            }
         };
         let query = self.local_queries.len();
         let replay = QueryResult { dax, result_sets };
@@ -285,7 +311,7 @@ impl Fixture<'_, '_> {
             query,
             replay,
             types,
-            errors,
+            explicit_error,
         })
     }
 
@@ -302,13 +328,22 @@ impl Fixture<'_, '_> {
         let plain = self.definitions(base, Edits::default())?;
         tests.injected_definitions = plain.definition_count();
         for (case, test) in suite.cases.iter().zip(&mut tests.cases) {
-            if let Some(reason) = &case.blocked {
-                return Err(format!("Unchanged case {} blocked: {reason}", case.id));
+            let result = if let Some(reason) = &case.blocked {
+                Err(reason.clone())
+            } else if !matches!(case.expect, Expect::Value(_) | Expect::Table { .. }) {
+                Err("Mutation tests require expected values or tables.".into())
+            } else {
+                plan::stable_query(&base.model, &case.query)
+                    .and_then(|()| self.query(&plain, &case.query, Some(case)))
+                    .and_then(|o| o.assess(case))
+            };
+            match result {
+                Ok(result) => *test = result,
+                Err(reason) => {
+                    test.message = reason;
+                    continue;
+                }
             }
-            let result = self
-                .query(&plain, &case.query, Some(case))
-                .and_then(|o| o.assess(case));
-            *test = result.map_err(|e| format!("Unchanged case {} did not run: {e}", case.id))?;
             tests.comparisons += 1;
             if test.verdict != TestVerdict::Passed {
                 return Err(format!(
@@ -316,6 +351,9 @@ impl Fixture<'_, '_> {
                     case.id, test.message
                 ));
             }
+        }
+        if tests.comparisons == 0 {
+            return Err("No unchanged fixture assertion could run. See tests.cases.".into());
         }
         Ok(())
     }
@@ -326,46 +364,44 @@ impl Fixture<'_, '_> {
         live: &LiveModel,
         candidate: &Load,
         measure: &str,
-        table: &str,
-        change: &Mutation,
     ) -> Result<Verdict, String> {
         self.ready()?;
         checked(candidate)?;
         let edits = self.definitions(candidate, Edits::between(live, candidate)?)?;
+        let mut missed = vec![];
         for case in &suite.cases {
-            let o = self
+            let result = self
                 .query(&edits, &case.query, Some(case))
-                .map_err(|e| format!("{}: {e}", case.id))?;
-            let cause = if o.replay.result_sets.is_empty() {
-                let b = bind(
-                    &candidate.model,
-                    &change.dax,
-                    SourceKind::Measure,
-                    Some(table),
-                );
-                let errors = duckdb::checks::literal_errors(&b, &change.dax);
-                if !o.errors.iter().any(|message| errors.contains(message)) {
-                    return Err(format!(
-                        "{}: query rejection not attributable to an explicit DAX ERROR.",
-                        case.id
-                    ));
-                }
-                Catch::DaxError
-            } else {
-                let result = o.assess(case)?;
-                if result.verdict == TestVerdict::Passed {
+                .and_then(|o| o.assess(case).map(|test| (o, test)));
+            let (o, test) = match result {
+                Ok(pair) => pair,
+                Err(reason) => {
+                    missed.push(format!("{}: {reason}", case.id));
+                    if self.ready().is_err() {
+                        break;
+                    }
                     continue;
                 }
-                if result.verdict != TestVerdict::Failed || result.rows.is_none() {
-                    return Err(format!("{}: {}", case.id, result.message));
-                }
-                Catch::ExpectedValue
             };
+            if test.verdict == TestVerdict::Passed {
+                continue;
+            }
+            if test.verdict != TestVerdict::Failed {
+                missed.push(format!("{}: {}", case.id, test.message));
+                continue;
+            }
             return Ok(Verdict::Caught {
                 case: case.id.clone(),
-                cause,
+                cause: if o.explicit_error {
+                    Catch::DaxError
+                } else {
+                    Catch::ExpectedValue
+                },
                 query: o.query,
             });
+        }
+        if !missed.is_empty() {
+            return Err(missed.join("; "));
         }
         self.equiv(live, candidate, measure, &edits)
             .map_err(|e| format!("Tests passed but equiv could not finish: {e}"))
@@ -455,10 +491,10 @@ impl Fixture<'_, '_> {
             if coverage.matched == 0 {
                 skipped.push(format!("No paired values for {context}."));
             }
-            contexts += coverage.matched;
+            contexts += coverage.matched - coverage.both_blank;
         }
         if contexts == 0 {
-            return Err("No paired contexts.".into());
+            return Err("No paired nonblank contexts.".into());
         }
         Ok(Verdict::SurvivedNoDifferenceFound { contexts, skipped })
     }
@@ -466,10 +502,12 @@ impl Fixture<'_, '_> {
 
 impl Observation {
     fn assess(&self, case: &Case) -> Result<TestResult, String> {
-        let [set] = self.replay.result_sets.as_slice() else {
-            return Err("Query rejected, no value to compare.".into());
+        let reply = match self.replay.result_sets.as_slice() {
+            [set] => Reply::Rows(set, self.types.clone()),
+            [] if self.explicit_error => Reply::Rejected(vec![]),
+            _ => return Err("Query rejection not attributable to an explicit DAX ERROR.".into()),
         };
-        let mut result = case.assess(Reply::Rows(set, self.types.clone()), None)?;
+        let mut result = case.assess(reply, None)?;
         result.query = Some(self.query);
         Ok(result)
     }

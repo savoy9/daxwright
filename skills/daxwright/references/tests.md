@@ -13,7 +13,8 @@ CLI only: `test` supports snapshots and Power BI fixtures (hosted writes a
 temporary model). Use `fixture` for kept synthetic models and `cleanup` for
 interrupted temporary fixtures.
 
-To find missing cases, run `daxwright mutate model --measure '[Sales]' --suite suite.json --fixtures data.json --target duckdb`.
+To find missing cases, use CLI `mutate` with `--measure`, `--suite`, `--fixtures`
+and `--target duckdb`. Check `tests.cases` for skipped assertions first.
 Use `survivedDifferent` to design a case from the reported context and values.
 Confirm in Power BI and rerun until that edit is `caught`. `survivedNoDifferenceFound`
 isn't proof of equivalence; inspect `notRun` and `omitted` before trusting coverage.

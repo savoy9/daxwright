@@ -1,7 +1,38 @@
 use dax_contract::{Mutation, MutationVerdict, Source, SourceSpan};
 use dax_core::{NodeId, NodeKind, TextSpan};
 use dax_model::{Expression, Model};
-use dax_semantics::{SourceKind, Target, bind, file_span};
+use dax_semantics::{Bindings, SourceKind, Target, bind, file_span};
+
+fn filter_case(b: &Bindings, id: NodeId, text: &str) -> String {
+    let tree = &b.syntax;
+    let filter = tree.trimmed_span(id).text(text);
+    let argument = tree
+        .arguments(id)
+        .next()
+        .map_or("the model", |n| tree.trimmed_span(n).text(text));
+    match b.target(id) {
+        Some(Target::Builtin("USERELATIONSHIP")) => format!(
+            "Use rows whose active and alternate keys select different groups (for dates, different periods). Assert the result via {filter}."
+        ),
+        Some(Target::Builtin("CROSSFILTER")) => format!(
+            "Filter one end of the relationship and assert which rows reach the other end under {filter}."
+        ),
+        Some(Target::Builtin("REMOVEFILTERS" | "ALL")) => format!(
+            "Apply an outer filter on {argument} and assert the unfiltered total."
+        ),
+        Some(Target::Builtin("ALLSELECTED")) =>
+            "Select a subset with a slicer, group by the same column and assert the selected total on each row.".into(),
+        Some(Target::Builtin("DATESYTD" | "DATESMTD" | "DATESQTD" | "DATEADD" | "SAMEPERIODLASTYEAR" | "DATESINPERIOD" | "DATESBETWEEN")) =>
+            format!("Use dates on both sides of a period boundary and assert the period selected by {filter}."),
+        Some(Target::Builtin("KEEPFILTERS" | "FILTER")) => format!(
+            "Include rows both inside and outside {filter} and assert the filtered total."
+        ),
+        _ if tree.nodes[id.index()].kind == NodeKind::BinaryExpression => format!(
+            "Include rows satisfying and violating {filter} and assert the filtered total."
+        ),
+        _ => format!("Choose a context affected by {filter} and assert the result with that argument applied."),
+    }
+}
 
 struct Edit {
     start: u32,
@@ -40,6 +71,8 @@ pub(super) fn generate(
                 let replacement = match at.text(text) {
                     "<=" => "<",
                     ">=" => ">",
+                    "<" => "<=",
+                    ">" => ">=",
                     _ => continue,
                 };
                 add(
@@ -60,6 +93,12 @@ pub(super) fn generate(
                     continue;
                 };
                 match (*function, args.as_slice()) {
+                    ("ALLSELECTED", []) => add(
+                        span(tree.callee(id).unwrap()),
+                        "ALL",
+                        "Select a strict subset with a slicer and assert the selected total."
+                            .into(),
+                    ),
                     ("ALLSELECTED", [arg, ..]) => add(
                         span(tree.callee(id).unwrap()),
                         "ALL",
@@ -86,10 +125,7 @@ pub(super) fn generate(
                                     length: end - start,
                                 },
                                 "",
-                                format!(
-                                    "Include rows both inside and outside {} and assert the filtered total.",
-                                    source(pair[1])
-                                ),
+                                filter_case(&b, pair[1], text),
                             );
                         }
                     }

@@ -153,7 +153,7 @@ pub(super) fn inspector<'a>(
     model: &'a Model,
     fixtures: Option<&'a Fixtures>,
     semantics: Semantics,
-    calendars: &'a Calendars<'a>,
+    calendars: Calendars<'a>,
 ) -> impl FnMut(&Bindings, &str) -> Dependencies + 'a {
     let tagged: HashSet<_> = model
         .tables

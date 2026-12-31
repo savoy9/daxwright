@@ -116,16 +116,18 @@ fn query_rejection(e: &xmla_rs::ServerError) -> bool {
         })
 }
 
-fn message(query: &Query<'_>, m: &ServerMessage, impersonating: bool) -> Diagnostic {
+fn query_prefix(text: &str) -> Option<(u32, u32, &str)> {
     // Some engine errors have only the English description's point location.
-    let prefix = m
-        .text
-        .strip_prefix("Query (")
+    text.strip_prefix("Query (")
         .and_then(|s| s.split_once(") "))
         .and_then(|(position, text)| {
             let (line, col) = position.split_once(',')?;
             Some((line.trim().parse().ok()?, col.trim().parse().ok()?, text))
-        });
+        })
+}
+
+fn message(query: &Query<'_>, m: &ServerMessage, impersonating: bool) -> Diagnostic {
+    let prefix = query_prefix(&m.text);
     let span = m
         .location
         .and_then(|loc| {
@@ -465,6 +467,7 @@ pub struct Runner {
     profile_check: bool,
     profile_session_failed: bool,
     rejected: Option<QueryResult>,
+    calculation_error: Option<String>,
     last_types: Vec<Vec<ColumnType>>,
 }
 
@@ -505,6 +508,7 @@ impl Runner {
             profile_check: false,
             profile_session_failed: false,
             rejected: None,
+            calculation_error: None,
             last_types: Vec::new(),
         }
     }
@@ -543,6 +547,17 @@ impl Runner {
 
     pub fn deadline(&self) -> Instant {
         self.start + Duration::from_millis(self.report.budget.time_ms.into())
+    }
+
+    /// Keep the final metadata check on the original clock, even when a
+    /// replay times out. Only the outer, verified report may publish answers.
+    pub fn reserving_verification<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> T {
+        let total = self.report.budget.time_ms;
+        self.report.budget.time_ms -= (total / 10).min(5000);
+        let result = work(self);
+        self.truncated |= Instant::now() >= self.deadline();
+        self.report.budget.time_ms = total;
+        result
     }
 
     pub fn remaining(&self) -> Result<Duration, String> {
@@ -603,6 +618,18 @@ impl Runner {
                 // Only a query-local rejection can stand in for a comparison
                 // side. Never continue a pair on a system or session error.
                 if query_rejection(e) {
+                    // Match only the observed Desktop calculation-error envelope.
+                    // Never return raw (possibly parameterized) XMLA text.
+                    self.calculation_error = e.messages.iter().find_map(|m| {
+                        if m.code != Some(0xc13a_0162) || m.severity == xmla_rs::Severity::Warning {
+                            return None;
+                        }
+                        let text = query_prefix(&m.text).map_or(m.text.as_str(), |(_, _, t)| t);
+                        let (_, literal) = text
+                            .strip_prefix("Calculation error in measure ")?
+                            .split_once("]: ")?;
+                        Some(literal.to_owned())
+                    });
                     self.rejected = Some(QueryResult {
                         dax: query.dax().to_owned(),
                         result_sets: vec![],
@@ -620,10 +647,15 @@ impl Runner {
         if self.report.used.queries >= self.report.budget.queries {
             return Err("DAX query budget exhausted.".into());
         }
+
         if self.report.used.rows >= self.report.budget.rows {
             return Err("DAX row budget exhausted.".into());
         }
         Ok(())
+    }
+
+    pub fn last_calculation_error_is(&self, literal: &str) -> bool {
+        self.calculation_error.as_deref() == Some(literal)
     }
 
     fn begin(&mut self) -> Result<(), String> {
@@ -825,6 +857,7 @@ impl Runner {
             let cancel = connection.canceller();
             self.begin()?;
             self.rejected = None;
+            self.calculation_error = None;
             let request = self.parameters.request(query.dax(), &query.parameters)?;
             let result = match connection.query_stream(request) {
                 Ok(mut stream) => {
@@ -2144,6 +2177,24 @@ mod tests {
 
     fn query() -> Query<'static> {
         Query::prepare(Dax::Query(DAX), &Edits::default()).unwrap()
+    }
+
+    #[test]
+    fn replay_deadline_leaves_time_to_verify_completed_answers() {
+        let mut runner = Runner::new(Budget {
+            time_ms: 60_000,
+            ..DEFAULT_BUDGET
+        });
+        runner.reserving_verification(|r| {
+            r.collect(query(), recorded()).unwrap();
+            r.start -= Duration::from_secs(56);
+            assert!(r.check_query_budget().is_err());
+        });
+        runner.remaining().unwrap();
+        let report = runner.finish(Ok(()));
+        assert!(report.truncated);
+        assert!(matches!(report.outcome, Outcome::Ok { engine: Some(e) }
+            if e.queries.len() == 1 && e.budget.time_ms == 60_000));
     }
 
     #[test]
