@@ -7,10 +7,10 @@ check `written`: existing diagnostics can remain after a write. Commit
 `daxwright.lock.json` and any `daxwright.templates.json` beside `definition/`
 in PBIP, with any changed `functions.tmdl`.
 
-1. Before editing, find callers and tests (CLI only):
+1. Before editing, find callers and tests:
    `daxwright impact model '[Total]' --queries app --suite suite.json`.
-   Use `--format summary` for review, JSON for full lists. With MCP alone,
-   inspect source and run the broader suite.
+   MCP `impact`: `{"object":"[Total]","queries":["app"],"suites":["suite.json"]}`.
+   Read `scope` and gaps. For `truncated`, retry with `full:true` or CLI JSON.
 2. With `measure-families.json`, rename in the recipe, source and callers
    together. Otherwise preview first (CLI only):
    `daxwright rename model '[Total]' 'Net' --queries app --suite suite.json`.

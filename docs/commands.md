@@ -20,7 +20,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Format model DAX, queries and expressions offline](#format-dax) | `format` | No |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Use the language server in an editor](#use-the-language-server-in-an-editor) | `lsp` | No |
-| [Trace change impact](#trace-change-impact) | `impact` | No |
+| [Trace change impact](#trace-change-impact) | `impact` | Yes (from source) |
 | [Rename an object](#rename-an-object) | `rename` | No |
 | [Stage measure families as TMDL](#stage-measure-families-as-tmdl) | `generate` | No |
 | [Share private functions](#share-private-functions) | `library` | No |
@@ -514,7 +514,7 @@ Each side of `profile --compare` or `--compare-file` must use the same
 supplied names. These comparisons time queries; use [whole-query `equiv`](#compare-whole-queries)
 with the same inputs to check results without trace permission.
 
-Use the same `parameters` object in MCP (send query text, not a path) and
+Use the same `parameters` object in MCP (`query` or [`queryFile`](#register-the-mcp-server)) and
 [on a test case](../crates/dax-test/#run-a-suite). Names omit `@` and
 match without regard to case. Missing, duplicate or unused bindings are
 errors. A missing name points to its first use. Values use the same
@@ -1401,11 +1401,11 @@ results combined, including warm-ups.
 
 ### Run expected results over MCP
 
-The CLI accepts `tests/cases.json`; MCP does **not** accept paths.
+The CLI accepts `tests/cases.json`; MCP `test` takes a bare suite filename.
 With `daxwright mcp definition`, `"suite":"cases.json"` reads only
 `definition/cases.json`, a regular file directly in the startup folder
-(no links or subfolders). To keep the suite in `tests/` or start MCP
-without a folder, pass the JSON object inline:
+(no links or subfolders). `--root` changes this folder for suites, fixture JSON
+and `input.queryFile`, not for model edits. You can also pass JSON inline:
 
 ```json
 {
@@ -1750,7 +1750,7 @@ extra query and one row per spelling for the text check when needed. Raise
 results, engine warnings and unsupported comparisons refuse rather than
 matching a prefix. Agreement is evidence for these cases, not proof.
 
-Over MCP call `equiv` with `queries: true`, query text in `left` and `right`,
+Over MCP call `equiv` with `queries: true`, `left` and `right` (or `leftFile` and `rightFile`),
 and optional `columns`, `filters` and `parameterSets`. For example:
 
 ```json
@@ -1831,12 +1831,42 @@ and evidence rules](../crates/dax-profile/#profile-over-mcp).
 Follow the [README setup and access precautions](../README.md#register-the-mcp-server)
 for Copilot CLI, including live-only and offline-only use. Other stdio
 clients launch `daxwright mcp [folder]` (MCP 2025-11-25 or 2025-06-18).
-`daxwright mcp --offline <TMDL folder|model.bim|model.vpax>` exposes only model `check` and
-`lookup` and rejects live calls. `daxwright mcp --offline schema.json`
-exposes only `check` with required `query` text and optional `parameters`
+`daxwright mcp --offline <TMDL folder|model.bim|model.vpax>` exposes only `check`,
+`lookup` and `impact` and rejects live calls. `daxwright mcp --offline schema.json`
+exposes only `check` with `query` or `queryFile` and optional `parameters`
 against the [saved schema](#check-app-queries-without-signing-in).
 Both modes reread their input on each call.
-No tool accepts an arbitrary path. Example team guidance for `AGENTS.md` or a skill:
+
+**File inputs, Rayfin and `impact` require a build from source.** Start with
+`daxwright mcp --offline definition --root app`, `daxwright mcp --offline schema.json --root app`
+or `daxwright mcp --root app` for live queries. Choose a trusted folder and
+don't let other processes replace its directories while the server runs.
+Paths are relative to `--root` (defaults to the startup model directory;
+no default with a single file or no model). No absolute paths, `..`, links or
+Windows reparse points. The server reads files anew on each call, never writes them.
+
+Use `{"queryFile":"src/queries/total.dax"}` instead of `query` wherever it
+appears, including templates and test inputs. Use `compareFile` for `profile`
+and `leftFile`/`rightFile` for whole-query `equiv`. Don't supply both text
+and a file for the same input. Individual query, fixture and test inputs
+are regular UTF-8 files up to 16 MiB. `impact` uses CLI scan limits instead.
+
+For a [Rayfin semantic model connector](https://github.com/microsoft/rayfin/blob/0979439a7a0806abd0ee48c2619b37f297ae1324/packages/guide/assets/docs/cli/connectors/index.md),
+call `run` with `{"target":{"rayfin":"sales"},"queryFile":"src/queries/total.dax"}`.
+On each live call, name exactly one `fabric-semanticmodel` entry in
+`rayfin/rayfin.yml` under the root. Its `config.workspaceId` and `config.itemId`
+must be literal GUIDs. Daxwright uses `az rest` to read and verify both Fabric
+resources, then uses XMLA as the signed-in caller, not the app. No auto-selection,
+environment substitution or fallback. Without Fabric read access, supply the XMLA target directly.
+
+For `impact`, supply exactly one of `object`, `git` (local revision) or
+`against` (older model under the root). Add `queries` folders and `suites`
+JSON paths; suite `queryFile` paths must stay below the suite directory.
+For `against`, optionally pair `againstQueries` folders in the same order.
+Read `scope`, `status`, `notAnalysed` and `truncated` before ruling out impact.
+The default 8 KiB reply keeps examples; retry with `full:true` (64 KiB) or use the CLI.
+
+Example team guidance for `AGENTS.md` or a skill:
 
 > For this project query only the DispatchLab model in the Example development
 > workspace. If the target is unclear, ask for the workspace XMLA URL and model
@@ -1857,6 +1887,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 |---|---|---|
 | `check` | `{}`, `{"expression":"[Billed]","strict":true}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL; add `lint: true` for [lint instead](#lint-dax). A target reads live metadata instead, never executes the supplied DAX. Omit expression and query for the whole model. |
 | `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | [Matching definitions](#find-definitions) with DAX and source spans where available. Page with `offset`. |
+| `impact` | `{"object":"[Billed]","queries":["src/queries"],"suites":["cases.json"]}` or `{"git":"HEAD"}` | [Offline callers, suggested tests and changed query headers](#trace-change-impact). |
 | `run` | `{"target":{"desktop":12345},"expression":"[Billed]"}` | Get typed rows. For debugging, run the original `query` and note the exact output labels. |
 | `test` | `{"target":{"desktop":12345},"suite":"cases.json"}` or `{"target":{"duckdb":"data.json"},"suite":"cases.json"}` | [Run saved or inline assertions](#run-expected-results-over-mcp) on a live model or synthetic fixtures. |
 | `equiv` | `{"target":{"desktop":12345},"left":"[Billed]","edits":true}` | Compare with local edits or supply `right` instead. Inspect `engine.comparison`. |

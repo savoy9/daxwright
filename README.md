@@ -23,7 +23,7 @@ Check [row caps and MCP limits](docs/releases/v0.3.0.md#changes-for-callers).
 |---|---|---|
 | [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in TMDL, `.bim` or `.vpax`. | Both |
 | [`lsp`](docs/commands.md#use-the-language-server-in-an-editor) | Get offline diagnostics, definitions, references and hover in an editor. | Stdio, build from source |
-| [`impact`](docs/commands.md#trace-change-impact) | Find callers and tests to rerun, or compare models and `.dax` output names across folders or Git revisions offline. | CLI only |
+| [`impact`](docs/commands.md#trace-change-impact) | Find callers and tests to rerun, or compare models and `.dax` output names across folders or Git revisions offline. | Both (MCP from source) |
 | [`rename`](docs/commands.md#rename-an-object) | Preview or apply a checked rename across TMDL and supplied `.dax` folders offline. | CLI only |
 | [`library`](docs/commands.md#share-private-functions) | Install or update shared DAX functions from a folder or Git, and compare installed versions and local edits across models. | CLI only |
 | [`check`](docs/commands.md#check-dax) | Check DAX against TMDL, a `.bim` or `.vpax` file, or live metadata, or check app queries against a [saved schema](docs/commands.md#check-app-queries-without-signing-in). No DAX runs. | Both |
@@ -261,6 +261,10 @@ or the whole `.SemanticModel` folder.
   instead, set `$model` to the saved `.json` schema and `tools = @('check')`.
   In either case, **replace `$serverArgs = @('mcp')` in the example below with
   `$serverArgs = @('mcp', '--offline')`**. The tool list alone allows live `check`.
+
+**From source:** add `impact` to either model tool list. Append `--root` and
+the app folder to the server arguments to [read app queries and suites](docs/commands.md#register-the-mcp-server)
+outside the model, including with a saved schema or no local model.
 
 If `.mcp.json` already exists, **run `$config` on its own instead of the
 `New-Item` line** to print the JSON. Merge the `daxwright` entry into the

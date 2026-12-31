@@ -1,5 +1,5 @@
 //! Both front ends decode their inputs before crossing this boundary. In
-//! particular, MCP strings can never select CLI flags, paths or stdin.
+//! particular, MCP query text can never select CLI flags, paths or stdin.
 use crate::execution_model;
 use dax_contract::{Budget, Cell, CommandResult, NodeId, Outcome};
 use dax_live::{Dax, Execution, Parameters, Runner};
@@ -100,18 +100,22 @@ pub enum Operation<'a> {
 }
 
 impl Operation<'_> {
+    pub fn defaults(&self) -> Budget {
+        match self {
+            Self::Check(..) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
+            Self::Equiv { .. } | Self::Test { .. } | Self::Queries(_) => dax_test::DEFAULT_BUDGET,
+            Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
+            _ => dax_debug::EXPLAIN_BUDGET,
+        }
+    }
+
     pub fn execute(
         self,
         target: Execution<'_>,
         folder: Option<&Path>,
         limits: Limits,
     ) -> Result<CommandResult, String> {
-        let limits = limits.apply(match self {
-            Self::Check(..) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
-            Self::Equiv { .. } | Self::Test { .. } | Self::Queries(_) => dax_test::DEFAULT_BUDGET,
-            Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
-            _ => dax_debug::EXPLAIN_BUDGET,
-        })?;
+        let limits = limits.apply(self.defaults())?;
         if let Self::Probe {
             path: Some(path), ..
         }

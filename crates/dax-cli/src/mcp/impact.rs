@@ -6,9 +6,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::path::Path;
 
-#[derive(Deserialize, JsonSchema)]
+#[derive(Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
-#[derive(Default)]
 pub(super) struct Impact {
     object: Option<String>,
     against: Option<String>,
@@ -38,7 +37,22 @@ pub(super) fn call(
         (Some(object), None, None) if !object.starts_with("--") && !object.trim().is_empty() => {
             args.push(object.clone())
         }
-        (None, Some(older), None) => args.extend(["--against".into(), path(older)?]),
+        (None, Some(older), None) => {
+            let older = path(older)?;
+            let model = Path::new(&older);
+            if model.is_dir()
+                && !crate::model_root(model)?.starts_with(
+                    root.ok_or(files::ROOT)?
+                        .canonicalize()
+                        .map_err(|e| e.to_string())?,
+                )
+            {
+                return Err(
+                    "The earlier model and its recipe folder must be inside --root.".into(),
+                );
+            }
+            args.extend(["--against".into(), older]);
+        }
         (None, None, Some(revision))
             if !revision.is_empty()
                 && !revision.starts_with('-')

@@ -37,6 +37,7 @@ fn ids(text: &str, name: &str) -> Result<Ids, String> {
     {
         return Err("Name exactly one fabric-semanticmodel connector.".into());
     }
+
     serde_yaml_ng::from_value(entry.config)
         .map_err(|_| "Expected config.workspaceId and config.itemId on the named connector.".into())
 }
@@ -72,4 +73,21 @@ pub(super) fn resolve(
         ),
         model,
     ))
+}
+
+#[test]
+fn only_a_unique_named_semantic_model_selects_ids() {
+    let config = "connectors:
+  - {name: other, type: fabric-warehouse, config: {}}
+  - {name: first, type: fabric-semanticmodel, config: {workspaceId: a, itemId: b}}
+  - {name: second, type: fabric-semanticmodel, config: {workspaceId: c, itemId: d}}";
+    let selected = ids(config, "second").unwrap();
+    assert_eq!(
+        (selected.workspace_id.as_str(), selected.item_id.as_str()),
+        ("c", "d")
+    );
+    for name in ["", "other", "SECOND", "missing"] {
+        assert!(ids(config, name).is_err());
+    }
+    assert!(ids(&config.replace("first", "second"), "second").is_err());
 }

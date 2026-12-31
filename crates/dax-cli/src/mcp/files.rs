@@ -19,7 +19,7 @@ pub(super) fn resolve(root: &Path, name: &str) -> Result<PathBuf, String> {
             _ => return Err(RELATIVE.into()),
         }
         match path.symlink_metadata() {
-            Ok(meta) if link(&meta) => return Err(RELATIVE.into()),
+            Ok(meta) if crate::is_link(&meta) => return Err(RELATIVE.into()),
             Ok(_) => {}
             // Git comparisons also need query folders deleted from the working tree.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -27,18 +27,6 @@ pub(super) fn resolve(root: &Path, name: &str) -> Result<PathBuf, String> {
         }
     }
     Ok(path)
-}
-
-pub(crate) fn link(meta: &std::fs::Metadata) -> bool {
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        meta.file_attributes()
-            & windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT
-            != 0
-    }
-    #[cfg(not(windows))]
-    meta.is_symlink()
 }
 
 pub(super) fn query(root: Option<&Path>, name: &str) -> Result<String, String> {
@@ -68,7 +56,7 @@ pub(super) fn read(path: &Path, check: impl Fn() -> Result<(), String>) -> Resul
     let metadata = file
         .metadata()
         .map_err(|e| format!("Cannot inspect MCP input: {e}"))?;
-    if !metadata.is_file() || link(&metadata) {
+    if !metadata.is_file() || crate::is_link(&metadata) {
         return Err("Expected a regular file, not a link.".into());
     }
     let mut bytes = Vec::new();

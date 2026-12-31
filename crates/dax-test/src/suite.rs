@@ -326,9 +326,7 @@ impl Statement {
         let query = match self {
             Self::Query(query) => query,
             Self::QueryFile(_) => {
-                return Err(
-                    "queryFile requires a CLI suite file. Supply inline query text instead.".into(),
-                );
+                return Err("Unresolved queryFile. Supply inline query text instead.".into());
             }
             Self::Measure { name, filters } => {
                 let mut expr = name;
@@ -514,12 +512,20 @@ impl Suite {
 }
 
 impl Catalog {
-    /// Only the CLI supplies a resolver. Inline and MCP suites cannot read paths.
+    /// The caller controls which query files a suite may read.
     pub fn with_files(
         text: &str,
         read: impl Fn(&str) -> Result<String, String>,
     ) -> Result<Self, String> {
-        Self::with_resolver(text, |name, _, _| {
+        let catalog: Self = serde_json::from_str(text).map_err(input_error)?;
+        catalog.resolve_files(read)
+    }
+
+    pub fn resolve_files(
+        self,
+        read: impl Fn(&str) -> Result<String, String>,
+    ) -> Result<Self, String> {
+        self.resolve(|name, _, _| {
             Ok(QueryFile {
                 text: read(name)?,
                 outputs: None,
@@ -530,10 +536,17 @@ impl Catalog {
 
     pub fn with_resolver(
         text: &str,
+        resolve: impl FnMut(&str, &mut Parameters, bool) -> Result<QueryFile, String>,
+    ) -> Result<Self, String> {
+        let catalog: Self = serde_json::from_str(text).map_err(input_error)?;
+        catalog.resolve(resolve)
+    }
+
+    fn resolve(
+        mut self,
         mut resolve: impl FnMut(&str, &mut Parameters, bool) -> Result<QueryFile, String>,
     ) -> Result<Self, String> {
-        let mut catalog: Self = serde_json::from_str(text).map_err(input_error)?;
-        for spec in &mut catalog.cases {
+        for spec in &mut self.cases {
             if let Statement::QueryFile(path) = &spec.input {
                 let inherit = matches!(
                     spec.expect,
@@ -554,7 +567,7 @@ impl Catalog {
                 spec.input = Statement::Query(file.text);
             }
         }
-        Ok(catalog)
+        Ok(self)
     }
 
     pub fn check(self, load: &Load, selected: &[String]) -> Result<Suite, String> {

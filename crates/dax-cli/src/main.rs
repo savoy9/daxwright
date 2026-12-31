@@ -871,6 +871,18 @@ fn read_folder(
     })
 }
 
+fn is_link(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        meta.file_attributes()
+            & windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT
+            != 0
+    }
+    #[cfg(not(windows))]
+    meta.is_symlink()
+}
+
 fn visit_files(
     folder: &Path,
     extension: &str,
@@ -880,12 +892,13 @@ fn visit_files(
         .map(|entry| {
             let entry = entry?;
             let kind = entry.file_type()?;
-            if kind.is_symlink() {
+            if kind.is_symlink() || (cfg!(windows) && is_link(&entry.metadata()?)) {
                 return Err(io::Error::other(format!(
                     "Unexpected link: {}",
                     entry.path().display()
                 )));
             }
+
             Ok((kind.is_dir(), entry.path()))
         })
         .collect::<io::Result<Vec<_>>>()?;

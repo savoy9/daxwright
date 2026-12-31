@@ -324,13 +324,16 @@ fn respond(
                 "protocolVersion":version, "capabilities":{"tools":{}},
                 "serverInfo":{"name":"daxwright", "version":env!("CARGO_PKG_VERSION")}
             });
-            if mode == Mode::Live {
+            let files = "Use queryFile instead of query for .dax files. Paths are relative to --root or the startup model directory; no links or .. components.";
+            result["instructions"] = if mode == Mode::Live {
                 let limits = tools::LIMITS.map(|(field, max)| format!("{field}: {max}"));
-                result["instructions"] = json!(format!(
-                    "Positive budgets up to {}. edits:true previews TMDL. asUser takes a UPN; Desktop requires roles. Use exact run labels in cell; row:{{}} for one row. Parameters: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers. Use queryFile instead of query, compareFile instead of compare, leftFile/rightFile with queries:true. Paths are relative to --root or startup folder; .dax files only for DAX. target:{{rayfin:\"connectorName\"}} selects a fabric-semanticmodel in rayfin/rayfin.yml; never guess a target.",
+                json!(format!(
+                    "Positive budgets up to {}. edits:true previews TMDL. asUser takes a UPN; Desktop requires roles. Use exact run labels in cell; row:{{}} for one row. Parameters: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers. {files} Use compareFile instead of compare, leftFile/rightFile with queries:true. target:{{rayfin:\"connectorName\"}} selects a fabric-semanticmodel in rayfin/rayfin.yml; never guess a target.",
                     limits.join(", ")
-                ));
-            }
+                ))
+            } else {
+                json!(files)
+            };
             result
         }
         "initialize" => return Some(error(id, -32600, "Already initialized")),

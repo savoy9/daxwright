@@ -127,7 +127,7 @@ struct Profile {
     without: Option<String>,
     #[serde(default)]
     rank: bool,
-    /// {left,right} in EVALUATE ROW("v",[__equiv]); omit right for edits
+    /// {left,right} in EVALUATE ROW("value",[__equiv]); omit right for edits
     #[schemars(with = "Option<Object>")]
     equiv: Option<ProfilePair>,
     #[serde(default)]
@@ -279,10 +279,10 @@ impl JsonInput {
             Self::File(name) => name,
         };
         let folder = folder
-            .ok_or("Pass JSON inline or start mcp with the folder containing the .json file.")?;
+            .ok_or("Pass JSON inline or set --root to the folder containing the .json file.")?;
         if name.contains(['/', '\\', ':', '\0']) || !name.ends_with(".json") {
             return Err(
-                "MCP accepts only a .json file directly in the startup folder (e.g. cases.json, not tests/cases.json). Pass JSON inline for other locations.".into(),
+                "MCP accepts only a .json file directly in the startup folder or --root (e.g. cases.json, not tests/cases.json). Pass JSON inline for other locations.".into(),
             );
         }
         files::read(&folder.join(name), check)
@@ -328,17 +328,18 @@ impl LocalTest {
         let preparation = dax_live::Runner::new(budget).cancellable(cancellation.clone());
         let check = || preparation.remaining().map(|_| ());
         let suite = self.input.suite.read(root, check)?;
-        let fixtures = self.target.duckdb.read(Some(folder), check)?;
+        let fixtures = self.target.duckdb.read(root, check)?;
         check()?;
         let base = crate::execution_model(folder)?;
         check()?;
         let fixtures = Fixtures::parse(&fixtures, &base)?;
         check()?;
-        let suite = Catalog::with_files(&suite, |name| {
-            check()?;
-            files::query(root, name)
-        })?
-        .check(&base, &self.input.select)?;
+        let suite = Catalog::inline(&suite)?
+            .resolve_files(|name| {
+                check()?;
+                files::query(root, name)
+            })?
+            .check(&base, &self.input.select)?;
         let config = Config {
             target: Some(Location::DuckDb),
             semantics: self.target.semantics,
@@ -491,15 +492,19 @@ fn schema<T: JsonSchema>() -> Value {
                 continue;
             }
             "suite" => {
-                *field = json!({"type":["string","object"]})
-                    .as_object()
-                    .unwrap()
-                    .clone();
+                field.clear();
+                field.insert("type".into(), json!(["string", "object"]));
+                continue;
+            }
+            "parameterSets" => {
+                if let Some(items) = field.get_mut("items").and_then(Value::as_object_mut) {
+                    items.remove("additionalProperties");
+                }
                 continue;
             }
             "target" => {
                 field.insert("type".into(), json!("object"));
-                let live = r#"{desktop:1}|{workspace:"powerbi://...",model:"M"}"#;
+                let live = r#"{desktop:1}|{workspace:"powerbi://...",model:"M"}|{rayfin:"name"}"#;
                 if test {
                     json!(format!(
                         r#"{live} or {{duckdb:"data.json"}} or {{duckdb:{{tables:[]}},semantics:"import"}}"#
@@ -523,6 +528,9 @@ fn schema<T: JsonSchema>() -> Value {
     }
     if let Some(required) = schema.get_mut("required").and_then(Value::as_array_mut) {
         required.retain(|key| key != "query" && !(key == "left" && whole_queries));
+        if required.is_empty() {
+            schema.as_object_mut().unwrap().remove("required");
+        }
     }
     schema
 }
@@ -590,7 +598,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
     );
     let impact = tool(
         "impact",
-        "Offline dependents: object or diff via against (model) or git. queries: folders; againstQueries: paired older folders; suites: JSON files.",
+        "Offline dependents: object or diff via against (model) or git. queries: folders; againstQueries: paired older folders; suites: JSON files. Check scope, notAnalysed and truncated.",
         schema::<super::impact::Impact>(),
         false,
     );
@@ -600,7 +608,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
             check["properties"].as_object_mut().unwrap().remove(field);
         }
         return json!({"tools":[
-            tool("check","Check expression, query or model offline. strict:true rejects unknown functions with full definitions; lint:true for conventions instead.",check,false),
+            tool("check","Check expression, query, queryFile (.dax) or model offline. strict:true rejects unknown functions with full definitions; lint:true for conventions instead.",check,false),
             lookup, impact
         ]});
     }
@@ -608,7 +616,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
         tool("check","No execution. Omit target for offline; strict rejects unknown functions on full models; lint for rules. Use query or queryFile (.dax).",schema::<CheckArgs>(),true),
         lookup, impact,
         tool("run","Run DAX. Check truncated; reuse typed rows.",schema::<Call<Check>>(),true),
-        tool("test",r#"Startup .json or {cases:[{id:"a",kind:"dev model",input:{query:"EVALUATE {@p}"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. Warm performance needs trace permission. For kind:"fixture" use duckdb, TMDL, optional import/directlake. First use installs via npm/Git."#,schema::<Call<Test>>(),true),
+        tool("test",r#"Root .json or {cases:[{id:"a",kind:"dev model",input:{queryFile:"q.dax"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. Warm tests need trace permission. For "fixture" use duckdb, TMDL, optional import/directlake. Installs via npm/Git."#,schema::<Call<Test>>(),true),
         tool("equiv","Scalars or queries:true for queries/files (columns=keys, parameterSets x filters).",schema::<Call<Comparison,Equiv>>(),true),
         tool("probe","node:\"list\" for steps, or an engine.nodes path for a value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a cell or engine.nodes path.",schema::<Call<Visual,Explain>>(),true),
@@ -642,6 +650,13 @@ fn parse<T: DeserializeOwned + JsonSchema>(args: Value) -> Result<T, String> {
 fn argument_error<T: JsonSchema>(args: &Value) -> String {
     let schema = schema::<T>();
     let fields = schema["properties"].as_object().unwrap();
+    if fields.contains_key("queryFile")
+        && !fields.contains_key("expression")
+        && !fields.contains_key("left")
+        && args.get("query").is_none()
+    {
+        return "Supply query or queryFile.".into();
+    }
     if fields.contains_key("target")
         && (args.get("target").is_some()
             || schema["required"]
@@ -818,10 +833,17 @@ pub(super) fn call(
                 if args.target.is_some() || args.timeout_ms.is_some() {
                     return Err("Lint requires an offline model. Omit target and timeoutMs.".into());
                 }
-                return Ok((
-                    crate::lint::offline(folder.ok_or(FOLDER)?, input).unwrap_or_else(refused),
-                    true,
-                ));
+                let mut result =
+                    crate::lint::offline(folder.ok_or(FOLDER)?, input).unwrap_or_else(refused);
+                if let Some(path) = file {
+                    for diagnostic in &mut result.diagnostics {
+                        if diagnostic.span.source == dax_contract::Source::Dax {
+                            diagnostic.span.source =
+                                dax_contract::Source::DaxFile { path: path.clone() };
+                        }
+                    }
+                }
+                return Ok((result, true));
             }
             let files;
             let input = if let Some(path) = file {
@@ -920,16 +942,6 @@ pub(super) fn call(
                    parameters: Parameters,
                    queries: Option<NonZeroU32>,
                    row_limit: Option<NonZeroU32>| {
-        let default_ms = match name {
-            "run" => dax_live::DEFAULT_BUDGET.time_ms,
-            "test" | "equiv" => dax_test::DEFAULT_BUDGET.time_ms,
-            "probe" => dax_debug::DEFAULT_BUDGET.time_ms,
-            _ => dax_debug::EXPLAIN_BUDGET.time_ms,
-        };
-        let model = live
-            .target
-            .resolve(root, &mut live.timeout_ms, default_ms, &cancellation)?;
-        let target = model.target()?;
         if row_limit.is_some_and(|n| n.get() > 1000) {
             return Err("Supply rowLimit: an integer from 1 to 1000 per row probe.".into());
         }
@@ -938,6 +950,13 @@ pub(super) fn call(
         } else {
             None
         };
+        let model = live.target.resolve(
+            root,
+            &mut live.timeout_ms,
+            op.defaults().time_ms,
+            &cancellation,
+        )?;
+        let target = model.target()?;
         let limits = Limits {
             rows: live.max_rows.map(NonZeroU32::get),
             timeout: live.timeout_ms.map(NonZeroU32::get),
@@ -974,7 +993,9 @@ pub(super) fn call(
         "test" => {
             let Call { live, input, .. } = parse::<Call<Test>>(args)?;
             let suite = input.suite.read(root, || Ok(()))?;
-            let suite = match Catalog::with_files(&suite, |name| files::query(root, name)) {
+            let suite = match Catalog::inline(&suite)
+                .and_then(|catalog| catalog.resolve_files(|name| files::query(root, name)))
+            {
                 Ok(catalog) => catalog,
                 Err(reason) => return Ok((refused(reason), live.full)),
             };

@@ -55,11 +55,13 @@ fn resolve(
     }
     let url = format!("https://api.fabric.microsoft.com/v1/workspaces/{workspace}");
     let group = get(&url)?;
-    let item = get(&format!("{url}/semanticModels/{model}"))?;
     let matches_id =
         |v: &serde_json::Value, id| v.as_str().is_some_and(|s| s.eq_ignore_ascii_case(id));
-    if !matches_id(&group["id"], workspace)
-        || !matches_id(&item["workspaceId"], workspace)
+    if !matches_id(&group["id"], workspace) {
+        return Err(LOOKUP.into());
+    }
+    let item = get(&format!("{url}/semanticModels/{model}"))?;
+    if !matches_id(&item["workspaceId"], workspace)
         || !matches_id(&item["id"], model)
         || item["type"] != "SemanticModel"
     {
@@ -178,6 +180,35 @@ impl SignIn {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn service_target_uses_only_verified_fabric_ids_and_display_names() {
+        let ws = "00000000-0000-0000-0000-000000000001";
+        let model = "00000000-0000-0000-0000-000000000002";
+        let get = |url: &str| {
+            let base = format!("https://api.fabric.microsoft.com/v1/workspaces/{ws}");
+            if url == base {
+                return Ok(serde_json::json!({"id":ws,"displayName":"Example"}));
+            }
+            assert_eq!(url, format!("{base}/semanticModels/{model}"));
+            Ok(
+                serde_json::json!({"id":model,"workspaceId":ws,"displayName":"Sales","type":"SemanticModel"}),
+            )
+        };
+        assert_eq!(
+            resolve(ws, model, get).unwrap(),
+            ("Example".into(), "Sales".into())
+        );
+        assert!(resolve(ws, "${MODEL}", |_| panic!("No request for placeholders")).is_err());
+        assert!(
+            resolve(ws, model, |url| {
+                let mut item = get(url)?;
+                item["workspaceId"] = serde_json::json!(model);
+                Ok(item)
+            })
+            .is_err()
+        );
+    }
 
     #[test]
     fn standalone_token_renewal_gets_a_fresh_window() {

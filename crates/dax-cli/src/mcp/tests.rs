@@ -9,6 +9,102 @@ fn content(result: CommandResult, full: bool) -> Value {
 }
 
 #[test]
+fn files_are_read_at_call_time_for_checks_comparisons_and_tests() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("q.dax");
+    let cache = dax_live::ServiceCache::default();
+    let db = dax_test::suite::DuckDb::isolated();
+    let call = |name: &str, arguments: Value| {
+        let cancel = Cancellation::default();
+        if name != "check" {
+            cancel.cancel();
+        }
+        tools::call(
+            Some(Path::new("tests/impact/model")),
+            Some(root.path()),
+            &cache,
+            &db,
+            json!({"name":name,"arguments":arguments}),
+            cancel,
+        )
+        .map(|(result, _)| result)
+    };
+    let input = json!({"queryFile":"q.dax"});
+    std::fs::write(&file, "EVALUATE {[Total]}").unwrap();
+    assert!(call("check", input.clone()).unwrap().diagnostics.is_empty());
+    let suite = json!({"cases":[{"id":"q","kind":"dev model","input":input,"expect":{"structure":{"minRows":1}}}]});
+    let test = call("test", json!({"target":{"desktop":1},"suite":suite})).unwrap();
+    assert!(matches!(test.outcome, Outcome::Refused{reason,..} if reason.contains("cancelled")));
+    std::fs::write(&file, "EVALUATE {@missing}").unwrap();
+    let check = call("check", input).unwrap();
+    assert_eq!(check.diagnostics[0].code, "missing-parameter");
+    assert_eq!(
+        check.diagnostics[0].span.source,
+        Source::DaxFile {
+            path: "q.dax".into()
+        }
+    );
+    for (name, args) in [
+        ("run", json!({"queryFile":"q.dax"})),
+        (
+            "equiv",
+            json!({"queries":true,"leftFile":"q.dax","rightFile":"q.dax"}),
+        ),
+        (
+            "probe",
+            json!({"queryFile":"q.dax","cell":{"resultSet":0,"row":{},"column":"[Value]"},"node":"list"}),
+        ),
+        (
+            "profile",
+            json!({"queryFile":"q.dax","compareFile":"q.dax"}),
+        ),
+    ] {
+        let mut args = args;
+        args["target"] = json!({"desktop":1});
+        let result = call(name, args).unwrap();
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "missing-parameter"),
+            "{name}: {:?}",
+            result.outcome
+        );
+    }
+    for bad in [
+        "../q.dax",
+        r"..\q.dax",
+        "q.dax:stream.dax",
+        "q.txt",
+        ".",
+        "missing.dax",
+    ] {
+        assert!(call("check", json!({"queryFile":bad})).is_err());
+    }
+    assert_eq!(
+        std::fs::read_to_string(file).unwrap(),
+        "EVALUATE {@missing}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn query_paths_cannot_cross_a_link() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("q.dax"), "EVALUATE {1}").unwrap();
+    for (source, alias) in [("q.dax", "link.dax"), (".", "sub")] {
+        std::os::unix::fs::symlink(source, dir.path().join(alias)).unwrap();
+    }
+    for file in ["link.dax", "sub/q.dax"] {
+        assert!(
+            files::query(Some(dir.path()), file)
+                .unwrap_err()
+                .contains("links")
+        );
+    }
+}
+
+#[test]
 fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
     let calls = Calls::default();
     let mut warnings = Vec::new();
