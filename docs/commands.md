@@ -694,8 +694,11 @@ is edited only within a supplied query folder (`changedFile`).
 
 Missing or ambiguous names, collisions, incomplete binding in any supplied
 input and unsafe metadata references (such as an inherited calculated-table
-source header) refuse the rename. Before writing, the command reloads the
-candidate and checks every binding, including query-local names. `--write`
+source header) refuse the rename. A query-local declaration that would
+start overriding the new name, or an existing override that could stop
+applying through a model dependency, also blocks the edit. Before writing,
+the command reloads the candidate and checks every binding, including
+query-local names. `--write`
 recomputes the plan and checks the files against what it read. On a write
 failure it rolls back earlier replacements or names any files it couldn't
 restore. This isn't crash recovery. Check `written` and `scope`. Binding

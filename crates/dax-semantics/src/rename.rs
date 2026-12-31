@@ -3,9 +3,9 @@
 
 use crate::{
     Bindings, NodeId, SourceKind, Target,
-    bind::{bind_with_outputs, same},
+    bind::{bind_with_outputs, node_value, same},
     bind_model,
-    impact::{QueryShape, compare_outputs, select},
+    impact::{QueryShape, ReferenceIndex, compare_outputs, select},
     lookup,
 };
 use dax_contract::impact::{Object, QueryOutput, RenameEdit};
@@ -298,6 +298,7 @@ fn analyse(
     edits: &mut Vec<RenameEdit>,
 ) -> Result<Analysis, String> {
     let mut result = Analysis::default();
+    let mut overrides = Vec::new();
     for b in bind_model(model) {
         let source = b
             .expression
@@ -330,10 +331,87 @@ fn analyse(
             targets: Vec::new(),
         };
         body.collect(&bindings, dax, None, rename, edits)?;
+        if let Some(r) = rename
+            && let Some((at, name)) = r.override_name(&bindings, dax)
+        {
+            if same(&name, r.new) {
+                return Err(format!(
+                    "{path}:{}: the new name collides with a query declaration.",
+                    body.start + at
+                ));
+            }
+            overrides.push((path, dax, body.start + at));
+        }
         result.outputs.insert(path.clone(), QueryShape(sets));
         result.bodies.push(body);
     }
+    // A local override with no model callers is independent of the edit.
+    // Otherwise do not guess how the engine applies it through those callers.
+    if let Some(r) = rename
+        && !overrides.is_empty()
+    {
+        let mut index = ReferenceIndex::new(model);
+        for &(path, dax, _) in &overrides {
+            index.add_query(path, dax);
+        }
+        let affected = index.dependents(std::slice::from_ref(r.old));
+        for (path, _, at) in overrides {
+            if affected
+                .dependents
+                .iter()
+                .any(|d| d.object.kind == "query" && d.object.name == *path)
+            {
+                return Err(format!(
+                    "{path}:{at}: rename could change a query override through a model dependency."
+                ));
+            }
+        }
+    }
     Ok(result)
+}
+
+impl Rename<'_> {
+    fn override_name(&self, b: &Bindings, text: &str) -> Option<(usize, String)> {
+        if same(&self.old.name, self.new) {
+            return None;
+        }
+        let tree = &b.syntax;
+        let mut prior = None;
+        for id in tree.descendant_nodes(tree.root()?, false) {
+            let kind = match tree.nodes[id.index()].kind {
+                NodeKind::FunctionDefinition => "function",
+                NodeKind::MeasureDefinition => "measure",
+                NodeKind::ColumnDefinition => "column",
+                NodeKind::TableDefinition => "table",
+                _ => continue,
+            };
+            if self.old.kind != kind {
+                continue;
+            }
+            let Some(node) = tree.declaration(id).and_then(|d| d.name.node()) else {
+                continue;
+            };
+            let member = if let Some((q, m)) = tree.qualified_name(node) {
+                if kind == "column"
+                    && !matches!(b.target(q), Some(Target::Table(t)) if Some(t) == self.old.table.as_ref())
+                {
+                    continue;
+                }
+                m
+            } else {
+                node
+            };
+            let name = node_value(tree, text, member);
+            let at = tree.trimmed_span(member).start as usize;
+            if same(&name, self.new) {
+                return Some((at, name));
+            }
+            if same(&name, &self.old.name) {
+                prior = Some((at, name));
+            }
+        }
+        prior
+    }
 }
 
 impl Body {
@@ -364,15 +442,19 @@ impl Body {
             return Err(error(d.span.start as usize, &d.message));
         }
         let mut nodes = Vec::new();
-        let mut counts = std::collections::HashMap::new();
-        // Dotted function names can add syntax nodes. Compare local producers
-        // by ordinal within their kind, not by raw arena index.
+        // Each name occupies one slot, even when a new dotted callee has
+        // extra identifier children. Keep distinct producers of the same kind.
+        let mut ordinal = 0;
         let mut ordinals = Vec::new();
         for (i, node) in tree.nodes.iter().enumerate() {
             let id = NodeId::new(i as u32).unwrap();
-            let count = counts.entry(node.kind).or_insert(0);
-            ordinals.push(NodeId::new(*count).unwrap());
-            *count += 1;
+            ordinals.push(NodeId::new(ordinal).unwrap());
+            if !node
+                .parent
+                .is_some_and(|p| tree.nodes[p.index()].kind == NodeKind::DottedName)
+            {
+                ordinal += 1;
+            }
             if let Some(r) = rename
                 && r.old.kind == "table"
                 && !same(&r.old.name, r.new)
@@ -395,7 +477,9 @@ impl Body {
         }
         for r in tree.references(text) {
             if let Some((q, m)) = tree.qualified_name(r.node) {
-                nodes.push(q);
+                if !matches!(bindings.target(q), Some(Target::Unresolved)) {
+                    nodes.push(q);
+                }
                 nodes.push(m);
             } else {
                 nodes.push(r.node);
@@ -429,15 +513,17 @@ impl Body {
                         "Cannot preserve trivia inside this function name.",
                     ));
                 }
-                let replacement = match expr {
-                    Some(e) => e.source_replacement(replacement),
-                    None => replacement,
+                let end = at.end() as usize;
+                let (range, replacement) = match expr {
+                    Some(e) => (
+                        e.file_span(start..end)
+                            .ok_or_else(|| error(start, "Missing name span."))?
+                            .bytes,
+                        e.source_replacement(replacement),
+                    ),
+                    None => (offset(start)..offset(end), replacement),
                 };
-                edits.push(edit(
-                    &self.path,
-                    offset(start)..offset(at.end() as usize),
-                    replacement,
-                ));
+                edits.push(edit(&self.path, range, replacement));
             }
             self.targets.push(target);
         }

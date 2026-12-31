@@ -397,6 +397,7 @@ dependencies = [
  "dax-editor",
  "dax-model",
  "dax-tmdl",
+ "serde_json",
 ]
 
 [[package]]

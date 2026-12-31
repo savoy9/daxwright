@@ -4,6 +4,12 @@
 use super::*;
 use dax_model::Table;
 use dax_tmdl::{Node, Token, is_reference, path_parts, split_path};
+use std::borrow::Cow;
+
+fn payload<'a>(node: &Node<'a>) -> Option<Cow<'a, str>> {
+    node.value()
+        .or_else(|| node.expression().map(|e| Cow::Owned(e.text().into())))
+}
 
 pub(super) fn collect(
     model: &Model,
@@ -13,12 +19,21 @@ pub(super) fn collect(
     edits: &mut Vec<RenameEdit>,
 ) -> Result<Vec<Object>, String> {
     let mut targets = Vec::new();
-    for (path, original) in files {
-        let text = changed.get(path).unwrap_or(original);
+    let sources: BTreeMap<_, _> = files
+        .iter()
+        .map(|(path, original)| {
+            (
+                path.as_str(),
+                changed.get(path).unwrap_or(original).as_str(),
+            )
+        })
+        .collect();
+    for (path, _) in files {
+        let text = sources[path.as_str()];
         let mut file = File {
             model,
             path,
-            text,
+            sources: &sources,
             rename,
             edits,
             targets: &mut targets,
@@ -33,13 +48,22 @@ pub(super) fn collect(
 struct File<'a> {
     model: &'a Model,
     path: &'a str,
-    text: &'a str,
+    sources: &'a BTreeMap<&'a str, &'a str>,
     rename: Option<&'a Rename<'a>>,
     edits: &'a mut Vec<RenameEdit>,
     targets: &'a mut Vec<Object>,
 }
 
 impl<'a> File<'a> {
+    // Empty declarations merge across files by their declared spelling. The
+    // first one's source identifies the generated name, including any suffix.
+    fn generated(&self, source: &Option<dax_model::Source>) -> bool {
+        source.as_ref().is_some_and(|s| {
+            let spelling = &self.sources[s.file.as_ref()][s.bytes.clone()];
+            split_path(spelling).last().is_some_and(|p| p.is_empty())
+        })
+    }
+
     fn visit(
         &mut self,
         n: &Node<'_>,
@@ -70,11 +94,12 @@ impl<'a> File<'a> {
             | "associatedcolumn"
             | "groupbycolumn"
             | "basecolumn"
+            | "columnorigin"
             | "parametervaluescolumn" => "column",
             "defaulthierarchy" => "hierarchy",
             "connectiondetails" | "credential" => return Ok(()),
             "sourcecolumn" => {
-                // Calculated partitions can inherit a qualified output header.
+                // Calculated partitions can inherit an output header.
                 // It is not a physical source, nor necessarily a model reference:
                 // the partition could have created the same label explicitly.
                 if let Some(r) = self.rename
@@ -82,23 +107,29 @@ impl<'a> File<'a> {
                     && t.partitions
                         .iter()
                         .any(|p| p.kind == dax_model::PartitionKind::Calculated)
-                    && let Some(value) = n.value()
-                    && let Some((table, column)) = value.split_once('[')
-                    && !table.is_empty()
-                    && (r.matches("table", None, table)
-                        || r.matches("column", Some(table), column.trim_end_matches(']')))
+                    && inherited_header(r.old, &payload(n).ok_or_else(error)?)
                 {
                     return Err(error());
                 }
                 return Ok(());
             }
-            "set" | "linguisticmetadata" | "columnorigin" | "excludedartifact" => {
-                if let Some(r) = self.rename
-                    && self.text[n.span().start..n.span().end]
-                        .to_lowercase()
-                        .contains(&r.old.name.to_lowercase())
-                {
-                    return Err(error());
+            "set" | "linguisticmetadata" | "excludedartifact" => {
+                if let Some(r) = self.rename {
+                    let value = payload(n).ok_or_else(error)?;
+                    let payload = value.as_ref();
+                    let unsafe_reference = match key.as_str() {
+                        "linguisticmetadata" => {
+                            let json = serde_json::from_str(payload).map_err(|_| error())?;
+                            mentions(&json, &r.old.name)
+                        }
+                        "excludedartifact" if is_reference(payload) => {
+                            split_path(payload).iter().any(|p| same(p, &r.old.name))
+                        }
+                        _ => !payload.is_empty(),
+                    };
+                    if unsafe_reference {
+                        return Err(error());
+                    }
                 }
                 return Ok(());
             }
@@ -114,9 +145,36 @@ impl<'a> File<'a> {
             if !is_reference(raw) {
                 return Err(error());
             }
-            let parts = split_path(raw);
-            let ranges = path_parts(raw);
+            let mut parts = split_path(raw);
+            let mut ranges = path_parts(raw);
+            // In a named declaration TOM takes the final component. Only
+            // property values such as fromColumn can change the owning table.
+            if n.header.name.is_some() {
+                let last = parts.len() - 1;
+                parts.drain(..last);
+                ranges.drain(..last);
+            }
             let name = parts.last().ok_or_else(error)?;
+            let name = if name.is_empty() && !n.is_ref() {
+                match kind {
+                    "table" => self
+                        .model
+                        .tables
+                        .iter()
+                        .find(|t| self.generated(&t.source))
+                        .map(|t| t.name.as_str()),
+                    "column" => home
+                        .and_then(|t| t.columns.iter().find(|c| self.generated(&c.source)))
+                        .map(|c| c.name.as_str()),
+                    "measure" => home
+                        .and_then(|t| t.measures.iter().find(|m| self.generated(&m.source)))
+                        .map(|m| m.name.as_str()),
+                    _ => None,
+                }
+                .ok_or_else(error)?
+            } else {
+                name.as_ref()
+            };
             let table = |s: &str| {
                 self.model
                     .tables
@@ -148,17 +206,19 @@ impl<'a> File<'a> {
             };
             match (kind, parts.as_slice()) {
                 ("table", [_]) => {
-                    let t = table(name)?;
+                    let t = match table(name) {
+                        Err(_) if n.is_ref() => return Ok(()),
+                        result => result?,
+                    };
                     field(0, kind, None, &t.name);
                     home = Some(t);
                 }
                 ("function", [_]) => {
-                    let f = self
-                        .model
-                        .functions
-                        .iter()
-                        .find(|f| same(&f.name, name))
-                        .ok_or_else(error)?;
+                    let f = self.model.functions.iter().find(|f| same(&f.name, name));
+                    if n.is_ref() && f.is_none() {
+                        return Ok(());
+                    }
+                    let f = f.ok_or_else(error)?;
                     field(0, kind, None, &f.name);
                 }
                 ("column" | "measure" | "hierarchy", [_] | [_, _]) => {
@@ -183,6 +243,7 @@ impl<'a> File<'a> {
                         [_] if matches!(
                             key.as_str(),
                             "defaultcolumn"
+                                | "columnorigin"
                                 | "defaulthierarchy"
                                 | "basecolumn"
                                 | "fromcolumn"
@@ -235,6 +296,39 @@ impl<'a> File<'a> {
             self.visit(child, &key, home)?;
         }
         Ok(())
+    }
+}
+
+fn inherited_header(old: &Object, value: &str) -> bool {
+    // XMLA labels can contain literal brackets. Compare complete spellings
+    // rather than inferring the separator from the first or last bracket.
+    let name = &old.name;
+    let prefixes = |table: &str| [table.to_owned(), quote_table_name(table)];
+    match (old.kind.as_str(), old.table.as_deref()) {
+        ("table", _) => prefixes(name).iter().any(|p| {
+            value
+                .to_lowercase()
+                .starts_with(&format!("{p}[").to_lowercase())
+        }),
+        ("column", Some(table)) => [format!("[{name}]"), quote_bracketed_name(name)]
+            .iter()
+            .any(|label| {
+                same(value, label)
+                    || prefixes(table)
+                        .iter()
+                        .any(|p| same(value, &format!("{p}{label}")))
+            }),
+        _ => false,
+    }
+}
+
+fn mentions(value: &serde_json::Value, name: &str) -> bool {
+    let matches = |s: &str| same(s, name) || split_path(s).iter().any(|part| same(part, name));
+    match value {
+        serde_json::Value::Object(o) => o.iter().any(|(k, v)| matches(k) || mentions(v, name)),
+        serde_json::Value::Array(a) => a.iter().any(|v| mentions(v, name)),
+        serde_json::Value::String(s) => matches(s),
+        _ => false,
     }
 }
 
