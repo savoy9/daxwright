@@ -1,6 +1,7 @@
 //! Offline rules for DAX conventions, independent of validity checks.
 mod config;
 mod edits;
+pub mod fix;
 mod lookupvalue;
 mod pattern;
 mod query;

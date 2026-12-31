@@ -13,6 +13,8 @@
 2. Check all callers after saving: `daxwright check model` or MCP `check` with `{}`.
    Without TMDL, live `check` sees deployed metadata.
 3. Lint separately: `daxwright lint model` or folder `check` with `lint: true`.
+   Preview `daxwright lint model --fix` (optionally `--file app` for queries
+   or `--rule unqualified-column`). Review `edits` before adding `--write`.
    CLI `check` and `lint` offer `--format summary` for locations, `sarif`
    for code scanning and `azure` for Azure Pipelines.
 4. `run` totals, details and function callers. Preview measure/function edits

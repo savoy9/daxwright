@@ -16,6 +16,7 @@ impl Format {
         }
         let mut format = None;
         let mut settings = false;
+        let mut fix = false;
         let mut i = 1;
         while i < args.len() {
             match args[i].as_str() {
@@ -35,11 +36,15 @@ impl Format {
                 }
                 flag => {
                     settings |= matches!(flag, "--rule" | "--init");
+                    fix |= flag == "--fix";
                     i += 1;
                 }
             }
         }
-        if settings && format.is_some() {
+        if fix && !matches!(format, None | Some(Self::Json)) {
+            return Err("--fix reports edits in JSON only.".into());
+        }
+        if settings && !fix && format.is_some() {
             return Err("--format is for findings, not --rule or --init.".into());
         }
         Ok(format.unwrap_or(Self::Json))
@@ -138,7 +143,7 @@ fn detail(d: &Diagnostic) -> String {
 }
 
 // Azure agents scan anywhere on a line for logging commands, even in ordinary logs.
-fn print_json(value: &impl serde::Serialize) {
+pub(crate) fn print_json(value: &impl serde::Serialize) {
     let text = serde_json::to_string(value).unwrap();
     println!("{}", text.replace("##", "\\u0023\\u0023"));
 }

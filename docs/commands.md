@@ -782,8 +782,28 @@ ignores, but inline DAX and incomplete runs don't report stale entries.
 `diagnostics[].code`
 is the rule name. The [same span and replacement contract](#check-dax)
 applies. Mechanical suggestions are checked by binding the edited DAX again.
-No files are rewritten. For changes that could affect results, compare with
-`equiv`; don't delete measures based on model usage, since reports aren't visible.
+
+### Apply lint fixes
+
+```powershell
+daxwright lint $model --fix
+daxwright lint $model --fix --rule unqualified-column --write
+daxwright lint $model --file src/queries --fix
+```
+
+`--fix` previews one batch of `edits` in JSON. Add `--write` to apply it.
+`written` says whether files changed. Diagnostics and exit codes describe
+the original files in preview and the remaining findings after writing.
+With `--fix`, `--rule` limits edits instead of printing the definition.
+Use TMDL or `.dax` files, not inline DAX, BIM or VPAX.
+
+Only checked column and measure qualifications, unused variables and
+configured comment removals can change. A `lint-ignore` comment protects
+the whole expression or query file from fixes. A deleted variable absorbs
+edits inside it. Other overlaps, parse failures or uncertain bindings
+stop the batch before writing. Patterns and changes that could affect
+results stay advisory: compare with `equiv`. Don't delete measures based
+on model usage, since reports aren't visible.
 
 ### Write a pattern
 
