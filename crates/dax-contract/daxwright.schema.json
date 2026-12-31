@@ -1921,6 +1921,12 @@
         "impact": {
           "$ref": "#/$defs/Analysis"
         },
+        "measureChanges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Change"
+          }
+        },
         "models": {
           "type": "array",
           "items": {
@@ -2358,6 +2364,12 @@
         },
         "source": {
           "type": "string"
+        },
+        "templates": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
         },
         "version": {
           "type": "string"

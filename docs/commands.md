@@ -202,7 +202,8 @@ Names match case-insensitively. Remove a base to drop its variants on the next l
   names escaped and a table qualifier if an iterator would hide the measure.
   Use the exact key of a sibling variant, in any order.
   Write other DAX references normally, including calls to model
-  functions. There are no scripts, includes or package lookups.
+  functions. You can also [select installed templates](#share-measure-templates).
+  There are no scripts, includes or network lookups.
 - Variants inherit `description`, `displayFolder`, `formatString` (static)
   and `isHidden` unless overridden. Descriptions and folders can use `${base}`
   as plain text. Set `inheritPerspectives` to `false` to skip copying explicit
@@ -820,7 +821,8 @@ vim.lsp.enable('daxwright')
 
 Hover over `[Total]` to see, for example, `[Total] = SUM(Orders[Amount])`.
 Go to definition opens the declaration. For a [generated measure](#generate-measure-families-in-memory)
-it opens the template in `measure-families.json`; hover shows expanded
+it opens the variant in `measure-families.json` or the installed
+`daxwright.templates.json`; hover shows expanded
 DAX. Function hover shows a signature. Installed functions have ordinary
 definitions in `functions.tmdl`.
 
@@ -1076,7 +1078,7 @@ and `tests` before repeating with `--write`. Both versions are checked.
 Unrelated problems that remain in `existingDiagnostics` give `degraded`
 (exit 1) but allow a write; check `written`. New problems, incomplete or
 truncated checks, and existing errors or unchecked references in direct
-callers block writes. When a parameter type changes, a supplied argument
+callers of changed functions block writes. When a parameter type changes, a supplied argument
 must be provably compatible. This check recognizes simple scalar and numeric
 literals and named tables; other conversions can give `unchecked-argument-type`.
 Repeat `--queries` for more `.dax` files or folders. No reports or other
@@ -1095,7 +1097,7 @@ installed library, not the path or a version comparison.
 separated by dots or hyphens. All functions install together, including
 helpers. To include another private library, add e.g.
 `"dependencies":{"Core":"1.0.0"}` to the manifest. Supply that exact
-package in `dependencies/Core/` with its own manifest, `lib/functions.tmdl`
+package in `dependencies/Core/` with its own manifest, functions or templates
 and license. All transitive dependencies use the same top-level
 `dependencies/` folder. No registry lookups, version ranges or automatic
 removal of unused libraries. Conflicting versions, a name already owned
@@ -1107,7 +1109,7 @@ If two libraries pin `Core` and both need a new version, put the second
 library in `dependencies/Peer/` alongside `dependencies/Core/` and run
 `daxwright library update .\a\definition .\shared --with Peer`. Repeat
 `--with` for other installed libraries. All pins, including those of
-libraries outside the update, must agree before either model file changes.
+libraries outside the update, must agree before any model file changes.
 
 **Tests.** Both preview and write run normal [fixture cases](#run-a-test-suite)
 from `tests/suite.json` with `tests/fixtures.json` under each incoming
@@ -1121,30 +1123,63 @@ queries and fixture data are checked again before writing.
 Failed, unsupported or unrun cases block writes. Absent suites are
 optional: `tests` lists only those found or supplied.
 
-**What to commit.** Commit `functions.tmdl` and `daxwright.lock.json` to
-Git in the same change. In PBIP the lock sits at the semantic model root,
+**What to commit.** Commit `daxwright.lock.json` with any installed
+`functions.tmdl` and `daxwright.templates.json`. In PBIP the lock sits at the semantic model root,
 beside `definition/`, not inside it. For any TMDL folder not named
 `definition`, it sits inside that folder. The lock is not part of a
 service export. Restore it from Git when refreshing the model.
-`status` reports `lockPresent` and lists package-annotated functions without
+`status` reports `lockPresent` and lists templates and package-annotated functions without
 lock entries in `untracked` (exit 1). Without annotations or a lock, private
 functions cannot be distinguished from local ones.
 
 The lock records the source as supplied, resolved Git commit, version,
 dependencies, license text (`LICENSE`, `LICENSE.md` or `LICENSE.txt`, otherwise
-`unknown`) and per-function fingerprints. Review paths and licensing before
+`unknown`) and fingerprints for each function and template. Review paths and licensing before
 sharing. `status` reads only local files. `edited` includes changes to
 descriptions, formatting and annotations, ignoring CRLF versus LF; `missing`
-includes deleted or renamed functions. Reconcile local changes with the
+includes deleted or renamed declarations. Reconcile local changes with the
 library or restore them from version control before updating. There is
-no force overwrite. Model compatibility level must be at least 1702;
-an unknown or lower level gives a degraded inventory and blocks changes.
-The command never raises it. If the second file write fails, it tries
-to restore the first; this isn't crash recovery.
+no force overwrite. Functions require model compatibility level 1702;
+an unknown or lower level blocks their installation. The command never
+raises it. If a write fails, it tries to restore earlier files; this isn't
+crash recovery.
 
 This [private layout](adr/0014-lock-private-function-libraries.md) preserves
 supplied `DAXLIB_PackageId` and `DAXLIB_PackageVersion` annotations. It
 doesn't install packages from DAX Lib.
+
+### Share measure templates
+
+Put `daxwright.templates.json` beside `manifest.daxlib`, with or without
+`lib/functions.tmdl`. This is a Daxwright extension, **not part of DAX Lib**.
+
+```json
+{"templates":[{"name":"yearly-comparisons","variants":[
+  {"suffix":"PY","expression":"CALCULATE(${base}, SAMEPERIODLASTYEAR(${column:date}))"},
+  {"suffix":"YoY %","expression":"DIVIDE(${base} - ${variant:PY}, ${variant:PY})","formatString":"0.0%"}
+]}]}
+```
+
+Select the template in the model's `measure-families.json`, alongside any
+[local families](#generate-measure-families-in-memory):
+
+```json
+{"families":[{"template":"yearly-comparisons","bases":["Sales","Margin"],
+  "columns":{"date":{"table":"Dates","column":"Day"}}}]}
+```
+
+Preview `library install` with that selection to see four added measures.
+Only the model chooses bases. Supply exactly the named columns as plain
+names, not DAX. `${column:date}` inserts a quoted column reference, also
+valid in a call such as `Lab.Prior(${base}, ${column:date})`. Template
+names must be unique across libraries and local families.
+
+The installed copy sits beside the lock, not in `definition/`. Edit the
+package, not this copy. Preview `library update`: `measureChanges` lists
+added, removed and modified measures when present. Check `impact` and
+`diagnostics` for broken callers before `--write`. A variant keeps its
+lineage tag across versions if its family, base identity and suffix stay
+the same.
 
 ## Run DAX
 

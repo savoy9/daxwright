@@ -31,15 +31,337 @@ fn setup() -> tempfile::TempDir {
 }
 
 fn run(root: &Path, args: &[&str], code: i32) -> Value {
+    cli(root, &["library"], args, code)
+}
+
+fn cli(root: &Path, command: &[&str], args: &[&str], code: i32) -> Value {
     let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
         .current_dir(root)
-        .arg("library")
+        .args(command)
         .args(args)
         .output()
         .unwrap();
     let value: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{out:?}"));
     assert_eq!(out.status.code(), Some(code), "{value}");
     value
+}
+
+fn publish(root: &Path, variants: Value) {
+    let library = json!({"templates":[{"name":"annual","variants":variants}]});
+    write(
+        root,
+        "pkg/daxwright.templates.json",
+        &serde_json::to_string_pretty(&library).unwrap(),
+    );
+}
+
+#[test]
+fn one_template_two_models_match_local_recipes_in_memory_and_on_disk() {
+    let dir = setup();
+    let root = dir.path();
+    fs::remove_file(root.join("pkg/lib/functions.tmdl")).unwrap();
+    let variants = json!([
+        {"suffix":"PY","expression":"CALCULATE(${base}, SAMEPERIODLASTYEAR(${column:day}))"},
+        {"suffix":"YoY %","expression":"DIVIDE(${base} - ${variant:PY}, ${variant:PY})","formatString":"0.0%"}
+    ]);
+    publish(root, variants.clone());
+    for (id, bases, table, day) in [
+        ("first", vec!["Sales", "Margin"], "Dates", "Day"),
+        ("second", vec!["Budget"], "Fiscal", "Stamp"),
+    ] {
+        let folder = format!("{id}/definition");
+        let mut source = format!("table Orders\n\tmeasure Total = [{} PY]\n", bases[0]);
+        for base in &bases {
+            source.push_str(&format!("\tmeasure {base} = 1\n\t\tformatString: #,0\n"));
+        }
+        source.push_str(&format!(
+            "table {table}\n\tcolumn {day}\n\t\tdataType: dateTime\n"
+        ));
+        let local = json!({"name":"targets","bases":[bases[0]],"variants":[{"suffix":"Local","expression":"${base} + 1"}]});
+        let shared = json!({"template":"annual","bases":bases,"columns":{"day":{"table":table,"column":day}}});
+        let mut inline = variants.clone();
+        inline[0]["expression"] = json!(format!(
+            "CALCULATE(${{base}}, SAMEPERIODLASTYEAR('{table}'[{day}]))"
+        ));
+        let equivalent = json!({"name":"annual","bases":bases,"variants":inline});
+        for (model, selection) in [
+            (id.to_string(), shared),
+            (format!("{id}-local"), equivalent),
+        ] {
+            write(root, &format!("{model}/definition/T.tmdl"), &source);
+            write(
+                root,
+                &format!("{model}/measure-families.json"),
+                &json!({"families":[selection,local]}).to_string(),
+            );
+        }
+        let preview = run(root, &["install", &folder, "pkg"], 0);
+        assert_eq!(
+            preview["measureChanges"].as_array().unwrap().len(),
+            2 * bases.len()
+        );
+        assert!(!root.join(id).join("daxwright.templates.json").exists());
+        run(root, &["install", &folder, "pkg", "--write"], 0);
+        assert!(!root.join(&folder).join("functions.tmdl").exists());
+        assert!(!root.join(&folder).join("daxwright.templates.json").exists());
+        let status = run(root, &["status", &folder], 0);
+        let package = &status["models"][0]["libraries"]["Lab"];
+        assert_eq!(package["version"], "1.0.0");
+        assert!(package["templates"]["annual"].is_string());
+    }
+    fs::rename(root.join("pkg"), root.join("offline")).unwrap();
+    for id in ["first", "second"] {
+        let folder = format!("{id}/definition");
+        let local = format!("{id}-local/definition");
+        let diff = cli(root, &["impact"], &[&folder, "--against", &local], 0);
+        assert_eq!(diff["changes"], json!([]));
+        let stage = |model: &str, output: &str| {
+            cli(
+                root,
+                &["generate"],
+                &[model, "--output", output, "--write"],
+                0,
+            )["after"]
+                .clone()
+        };
+        assert_eq!(
+            stage(&folder, &format!("{id}-stage")),
+            stage(&local, &format!("{id}-local-stage"))
+        );
+    }
+}
+
+#[test]
+fn preview_tracks_variant_changes_and_removed_callers_without_churning_lineage() {
+    let dir = setup();
+    let root = dir.path();
+    let model = "table T\n\tmeasure Sales = 2\n";
+    write(root, "b/T.tmdl", model);
+    write(
+        root,
+        "b/measure-families.json",
+        r#"{"families":[{"template":"annual","bases":["Sales"]}]}"#,
+    );
+    publish(
+        root,
+        json!([{"suffix":"PY","expression":"${base}"},{"suffix":"Old","expression":"${variant:PY}"}]),
+    );
+    run(root, &["install", "b", "pkg", "--write"], 0);
+    let tag = || {
+        let report = cli(
+            root,
+            &["generate"],
+            &["b", "--output", "stage", "--write"],
+            0,
+        );
+        report["after"]
+            .as_str()
+            .unwrap()
+            .split("measure 'Sales PY'")
+            .nth(1)
+            .unwrap()
+            .split("lineageTag: ")
+            .nth(1)
+            .unwrap()
+            .lines()
+            .next()
+            .unwrap()
+            .to_owned()
+    };
+    let original = tag();
+    let path = root.join("b/daxwright.templates.json");
+    let before = fs::read_to_string(&path).unwrap();
+    write(root, "pkg/manifest.daxlib", r#"{"id":"Lab","version":"2"}"#);
+    publish(
+        root,
+        json!([{"suffix":"New","expression":"${base}"},{"suffix":"PY","expression":"Lab.Double(${base})"}]),
+    );
+    write(
+        root,
+        "b/T.tmdl",
+        &format!("{model}\tmeasure Caller = [Sales Old]\n"),
+    );
+    let preview = run(root, &["update", "b", "pkg"], 2);
+    let changes = preview["measureChanges"].as_array().unwrap();
+    for (name, kind) in [
+        ("Sales New", "added"),
+        ("Sales Old", "removed"),
+        ("Sales PY", "modified"),
+    ] {
+        assert!(
+            changes
+                .iter()
+                .any(|c| c["object"]["name"] == name && c["change"] == kind),
+            "{preview}"
+        );
+    }
+    assert_eq!(
+        preview["impact"]["dependents"][0]["object"]["name"],
+        "Caller"
+    );
+    assert_eq!(
+        preview["diagnostics"][0]["location"]["object"]["name"],
+        "Caller"
+    );
+    let update = ["update", "b", "pkg", "--write"];
+    run(root, &update, 2);
+    assert_eq!(fs::read_to_string(&path).unwrap(), before);
+    write(
+        root,
+        "b/T.tmdl",
+        &format!("{model}\tmeasure Pending = [Sales PY] + [Absent]\n"),
+    );
+    let result = run(root, &update, 1);
+    assert_eq!(result["written"], true);
+    assert_eq!(result["existingDiagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(tag(), original);
+    fs::write(&path, before).unwrap();
+    assert_eq!(
+        run(root, &["status", "b"], 0)["models"][0]["edited"],
+        json!(["template:annual"])
+    );
+    run(root, &update, 2);
+    fs::remove_file(path).unwrap();
+    assert_eq!(
+        run(root, &["status", "b"], 0)["models"][0]["missing"],
+        json!(["template:annual"])
+    );
+    run(root, &update, 2);
+}
+
+#[test]
+fn a_metadata_change_does_not_hide_a_broken_direct_function_caller() {
+    let dir = setup();
+    let root = dir.path();
+    let table = "table T\n\tmeasure Sales = 2\n";
+    write(root, "b/T.tmdl", &format!("{table}\tmeasure Pending = 3\n"));
+    write(
+        root,
+        "b/measure-families.json",
+        r#"{"families":[{"template":"annual","bases":["Sales"]}]}"#,
+    );
+    let mut variant = json!({"suffix":"PY","expression":"Lab.Double(${base}) + [Pending]"});
+    publish(root, json!([variant]));
+    run(root, &["install", "b", "pkg", "--write"], 0);
+    write(root, "b/T.tmdl", table);
+    variant["description"] = json!("Prior year");
+    publish(root, json!([variant]));
+    write(root, "pkg/lib/functions.tmdl", &V1.replace("* 2", "* 3"));
+    let result = run(root, &["update", "b", "pkg", "--write"], 2);
+    assert_eq!(result["written"], false);
+    assert_eq!(result["existingDiagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        result["impact"]["dependents"][0]["object"]["name"],
+        "Sales PY"
+    );
+    assert!(
+        result["reason"]
+            .as_str()
+            .unwrap()
+            .contains("not proven safe")
+    );
+}
+
+#[test]
+fn template_function_calls_report_the_variant_and_base_and_block_breaking_updates() {
+    let dir = setup();
+    let root = dir.path();
+    write(
+        root,
+        "b/T.tmdl",
+        "table T\n\tmeasure Sales = 1\n\tcolumn Day\n\t\tdataType: dateTime\n",
+    );
+    write(
+        root,
+        "b/measure-families.json",
+        r#"{"families":[{"template":"annual","bases":["Sales"],"columns":{"day":{"table":"T","column":"Day"}}}]}"#,
+    );
+    publish(
+        root,
+        json!([{"suffix":"PY","expression":"Lab.Prior(${base}, ${column:day})"}]),
+    );
+    let function =
+        "function 'Lab.Prior' = (x, d : COLUMNREF) => CALCULATE(x, SAMEPERIODLASTYEAR(d))\n";
+    write(root, "pkg/lib/functions.tmdl", function);
+    run(root, &["install", "b", "pkg", "--write"], 0);
+    for (body, code) in [
+        (V1, "unknown-function"),
+        ("function 'Lab.Prior' = (x) => x\n", "argument-count"),
+        (
+            "function 'Lab.Prior' = (x, d : TABLE) => COUNTROWS(d)\n",
+            "unchecked-argument-type",
+        ),
+    ] {
+        write(root, "pkg/lib/functions.tmdl", body);
+        let result = run(root, &["update", "b", "pkg", "--write"], 2);
+        let d = result["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|d| d["code"] == code)
+            .unwrap_or_else(|| panic!("{result}"));
+        assert!(
+            d["message"].as_str().unwrap().contains("base [Sales]"),
+            "{d}"
+        );
+        assert!(
+            d["span"]["source"]["path"]
+                .as_str()
+                .unwrap()
+                .ends_with("daxwright.templates.json")
+        );
+        assert!(d["location"]["line"].as_u64().unwrap() > 1);
+        assert_eq!(
+            result["impact"]["dependents"][0]["object"]["name"],
+            "Sales PY"
+        );
+        assert_eq!(
+            fs::read_to_string(root.join("b/functions.tmdl"))
+                .unwrap()
+                .replace("\r\n", "\n"),
+            function
+        );
+    }
+}
+
+#[test]
+fn refuses_competing_libraries_local_families_and_measure_names() {
+    let dir = setup();
+    let root = dir.path();
+    publish(root, json!([{"suffix":"PY","expression":"${base}"}]));
+    let install = ["install", "b", "pkg", "--write"];
+    write(
+        root,
+        "b/T.tmdl",
+        "table T\n\tmeasure Sales = 2\n\tmeasure 'Sales PY' = 1\n",
+    );
+    for selection in [
+        json!({"name":"Annual","bases":["Sales"],"variants":[{"suffix":"Other","expression":"1"}]}),
+        json!({"template":"annual","bases":["Sales"]}),
+    ] {
+        write(
+            root,
+            "b/measure-families.json",
+            &json!({"families":[selection]}).to_string(),
+        );
+        run(root, &install, 2);
+        assert!(!root.join("b/functions.tmdl").exists());
+        assert!(!root.join("b/daxwright.templates.json").exists());
+    }
+    fs::remove_file(root.join("b/measure-families.json")).unwrap();
+    run(root, &install, 0);
+    write(
+        root,
+        "pkg/manifest.daxlib",
+        r#"{"id":"Other","version":"1"}"#,
+    );
+    fs::remove_file(root.join("pkg/lib/functions.tmdl")).unwrap();
+    assert!(
+        run(root, &install, 2)["reason"]
+            .as_str()
+            .unwrap()
+            .contains("belongs to Lab")
+    );
 }
 
 #[test]
@@ -494,6 +816,7 @@ fn a_failed_lock_write_restores_the_original_declarations() {
     locked.set_readonly(true);
     fs::set_permissions(&lock, locked).unwrap();
     write(root, "pkg/lib/functions.tmdl", &V1.replace("* 2", "* 3"));
+    publish(root, json!([{"suffix":"PY","expression":"${base}"}]));
     let result = run(root, &["update", "a", "pkg", "--write"], 2);
     fs::set_permissions(&lock, permissions).unwrap();
     assert!(
@@ -503,6 +826,7 @@ fn a_failed_lock_write_restores_the_original_declarations() {
             .contains("daxwright.lock.json")
     );
     assert_eq!(fs::read(&path).unwrap(), original);
+    assert!(!root.join("a/daxwright.templates.json").exists());
     assert_eq!(
         run(root, &["status", "a"], 0)["models"][0]["edited"],
         json!([])
@@ -541,9 +865,11 @@ fn git_uses_committed_inputs_including_fixture_suites() {
     };
     git(&["init", "-q"]);
     assert!(root.join("pkg/.git/HEAD").is_file());
+    publish(root, json!([{"suffix":"PY","expression":"${base}"}]));
     git(&["add", "."]);
     git(&["commit", "-qm", "first"]);
     let sha = git(&["rev-parse", "HEAD"]);
+    fs::remove_file(root.join("pkg/daxwright.templates.json")).unwrap();
     write(root, "pkg/tests/suite.json", "{}");
     write(
         root,
@@ -556,6 +882,7 @@ fn git_uses_committed_inputs_including_fixture_suites() {
         0,
     );
     assert_eq!(result["proposed"]["Lab"]["commit"], sha);
+    assert!(result["proposed"]["Lab"]["templates"]["annual"].is_string());
     assert_eq!(result["changes"][0]["name"], "Lab.Double");
     git(&["add", "."]);
     git(&["commit", "-qm", "second"]);

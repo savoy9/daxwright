@@ -378,10 +378,13 @@ def library(root):
         path.mkdir(parents=True)
     (model / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1702\n")
     (model / "model.tmdl").write_text("model Model\n\tculture: en-US\n")
-    (model / "table.tmdl").write_text("table Lab\n\tmeasure Answer = Lab.Double(3)\n"
+    (model / "table.tmdl").write_text("table Lab\n\tmeasure Input = 3\n\tmeasure Answer = [Input Doubled]\n"
                                      "\tcolumn X\n\t\tdataType: int64\n\t\tsourceColumn: X\n"
                                      '\tpartition Lab = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n')
     write(package, "manifest.daxlib", {"id": "Lab", "version": "1.0.0"})
+    write(package, "daxwright.templates.json", {"templates": [
+        {"name": "scale", "variants": [{"suffix": "Doubled", "expression": "Lab.Double(${base})"}]}]})
+    write(model, "measure-families.json", {"families": [{"template": "scale", "bases": ["Input"]}]})
     body = package / "lib/functions.tmdl"
     body.write_text("function 'Lab.Double' = (x : NUMERIC VAL) => x * 2\n")
     for path, expr, expected in [(model, "[Answer]", 6), (package, "Lab.Double(4)", 8)]:

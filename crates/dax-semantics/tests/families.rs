@@ -306,3 +306,50 @@ fn inserts_escaped_references_once_even_for_placeholder_like_names() {
         "[A]] ${base}]"
     );
 }
+
+#[test]
+fn library_columns_are_model_references_not_dax_fragments() {
+    let source = SOURCE
+        .replace("table Dates", "table 'Year''s'")
+        .replace("column Day", "column 'Day] ${base}'");
+    let recipe = json!({"families":[{"template":"annual","bases":["Sales"],
+        "columns":{"day":{"table":"Year's","column":"Day] ${base}"}}} ]});
+    let apply = |recipe: &serde_json::Value, expr: &str| {
+        let templates =
+            json!({"templates":[{"name":"annual","variants":[{"suffix":"PY","expression":expr}]}]});
+        dax_semantics::families::compose_with_templates(
+            load_tmdl([("model.tmdl", source.as_str())]),
+            "measure-families.json",
+            &recipe.to_string(),
+            Some(("daxwright.templates.json", &templates.to_string())),
+        )
+    };
+    let expression = "CALCULATE(${base}, SAMEPERIODLASTYEAR(${column:day}))";
+    let shared = apply(&recipe, expression);
+    assert!(!shared.has_errors(), "{:?}", shared.diagnostics);
+    assert_eq!(
+        shared.model.tables[0].measures[3]
+            .expression
+            .as_ref()
+            .unwrap()
+            .text(),
+        "CALCULATE([Sales], SAMEPERIODLASTYEAR('Year''s'[Day]] ${base}]))"
+    );
+    let mut unknown = recipe.clone();
+    unknown["families"][0]["columns"]["extra"] = json!({"table":"Orders","column":"Amount"});
+    let mut wrong = recipe.clone();
+    wrong["families"][0]["columns"]["day"] = json!({"table":"Orders","column":"Sales"});
+    for (config, expr, expected) in [
+        (&recipe, "${column:missing}", "missing"),
+        (&recipe, "\"${column:day}\"", "unquoted"),
+        (&unknown, expression, "extra"),
+        (&wrong, expression, "model column"),
+    ] {
+        let l = apply(config, expr);
+        assert!(
+            l.has_errors() && l.diagnostics[0].message.contains(expected),
+            "{:?}",
+            l.diagnostics
+        );
+    }
+}

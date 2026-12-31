@@ -90,6 +90,7 @@ fn run(root: &Path, args: &[&str], encoding: &str, messages: Vec<Value>) -> Vec<
         "**/*.tmdl",
         "**/*.dax",
         "**/measure-families.json",
+        "**/daxwright.templates.json",
         "**/daxlint.yaml",
     ] {
         assert!(patterns.contains(&json!({"globPattern":glob})));
@@ -173,6 +174,47 @@ fn maps_crlf_and_unicode_through_unsaved_edits_and_clears_diagnostics() {
                 .starts_with("IFERROR(")
         );
     }
+}
+
+#[test]
+fn library_measure_navigates_to_its_variant_and_follows_open_buffers() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("definition")).unwrap();
+    fs::write(
+        root.join("definition/T.tmdl"),
+        "table T\n\tmeasure Sales = 1\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("measure-families.json"),
+        r#"{"families":[{"template":"annual","bases":["Sales"]}]}"#,
+    )
+    .unwrap();
+    let templates = root.join("daxwright.templates.json");
+    let body = r#"{"templates":[{"name":"annual","variants":[
+{"suffix":"PY","expression":"${base} + 1"}]}]}"#;
+    fs::write(&templates, body).unwrap();
+    let query = root.join("test.dax");
+    fs::write(&query, "EVALUATE { 0 }").unwrap();
+    let q = uri(&query);
+    let replies = run(
+        root,
+        &["definition"],
+        "utf-16",
+        vec![
+            open(&q, "EVALUATE { [Sales PY] }"),
+            request(1, "definition", &q, 0, 14),
+            open(&uri(&templates), &body.replace("+ 1", "+ 2")),
+            request(2, "hover", &q, 0, 14),
+        ],
+    );
+    assert_eq!(response(&replies, 1)["uri"], uri(&templates));
+    assert_eq!(response(&replies, 1)["range"]["start"]["line"], 1);
+    assert_eq!(
+        response(&replies, 2)["contents"]["value"],
+        "[Sales PY] = [Sales] + 2"
+    );
 }
 
 #[test]

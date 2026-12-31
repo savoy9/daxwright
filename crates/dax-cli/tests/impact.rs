@@ -570,7 +570,9 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
     fs::write(&suite, r#"{"cases":[{"id":"page","kind":"dev model","input":{"queryFile":"app/page.dax"},"expect":{"structure":{"minRows":1}}}]}"#).unwrap();
     fs::write(dir.join("other.tmdl"), "table Unrelated").unwrap();
     let recipe = dir.join("a model/measure-families.json");
-    fs::write(&recipe, r#"{"families":[{"name":"annual","bases":["Total"],"variants":[{"suffix":"PY","expression":"${base}"}]}]}"#).unwrap();
+    fs::write(&recipe, r#"{"families":[{"name":"annual","bases":["Total"],"variants":[{"suffix":"PY","expression":"${base}"}]},{"template":"targets","bases":["Total"]}]}"#).unwrap();
+    let templates = dir.join("a model/daxwright.templates.json");
+    fs::write(&templates, r#"{"templates":[{"name":"targets","variants":[{"suffix":"Variance","expression":"${base} - 1"}]}]}"#).unwrap();
     git(&["add", "."]);
     git(&[
         "-c",
@@ -597,6 +599,13 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
         only_recipe.changes[0].change,
         ChangeKind::Modified
     ));
+    fs::write(&templates, r#"{"templates":[{"name":"targets","variants":[{"suffix":"Variance","expression":"${base} - 2"}]}]}"#).unwrap();
+    let both = run(&[folder.to_str().unwrap(), "--git", "HEAD"], 0);
+    assert!(
+        both.changes
+            .iter()
+            .any(|c| c.object.name == "Total Variance" && matches!(c.change, ChangeKind::Modified))
+    );
     fs::write(&path, "table Staged").unwrap();
     git(&["add", "."]);
     fs::copy("tests/impact/after/Model.tmdl", &path).unwrap();
@@ -624,13 +633,15 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
         1,
     );
     assert_eq!(initial, snapshot());
-    assert_eq!(report.changes.len(), 4);
-    assert!(
-        report
-            .changes
-            .iter()
-            .any(|c| c.object.name == "Total PY" && matches!(c.change, ChangeKind::Removed))
-    );
+    assert_eq!(report.changes.len(), 5);
+    for name in ["Total PY", "Total Variance"] {
+        assert!(
+            report
+                .changes
+                .iter()
+                .any(|c| c.object.name == name && matches!(c.change, ChangeKind::Removed))
+        );
+    }
     let old = report.before.unwrap();
     assert_eq!(old.suggested_tests[0].references[0].target.name, "Old");
     assert_eq!(

@@ -133,7 +133,7 @@ fn help(args: &[String]) -> bool {
             "\nPreview an offline rename of [Measure], Table[Column], table:Name or function:Name. Supply the new name without quotes or brackets. --write applies the checked edits. Suites are searched, not edited."
         ),
         "library" => println!(
-            "\nPreview a private function library from a folder, a local Git revision or an HTTPS Git URL. Runs tests/suite.json with tests/fixtures.json for each package and model on DuckDB. --write applies checked changes to files only."
+            "\nPreview a private library of functions or measure templates from a folder, a local Git revision or an HTTPS Git URL. Runs tests/suite.json with tests/fixtures.json for each package and model on DuckDB. --write applies checked changes to files only."
         ),
         "generate" => println!(
             "\nPreview a standalone definition with measure families. Choose a separate, dedicated output folder. --write stages the files; --check refuses stale output without writing."
@@ -663,6 +663,7 @@ fn load(folder: &Path) -> Result<Load, String> {
 }
 
 const FAMILIES: &str = "measure-families.json";
+const TEMPLATES: &str = "daxwright.templates.json";
 
 fn is_definition(folder: &Path) -> bool {
     folder
@@ -704,14 +705,29 @@ fn compose_model(folder: &Path, files: &[(String, String)]) -> Result<Load, Stri
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
     );
-    let path = model_root(folder)?.join(FAMILIES);
-    match read_text(&path) {
-        Ok(text) => Ok(dax_semantics::families::compose(
-            source,
-            &path.to_string_lossy(),
-            &text,
-        )),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(source),
+    let root = model_root(folder)?;
+    let recipe = root.join(FAMILIES);
+    let Some(text) = read_optional(&recipe, read_text)? else {
+        return Ok(source);
+    };
+    let path = root.join(TEMPLATES);
+    let templates = read_optional(&path, read_text)?;
+    let path = path.to_string_lossy();
+    Ok(dax_semantics::families::compose_with_templates(
+        source,
+        &recipe.to_string_lossy(),
+        &text,
+        templates.as_deref().map(|body| (path.as_ref(), body)),
+    ))
+}
+
+fn read_optional(
+    path: &Path,
+    read: impl FnOnce(&Path) -> io::Result<String>,
+) -> Result<Option<String>, String> {
+    match read(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("Cannot read {}: {e}", path.display())),
     }
 }

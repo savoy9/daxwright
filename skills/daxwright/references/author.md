@@ -4,6 +4,9 @@
    calculation group selection rules in TMDL. For generated measures, edit
    `measure-families.json` beside `definition/` (inside other TMDL folders). `${base}` inserts a measure
    reference; `${variant:PY}` refers to a sibling. Check expands them in memory.
+   For a library family, select `template` and `bases` and bind each
+   `${column:date}` as `"columns":{"date":{"table":"Dates","column":"Day"}}`.
+   Change shared variants in the package, not the installed copy.
    For deployment, preview `daxwright generate model --output stage`, then
    `--write`. Use `--check` in CI. Deploy the staged `.SemanticModel` item
    (standalone TMDL: `stage/definition`). Keep it outside the source's Fabric Git sync folder.
