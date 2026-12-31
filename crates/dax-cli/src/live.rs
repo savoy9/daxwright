@@ -1,6 +1,6 @@
 //! Both front ends decode their inputs before crossing this boundary. In
 //! particular, MCP strings can never select CLI flags, paths or stdin.
-use crate::load;
+use crate::execution_model;
 use dax_contract::{Budget, Cell, CommandResult, NodeId, Outcome};
 use dax_live::{Dax, Execution, Parameters, Runner};
 use dax_semantics::{Coverage, Input};
@@ -135,7 +135,7 @@ impl Operation<'_> {
                 return Ok(runner.finish(Err(reason)));
             }
         }
-        let edits = folder.map(load).transpose()?;
+        let edits = folder.map(execution_model).transpose()?;
         let edits = edits.as_ref();
         Ok(match self {
             Self::Check(input, parameters, strict) => {
@@ -336,6 +336,31 @@ pub(crate) fn add_check_note(result: &mut CommandResult, note: String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preview_reissues_callers_after_only_the_sibling_recipe_changes() {
+        let root = tempfile::tempdir().unwrap();
+        let folder = root.path().join("definition");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(
+            folder.join("T.tmdl"),
+            "table T\n\tmeasure Sales = 1\n\tmeasure Gap = [Sales] - [Sales PY]\n",
+        )
+        .unwrap();
+        let recipe = root.path().join("measure-families.json");
+        let original = r#"{"families":[{"name":"annual","bases":["Sales"],"variants":[{"suffix":"PY","expression":"${base}"}]}]}"#;
+        std::fs::write(&recipe, original).unwrap();
+        let live = dax_live::LiveModel {
+            model: execution_model(&folder).unwrap().model,
+            unavailable: vec![],
+        };
+        std::fs::write(recipe, original.replace("${base}", "${base} + 1")).unwrap();
+        let candidate = execution_model(&folder).unwrap();
+        let edits = dax_live::Edits::between(&live, &candidate).unwrap();
+        let mut names = edits.measures().collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, [("T", "Gap"), ("T", "Sales PY")]);
+    }
 
     #[test]
     fn parameters_remain_required_when_only_visible_names_are_known() {

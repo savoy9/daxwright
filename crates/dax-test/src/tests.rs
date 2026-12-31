@@ -326,6 +326,41 @@ fn generation_follows_active_relationships_and_keeps_blank_groups() {
 }
 
 #[test]
+fn equiv_follows_generated_edits_but_requires_a_deployed_subject() {
+    let source = LAB.replace("N = [M]", "N = [M PY]");
+    let load = load_tmdl([("lab.tmdl", source.as_str())]);
+    let candidate = dax_semantics::families::compose(
+        load,
+        "measure-families.json",
+        r#"{"families":[{"name":"annual","bases":["M"],"variants":[{"suffix":"PY","expression":"${base} + 2"}]}]}"#,
+    );
+    let input = Request {
+        candidate: Candidate::Edits(&candidate),
+        ..request()
+    };
+    let live = model();
+    let p = plan(&live, &input).unwrap();
+    assert_eq!(p.edits.definition_count(), 2);
+    assert_eq!(p.subjects.len(), 1);
+    assert!(p.skipped.iter().any(|s| s.contains("[M PY]")));
+    let direct = Request {
+        left: "[M PY]",
+        ..input
+    };
+    assert!(plan(&live, &direct).is_err());
+
+    let deployed = source.replace("measure N", "measure 'M PY' = [M] + 1\n\tmeasure N");
+    let live = LiveModel {
+        model: load_tmdl([("lab.tmdl", deployed.as_str())]).model,
+        unavailable: vec![],
+    };
+    let p = plan(&live, &direct).unwrap();
+    assert_eq!(p.subjects.len(), 2);
+    assert!(p.subjects[0].0.ends_with("[M PY]"));
+    assert!(p.subjects[1].0.ends_with("[N]"));
+}
+
+#[test]
 fn edits_cannot_change_the_comparison_context() {
     let live = model();
     let edited = LAB.replace("SUM(Sales[K])", "0");

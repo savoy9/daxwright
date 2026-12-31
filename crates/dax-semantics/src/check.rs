@@ -12,6 +12,15 @@ use std::collections::{HashMap, HashSet};
 
 mod functions;
 
+pub(crate) fn parser_limit(d: &dax_core::Diagnostic) -> bool {
+    matches!(
+        d.code,
+        DiagCode::MaximumNestingDepthExceeded
+            | DiagCode::ElementCountExceeded
+            | DiagCode::CandidateLengthExceeded
+    )
+}
+
 pub enum Input<'a> {
     Model,
     Query(&'a str),
@@ -340,14 +349,15 @@ impl Report {
             }
             let call = NodeId::new(i as u32).unwrap();
             let Some(Target::Builtin(name)) = b.target(call) else {
-                if let Some(diagnostic) = self
-                    .signatures
-                    .check(model, b, call, text, || span(tree.trimmed_span(call)))
+                if let Some(diagnostic) =
+                    self.signatures
+                        .check(model, b, call, text, &mut skip_edges, || {
+                            span(tree.trimmed_span(call))
+                        })
                 {
                     self.diagnostics.push(diagnostic);
                 }
                 skip_rows.insert(call);
-                skip_edges.insert(call);
                 continue;
             };
             let f = lookup(name).unwrap();
@@ -488,15 +498,7 @@ impl Report {
         // Explanations parse a prefix and verifying a correction can reparse
         // the entire body. Bound both by raw ordinal, before grouping.
         const MAX_ASSISTED: usize = 32;
-        let limit = |d: &dax_core::Diagnostic| {
-            matches!(
-                d.code,
-                DiagCode::MaximumNestingDepthExceeded
-                    | DiagCode::ElementCountExceeded
-                    | DiagCode::CandidateLengthExceeded
-            )
-        };
-        let limited = raw.iter().any(limit);
+        let limited = raw.iter().any(parser_limit);
         self.incomplete |= limited;
         self.assistance_truncated |= !limited && raw.len() > MAX_ASSISTED;
         // Only reparse damaged bodies for the editor, never an incomplete tree.
@@ -544,7 +546,7 @@ impl Report {
             }
             rows.push(Diagnostic {
                 code: d.code.as_str().into(),
-                severity: if !limit(d) && d.severity == dax_core::Severity::Error {
+                severity: if !parser_limit(d) && d.severity == dax_core::Severity::Error {
                     Severity::Error
                 } else {
                     Severity::Warning
@@ -583,14 +585,26 @@ impl Report {
                 continue;
             }
             active.insert(start);
-            let mut stack = vec![(start, self.edges[start].iter())];
-            while let Some((node, edges)) = stack.last_mut() {
+            let mut stack = vec![(start, self.edges[start].iter(), None::<&SourceSpan>)];
+            while let Some((node, edges, _)) = stack.last_mut() {
                 let Some((next, span)) = edges.next() else {
                     active.remove(*node);
                     stack.pop();
                     continue;
                 };
                 if active.contains(next) {
+                    // A hand-written edge can close a cycle introduced by a
+                    // variant. Prefer the generated edge within that cycle.
+                    let span = std::iter::once(span)
+                        .chain(
+                            stack
+                                .iter()
+                                .rev()
+                                .take_while(|(m, _, _)| *m != next)
+                                .filter_map(|(_, _, incoming)| *incoming),
+                        )
+                        .find(|s| matches!(s.source, Source::Model { .. }))
+                        .unwrap_or(span);
                     self.diagnostics.push(Diagnostic {
                         code: "circular-measure".into(),
                         severity: Severity::Error,
@@ -603,7 +617,7 @@ impl Report {
                     && let Some(outgoing) = self.edges.get(next)
                 {
                     active.insert(next);
-                    stack.push((next, outgoing.iter()));
+                    stack.push((next, outgoing.iter(), Some(span)));
                 }
             }
         }

@@ -4,7 +4,7 @@ using Microsoft.AnalysisServices.Tabular;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 
 record Request(string Folder, string? Workspace, Input[] Tables, uint TimeoutMs,
-               bool Desktop = false, bool ReuseDesktop = false);
+               bool Desktop = false, bool ReuseDesktop = false, GeneratedMeasure[]? Measures = null);
 
 static class Program
 {
@@ -56,7 +56,7 @@ static class Program
                 Console.WriteLine(JsonSerializer.Serialize(new { models }));
                 return 0;
             }
-            else if (args is ["fixture"])
+            else if (args is ["fixture" or "fixture-families"])
             {
                 var request = JsonSerializer.Deserialize<Request>(Console.ReadLine()!, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
                 stop.CancelAfter(TimeSpan.FromMilliseconds(request.TimeoutMs));
@@ -64,6 +64,8 @@ static class Program
                 var release = Task.Run(Console.ReadLine);
                 _ = release.ContinueWith(_ => stop.Cancel(), TaskScheduler.Default);
                 var original = TmdlSerializer.DeserializeDatabaseFromFolder(request.Folder);
+                if (args[0] == "fixture-families")
+                    FixtureModel.Compose(original.Model, request.Measures ?? throw new InvalidDataException("Missing measure families."));
                 if (request.Desktop)
                     Desktop.Run(directory, request, original, stop.Token, release);
                 else

@@ -6,8 +6,26 @@ impl Loader {
     pub(super) fn model(&mut self, root: &Object, level: Option<i32>) -> Model {
         let mut tables: Vec<_> = root.all("table").map(|t| self.table(t, level)).collect();
         tables.sort_by_cached_key(|t| self.table_order.get(&t.name).copied().unwrap_or(usize::MAX));
+        for perspective in root.all("perspective") {
+            for table in &mut tables {
+                if let Some(members) = perspective.find("perspectivetable", &table.name) {
+                    let all = members.flag("includeall");
+                    if all {
+                        table
+                            .include_all_perspectives
+                            .push(perspective.name.clone());
+                    }
+                    for measure in &mut table.measures {
+                        if all || members.find("perspectivemeasure", &measure.name).is_some() {
+                            measure.perspectives.push(perspective.name.clone());
+                        }
+                    }
+                }
+            }
+        }
         Model {
             files: core::mem::take(&mut self.files),
+            has_measure_families: false,
             name: root.name.clone(),
             source: root.source.clone(),
             culture: root.string("culture"),
@@ -79,6 +97,7 @@ impl Loader {
             default_detail_rows: t.definition("defaultdetailrowsdefinition"),
             columns,
             measures: t.all("measure").map(measure).collect(),
+            include_all_perspectives: Vec::new(),
             hierarchies: t
                 .all("hierarchy")
                 .map(|h| Hierarchy {
@@ -233,6 +252,8 @@ fn measure(m: &Object) -> Measure {
     Measure {
         name: m.name.clone(),
         source: m.source.clone(),
+        generated: None,
+        perspectives: Vec::new(),
         description: m.description(),
         is_hidden: m.flag("ishidden"),
         data_type: m.decoded("datatype"),

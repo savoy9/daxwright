@@ -1,4 +1,4 @@
-use crate::{USAGE, load};
+use crate::{USAGE, execution_model};
 use dax_contract::{CommandResult, profile::Cache};
 use dax_live::Target;
 use dax_profile::{Comparison, DEFAULT_BUDGET, Request};
@@ -136,7 +136,7 @@ pub fn run(
     {
         return Err(USAGE.into());
     }
-    let edits = edits.map(load).transpose()?;
+    let edits = edits.map(execution_model).transpose()?;
     let comparison = comparison.unwrap_or(Comparison::Single);
     let request = Request {
         query: query.as_deref().ok_or(USAGE)?,

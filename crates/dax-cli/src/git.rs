@@ -45,18 +45,37 @@ fn output(folder: &Path, args: &[&str]) -> Result<String, String> {
 
 pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
     let mut files = Vec::new();
-    read_files(
+    let mut recipe = None;
+    let prefix = output(folder, &["rev-parse", "--show-prefix"])?;
+    let recipe_path = if crate::is_definition(Path::new(prefix.trim_end())) {
+        format!("../{}", crate::FAMILIES)
+    } else {
+        crate::FAMILIES.to_owned()
+    };
+    read_paths(
         folder,
         revision,
+        &[".", &recipe_path],
         |path, regular| {
+            if path.starts_with("../") && path != recipe_path {
+                return Err(format!("Expected a regular file: {revision}:{recipe_path}"));
+            }
             if !regular {
                 return Err(format!("Expected a regular file: {revision}:{path}"));
             }
-            Ok(Path::new(path)
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl")))
+            Ok(path == recipe_path
+                || Path::new(path)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl")))
         },
-        |commit, path, text| files.push((format!("{commit}:{path}"), text)),
+        |commit, path, text| {
+            let entry = (format!("{commit}:{path}"), text);
+            if path == recipe_path {
+                recipe = Some(entry);
+            } else {
+                files.push(entry);
+            }
+        },
     )?;
     if files.is_empty() {
         return Err(format!(
@@ -64,11 +83,15 @@ pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
             folder.display()
         ));
     }
-    Ok(load_tmdl(
+    let source = load_tmdl(
         files
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
-    ))
+    );
+    Ok(match recipe {
+        Some((path, text)) => dax_semantics::families::compose(source, &path, &text),
+        None => source,
+    })
 }
 
 pub fn commit(folder: &Path, revision: &str) -> Result<String, String> {
@@ -88,11 +111,23 @@ pub fn read_files(
     folder: &Path,
     revision: &str,
     select: impl Fn(&str, bool) -> Result<bool, String>,
+    visit: impl FnMut(&str, &str, String),
+) -> Result<(), String> {
+    read_paths(folder, revision, &["."], select, visit)
+}
+
+fn read_paths(
+    folder: &Path,
+    revision: &str,
+    paths: &[&str],
+    select: impl Fn(&str, bool) -> Result<bool, String>,
     mut visit: impl FnMut(&str, &str, String),
 ) -> Result<(), String> {
     let id = commit(folder, revision)?;
     let commit = id.as_str();
-    let tree = output(folder, &["ls-tree", "-rz", commit, "--", "."])?;
+    let mut args = vec!["ls-tree", "-rz", commit, "--"];
+    args.extend_from_slice(paths);
+    let tree = output(folder, &args)?;
     let mut blobs = Vec::new();
     for entry in tree.split_terminator('\0') {
         let (header, path) = entry

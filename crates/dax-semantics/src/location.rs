@@ -5,6 +5,40 @@ use dax_model::{Model, Positions};
 
 pub fn locate_model(model: &Model, diagnostics: &mut [Diagnostic]) {
     for d in diagnostics {
+        if let Source::Model {
+            table: Some(table),
+            object,
+            property,
+        } = &d.span.source
+            && property == "measure.expression"
+            && let Some(measure) = model
+                .tables
+                .iter()
+                .find(|t| &t.name == table)
+                .and_then(|t| t.measures.iter().find(|m| &m.name == object))
+            && let (Some(origin), Some(at)) = (&measure.generated, &measure.source)
+        {
+            let position = model.files[&at.file].positions.at(at.bytes.start);
+            d.message = format!(
+                "{} / {} for base {}: {}",
+                origin.family,
+                dax_core::quote_bracketed_name(object),
+                dax_core::quote_bracketed_name(&origin.base),
+                d.message
+            );
+            d.location = Some(Box::new(Location {
+                line: position.line,
+                column: position.column,
+                object: Owner {
+                    kind: "measure".into(),
+                    table: Some(table.clone()),
+                    name: object.clone(),
+                },
+            }));
+            d.span = crate::file_span(at);
+            d.fix = None;
+            continue;
+        }
         let Source::Tmdl { path } = &d.span.source else {
             continue;
         };

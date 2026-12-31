@@ -50,6 +50,13 @@ pub struct Declaration {
 }
 
 impl FileIndex {
+    pub fn new(text: &str) -> Self {
+        Self {
+            positions: Positions::new(text),
+            owners: BTreeMap::new(),
+        }
+    }
+
     pub fn owner(&self, byte: usize) -> Option<&Declaration> {
         self.owners.range(..=byte).next_back()?.1.as_ref()
     }

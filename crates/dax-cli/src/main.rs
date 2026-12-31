@@ -635,6 +635,32 @@ fn load(folder: &Path) -> Result<Load, String> {
     optional_model(folder)?.ok_or_else(|| format!("No TMDL files in {}.", folder.display()))
 }
 
+const FAMILIES: &str = "measure-families.json";
+
+fn is_definition(folder: &Path) -> bool {
+    folder
+        .file_name()
+        .is_some_and(|name| name.eq_ignore_ascii_case("definition"))
+}
+
+fn execution_model(folder: &Path) -> Result<Load, String> {
+    let load = load(folder)?;
+    if let Some(d) = load
+        .diagnostics
+        .iter()
+        .find(|d| d.code == "invalid-measure-family")
+    {
+        let pos = load.model.files[&d.source.file]
+            .positions
+            .at(d.source.bytes.start);
+        return Err(format!(
+            "{}:{}:{}: {}",
+            d.source.file, pos.line, pos.column, d.message
+        ));
+    }
+    Ok(load)
+}
+
 fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
     let mut files = Vec::new();
     read_folder(folder, "tmdl", &mut files)
@@ -642,21 +668,28 @@ fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
     if files.is_empty() {
         return Ok(None);
     }
-    Ok(Some(load_tmdl(
+    let source = load_tmdl(
         files
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
-    )))
+    );
+    let path = model_root(folder)?.join(FAMILIES);
+    match read_text(&path) {
+        Ok(text) => Ok(Some(dax_semantics::families::compose(
+            source,
+            &path.to_string_lossy(),
+            &text,
+        ))),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Some(source)),
+        Err(e) => Err(format!("Cannot read {}: {e}", path.display())),
+    }
 }
 
 fn model_root(folder: &Path) -> Result<PathBuf, String> {
     let mut root = folder
         .canonicalize()
         .map_err(|e| format!("{}: {e}", folder.display()))?;
-    if root
-        .file_name()
-        .is_some_and(|name| name.eq_ignore_ascii_case("definition"))
-    {
+    if is_definition(&root) {
         root.pop();
     }
     Ok(root)

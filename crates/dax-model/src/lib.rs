@@ -45,6 +45,8 @@ pub struct Source {
 pub struct Model {
     /// Original file coordinates, without retaining unrelated source text.
     pub files: alloc::collections::BTreeMap<Arc<str>, Arc<FileIndex>>,
+    /// True even when the recipe no longer selects any bases.
+    pub has_measure_families: bool,
     pub name: String,
     pub source: Option<Source>,
     pub culture: Option<String>,
@@ -69,6 +71,8 @@ pub struct Table {
     pub default_detail_rows: Option<Expression>,
     pub columns: Vec<Column>,
     pub measures: Vec<Measure>,
+    /// These perspectives include new measures without explicit membership.
+    pub include_all_perspectives: Vec<String>,
     pub hierarchies: Vec<Hierarchy>,
     pub calendars: Vec<Calendar>,
     pub partitions: Vec<Partition>,
@@ -110,6 +114,8 @@ pub struct Column {
 pub struct Measure {
     pub name: String,
     pub source: Option<Source>,
+    pub generated: Option<MeasureOrigin>,
+    pub perspectives: Vec<String>,
     pub description: Option<String>,
     pub is_hidden: bool,
     pub data_type: Option<DataType>,
@@ -121,6 +127,12 @@ pub struct Measure {
     pub kpi_target: Option<Expression>,
     pub kpi_status: Option<Expression>,
     pub kpi_trend: Option<Expression>,
+}
+
+#[derive(Clone, Debug)]
+pub struct MeasureOrigin {
+    pub family: String,
+    pub base: String,
 }
 
 #[derive(Clone, Debug, Default)]

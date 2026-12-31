@@ -10,7 +10,8 @@ check `written`: existing diagnostics can remain after a write. Commit
    `daxwright impact model '[Total]' --queries app --suite suite.json`.
    Use `--format summary` for review, JSON for full lists. With MCP alone,
    inspect source and run the broader suite.
-2. For a rename, preview first (CLI only):
+2. With `measure-families.json`, rename in the recipe, source and callers
+   together. Otherwise preview first (CLI only):
    `daxwright rename model '[Total]' 'Net' --queries app --suite suite.json`.
    Review `queryOutputs` before adding `--write` to an `ok` plan. Check
    `written` even on `degraded`. Update suite JSON and app consumers separately.

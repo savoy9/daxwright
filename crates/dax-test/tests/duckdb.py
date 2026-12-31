@@ -100,6 +100,25 @@ def time_intelligence(root):
                                  "rows": tables[1]["rows"][1:3]}}}
     run(args([*safe, rank, page, *tagged, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
                                                 "01-31", "02-01", "02-29", table="Dates")]))
+    # Check the same hand-written caller, period calculation and budget
+    # variance against a recipe and independently written TMDL.
+    source = folder / "tables" / "Dates.tmdl"
+    original = source.read_text()
+    caller = original + "\n\tmeasure Result = [Days YTD] + [Days Variance]\n"
+    source.write_text(caller)
+    families = write(folder, "measure-families.json", {"families": [
+        {"name": "period", "bases": ["Days"], "variants": [
+            {"suffix": "YTD", "expression": "TOTALYTD(${base},'Dates Cal')"}]},
+        {"name": "budget", "bases": ["Days"], "variants": [
+            {"suffix": "Variance", "expression": "${base} - 1"}]}]})
+    cases = [hosted.case("combined", 'EVALUATE ROW("v",CALCULATE([Result],Dates[Mo]=202402))', 4)]
+    expanded, = run(args(cases))
+    Path(families).unlink()
+    source.write_text(caller + "\n\tmeasure 'Days YTD' = TOTALYTD([Days],'Dates Cal')\n"
+                              "\n\tmeasure 'Days Variance' = [Days] - 1\n")
+    written, = run(args(cases))
+    assert written["tests"]["cases"] == expanded["tests"]["cases"]
+    source.write_text(original)
     unsafe = [
         "COUNTROWS(DATESYTD('Dates Cal'))",
         "TOTALYTD([Days],'Dates Cal',Dates[Flag]=1)",

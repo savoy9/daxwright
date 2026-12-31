@@ -28,6 +28,16 @@ pub fn changes(before: &Model, current: &Model) -> Result<Vec<Change>, String> {
 
 fn properties(model: &Model) -> Result<BTreeMap<Object, Facts>, String> {
     let mut facts = facts::extract(model)?;
+    for table in &model.tables {
+        for measure in &table.measures {
+            for perspective in &measure.perspectives {
+                facts
+                    .entry(facts::path(&["measure", &table.name, &measure.name]))
+                    .or_default()
+                    .insert(facts::path(&["perspective", perspective]), "true".into());
+            }
+        }
+    }
     if let Some(preview) = &model.preview {
         if let Some(field) = preview.unreadable.first() {
             return Err(format!(
