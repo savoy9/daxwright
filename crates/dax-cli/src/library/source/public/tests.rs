@@ -1,0 +1,241 @@
+use super::*;
+use crate::library::run;
+use dax_contract::library::LibraryReport;
+use serde_json::json;
+use std::{fs, path::Path};
+
+const COMMIT: &str = "1234567890123456789012345678901234567890";
+const V1: &str = "function 'Lab.Double' = (x) => x * 2\n\tannotation DAXLIB_PackageId = Lab\n\tannotation DAXLIB_PackageVersion = 1.0.0\n";
+
+fn catalog() -> BTreeMap<String, String> {
+    let mut files = BTreeMap::new();
+    for v in ["1.0.0", "1.2.0", "1.10.0-beta", "1.10.0"] {
+        let root = format!("packages/l/lab/{v}");
+        files.insert(
+            format!("{root}/manifest.daxlib"),
+            json!({"id":"Lab","version":v}).to_string(),
+        );
+        files.insert(format!("{root}/lib/functions.tmdl"), V1.replace("1.0.0", v));
+    }
+    files.insert(
+        "packages/l/lab/1.0.0/README.md".into(),
+        "## License\n\nSynthetic notice\n## More\nNot part of the license".into(),
+    );
+    files.insert("packages/l/lab/1.2.0/LICENSE".into(), "New notice".into());
+    files.insert(
+        "packages/l/lab/1.0.0/tests/suite.json".into(),
+        "invalid".into(),
+    );
+    files
+}
+
+fn model() -> tempfile::TempDir {
+    let folder = tempfile::tempdir().unwrap();
+    fs::write(
+        folder.path().join("database.tmdl"),
+        "database Test\n\tcompatibilityLevel: 1702\n",
+    )
+    .unwrap();
+    folder
+}
+
+fn invoke(
+    folder: &Path,
+    args: &[&str],
+    files: Option<&BTreeMap<String, String>>,
+) -> Result<LibraryReport, String> {
+    let mut input = vec![args[0].to_owned(), folder.display().to_string()];
+    input.extend(args[1..].iter().map(|s| s.to_string()));
+    run(&input, |revision| {
+        assert_eq!(
+            revision,
+            if args.contains(&COMMIT) {
+                COMMIT
+            } else {
+                "main"
+            }
+        );
+        Ok(Source {
+            location: URL.into(),
+            commit: Some(COMMIT.into()),
+            files: Files::Git(files.expect("unexpected network access").clone()),
+        })
+    })
+}
+
+#[test]
+fn adopt_without_rewriting_then_update_preserving_lineage_and_check_offline_drift() {
+    let dir = model();
+    let model = dir.path();
+    let functions = model.join("functions.tmdl");
+    let original = V1
+        .replacen("\n", "\n\tlineageTag: deployed\n\n", 1)
+        .replace('\n', "\r\n");
+    fs::write(&functions, &original).unwrap();
+    let files = catalog();
+    let preview = invoke(model, &["install", "daxlib:lab@1.0.0"], Some(&files)).unwrap();
+    assert!(preview.changes.is_empty());
+    assert!(!model.join("daxwright.lock.json").exists());
+    let report = invoke(
+        model,
+        &["install", "daxlib:Lab@1.0.0", "--git", COMMIT, "--write"],
+        Some(&files),
+    )
+    .unwrap();
+    assert!(report.written, "{report:?}");
+    assert_eq!(fs::read_to_string(&functions).unwrap(), original);
+    let status = invoke(model, &["status"], None).unwrap();
+    let entry = &status.models[0].libraries["Lab"];
+    assert_eq!(entry.commit.as_deref(), Some(COMMIT));
+    assert_eq!(entry.license, "Synthetic notice");
+    assert_eq!(entry.source, URL);
+    assert_eq!(entry.daxlib_sha256.as_ref().unwrap().len(), 64);
+    assert!(status.models[0].updates.is_none());
+    let online = invoke(model, &["status", "--check-updates"], Some(&files)).unwrap();
+    assert_eq!(online.models[0].updates.as_ref().unwrap()["Lab"], "1.10.0");
+    let update = invoke(
+        model,
+        &["update", "daxlib:Lab@1.2.0", "--write"],
+        Some(&files),
+    )
+    .unwrap();
+    assert!(update.written, "{update:?}");
+    assert_eq!(update.proposed["Lab"].license, "New notice");
+    let installed = fs::read_to_string(&functions).unwrap();
+    assert!(installed.contains("lineageTag: deployed\r\n"));
+    assert!(installed.contains("DAXLIB_PackageVersion = 1.2.0"));
+    fs::write(&functions, installed.replace("* 2", "* 3")).unwrap();
+    let status = invoke(model, &["status"], None).unwrap();
+    assert_eq!(status.models[0].edited, ["Lab.Double"]);
+    assert!(invoke(model, &["update", "daxlib:Lab@1.10.0", "--write"], None).is_err());
+}
+
+#[test]
+fn refuse_lookalikes_changed_releases_and_broken_callers_before_writing() {
+    let dir = model();
+    let model = dir.path();
+    let functions = model.join("functions.tmdl");
+    let mut files = catalog();
+    let install = ["install", "daxlib:Lab@1.0.0", "--write"];
+    for local in [V1.replace("* 2", "* 3"), V1.replace("1.0.0", "1.1.0")] {
+        fs::write(&functions, &local).unwrap();
+        assert!(
+            invoke(model, &install, Some(&files))
+                .unwrap_err()
+                .contains("Cannot adopt")
+        );
+        assert_eq!(fs::read_to_string(&functions).unwrap(), local);
+    }
+    fs::remove_file(&functions).unwrap();
+    let path = "packages/l/lab/1.0.0/lib/functions.tmdl";
+    files.insert(path.into(), V1.replace("1.0.0", "2.0.0"));
+    assert!(
+        invoke(model, &install, Some(&files))
+            .unwrap_err()
+            .contains("annotations")
+    );
+    files.insert(path.into(), V1.into());
+    assert!(invoke(model, &install, Some(&files)).unwrap().written);
+    let before = fs::read_to_string(&functions).unwrap();
+    files.insert(path.into(), V1.replace("* 2", "* 3"));
+    assert!(
+        invoke(model, &["update", install[1], "--write"], Some(&files))
+            .unwrap_err()
+            .contains("fingerprint")
+    );
+    fs::write(
+        model.join("T.tmdl"),
+        "table T\n\tmeasure M = Lab.Double(2)\n",
+    )
+    .unwrap();
+    files.insert(
+        "packages/l/lab/1.2.0/lib/functions.tmdl".into(),
+        V1.replace("1.0.0", "1.2.0").replace("(x)", "(x,y)"),
+    );
+    let result = invoke(
+        model,
+        &["update", "daxlib:Lab@1.2.0", "--write"],
+        Some(&files),
+    )
+    .unwrap();
+    assert_eq!(result.outcome.exit_code(), 2);
+    assert!(!result.written);
+    assert_eq!(fs::read_to_string(&functions).unwrap(), before);
+}
+
+#[test]
+fn private_pins_require_explicit_fetch_and_constrain_transitive_public_updates() {
+    let dir = model();
+    let model = dir.path();
+    let private_dir = tempfile::tempdir().unwrap();
+    let bundle = private_dir.path();
+    fs::create_dir_all(bundle.join("lib")).unwrap();
+    fs::write(
+        bundle.join("manifest.daxlib"),
+        r#"{"id":"Private","version":"1","daxlibDependencies":{"Bridge":"1.0.0"}}"#,
+    )
+    .unwrap();
+    fs::write(
+        bundle.join("lib/functions.tmdl"),
+        "function Local = (x) => Bridge.Call(x)\n",
+    )
+    .unwrap();
+    let private = bundle.to_str().unwrap();
+    let mut files = catalog();
+    files.insert(
+        "packages/b/bridge/1.0.0/manifest.daxlib".into(),
+        r#"{"id":"Bridge","version":"1.0.0","dependencies":[{"id":"Lab","version":"1.0.0"}]}"#
+            .into(),
+    );
+    files.insert(
+        "packages/b/bridge/1.0.0/lib/functions.tmdl".into(),
+        V1.replace("Lab.Double", "Bridge.Call")
+            .replace("= Lab", "= Bridge")
+            .replace("x * 2", "Lab.Double(x)"),
+    );
+    assert!(
+        invoke(model, &["install", private], None)
+            .unwrap_err()
+            .contains("--daxlib")
+    );
+    let install = invoke(
+        model,
+        &["install", private, "--daxlib", COMMIT, "--write"],
+        Some(&files),
+    )
+    .unwrap();
+    assert!(install.written, "{install:?}");
+    assert_eq!(install.proposed["Bridge"].dependencies["Lab"], "1.0.0");
+    assert_eq!(install.proposed["Private"].dependencies["Bridge"], "1.0.0");
+    assert_eq!(install.proposed["Bridge"].license, "unknown");
+    assert!(
+        !invoke(model, &["update", private, "--write"], None)
+            .unwrap()
+            .written
+    );
+    let error = invoke(
+        model,
+        &["update", "daxlib:Lab@1.2.0", "--write"],
+        Some(&files),
+    )
+    .unwrap_err();
+    assert!(
+        error.contains("Bridge requires Lab version 1.0.0"),
+        "{error}"
+    );
+    fs::write(
+        bundle.join("manifest.daxlib"),
+        r#"{"id":"Private","version":"2","daxlibDependencies":{"Bridge":"1.0.0","Lab":"1.2.0"}}"#,
+    )
+    .unwrap();
+    let conflict = invoke(
+        model,
+        &["update", private, "--daxlib", "main"],
+        Some(&files),
+    )
+    .unwrap_err();
+    assert!(
+        conflict.contains("Conflicting DAX Lib versions"),
+        "{conflict}"
+    );
+}

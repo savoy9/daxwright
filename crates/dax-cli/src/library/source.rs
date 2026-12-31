@@ -1,3 +1,5 @@
+pub(super) mod public;
+
 use crate::{TEMPLATES, git, read_text};
 use serde::Deserialize;
 use std::{
@@ -12,6 +14,13 @@ pub(super) struct Manifest {
     pub version: String,
     #[serde(default)]
     pub dependencies: BTreeMap<String, String>,
+    #[serde(default, rename = "daxlibDependencies")]
+    pub public: BTreeMap<String, String>,
+}
+
+pub(super) struct Release {
+    pub commit: String,
+    pub digest: String,
 }
 
 pub(super) struct Package {
@@ -20,6 +29,7 @@ pub(super) struct Package {
     pub templates: BTreeMap<String, String>,
     pub license: Option<String>,
     pub prefix: String,
+    pub release: Option<Release>,
 }
 
 pub(super) struct Source {
@@ -65,7 +75,12 @@ fn fetch(url: &str, revision: &str) -> Result<tempfile::TempDir, String> {
     ] {
         let result = git::git(repo.path())
             .env("GIT_ALLOW_PROTOCOL", "https")
-            .args(["-c", "core.hooksPath=disabled-hooks"])
+            .args([
+                "-c",
+                "core.hooksPath=disabled-hooks",
+                "-c",
+                "fetch.fsckObjects=true",
+            ])
             .args(args)
             .output()
             .map_err(|e| format!("git: {e}"))?;
@@ -189,6 +204,16 @@ impl Source {
                 if !valid_id(id) {
                     return Err(format!("{path}: invalid private dependency id."));
                 }
+                for (id, version) in &manifest.public {
+                    public::request(&format!("{id}@{version}"))?;
+                    if manifest
+                        .dependencies
+                        .keys()
+                        .any(|dep| dep.eq_ignore_ascii_case(id))
+                    {
+                        return Err(format!("{path}: {id} is both private and public."));
+                    }
+                }
                 if let Some(previous) = versions.insert(id.to_lowercase(), version.clone()) {
                     if previous != *version {
                         return Err(format!(
@@ -224,6 +249,7 @@ impl Source {
                     .collect(),
                 license,
                 prefix,
+                release: None,
             });
         }
         Ok(result)

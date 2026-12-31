@@ -1994,6 +1994,16 @@
           "items": {
             "type": "string"
           }
+        },
+        "updates": {
+          "description": "Newer public versions by package ID. Absent when not checked.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false,
@@ -2781,6 +2791,13 @@
       "type": "object",
       "properties": {
         "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "daxlibSha256": {
+          "description": "SHA-256 of the DAX Lib release inputs, independent of model lineage.",
           "type": [
             "string",
             "null"

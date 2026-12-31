@@ -1,4 +1,4 @@
-//! Private library inventory and proposed file changes.
+//! Library inventory and proposed file changes.
 use crate::{
     Diagnostic, Outcome, TestReport,
     impact::{Analysis, Change},
@@ -36,6 +36,9 @@ pub struct Inventory {
     pub missing: Vec<String>,
     pub lock_present: bool,
     pub untracked: Vec<String>,
+    /// Newer public versions by package ID. Absent when not checked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updates: Option<BTreeMap<String, String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -46,6 +49,13 @@ pub struct Package {
     pub version: String,
     pub dependencies: BTreeMap<String, String>,
     pub license: String,
+    /// SHA-256 of the DAX Lib release inputs, independent of model lineage.
+    #[serde(
+        default,
+        rename = "daxlibSha256",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub daxlib_sha256: Option<String>,
     /// SHA-256 of each declaration with LF line endings.
     pub functions: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
