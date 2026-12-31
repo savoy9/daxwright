@@ -801,9 +801,10 @@ Use TMDL or `.dax` files, not inline DAX, BIM or VPAX.
 Only checked column and measure qualifications, unused variables and
 configured comment removals can change. A `lint-ignore` comment protects
 the whole expression or query file from fixes. A deleted variable absorbs
-edits inside it. If all variables are unused, a second run may be needed
-to remove the last `VAR` and `RETURN` together. `skipped` explains deferred
-edits and expressions or queries whose combined fixes didn't verify.
+edits inside it. If all variables in a top-level model expression are unused,
+a second run can remove the last `VAR` and `RETURN` together. Review the
+last declaration in a `DEFINE` section or nested scope manually. `skipped`
+explains deferred edits and expressions or queries whose fixes didn't verify.
 An existing error in untouched DAX doesn't block other fixes. Conflicting
 spans, a failed reload, changed owners or stale files stop the whole write.
 Patterns and changes that could affect

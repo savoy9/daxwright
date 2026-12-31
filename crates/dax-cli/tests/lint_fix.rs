@@ -263,6 +263,29 @@ fn keep_one_unused_declaration_until_return_can_be_removed_safely() {
 }
 
 #[test]
+fn keep_the_last_definition_and_nested_var_without_suggesting_a_retry() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let path = root.join("query.dax");
+    for text in [
+        "DEFINE VAR a = 1 VAR b = 2 EVALUATE {3}",
+        "EVALUATE {2 * (VAR a = 1 VAR b = 2 RETURN 3)}",
+    ] {
+        fs::write(&path, text).unwrap();
+        let args = ["query.dax", "--fix", "--write"];
+        let report = run(root, &args, 0);
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            text.replace("VAR a = 1", ""),
+            "{report}"
+        );
+        let reason = report["skipped"][0]["reason"].as_str().unwrap();
+        assert!(!reason.contains("--fix"), "{reason}");
+        assert_eq!(run(root, &args, 0)["written"], false);
+    }
+}
+
+#[test]
 fn late_write_failures_leave_all_files_intact() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();

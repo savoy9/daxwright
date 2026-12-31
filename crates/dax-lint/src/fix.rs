@@ -274,7 +274,7 @@ fn reject(
                     path: path.into(),
                     start: last.start,
                     end: last.end,
-                    reason: "Kept the final VAR to preserve its scope. Run --fix again.".into(),
+                    reason: "Kept the final VAR to preserve its scope.".into(),
                 });
             }
         }
@@ -295,6 +295,21 @@ fn verify(
     (before, original, a): (&Bindings, &str, Option<&Expression>),
     (after, edited, b): (&Bindings, &str, Option<&Expression>),
 ) -> Result<(), String> {
+    // The parser accepts an empty DEFINE, but a query needs a definition there.
+    let tree = &after.syntax;
+    if b.is_none()
+        && let Some(root) = tree.root()
+        && tree
+            .children(root)
+            .iter()
+            .filter_map(|c| c.node())
+            .any(|id| {
+                tree.nodes[id.index()].kind == NodeKind::DefineSection
+                    && tree.declarations(id).next().is_none()
+            })
+    {
+        return Err("Lint fixes would leave an empty DEFINE.".into());
+    }
     // A TMDL span includes indentation, CRLFs and doubled quotes that aren't
     // in the parsed DAX. Translate both declaration offsets to file bytes.
     let offset = |expr: Option<&Expression>, i: u32| {
