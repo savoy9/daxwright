@@ -20,6 +20,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Format model DAX, queries and expressions offline](#format-dax) | `format` | No |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Trace change impact](#trace-change-impact) | `impact` | No |
+| [Rename an object](#rename-an-object) | `rename` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
@@ -657,6 +658,52 @@ each side's `notAnalysed` for locations and reasons. Known references in a
 partially bound body still count. An unreadable folder or incomplete TMDL
 refuses the analysis (exit 2); no missing match means "unaffected" in
 either case.
+
+## Rename an object
+
+`rename` previews edits by default. Use the same [object selectors as
+impact](#trace-change-impact) for a measure, column, table or model function.
+Pass the **new name** as one argument without DAX brackets or TMDL quotes.
+
+```powershell
+daxwright rename .\definition 'Sales[Qty]' 'Units sold' --queries .\app --suite .\cases.json
+daxwright rename .\definition 'Sales[Qty]' 'Units sold' --queries .\app --suite .\cases.json --write
+daxwright rename .\definition '[Revenue]' 'Net revenue'
+daxwright rename .\definition table:Sales 'Order lines'
+daxwright rename .\definition function:Lab.Twice Lab.DoubleIt
+```
+
+`edits` gives the path, original spelling, replacement and half-open UTF-8
+byte offsets (`start`, `end`) in the original, including any BOM. For example,
+`column Qty` becomes `column 'Units sold'` and `Sales[Qty]` becomes
+`Sales[Units sold]`. `sourceColumn: Qty` stays as it was. File names,
+captions, comments, string literals and unrelated whitespace stay unchanged.
+The command updates bound DAX, partial declarations, `ref` order, relationship
+endpoints, permissions, hierarchy and calendar columns, sorting, grouping,
+variations, perspectives and translation targets. It never connects to Power BI.
+
+Repeat `--queries` for each folder to search recursively. Check `queryOutputs`
+**before writing**: an inherited `Sales[Qty]` header can disappear and
+`Sales[Units sold]` appear. As in `impact`, these are exact names per result
+set, not inferred pairs. Unknown headers give `degraded` (exit 1); `--write`
+still applies binding-checked edits. No aliases are added. Reports, app code
+and other query folders are outside the edit. Repeat `--suite` to find
+`suggestedTests` by suite and case ID. Review direct inputs, including filters,
+and assertions that use old headers. Suite JSON is **not** edited; a `queryFile`
+is edited only within a supplied query folder (`changedFile`).
+
+Missing or ambiguous names, collisions, incomplete binding in any supplied
+input and unsafe metadata references (such as an inherited calculated-table
+source header) refuse the rename. A query-local declaration that would
+start overriding the new name, or an existing override that could stop
+applying through a model dependency, also blocks the edit. Before writing,
+the command reloads the candidate and checks every binding, including
+query-local names. `--write`
+recomputes the plan and checks the files against what it read. On a write
+failure it rolls back earlier replacements or names any files it couldn't
+restore. This isn't crash recovery. Check `written` and `scope`. Binding
+doesn't guarantee unchanged values: for example, `NAMEOF` can return the new
+name. Rerun the affected tests or use `equiv` on representative contexts.
 
 ## Run DAX
 

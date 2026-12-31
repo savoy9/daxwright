@@ -3,6 +3,9 @@
   "title": "Daxwright",
   "anyOf": [
     {
+      "$ref": "#/$defs/RenameReport"
+    },
+    {
       "$ref": "#/$defs/ImpactReport"
     },
     {
@@ -2283,6 +2286,174 @@
         "span",
         "via"
       ]
+    },
+    "RenameEdit": {
+      "description": "Half-open UTF-8 byte offsets in the original file, including any BOM.",
+      "type": "object",
+      "properties": {
+        "end": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "original": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "replacement": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "start",
+        "end",
+        "original",
+        "replacement"
+      ]
+    },
+    "RenameReport": {
+      "description": "Only engine commands include `engine`. A refusal never carries values.",
+      "type": "object",
+      "properties": {
+        "edits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RenameEdit"
+          }
+        },
+        "newName": {
+          "type": "string"
+        },
+        "queryFiles": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "queryOutputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueryOutput"
+          }
+        },
+        "scope": {
+          "type": "string"
+        },
+        "selected": {
+          "$ref": "#/$defs/Object"
+        },
+        "suggestedTests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SuggestedTest"
+          }
+        },
+        "testSuites": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "written": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "scope",
+        "written",
+        "selected",
+        "newName",
+        "edits",
+        "queryFiles",
+        "queryOutputs",
+        "testSuites",
+        "suggestedTests"
+      ],
+      "unevaluatedProperties": false
     },
     "ReplayText": {
       "type": "object",

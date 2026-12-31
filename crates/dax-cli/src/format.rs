@@ -1,20 +1,18 @@
 mod dax;
 mod tmdl;
 
-use crate::{config, git, read_dax, read_folder, read_text, visit_files};
+use crate::{config, git, read_dax, read_folder, read_text, replace, visit_files};
 use dax::Formatter;
 use dax_core::SourceKind;
 use dax_format::FormatOptions;
 use serde::Deserialize;
 use std::{
     collections::{HashMap, HashSet},
-    fs,
     io::{self, Write},
     num::NonZeroUsize,
     path::{Path, PathBuf},
     process::ExitCode,
 };
-use tempfile::NamedTempFile;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -346,20 +344,4 @@ fn process(
         replace(file, &text, &output).map_err(|e| e.to_string())?;
     }
     Ok(false)
-}
-
-fn replace(path: &Path, original: &str, output: &str) -> io::Result<()> {
-    let permissions = fs::metadata(path)?.permissions();
-    if permissions.readonly() {
-        return Err(io::Error::other("File is read-only."));
-    }
-    let mut temp = NamedTempFile::new_in(path.parent().unwrap())?;
-    temp.write_all(output.as_bytes())?;
-    temp.as_file().set_permissions(permissions)?;
-    temp.as_file().sync_all()?;
-    if read_text(path)? != original {
-        return Err(io::Error::other("File changed during formatting."));
-    }
-    temp.persist(path)?;
-    Ok(())
 }

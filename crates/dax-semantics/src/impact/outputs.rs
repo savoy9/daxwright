@@ -4,7 +4,7 @@ use dax_contract::impact::{HeaderChange, QueryOutput};
 use std::collections::BTreeMap;
 
 /// One entry per EVALUATE, or no entries if even the statement count is unknown.
-pub struct QueryShape(Vec<Option<Vec<String>>>);
+pub struct QueryShape(pub(crate) Vec<Option<Vec<String>>>);
 
 impl ReferenceIndex<'_> {
     pub fn add_query_with_outputs(&mut self, path: &str, text: &str) -> QueryShape {
