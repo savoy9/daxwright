@@ -1,12 +1,12 @@
 # CLI and MCP reference
 
-[Install Daxwright 0.3.0](../README.md#install-and-try-it-offline) for the
-CLI and all ten MCP tools. Run `daxwright --help` for all commands or
+[Install Daxwright 0.4.0](../README.md#install-and-try-it-offline) for the
+CLI and all eleven MCP tools. Run `daxwright --help` for all commands or
 `daxwright <command> --help` for its flags. These PowerShell examples use the synthetic DispatchLab model;
 replace the sample port or workspace and model with your own target.
 
-**[Upgrading](../README.md#upgrade-from-020-or-01x)?** Update the
-executable path in `.mcp.json` and [check limits and JSON readers](releases/v0.3.0.md#changes-for-callers).
+**[Upgrading](../README.md#upgrade-to-040)?** Update the
+executable path in `.mcp.json` and [check exit codes and JSON readers](releases/v0.4.0.md#changes-for-callers).
 For offline use, start the server with
 `daxwright mcp --offline <TMDL folder|model.bim|model.vpax>` or `daxwright mcp --offline schema.json`.
 Allowing only `check` and `lookup`
@@ -20,13 +20,14 @@ in your client no longer prevents `check` from reading live metadata.
 | [Format model DAX, queries and expressions offline](#format-dax) | `format` | No |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Use the language server in an editor](#use-the-language-server-in-an-editor) | `lsp` | No |
-| [Trace change impact](#trace-change-impact) | `impact` | Yes (from source) |
+| [Trace change impact](#trace-change-impact) | `impact` | Yes |
 | [Rename an object](#rename-an-object) | `rename` | No |
 | [Stage measure families as TMDL](#stage-measure-families-as-tmdl) | `generate` | No |
 | [Share private functions](#share-private-functions) | `library` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
 | [Find gaps in measure tests](#find-gaps-in-measure-tests) | `mutate` | No |
+| [Search for a counterexample](#search-for-a-counterexample) | `counterexample` | No |
 | [Make a shape recipe from a VPAX](#make-a-shape-recipe) | `fixture generate` | No |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
 | [Compare two versions](#compare-a-rewrite) | `equiv` | Yes |
@@ -332,7 +333,8 @@ belongs to the file. Use `span`, not these display coordinates, for edits.
 In a query's `DEFINE` section, qualify `MEASURE` and `COLUMN` names with a
 table, e.g. `MEASURE Dispatch[Eligible Units] = 1` (`DAXP1207`). Use a bare
 or single-quoted name for `TABLE` (`DAXP1208`) and an identifier or dotted
-name for `FUNCTION` (`DAXP1209`).
+name for `FUNCTION` (`DAXP1209`). Don't start a segment with a digit.
+Only calls to `T.INV.2T` and `T.DIST.2T` allow that spelling.
 
 For example, `daxwright check $model --expression 'VAR x=1 ABS(x)'` used
 to report both `DAXP1080` (missing `RETURN`) and `DAXP1005` (skipped
@@ -572,7 +574,7 @@ daxwright format --expression 'sum(T[C])+1'
 The last command prints `SUM ( T[C] ) + 1`. Use `--expression -` for an
 expression on standard input, `--query <DAX>` for query text or `--query -`
 as a synonym for `-`. No model, parameter values or engine are required.
-The [DaxParse formatter](https://github.com/savoy9/DaxParse-RS/blob/v0.5.0/docs/format.md)
+The [DaxParse formatter](https://github.com/savoy9/DaxParse-RS/blob/v0.6.2/docs/format.md)
 changes spacing, line breaks and keyword and known function casing. It
 keeps comments and `@name` parameters, reparses its output and checks the
 tokens before returning text. This is not a semantic check or a lint fix.
@@ -864,7 +866,7 @@ for multiline DAX.
 
 ## Use the language server in an editor
 
-[Build from source](../README.md#build-from-source) and put `daxwright` on
+[Install Daxwright](../README.md#install-and-try-it-offline) and put `daxwright` on
 `PATH`. Have the editor start one process per model or app over standard
 input and output. The server never signs in, connects to Power BI or
 executes DAX.
@@ -971,7 +973,8 @@ instead of DAX. Lookup does not return M or SQL partition expressions.
 
 ## Trace change impact
 
-`impact` is CLI only.
+Use the CLI or [MCP `impact`](#register-the-mcp-server). Use the CLI for
+Markdown summaries, `--reports`, `--stats` and `--max-growth-bytes`.
 No sign-in, model connection or app configuration is needed.
 
 ```powershell
@@ -1959,7 +1962,7 @@ exposes only `check` with `query` or `queryFile` and optional `parameters`
 against the [saved schema](#check-app-queries-without-signing-in).
 Both modes reread their input on each call.
 
-**File inputs, Rayfin and `impact` require a build from source.** Start with
+For file inputs, Rayfin or `impact`, start with
 `daxwright mcp --offline definition --root app`, `daxwright mcp --offline schema.json --root app`
 or `daxwright mcp --root app` for live queries. Choose a trusted folder and
 don't let other processes replace its directories while the server runs.

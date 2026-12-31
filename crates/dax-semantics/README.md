@@ -33,7 +33,7 @@ for body in dax_semantics::bind_model(&model) {
 Use `bind_expression(&model, text)` for standalone DAX, `bind_query(&model,
 text)` for a whole query, or `bind(&model, text, kind, table)` for an edit
 in the same `SourceKind` and home table as a model body. The result owns the
-`dax-core` tree. Walk `bindings.syntax.references(text)` with the **same text**
+`daxparse-core` tree. Walk `bindings.syntax.references(text)` with the **same text**
 and call `bindings.target(reference.node)`. A qualified name, its member
 and its qualifier are individually addressable. Local targets point into
 that tree, not another parse. A `DEFINE` measure overrides the model measure
@@ -121,7 +121,7 @@ resolved 149 more references across `pql-directquery` and `pql-testing`.
 from model definitions. `Input::Expression(text)` checks a standalone expression.
 All three return the same `dax_contract::CommandResult` without I/O.
 Parser codes pass through; recovered bodies do not produce binding errors,
-type errors or dependency edges. `check` uses `dax-editor` to explain syntax
+type errors or dependency edges. `check` uses `daxparse-editor` to explain syntax
 errors and group only diagnostics linked by parser recovery. Two missing
 closers at the same byte remain separate. A [verified insertion](../../docs/commands.md#check-dax)
 sets `fix.replacement` and moves the span to the insertion point in the
@@ -132,7 +132,7 @@ that work linear in source size, only the first 32 raw diagnostics per body
 get editor assistance. If more remain, `truncated` is true and the rest
 keep their original codes, messages and spans without grouping or fixes.
 
-In a query `DEFINE` section, [dax-core v0.5.0](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.5.0)
+In a query `DEFINE` section, [daxparse-core v0.6.2](https://github.com/savoy9/DaxParse-RS/releases/tag/v0.6.2)
 reports invalid declaration names at the target:
 
 - `DAXP1207`: `MEASURE` and `COLUMN` require `Table[Name]` or `'Table'[Name]`.

@@ -258,25 +258,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "dax-analysis"
-version = "0.5.0"
-source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
-dependencies = [
- "dax-core 0.5.0",
- "xxhash-rust",
-]
-
-[[package]]
 name = "dax-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "command-group",
  "ctrlc",
  "dax-contract",
- "dax-core 0.5.0",
  "dax-debug",
- "dax-format",
  "dax-interact-core",
  "dax-lint",
  "dax-live",
@@ -285,6 +274,8 @@ dependencies = [
  "dax-semantics",
  "dax-test",
  "dax-tmdl",
+ "daxparse-core",
+ "daxparse-format",
  "libc",
  "lsp-server",
  "percent-encoding",
@@ -301,7 +292,7 @@ dependencies = [
 
 [[package]]
 name = "dax-contract"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "regex",
  "schemars",
@@ -316,37 +307,15 @@ version = "0.4.0"
 source = "git+https://github.com/savoy9/DaxParse-RS.git?tag=v0.4.0#ebf735f964317998a4ec0f13e13ebc89a6d09a78"
 
 [[package]]
-name = "dax-core"
-version = "0.5.0"
-source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
-
-[[package]]
 name = "dax-debug"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "dax-contract",
- "dax-core 0.5.0",
  "dax-live",
  "dax-model",
  "dax-semantics",
  "dax-test",
-]
-
-[[package]]
-name = "dax-editor"
-version = "0.5.0"
-source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
-dependencies = [
- "dax-analysis",
- "dax-core 0.5.0",
-]
-
-[[package]]
-name = "dax-format"
-version = "0.5.0"
-source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.5.0#0af52174dd4f9b4c0ce278f50dfb1447fb20b4a8"
-dependencies = [
- "dax-core 0.5.0",
+ "daxparse-core",
 ]
 
 [[package]]
@@ -355,7 +324,7 @@ version = "0.1.0"
 source = "git+https://github.com/savoy9/dax-interact?rev=bf51c4589d046e4b22a952eab0ec92b4cee17ef8#bf51c4589d046e4b22a952eab0ec92b4cee17ef8"
 dependencies = [
  "chrono",
- "dax-core 0.4.0",
+ "dax-core",
  "glob",
  "indexmap",
  "serde",
@@ -366,28 +335,28 @@ dependencies = [
 
 [[package]]
 name = "dax-lint"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
- "dax-analysis",
  "dax-contract",
- "dax-core 0.5.0",
  "dax-model",
  "dax-semantics",
+ "daxparse-analysis",
+ "daxparse-core",
  "serde",
  "serde_yaml_ng",
 ]
 
 [[package]]
 name = "dax-live"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "command-group",
- "dax-analysis",
  "dax-contract",
- "dax-core 0.5.0",
  "dax-model",
  "dax-semantics",
+ "daxparse-analysis",
+ "daxparse-core",
  "rust_decimal",
  "serde",
  "serde_json",
@@ -396,7 +365,7 @@ dependencies = [
 
 [[package]]
 name = "dax-model"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "dax-tmdl",
  "serde",
@@ -406,42 +375,42 @@ dependencies = [
 
 [[package]]
 name = "dax-profile"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "dax-contract",
- "dax-core 0.5.0",
  "dax-live",
  "dax-model",
  "dax-semantics",
  "dax-test",
+ "daxparse-core",
  "serde_json",
  "xmla-rs",
 ]
 
 [[package]]
 name = "dax-semantics"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "dax-contract",
- "dax-core 0.5.0",
- "dax-editor",
  "dax-model",
  "dax-tmdl",
+ "daxparse-core",
+ "daxparse-editor",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "dax-test"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "command-group",
  "dax-contract",
- "dax-core 0.5.0",
  "dax-live",
  "dax-model",
  "dax-semantics",
+ "daxparse-core",
  "regex",
  "serde",
  "serde_json",
@@ -450,11 +419,42 @@ dependencies = [
 
 [[package]]
 name = "dax-tmdl"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "daxparse-analysis"
+version = "0.6.2"
+source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.6.2#b9dbbdcf634c7325a6e667cbcea7f766f0d04c68"
+dependencies = [
+ "daxparse-core",
+ "xxhash-rust",
+]
+
+[[package]]
+name = "daxparse-core"
+version = "0.6.2"
+source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.6.2#b9dbbdcf634c7325a6e667cbcea7f766f0d04c68"
+
+[[package]]
+name = "daxparse-editor"
+version = "0.6.2"
+source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.6.2#b9dbbdcf634c7325a6e667cbcea7f766f0d04c68"
+dependencies = [
+ "daxparse-analysis",
+ "daxparse-core",
+]
+
+[[package]]
+name = "daxparse-format"
+version = "0.6.2"
+source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.6.2#b9dbbdcf634c7325a6e667cbcea7f766f0d04c68"
+dependencies = [
+ "daxparse-core",
 ]
 
 [[package]]
