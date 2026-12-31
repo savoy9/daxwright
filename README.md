@@ -5,7 +5,8 @@ for agentic development in Power BI.
 
 **[0.3.0 alpha](docs/releases/v0.3.0.md).** Commands and JSON formats may
 change. [Install the Windows x64 ZIP or build from source](#install-and-try-it-offline),
-then [connect your agent to your model](#register-the-mcp-server).
+then [install the agent skill](#install-the-agent-skill) or
+[connect your agent to your model](#register-the-mcp-server).
 Power BI Desktop on Windows or the Power BI service supplies model values.
 Synthetic tests can also run locally on DuckDB.
 With Read and Build, use XMLA to run queries and test their results. When
@@ -196,6 +197,22 @@ sign in with the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure
 (`az login`) and replace `--desktop $port` with
 [`--service` plus the workspace URL and model name](docs/commands.md#run-dax).
 **Keep query results, definitions and replay DAX out of logs, commits and issues.**
+
+## Install the agent skill
+
+The [Daxwright skill](skills/daxwright/SKILL.md) tells an agent which tools
+to use in your model or Rayfin app repository. It works with the CLI, the
+[MCP server](#register-the-mcp-server) or both. It doesn't install either.
+
+Copy the **`skills/daxwright` folder** from this checkout (or the next
+Windows ZIP, not 0.3.0) into `.agents/skills/` at the root of your project.
+The resulting path is `.agents/skills/daxwright/SKILL.md`. For personal
+use across projects, copy it to `~/.agents/skills/daxwright/` instead.
+See the supported locations for [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills)
+and [Codex](https://developers.openai.com/codex/skills/).
+
+Start a new agent session in the project and try: **Use the daxwright skill
+to find which queries and tests a measure change could affect before editing.**
 
 ## Register the MCP server
 

@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - tools/package-windows.py
+      - skills/daxwright/**
       - Cargo.toml
       - Cargo.lock
       - crates/*/Cargo.toml

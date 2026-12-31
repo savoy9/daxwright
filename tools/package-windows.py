@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -11,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 TARGET = "x86_64-pc-windows-msvc"
 SAMPLE = "benchmarks/agent-eval/DispatchLab.SemanticModel/definition"
+SKILL = "skills/daxwright/SKILL.md"
 NOTICES = ("license", "licence", "copying", "copyright", "notice", "third-party-notices", "unlicense")
 
 
@@ -46,6 +48,20 @@ def notices(archive, packages):
             archive.write(path, f"licenses/{name}-{package['version']}/{path.relative_to(root).as_posix()}")
 
 
+def check_skill(skill, help_text):
+    def flags(text):
+        return set(re.findall(r"--\w[\w-]*", text)) - {"--help"}
+
+    forms = re.findall(r"daxwright (\w+) (.*)", help_text)
+    unknown = flags(skill) - flags(help_text)
+    if unknown:
+        raise RuntimeError(f"Unknown flags in skill: {unknown}")
+    for example in re.findall(r"`daxwright (\w[^`]*)`", skill):
+        command = example.split()[0]
+        if not any(command == name and flags(example) <= flags(args) for name, args in forms):
+            raise RuntimeError(f"No matching CLI usage for skill example: {example}")
+
+
 def smoke_test(archive, version):
     with tempfile.TemporaryDirectory() as folder:
         archive.extractall(folder)
@@ -58,6 +74,10 @@ def smoke_test(archive, version):
 
         if run("--version").strip() != f"daxwright {version}":
             raise RuntimeError("Executable version does not match dax-cli")
+        skill = Path(folder, SKILL).read_text(encoding="utf-8")
+        if not skill.startswith("---\nname: daxwright\ndescription: "):
+            raise RuntimeError("Missing Daxwright skill metadata")
+        check_skill(skill, run("--help"))
         if json.loads(run("check", SAMPLE))["status"] != "ok":
             raise RuntimeError("Offline check failed")
         report = json.loads(run("match", "-", stdin="EVALUATE {1}"))
@@ -107,6 +127,7 @@ def main():
     # Cargo can normalize crate timestamps to the Unix epoch, before ZIP's 1980 minimum.
     with ZipFile(output, "w", compression=ZIP_DEFLATED, strict_timestamps=False) as archive:
         archive.write(target / TARGET / "release/daxwright.exe", "daxwright.exe")
+        archive.write(SKILL)
         notices(archive, packages)
         sample = subprocess.check_output(
             ["git", "ls-files", "benchmarks/agent-eval/DispatchLab.*"], text=True
