@@ -61,8 +61,8 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [
        daxwright fixture deploy <recipe.json> --workspace <workspace URL> [--rebuild]
        daxwright fixture list --workspace <workspace URL>
        daxwright fixture remove <key> --workspace <workspace URL>
-       daxwright mcp [folder]
-       daxwright mcp --offline <TMDL folder|model.bim|model.vpax|schema.json>
+       daxwright mcp [folder] [--root <app folder>]
+       daxwright mcp --offline <TMDL folder|model.bim|model.vpax|schema.json> [--root <app folder>]
        daxwright lsp <TMDL folder> [--queries <folder>]
        daxwright lsp --project
        daxwright --version";
@@ -264,6 +264,12 @@ fn main() -> ExitCode {
     if let [command, options @ ..] = args.as_slice()
         && command == "mcp"
     {
+        let (options, root) = match options {
+            [rest @ .., flag, root] if flag == "--root" && !root.starts_with("--") => {
+                (rest, Some(Path::new(root)))
+            }
+            _ => (options, None),
+        };
         let (folder, offline) = match options {
             [] => (None, false),
             [folder] if !folder.starts_with("--") => (Some(Path::new(folder)), false),
@@ -277,7 +283,7 @@ fn main() -> ExitCode {
         };
         // A panic payload could contain private DAX or engine data.
         std::panic::set_hook(Box::new(|_| eprintln!("MCP internal error.")));
-        return match mcp::serve(folder, offline) {
+        return match mcp::serve(folder, offline, root) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("MCP stdio: {error}");

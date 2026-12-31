@@ -105,13 +105,16 @@ fn offline_schema_only_advertises_and_accepts_query_checks() {
     );
     let tools = replies[0]["result"]["tools"].as_array().unwrap();
     assert_eq!(tools.len(), 1);
-    assert_eq!(tools[0]["inputSchema"]["required"], json!(["query"]));
+    assert_eq!(
+        tools[0]["inputSchema"]["properties"]["queryFile"]["type"],
+        "string"
+    );
     assert_eq!(
         tools[0]["inputSchema"]["properties"]
             .as_object()
             .unwrap()
             .len(),
-        2
+        3
     );
     let result = &replies[1]["result"]["structuredContent"];
     assert_eq!(result["status"], "degraded");
@@ -151,7 +154,7 @@ fn offline_mode_limits_both_discovery_and_invocation() {
         ],
     );
     let tools = replies[0]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 2);
+    assert_eq!(tools.len(), 3);
     assert!(
         tools
             .iter()
@@ -345,6 +348,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
     let names = [
         "check",
         "lookup",
+        "impact",
         "run",
         "test",
         "equiv",
@@ -366,7 +370,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         assert_eq!(schema["type"], "object");
         assert_eq!(schema["additionalProperties"], false);
         assert!(!schema.to_string().contains("\"$ref\""));
-        let live = name != "lookup";
+        let live = !matches!(name, "lookup" | "impact");
         assert_eq!(
             tool["annotations"],
             json!({"readOnlyHint":!matches!(name,"profile"|"test"),"openWorldHint":live})

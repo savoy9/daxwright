@@ -344,6 +344,7 @@ pub enum FixtureState {
 #[serde(untagged)]
 #[schemars(extend("type" = "object"))]
 pub enum McpResult {
+    Impact(Box<impact::ImpactReport>),
     Full(Box<CommandResult>),
     Compact(Box<CompactResult>),
     Tests(Box<CompactTestResult>),

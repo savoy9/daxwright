@@ -4,6 +4,10 @@ use dax_live::{DEFAULT_BUDGET, Runner};
 use std::sync::mpsc;
 use std::time::Duration;
 
+fn content(result: CommandResult, full: bool) -> Value {
+    encode(command((result, full)).0, full)
+}
+
 #[test]
 fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
     let calls = Calls::default();
@@ -19,7 +23,7 @@ fn cancelled_calls_report_only_actionable_trace_cleanup_failures_on_stderr() {
         send_reply(
             &json!(1),
             &calls,
-            Ok((refused(reason.into()), false)),
+            Ok(command((refused(reason.into()), false))),
             &Mutex::new(|_| panic!("cancelled call wrote to stdout")),
             &mut warnings,
         )
@@ -43,6 +47,7 @@ fn oversized_execution_budgets_are_argument_errors_before_execution() {
         let cancel = Cancellation::default();
         cancel.cancel();
         let result = tools::call(
+            None,
             None,
             &dax_live::ServiceCache::default(),
             &dax_test::suite::DuckDb::isolated(),
@@ -76,7 +81,10 @@ fn a_pending_write_counts_toward_the_limit_and_a_queued_reply_can_be_cancelled()
             send_reply(
                 &json!(1),
                 &calls,
-                Ok((refused(dax_profile::TRACE_DELETE_FAILED.into()), false)),
+                Ok(command((
+                    refused(dax_profile::TRACE_DELETE_FAILED.into()),
+                    false,
+                ))),
                 &output,
                 &mut warnings,
             )
@@ -138,6 +146,7 @@ fn query_equiv_checks_every_parameter_set_without_a_folder() {
     cancel.cancel();
     let (result, _) = tools::call(
         None,
+        None,
         &dax_live::ServiceCache::default(),
         &dax_test::suite::DuckDb::isolated(),
         json!({"name":"equiv","arguments":{
@@ -157,6 +166,7 @@ fn live_check_without_a_folder_honors_cancellation_and_never_falls_back() {
         let cancel = Cancellation::default();
         cancel.cancel();
         tools::call(
+            None,
             None,
             &cache,
             &dax_test::suite::DuckDb::isolated(),
@@ -199,6 +209,7 @@ fn tests_refuse_unsupported_selections_before_connecting_and_confine_saved_suite
         cancel.cancel();
         let args = json!({"target":{"desktop":1},"suite":suite,"select":select,"full":full});
         tools::call(
+            folder,
             folder,
             &cache,
             &dax_test::suite::DuckDb::isolated(),
@@ -288,6 +299,7 @@ fn a_saved_suite_cannot_be_a_link_outside_the_startup_folder() {
     cancel.cancel();
     let reply = tools::call(
         Some(&folder),
+        Some(&folder),
         &dax_live::ServiceCache::default(),
         &dax_test::suite::DuckDb::isolated(),
         json!({"name":"test","arguments":{"target":{"desktop":1},"suite":"cases.json"}}),
@@ -303,6 +315,7 @@ fn local_test_cancellation_precedes_file_loading() {
     let cancel = Cancellation::default();
     cancel.cancel();
     let (result, _) = tools::call(
+        Some(Path::new(".")),
         Some(Path::new(".")),
         &dax_live::ServiceCache::default(),
         &dax_test::suite::DuckDb::isolated(),
@@ -320,6 +333,7 @@ fn local_tests_require_a_folder_and_reject_live_options_and_fixture_paths() {
     let cache = dax_live::ServiceCache::default();
     let call = |folder, args| {
         tools::call(
+            folder,
             folder,
             &cache,
             &db,
@@ -425,6 +439,7 @@ fn profile_checks_modes_and_budgets_before_connecting() {
         cancel.cancel();
         tools::call(
             None,
+            None,
             &cache,
             &dax_test::suite::DuckDb::isolated(),
             json!({"name":"profile","arguments":args}),
@@ -510,7 +525,7 @@ fn disconnect_interrupts_profiles_and_io_errors_interrupt_all_work() {
                     assert!(start.elapsed() < Duration::from_secs(3));
                     std::thread::sleep(Duration::from_millis(1));
                 }
-                Ok((refused("Cancelled".into()), false))
+                Ok(command((refused("Cancelled".into()), false)))
             },
         );
         assert_eq!(result.is_err(), failed);
@@ -623,7 +638,7 @@ fn a_slow_call_does_not_block_ping_engine_errors_or_cancellation() {
                             assert!(start.elapsed() < wait);
                             std::thread::sleep(Duration::from_millis(1));
                         }
-                        return Ok((refused("Cancelled".into()), false));
+                        return Ok(command((refused("Cancelled".into()), false)));
                     }
                     // A synthetic engine rejection, not a transport or parsing error.
                     let mut result = Runner::new(DEFAULT_BUDGET)
@@ -640,7 +655,7 @@ fn a_slow_call_does_not_block_ping_engine_errors_or_cancellation() {
                             end: 1,
                         },
                     });
-                    Ok((result, false))
+                    Ok(command((result, false)))
                 },
             )
             .unwrap();

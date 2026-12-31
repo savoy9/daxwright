@@ -1,0 +1,75 @@
+use super::files;
+use dax_live::Cancellation;
+use serde::Deserialize;
+use std::{
+    num::NonZeroU32,
+    path::Path,
+    time::{Duration, Instant},
+};
+
+#[derive(Deserialize)]
+struct Project {
+    connectors: Vec<Connector>,
+}
+
+#[derive(Deserialize)]
+struct Connector {
+    name: String,
+    r#type: String,
+    config: serde_yaml_ng::Value,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Ids {
+    workspace_id: String,
+    item_id: String,
+}
+
+fn ids(text: &str, name: &str) -> Result<Ids, String> {
+    let project: Project = serde_yaml_ng::from_str(text)
+        .map_err(|_| "Expected a connectors array in rayfin/rayfin.yml.")?;
+    let mut entries = project.connectors.into_iter().filter(|c| c.name == name);
+    let Some(entry) = entries.next() else {
+        return Err("No Rayfin connector with this name.".into());
+    };
+    if name.trim().is_empty() || entries.next().is_some() || entry.r#type != "fabric-semanticmodel"
+    {
+        return Err("Name exactly one fabric-semanticmodel connector.".into());
+    }
+    serde_yaml_ng::from_value(entry.config)
+        .map_err(|_| "Expected config.workspaceId and config.itemId on the named connector.".into())
+}
+
+pub(super) fn resolve(
+    root: Option<&Path>,
+    name: &str,
+    timeout: &mut Option<NonZeroU32>,
+    default_ms: u32,
+    cancel: &Cancellation,
+) -> Result<(String, String), String> {
+    let deadline =
+        Instant::now() + Duration::from_millis(timeout.map_or(default_ms, NonZeroU32::get).into());
+    let path = files::resolve(root.ok_or(files::ROOT)?, "rayfin/rayfin.yml")?;
+    let ids = ids(&files::read(&path, || Ok(()))?, name)?;
+    let (workspace, model) = dax_live::service_names(
+        &ids.workspace_id,
+        &ids.item_id,
+        deadline.saturating_duration_since(Instant::now()),
+        cancel,
+    )?;
+    let remaining = deadline
+        .saturating_duration_since(Instant::now())
+        .as_millis();
+    *timeout =
+        Some(NonZeroU32::new(remaining as u32).ok_or("Timeout resolving the Rayfin target.")?);
+    let workspace =
+        percent_encoding::utf8_percent_encode(&workspace, percent_encoding::NON_ALPHANUMERIC);
+    Ok((
+        format!(
+            "powerbi://api.powerbi.com/v1.0/myorg/{workspace} - {}",
+            ids.workspace_id
+        ),
+        model,
+    ))
+}

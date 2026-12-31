@@ -70,7 +70,7 @@ pub enum Operation<'a> {
     Check(Check<'a>, &'a Parameters, bool),
     Run(Dax<'a>),
     Test {
-        suite: &'a str,
+        suite: dax_test::suite::Catalog,
         selected: &'a [String],
     },
     Equiv {
@@ -142,9 +142,11 @@ impl Operation<'_> {
                 check(target, input, limits.budget, parameters, strict)
             }
             Self::Run(input) => dax_live::run(target, input, edits, limits.budget),
-            Self::Test { suite, selected } => dax_test::suite::Catalog::inline(suite)?
-                .with_profiling(dax_profile::test_case, false)
-                .run_existing(selected, target, edits, limits.budget)?,
+            Self::Test { suite, selected } => {
+                suite
+                    .with_profiling(dax_profile::test_case, false)
+                    .run_existing(selected, target, edits, limits.budget)?
+            }
             Self::Equiv { pair, tolerance } => {
                 dax_test::equiv(target, &pair.request(edits, tolerance)?, limits.budget)
             }

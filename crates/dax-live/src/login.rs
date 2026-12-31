@@ -5,6 +5,75 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime};
 
 pub(super) const FAILED: &str = "cannot get a Power BI token; install Azure CLI and run az login";
+const LOOKUP: &str = "Cannot resolve Fabric workspace and semantic model IDs. Check az login and read access, or supply the XMLA workspace URL and model name.";
+
+/// Resolve explicit Fabric IDs to the display names used by XMLA.
+pub fn service_names(
+    workspace: &str,
+    model: &str,
+    timeout: Duration,
+    cancel: &Cancellation,
+) -> Result<(String, String), String> {
+    let login = SignIn::new(timeout, cancel);
+    resolve(workspace, model, |url| {
+        let mut command = Command::new(if cfg!(windows) { "az.cmd" } else { "az" });
+        command.args([
+            "rest",
+            "--method",
+            "get",
+            "--url",
+            url,
+            "--resource",
+            "https://api.fabric.microsoft.com",
+            "-o",
+            "json",
+        ]);
+        let text = login
+            .output(&mut command)
+            .map_err(|e| if e == FAILED { LOOKUP.into() } else { e })?;
+        serde_json::from_str(&text).map_err(|_| LOOKUP.into())
+    })
+}
+
+fn resolve(
+    workspace: &str,
+    model: &str,
+    get: impl Fn(&str) -> Result<serde_json::Value, String>,
+) -> Result<(String, String), String> {
+    let guid = |id: &str| {
+        id.len() == 36
+            && id.bytes().enumerate().all(|(i, c)| {
+                if matches!(i, 8 | 13 | 18 | 23) {
+                    c == b'-'
+                } else {
+                    c.is_ascii_hexdigit()
+                }
+            })
+    };
+    if !guid(workspace) || !guid(model) {
+        return Err("Expected literal workspaceId and itemId GUIDs.".into());
+    }
+    let url = format!("https://api.fabric.microsoft.com/v1/workspaces/{workspace}");
+    let group = get(&url)?;
+    let item = get(&format!("{url}/semanticModels/{model}"))?;
+    let matches_id =
+        |v: &serde_json::Value, id| v.as_str().is_some_and(|s| s.eq_ignore_ascii_case(id));
+    if !matches_id(&group["id"], workspace)
+        || !matches_id(&item["workspaceId"], workspace)
+        || !matches_id(&item["id"], model)
+        || item["type"] != "SemanticModel"
+    {
+        return Err(LOOKUP.into());
+    }
+    let name = |v: &serde_json::Value| {
+        v["displayName"]
+            .as_str()
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned)
+            .ok_or(LOOKUP)
+    };
+    Ok((name(&group)?, name(&item)?))
+}
 
 #[derive(Debug)]
 pub(super) struct SignInError(pub String);

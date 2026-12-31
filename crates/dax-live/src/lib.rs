@@ -21,6 +21,7 @@ mod visible;
 
 pub use cache::ServiceCache;
 pub use edits::Edits;
+pub use login::service_names;
 pub use parameters::Parameters;
 pub use query::{Dax, Query};
 pub use rows::Catalog;

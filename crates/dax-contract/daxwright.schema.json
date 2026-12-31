@@ -18,9 +18,6 @@
       "$ref": "#/$defs/RenameReport"
     },
     {
-      "$ref": "#/$defs/ImpactReport"
-    },
-    {
       "$ref": "#/$defs/MatchReport"
     },
     {
@@ -2344,6 +2341,9 @@
       "description": "Live MCP tools return the compact projection by default. Request `full: true`\nwith the same arguments for exact replay DAX, all rows and usage.",
       "type": "object",
       "anyOf": [
+        {
+          "$ref": "#/$defs/ImpactReport"
+        },
         {
           "$ref": "#/$defs/CommandResult"
         },
