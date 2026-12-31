@@ -1,5 +1,6 @@
 use super::*;
 use crate::Return;
+use std::cell::RefCell;
 
 // DEFINE can refer forward, including cycles. Split the remaining work
 // between join inputs so branching recursion is bounded too.
@@ -20,16 +21,18 @@ fn inferred_columns(t: &dax_model::Table) -> bool {
             .any(|p| p.kind == dax_model::PartitionKind::Calculated)
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Shape {
     columns: Vec<Field>,
     open: bool,
+    open_function: bool,
     /// Shape clauses and visual calculations cannot fall back to model measures.
     pub(super) visual_scope: bool,
     model_columns: bool,
     uncertain_headers: bool,
 }
 
+#[derive(Clone)]
 struct Field {
     name: String,
     table: Option<String>,
@@ -37,7 +40,63 @@ struct Field {
     projected: bool,
 }
 
+// Shared by the model walk, never across models. None marks an active
+// definition; an unknown shape is itself a cacheable result.
+#[derive(Default)]
+pub(super) struct FunctionShapes(RefCell<HashMap<String, Option<Shape>>>);
+
+impl FunctionShapes {
+    fn get(&self, model: &Model, name: &str, call: NodeId) -> Shape {
+        let mut row = if let Some(cached) = self.0.borrow().get(name) {
+            cached.clone().unwrap_or_else(Shape::unknown)
+        } else {
+            // A nested binding starts its own shape budget. Bound stack use
+            // independently of both the syntax depth and the cycle guard.
+            if self.0.borrow().values().filter(|v| v.is_none()).count() >= 8 {
+                return Shape::unknown();
+            }
+            self.0.borrow_mut().insert(name.into(), None);
+            let row = self.infer(model, name).unwrap_or_else(Shape::unknown);
+            self.0.borrow_mut().insert(name.into(), Some(row.clone()));
+            row
+        };
+        // A lambda's local node IDs have no meaning in the caller's tree.
+        for field in &mut row.columns {
+            if matches!(field.target, Target::QueryColumn(_)) {
+                field.target = Target::QueryColumn(call);
+            }
+        }
+        row
+    }
+
+    fn infer(&self, model: &Model, name: &str) -> Option<Shape> {
+        let body = model
+            .functions
+            .iter()
+            .find(|f| f.name == name)?
+            .expression
+            .as_ref()?;
+        let text = body.text();
+        let kind = SourceKind::UdfBody;
+        let tree = parse(text, parse_options(kind));
+        if !tree.diagnostics.is_empty() {
+            return None;
+        }
+        let lambda = tree.children(tree.root()?).first()?.node()?;
+        let refs: Vec<_> = tree.references(text).collect();
+        let binder = bind_tree(model, text, &tree, &refs, kind, None, self);
+        let mut row = binder.lambda_shape(lambda, SHAPE_BUDGET);
+        binder.resolve_projections(&mut row)?;
+        Some(row)
+    }
+}
+
 impl Shape {
+    fn function_result(mut self) -> Self {
+        self.open_function = self.open;
+        self
+    }
+
     pub(super) fn unknown() -> Self {
         Self {
             open: true,
@@ -88,34 +147,48 @@ impl Binder<'_> {
     /// Row scopes can be useful for binding even when they aren't sufficient
     /// to predict the exact column names returned over XMLA.
     pub(super) fn headers(&self, expr: NodeId) -> Option<Vec<String>> {
-        let row = self.shape(expr, SHAPE_BUDGET);
+        let mut row = self.shape(expr, SHAPE_BUDGET);
+        self.resolve_projections(&mut row)?;
         if row.open || row.uncertain_headers || row.columns.is_empty() || !self.visuals.is_empty() {
             return None;
         }
-        row.columns
-            .into_iter()
-            .map(|field| {
-                if field.projected
-                    && let Target::QueryColumn(source) = field.target
-                {
-                    // Unnamed projections inherit the original spelling, not
-                    // necessarily the casing used at this reference.
-                    return match self.projection(source)? {
-                        Target::Column { table, name } => Some(format!("{table}[{name}]")),
-                        Target::QueryColumn(id) if self.string_literal(id) => {
-                            let (table, name) = Shape::alias_parts(self.value(id));
-                            Some(format!("{}[{name}]", table.as_deref().unwrap_or_default()))
-                        }
-                        _ => None,
-                    };
+        Some(
+            row.columns
+                .into_iter()
+                .map(|field| {
+                    format!(
+                        "{}[{}]",
+                        field.table.as_deref().unwrap_or_default(),
+                        field.name
+                    )
+                })
+                .collect(),
+        )
+    }
+
+    // Resolve unnamed projections in their defining tree before exporting
+    // either model column identities or the original casing of headers.
+    fn resolve_projections(&self, row: &mut Shape) -> Option<()> {
+        for field in &mut row.columns {
+            if field.projected
+                && let Target::QueryColumn(source) = field.target
+            {
+                field.target = self.projection(source)?;
+                match &field.target {
+                    Target::Column { table, name } => {
+                        field.table = Some(table.clone());
+                        field.name = name.clone();
+                    }
+                    Target::QueryColumn(id) if self.string_literal(*id) => {
+                        (field.table, field.name) = Shape::alias_parts(self.value(*id));
+                    }
+                    Target::QueryColumn(_) => row.uncertain_headers = true,
+                    _ => return None,
                 }
-                Some(format!(
-                    "{}[{}]",
-                    field.table.as_deref().unwrap_or_default(),
-                    field.name
-                ))
-            })
-            .collect()
+                field.projected = false;
+            }
+        }
+        Some(())
     }
 
     // Shapes are collected before references are bound (including forward
@@ -269,6 +342,14 @@ impl Binder<'_> {
         !row.open && !row.model_columns
     }
 
+    fn unresolved_member(&mut self, id: NodeId, name: &str, open_function: bool) -> Target {
+        if open_function {
+            self.diagnose(id, name, Target::Unresolved, "unchecked-column", None)
+        } else {
+            Target::Unresolved
+        }
+    }
+
     pub(super) fn member(&mut self, r: &Reference<'_>) -> Target {
         let name = r.name.as_ref();
         let table = r.qualifier.as_deref().filter(|q| !q.is_empty());
@@ -289,6 +370,7 @@ impl Binder<'_> {
             .parent
             .is_some_and(|p| self.kind(p) == N::VariationExpression);
         let mut open = false;
+        let mut open_function = false;
         let mut candidates = Vec::new();
         let mut home = None;
         for scope in self.tree.ancestors_and_self(id) {
@@ -306,8 +388,9 @@ impl Binder<'_> {
                 }
                 candidates.extend(row.columns.iter().map(|c| c.name.as_str()));
                 open |= row.open;
+                open_function |= row.open_function;
                 if open && (table.is_none() || row.visual_scope) {
-                    return Target::Unresolved;
+                    return self.unresolved_member(member, name, open_function);
                 }
                 if row.visual_scope {
                     return self.diagnose(
@@ -337,6 +420,9 @@ impl Binder<'_> {
                 let suggestion = closest(table, self.table_names());
                 let target = self.diagnose(q, table, qualifier, "unknown-table", suggestion);
                 self.record(q, target.clone());
+                if target == Target::Unresolved {
+                    return self.unresolved_member(member, name, open_function);
+                }
                 return target;
             }
             self.targets.insert(q, qualifier);
@@ -367,11 +453,18 @@ impl Binder<'_> {
                 measure().or_else(column)
             }
         };
+        if target == Some(Target::Unresolved) {
+            let from_function = table.or(home).is_some_and(|t| {
+                self.definition(t, N::TableDefinition).is_some()
+                    && self.table_shape(t, SHAPE_BUDGET).open_function
+            });
+            return self.unresolved_member(member, name, open_function || from_function);
+        }
         if let Some(target) = target {
             return self.diagnose(member, name, target, "unknown-member", None);
         }
         if open {
-            return Target::Unresolved;
+            return self.unresolved_member(member, name, open_function);
         }
         for t in &self.model.tables {
             if table.is_none_or(|q| same(q, &t.name)) {
@@ -457,9 +550,8 @@ impl Binder<'_> {
                         })
                         .collect(),
                     open: inferred_columns(t),
-                    visual_scope: false,
                     model_columns: true,
-                    uncertain_headers: false,
+                    ..Shape::default()
                 }
             }
             _ => Shape::unknown(),
@@ -569,10 +661,12 @@ impl Binder<'_> {
 
     fn summary_filter(&self, n: NodeId) -> bool {
         match self.kind(n) {
-            N::IdentifierName
-            | N::QuotedName
-            | N::TableConstructorExpression
-            | N::VariableExpression => true,
+            // A parameter here could supply a grouping column, not a filter.
+            N::IdentifierName | N::QuotedName => !self
+                .refs
+                .get(&n)
+                .is_some_and(|r| matches!(self.variable(r), Some(Target::Parameter(_)))),
+            N::TableConstructorExpression | N::VariableExpression => true,
             N::CallExpression => self
                 .tree
                 .callee(n)
@@ -584,9 +678,38 @@ impl Binder<'_> {
         }
     }
 
-    fn call_shape(&self, id: NodeId, budget: usize) -> Shape {
-        let Some(f) = self.tree.callee(id).and_then(|c| self.builtin(c)) else {
+    fn lambda_shape(&self, lambda: NodeId, budget: usize) -> Shape {
+        if self.kind(lambda) != N::LambdaExpression {
             return Shape::unknown();
+        }
+        self.tree
+            .children(lambda)
+            .iter()
+            .filter_map(|c| c.node())
+            .nth(1)
+            .map_or_else(Shape::unknown, |body| self.shape(body, budget))
+    }
+
+    fn call_shape(&self, id: NodeId, budget: usize) -> Shape {
+        let target = self
+            .tree
+            .callee(id)
+            .and_then(|c| self.refs.get(&c))
+            .and_then(|r| self.function(&r.name));
+        let f = match target {
+            Some(Target::Builtin(name)) => lookup(name).unwrap(),
+            Some(Target::Function(name)) => {
+                return self.functions.get(self.model, &name, id).function_result();
+            }
+            Some(Target::QueryFunction(decl)) => {
+                return self
+                    .tree
+                    .declaration(decl)
+                    .and_then(|d| d.initializer)
+                    .map_or_else(Shape::unknown, |n| self.lambda_shape(n, budget))
+                    .function_result();
+            }
+            _ => return Shape::unknown(),
         };
         let args = self.call_arguments(id, Some(f));
         let input = |i: usize| {
@@ -622,6 +745,7 @@ impl Binder<'_> {
                 for arg in args.into_iter().flatten() {
                     let other = self.shape(arg, per_input);
                     row.open |= other.open;
+                    row.open_function |= other.open_function;
                     row.model_columns |= other.model_columns;
                     row.uncertain_headers |= other.uncertain_headers;
                     if matches!(f.name, "NATURALINNERJOIN" | "NATURALLEFTOUTERJOIN") {

@@ -24,6 +24,7 @@ pub struct ModelExpression<'a> {
 /// Visit every DAX body, excluding partitions in other languages. Parse on
 /// demand so callers need not keep all the model's syntax trees resident.
 pub fn bind_model<'a>(model: &'a Model) -> impl Iterator<Item = BoundExpression<'a>> {
+    let functions = FunctionShapes::default();
     model_expressions(model).map(move |body| {
         let ModelExpression {
             expression,
@@ -45,7 +46,7 @@ pub fn bind_model<'a>(model: &'a Model) -> impl Iterator<Item = BoundExpression<
             object,
             property,
             measure,
-            bindings: bind(model, expression.text(), kind, table),
+            bindings: bind_cached(model, expression.text(), kind, table, None, &functions),
         }
     })
 }

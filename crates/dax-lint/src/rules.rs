@@ -5,7 +5,7 @@ use dax_core::{
     NodeId, NodeKind as N, ParseArena, SourceKind, TextSpan, TokenKind as K,
     is_valid_bare_identifier, quote_table_name,
 };
-use dax_model::{ColumnRef, DataType};
+use dax_model::{ColumnRef, DataType, Model, SecurityFiltering};
 use dax_semantics::{FilterEffect, Iteration, Target, file_span, lookup};
 use std::collections::{HashSet, hash_map::Entry};
 
@@ -20,6 +20,33 @@ fn has_comment(tree: &ParseArena, span: TextSpan) -> bool {
     tree.trivia.iter().any(|t| {
         t.kind.is_comment_trivia() && t.span.start >= span.start && t.span.start < span.end()
     })
+}
+
+// A disconnected measure table's role does not constrain USERELATIONSHIP.
+// Follow security directions, not report cross-filter directions.
+fn security_sources<'a>(model: &'a Model, columns: &'a [ColumnRef; 2]) -> HashSet<&'a str> {
+    let mut pending = vec![columns[0].table.as_str(), columns[1].table.as_str()];
+    let mut seen = HashSet::new();
+    while let Some(table) = pending.pop() {
+        if !seen.insert(table) {
+            continue;
+        }
+        for r in &model.relationships {
+            if !r.is_active || r.security_filtering == SecurityFiltering::None {
+                continue;
+            }
+            let (Some(from), Some(to)) = (&r.from, &r.to) else {
+                continue;
+            };
+            if from.table == table {
+                pending.push(&to.table);
+            } else if to.table == table && r.security_filtering == SecurityFiltering::BothDirections
+            {
+                pending.push(&from.table);
+            }
+        }
+    }
+    seen
 }
 
 // Compare canonical L1 bytes, not just hashes.
@@ -216,27 +243,35 @@ impl Run<'_> {
                 self.activated.insert(i);
             }
         }
-        if self
-            .model
-            .roles
-            .iter()
-            .flat_map(|role| &role.tables)
-            .any(|permission| {
-                permission.filter.is_some()
-                    && [
-                        Some(columns[0].table.as_str()),
-                        Some(columns[1].table.as_str()),
-                        body.table,
-                    ]
-                    .into_iter()
-                    .flatten()
-                    .any(|t| t == permission.table)
-            })
-        {
+        let rule = "userelationship-rls";
+        if !self.enabled(rule) {
+            return;
+        }
+        let mut details = Vec::new();
+        let sources = std::cell::LazyCell::new(|| security_sources(self.model, &columns));
+        let propagated = self.config.rules[rule].option.as_deref() == Some("include-propagated");
+        for role in &self.model.roles {
+            for p in role.tables.iter().filter(|p| p.filter.is_some()) {
+                if columns.iter().any(|c| c.table == p.table) {
+                    details.push(format!(
+                        "Role '{}' filters endpoint '{}'.",
+                        role.name, p.table
+                    ));
+                } else if propagated && sources.contains(p.table.as_str()) {
+                    let kind = if body.table == Some(&p.table) {
+                        "home table"
+                    } else {
+                        "table"
+                    };
+                    details.push(format!("Role '{}' filters {kind} '{}'; an active security path reaches an endpoint.", role.name, p.table));
+                }
+            }
+        }
+        if !details.is_empty() {
             self.emit(
-                "userelationship-rls",
+                rule,
                 body.span(tree.trimmed_span(id)),
-                "",
+                &details.join(" "),
                 None,
             );
         }

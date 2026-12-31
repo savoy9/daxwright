@@ -6,7 +6,7 @@ use replay::Sample;
 use verify::{Execute, Failure, Read, Step, Subject, allowance};
 
 mod finding;
-pub use finding::{diverge, why_blank};
+pub use finding::{diverge, why_blank, why_blank_at};
 
 pub const EXPLAIN_BUDGET: Budget = Budget {
     queries: 32,
@@ -17,6 +17,8 @@ pub const EXPLAIN_BUDGET: Budget = Budget {
 #[derive(Default)]
 struct Explanation {
     start: usize,
+    with_dependencies: bool,
+    focus: usize,
     nodes: Vec<ProbeNode>,
     values: Vec<(usize, Slot, String, replay::Answer)>,
     fallback: Vec<Diagnostic>,
@@ -41,7 +43,13 @@ enum Attempt {
 
 impl Explanation {
     fn select(&mut self, analysis: &Analysis, path: Option<&[NodeId]>) -> Result<Vec<usize>> {
-        self.start = path.map_or(Ok(0), |p| analysis.occurrence(p))?;
+        let selected = path.map_or(Ok(0), |p| analysis.occurrence(p))?;
+        let needed = (self.with_dependencies && selected != 0)
+            .then(|| finding::dependencies(analysis, selected));
+        // Keep original indices for non-contiguous dependencies, but spend
+        // replay budget only on the selected step and the steps it needs.
+        self.start = if needed.is_some() { 0 } else { selected };
+        self.focus = selected - self.start;
         self.nodes.clear();
         let mut eligible = vec![];
         for (at, node) in analysis.nodes.iter().enumerate().skip(self.start) {
@@ -51,7 +59,7 @@ impl Explanation {
             }
             let mut node = node.clone();
             node.parent = node.parent.and_then(|p| p.checked_sub(self.start));
-            if node.refusal.is_none() {
+            if node.refusal.is_none() && needed.as_ref().is_none_or(|set| set.contains(&at)) {
                 eligible.push(at);
             }
             self.nodes.push(node);

@@ -926,6 +926,16 @@
             }
           ]
         },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiagnosticLocation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "message": {
           "type": "string"
         },
@@ -942,6 +952,32 @@
         "severity",
         "span",
         "message"
+      ]
+    },
+    "DiagnosticLocation": {
+      "description": "Editor position at the start of a diagnostic, independent of its edit span.",
+      "type": "object",
+      "properties": {
+        "column": {
+          "description": "One-based UTF-16 code units. A leading BOM occupies no column.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 1
+        },
+        "line": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 1
+        },
+        "object": {
+          "$ref": "#/$defs/Owner"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "line",
+        "column",
+        "object"
       ]
     },
     "Difference": {
@@ -1191,6 +1227,18 @@
         },
         "kind": {
           "$ref": "#/$defs/FindingKind"
+        },
+        "operators": {
+          "description": "Left and right operators with equal, verified operands.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2
         }
       },
       "additionalProperties": false,
@@ -1917,6 +1965,28 @@
         "measure"
       ]
     },
+    "Owner": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name"
+      ]
+    },
     "Plan": {
       "type": "object",
       "properties": {
@@ -1991,6 +2061,22 @@
         "records"
       ]
     },
+    "ProbeBinding": {
+      "type": "object",
+      "properties": {
+        "argument": {
+          "type": "string"
+        },
+        "parameter": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "parameter",
+        "argument"
+      ]
+    },
     "ProbeChildren": {
       "oneOf": [
         {
@@ -2033,6 +2119,13 @@
       "description": "Intermediate IDs distinguish measure calls, applied items and selected-measure sites.",
       "type": "object",
       "properties": {
+        "bindings": {
+          "description": "Original parameter declarations and argument expressions at this call.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProbeBinding"
+          }
+        },
         "expression": {
           "type": "string"
         },
@@ -2881,6 +2974,19 @@
     },
     "Source": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "lintConfig"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
         {
           "type": "object",
           "properties": {

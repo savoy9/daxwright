@@ -77,7 +77,14 @@ have a separate names-only gate.
 `DEFINE` function. A default makes that position optional. For example,
 `(a = 1, b) => a + b` accepts `(, 2)` but not `(2)` or `(2, )`.
 `unchecked-function` means the declaration was found but its signature
-couldn't be read. Argument types and returned columns aren't inferred.
+couldn't be read. Argument types aren't checked.
+
+`check` uses the columns a model or `DEFINE` function returns when its
+body fixes their names. For example, if `Local.Rows()` returns
+`SELECTCOLUMNS(T, "@Val", T[A])`, `SUMX(Local.Rows(), [@Vla])` reports
+`unknown-member` (exit 2). If a column might come from a table argument
+or another unknown result, `unchecked-column` marks the reference as
+unverified. This warning alone doesn't change the exit code.
 
 Replace the folder with one live source. Use the local Desktop instance's port and your Windows sign-in, or a full XMLA workspace URL and model name with your existing `az login`. The service needs XMLA capacity. `check` only reads metadata; it never executes the supplied DAX, changes or refreshes the model.
 
@@ -122,7 +129,7 @@ replayed automatically in the other format.
 
 Live model spans identify the `object`, `property` and, where applicable, `table` in `source` (`kind: model`). Offsets are bytes within that DAX body, not a file. An unavailable versioned rowset is named in `reason` and makes an otherwise successful check `degraded`, except for calendars below level 1701 and functions below 1702. See [coverage and comparison](../crates/dax-live/README.md).
 
-Stdout is one compact [CommandResult](../crates/dax-contract/daxwright.schema.json).
+By default stdout is one compact [CommandResult](../crates/dax-contract/daxwright.schema.json).
 
 `coverage` counts DAX bodies by kind, for example
 `{"checked":{"columns":2,"functions":1,"measures":4,"roles":1},"skipped":{}}`.
@@ -137,6 +144,35 @@ definitions or every name inside it.
 - `refused` (2): errors or an input problem. Read `reason` and `diagnostics`. A load error stops checking because declarations could be missing.
 
 Branch on `code`, not message text. Spans are zero-based, half-open UTF-8 byte ranges in the original file (including BOM and CRLF) or supplied DAX. See [coverage and missed errors](../crates/dax-semantics/README.md#checking).
+
+### Read findings and annotate CI
+
+`check` and `lint` accept `--format json|summary|sarif|azure` without changing
+the exit code. For example, from the repository root:
+
+```powershell
+daxwright check $model --format summary
+daxwright lint $model --format sarif > lint.sarif
+daxwright check $model --format azure
+```
+
+`summary` prints one line per finding, e.g.
+`T.tmdl:3:14: error [unknown-member] measure T[Y]: Cannot find 'X' in this scope.`
+SARIF 2.1.0 uses file URIs or escaped relative paths and maps `info` to `note`.
+Findings without a file (including inline DAX and stale config entries)
+appear in `invocations[].toolExecutionNotifications`, not as unanchored results.
+Use repository-relative inputs for code scanning. Azure Pipelines gets
+`##vso[task.logissue ...]` for errors and warnings; advice stays ordinary text.
+The formats also report input errors and incomplete checks. Keep the exit code
+when redirecting output. Findings can contain model names and expressions.
+
+For files, CLI and MCP diagnostics add a `location` at `span.start`, for example
+`{"line":3,"column":14,"object":{"kind":"measure","table":"T","name":"Y"}}`.
+Line and column start at 1. Columns count UTF-16 code units, so a tab counts
+as one and a supplementary character as two. A leading BOM takes no column;
+CRLF is one line break. `DEFINE` findings name the declaration; other query
+findings belong to the query. A TMDL problem outside a named declaration
+belongs to the file. Use `span`, not these display coordinates, for edits.
 
 In a query's `DEFINE` section, qualify `MEASURE` and `COLUMN` names with a
 table, e.g. `MEASURE Dispatch[Eligible Units] = 1` (`DAXP1207`). Use a bare
@@ -523,10 +559,10 @@ are errors. Run `check` separately for validity.
 | `duplicate-measure` | info | Each measure after the first with the same [exact ID](#query-ids) syntax, not necessarily the same result. Excludes single literals, often placeholders |
 | `unqualified-column` | warning | A bound model column written without its table, including in role filters and calculated columns. `LOOKUPVALUE` search columns use the result table. Skips virtual columns without a table and Power BI's generated date calculations |
 | `qualified-measure` | info | A measure whose table prefix can safely be omitted |
-| `divide` | warning | `/` with a potentially zero denominator. `possible-zero` recognizes nonzero numeric literals, simple variable initializers, positive `MAX` bounds and direct `IF` guards. `always` flags every `/` |
+| `divide` | info | `/` with a potentially zero denominator. `possible-zero` recognizes nonzero numeric literals, simple variable initializers, positive `MAX` bounds and direct `IF` guards. `always` flags every `/` |
 | `inactive-relationship` | info | No `USERELATIONSHIP` activation found in model DAX (not a claim about reports) |
 | `relationship-type` | warning | Both endpoint types are known and differ |
-| `userelationship-rls` | warning | A relationship endpoint or the expression's home table has a role filter |
+| `userelationship-rls` | warning | Names the role and filtered endpoint. `include-propagated` (default) also covers filters that reach an endpoint through active security paths, identifying the home table when applicable. Use `endpoints` for direct endpoint filters only |
 | `topn-order-by` | warning | A query returns `TOPN` rows without `ORDER BY` on that `EVALUATE`. Skips internal uses such as `COUNTROWS(TOPN(...))` |
 | `summarize-extension` | info | A query adds named expressions in `SUMMARIZE` rather than just grouping |
 | `format-output` | info | `FORMAT` supplies an output column, turning the value into text. Skips formatting confined to filters or sort keys |
@@ -536,8 +572,16 @@ are errors. Run `check` separately for validity.
 | `multiple-evaluate` | off | A second `EVALUATE` in a query. Set to `warning` or `error` for clients expecting one result set |
 | `comments` | off | Set `all` or `todo` to warn on every DAX comment or only those containing `TODO` (case insensitive) |
 
-Use a single severity or option, or a map for multiple settings. For
-example, to flag all divisions except one specific slash, copy its
+Power BI rejected `USERELATIONSHIP` on a synthetic model both when a role
+filtered the lookup table directly and when the filter reached it from the
+measure's home table. Moving the measure didn't remove that restriction.
+Filtering a disconnected home table left both totals and sliced results
+unchanged, so the rule skips that case. This isn't a general RLS analysis:
+verify the result under the named role.
+
+Use a single severity or option, or a map for multiple settings. To ignore
+a rule for one object even after earlier edits, copy `location.object`
+exactly (including case and table). To ignore one occurrence, copy its
 `span.start` and the file path **relative to the model** (for query files,
 relative to the query folder or the single file's parent):
 
@@ -545,14 +589,24 @@ relative to the query folder or the single file's parent):
 rules:
   divide:
     option: always
-    severity: info
-    ignore: [{file: tables/Dispatch.tmdl, start: 123}]
+    severity: warning
+    ignore:
+      - object: {kind: measure, table: Dispatch, name: Rate}
+      - object: {kind: function, name: Local.Ratio}
+      - {file: tables/Dispatch.tmdl, start: 123}
+  userelationship-rls: endpoints
   evaluateandlog:
     message: Remove EVALUATEANDLOG before opening a PR.
 ```
 
-`ignore` applies to that rule at exactly that UTF-8 byte offset; update it
-when the file moves or earlier edits shift the finding. `diagnostics[].code`
+Each `object` entry suppresses all occurrences of that rule on that owner,
+not its children. Identically named query declarations match in every
+selected file. Offset entries still match only that UTF-8 byte offset.
+After a complete model run, `unused-ignore` warns for unmatched model objects
+and TMDL offsets. Query-file runs check selected file offsets, query-wide
+entries and objects declared in those queries. Inline queries honor object
+ignores, but inline DAX and incomplete runs don't report stale entries.
+`diagnostics[].code`
 is the rule name. The [same span and replacement contract](#check-dax)
 applies. Mechanical suggestions are checked by binding the edited DAX again.
 No files are rewritten. For changes that could affect results, compare with
@@ -699,6 +753,11 @@ each side's `notAnalysed` for locations and reasons. Known references in a
 partially bound body still count. An unreadable folder or incomplete TMDL
 refuses the analysis (exit 2); no missing match means "unaffected" in
 either case.
+
+A model column passed through a function keeps its identity. A named
+addition such as `"@Val", T[A]` belongs to the result: the caller depends
+on the function, which in turn references `T[A]`. Unchecked columns still
+appear in `notAnalysed`.
 
 ## Rename an object
 
@@ -1018,6 +1077,12 @@ cell and optional `--edits` folder. The [example and refusal codes](../crates/da
 show how to distinguish a blank from a padded cell or a skipped branch.
 Never log the result, definitions or replay text.
 
+Paths can enter [model and `DEFINE` functions](../crates/dax-debug/#step-inside-a-function).
+Read `bindings` for each parameter and its argument, then probe a parameter
+use for its converted value. `why_blank --node <JSON path>` traces a scalar
+even in a nonblank cell. `diverge` follows both definitions and reports
+`engine.finding.operators` for an operator change with equal checked operands.
+
 Use [`diverge` and `why_blank`](../crates/dax-debug/#find-a-difference-or-a-blank)
 for a short answer instead of a tree. Read `engine.finding` and `engine.nodes`.
 A `gap` means the reported step is a checked observation, not a proven origin.
@@ -1208,7 +1273,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 | `diverge` | `{"target":{"desktop":12345},"left":"[Billed]","right":"[Billed]+1"}` | Follow a difference to a checked step. Optionally select a `cell`. |
 | `probe` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"v\", [Billed])","cell":{"resultSet":0,"row":{},"column":"[v]"},"node":"list"}` | Discover paths, then replace `"list"` with an `engine.nodes` path array to inspect one occurrence. |
 | `explain` | Same as `probe`, omitting `node` or supplying a path | Inspect the whole tree or a subtree, including refusals. |
-| `why_blank` | Same as `probe`, omitting `node` | Trace a typed blank. A gap in `engine.finding` isn't a proven cause. |
+| `why_blank` | Same as `explain`, with optional `node` path | Trace a typed blank in a cell or scalar step. A gap in `engine.finding` isn't a proven cause. |
 | `profile` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"bill\",[Billed],\"units\",[Total Units])","rank":true}` | Rank output costs. Omit `rank` for five warm runs of the original. Use `full: true` for individual runs or `details: true` for storage queries and top physical operators. |
 
 Live `check` accepts `timeoutMs` and `full`, not edits or identity overrides.

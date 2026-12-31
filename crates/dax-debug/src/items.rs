@@ -31,6 +31,7 @@ impl Call {
         let mut surrounding = "1".to_string();
         for frame in a.frames[self.start][..self.depth].iter().rev() {
             match frame {
+                Frame::Function(_) => return false,
                 Frame::Rows(source) => {
                     if !source.parent() || self.identity.is_none() {
                         return false;
@@ -951,6 +952,7 @@ fn growth(model: &Model, b: &Body<'_>, root: Id) -> Option<Shape> {
         Shape::Growth(
             b.raw(filter).into(),
             Box::new([now, prior].map(|id| ProbeNode {
+                bindings: vec![],
                 expression: b.raw(id).into(),
                 span: b.span(id),
                 path: vec![position(b, id)],
@@ -1087,6 +1089,7 @@ fn classify(model: &Model, call: &Call, table: &Table, name: &str, edits: bool) 
         _ => return None,
     };
     let node = ProbeNode {
+        bindings: vec![],
         path: vec![
             NodeId::new(
                 &format!(

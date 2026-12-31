@@ -7,6 +7,7 @@ impl Loader {
         let mut tables: Vec<_> = root.all("table").map(|t| self.table(t, level)).collect();
         tables.sort_by_cached_key(|t| self.table_order.get(&t.name).copied().unwrap_or(usize::MAX));
         Model {
+            files: core::mem::take(&mut self.files),
             name: root.name.clone(),
             source: root.source.clone(),
             culture: root.string("culture"),

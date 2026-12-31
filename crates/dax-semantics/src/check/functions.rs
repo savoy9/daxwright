@@ -60,6 +60,7 @@ impl Signatures {
             severity,
             span: span(),
             message,
+            location: None,
             fix: None,
         })
     }

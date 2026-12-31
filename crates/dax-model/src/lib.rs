@@ -23,10 +23,12 @@ use core::ops::Range;
 
 mod expression;
 pub mod facts;
+mod positions;
 mod preview;
 mod tmdl;
 
 pub use expression::Expression;
+pub use positions::{FileIndex, Positions};
 pub use preview::{CalendarGroup, Preview};
 pub use tmdl::{Diagnostic, Load, Severity, load_tmdl};
 
@@ -41,6 +43,8 @@ pub struct Source {
 /// Names retain their original spelling. Hidden objects are still available to DAX.
 #[derive(Clone, Debug, Default)]
 pub struct Model {
+    /// Original file coordinates, without retaining unrelated source text.
+    pub files: alloc::collections::BTreeMap<Arc<str>, Arc<FileIndex>>,
     pub name: String,
     pub source: Option<Source>,
     pub culture: Option<String>,

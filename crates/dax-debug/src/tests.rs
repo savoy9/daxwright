@@ -183,6 +183,150 @@ fn branch_guards_follow_model_and_query_functions() {
 }
 
 #[test]
+fn function_steps_keep_their_source_and_each_calls_bindings() {
+    let text = "function 'Lab.Inner' = (amount : INT64 VAL) => amount * 0";
+    let mut model = fixture();
+    model.functions = dax_model::load_tmdl([("functions.tmdl", text)])
+        .model
+        .functions;
+    let q = r#"DEFINE FUNCTION Lab.Wrap = (n : NUMERIC EXPR) => Lab.Inner(n)
+            EVALUATE ROW("v",Lab.Wrap(2.8)+Lab.Wrap(7))"#;
+    let a = analyze(&model, q, &cell(0)).unwrap();
+    let calls: Vec<_> = a
+        .nodes
+        .iter()
+        .filter(|n| n.expression == "Lab.Inner(n)")
+        .collect();
+    let uses: Vec<_> = a
+        .nodes
+        .iter()
+        .filter(|n| n.expression == "amount")
+        .collect();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(uses.len(), 2);
+    assert_ne!(uses[0].path, uses[1].path);
+    for (i, arg) in ["2.8", "7"].into_iter().enumerate() {
+        let call = calls[i];
+        assert_eq!(call.span.source, Source::Dax);
+        assert_eq!(
+            &q[call.span.start as usize..call.span.end as usize],
+            "Lab.Inner(n)"
+        );
+        assert_eq!(a.nodes[call.parent.unwrap()].bindings[0].argument, arg);
+        assert_eq!(call.bindings[0].argument, "n");
+        let step = uses[i];
+        assert_eq!(step.bindings[0].parameter, "amount : INT64 VAL");
+        assert_eq!(
+            step.span.source,
+            Source::Tmdl {
+                path: "functions.tmdl".into()
+            }
+        );
+        assert_eq!(
+            &text[step.span.start as usize..step.span.end as usize],
+            "amount"
+        );
+        let p = a.plan(&step.path).unwrap();
+        assert!(p.dax.contains("(amount : INT64 VAL) =>\namount\n"));
+        assert!(p.dax.contains("(n : NUMERIC EXPR) =>"));
+        assert!(p.dax.contains(&format!("value({arg})")));
+    }
+}
+
+#[test]
+fn functions_do_not_coerce_singleton_tables_to_scalars() {
+    for hint in ["", ":VAL", ":EXPR", ":ANYVAL"] {
+        let q = format!(
+            r#"DEFINE FUNCTION Lab.Size = (t{hint}) => COUNTROWS(t)
+            EVALUATE ROW("v",Lab.Size({{7}}))"#
+        );
+        let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+        assert!(a.nodes[0].refusal.is_none());
+        assert_eq!(
+            node(&a, "t").refusal.as_ref().unwrap().code,
+            "probe-function"
+        );
+    }
+    for body in ["() => {7}", "() => VALUES(Dispatch[Rate])"] {
+        let q = format!(
+            r#"DEFINE FUNCTION Lab.ValuesOf = {body}
+            EVALUATE ROW("v",COUNTROWS(VAR t = Lab.ValuesOf() RETURN t))"#
+        );
+        let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+        for text in ["VAR t = Lab.ValuesOf() RETURN t", "Lab.ValuesOf()", "t"] {
+            assert!(node(&a, text).refusal.is_some(), "{text}");
+        }
+    }
+}
+
+#[test]
+fn copied_function_bodies_reject_query_shadowing_and_isolate_syntax_errors() {
+    let mut model = fixture();
+    for (name, body) in [
+        ("Lab.Size", "() => COUNTROWS(Dispatch)"),
+        ("Lab.Wrap", "() => Lab.Size()*0"),
+        ("Lab.Invalid", "() => 2+"),
+    ] {
+        model.functions.push(dax_model::Function {
+            name: name.into(),
+            expression: Some(body.into()),
+            ..Default::default()
+        });
+    }
+    for definition in [
+        "VAR Dispatch = {7}",
+        "TABLE 'Dispatch' = {7}",
+        "FUNCTION Lab /* gap */ . Size = () => 1",
+    ] {
+        let q = format!(r#"DEFINE {definition} EVALUATE ROW("v",Lab.Wrap()+9)"#);
+        let a = analyze(&model, &q, &cell(0)).unwrap();
+        assert_eq!(
+            node(&a, "COUNTROWS(Dispatch)")
+                .refusal
+                .as_ref()
+                .unwrap()
+                .code,
+            "probe-function",
+            "{q}"
+        );
+        assert!(a.plan(&node(&a, "9").path).is_ok());
+    }
+    let a = analyze(&model, &card("Lab.Invalid()+9"), &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "Lab.Invalid()").refusal.as_ref().unwrap().code,
+        "probe-syntax"
+    );
+    assert_eq!(node(&a, "9").parent, Some(0));
+    assert!(a.plan(&node(&a, "9").path).is_ok());
+}
+
+#[test]
+fn unproved_function_steps_do_not_leak_values() {
+    for (body, argument, code) in [
+        ("(x : SCALAR VAL) => x*0", "RAND()", "probe-volatile"),
+        (
+            "(x : MEASUREREF EXPR) => x*0",
+            "[Total Units]",
+            "probe-function",
+        ),
+    ] {
+        let q = format!(
+            r#"DEFINE FUNCTION Lab.Mask = {body} EVALUATE ROW("v",Lab.Mask({argument})+7)"#
+        );
+        let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+        assert_eq!(node(&a, "x").refusal.as_ref().unwrap().code, code);
+        assert!(a.plan(&node(&a, "7").path).is_ok());
+    }
+    let q = r#"DEFINE FUNCTION Lab.Apply = (x : SCALAR EXPR) => IF(FALSE(),x,0)
+            EVALUATE ROW("v",Lab.Apply(Lab.Apply(2)))"#;
+    let a = analyze(&fixture(), q, &cell(0)).unwrap();
+    assert!(node(&a, "Lab.Apply(2)").refusal.is_some());
+    let a = analyze(&fixture(), &q.replace("IF(FALSE(),x,0)", "x+1"), &cell(0)).unwrap();
+    assert!(a.nodes.iter().all(|n| n.refusal.is_none()));
+    assert_eq!(a.nodes.iter().filter(|n| n.expression == "x").count(), 2);
+}
+
+#[test]
 fn unclassified_calls_follow_value_dependencies_but_not_siblings() {
     let mut m = fixture();
     m.tables[0].measures.push(Measure {

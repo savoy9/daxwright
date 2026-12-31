@@ -164,6 +164,7 @@ impl Parameters {
                 unused.clear();
                 continue;
             }
+            let first = errors.len();
             for (name, mut span) in references(&tree, text) {
                 unused.remove(&name);
                 let supplied = self.0.contains_key(&name);
@@ -182,6 +183,9 @@ impl Parameters {
                     span.source = Source::DaxFile { path: path.into() };
                 }
                 errors.push(*diagnostic(code, message, span));
+            }
+            if kind == dax_core::SourceKind::Query {
+                dax_semantics::locate_query(&tree, text, &mut errors[first..]);
             }
         }
         for name in unused {

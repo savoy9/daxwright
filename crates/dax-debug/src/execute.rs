@@ -201,7 +201,10 @@ pub fn probe<'a>(
         })?;
         node.parent = None;
         unclassified = subject.analysis.unclassified.contains(&at);
-        answer = Some((node, value));
+        let in_function = subject.analysis.frames[at]
+            .iter()
+            .any(|frame| matches!(frame, context::Frame::Function(_)));
+        answer = Some((node, value, in_function));
         Ok(())
     });
     let texts = result.is_err().then(|| replay_text(&runner));
@@ -227,7 +230,7 @@ pub fn probe<'a>(
             ..
         } => {
             report.nodes = nodes;
-            if let Some((mut node, value)) = answer {
+            if let Some((mut node, value, in_function)) = answer {
                 for query in &mut report.queries {
                     for set in &mut query.result_sets {
                         set.rows.clear();
@@ -245,6 +248,11 @@ pub fn probe<'a>(
                 );
                 if let Some(rows) = node.replay.as_ref().and_then(|r| r.rows.as_ref()) {
                     result.truncated |= rows.truncated;
+                }
+                if in_function
+                    || !node.bindings.is_empty()
+                    || node.replay.as_ref().is_some_and(|r| r.rows.is_some())
+                {
                     report.nodes = Some(vec![node]);
                 }
             }

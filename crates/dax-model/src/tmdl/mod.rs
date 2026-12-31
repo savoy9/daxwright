@@ -82,6 +82,13 @@ pub fn load_tmdl<'a>(files: impl IntoIterator<Item = (&'a str, &'a str)>) -> Loa
                 loader.member(&file, &mut root, node);
             }
         }
+        loader.files.insert(
+            file,
+            Arc::new(FileIndex {
+                positions: Positions::new(contents),
+                owners: core::mem::take(&mut loader.owners),
+            }),
+        );
     }
     let level = database.integer("compatibilitylevel");
     let model = loader.model(&root, level);
@@ -188,6 +195,8 @@ impl Object {
 
 #[derive(Default)]
 struct Loader {
+    files: BTreeMap<Arc<str>, Arc<FileIndex>>,
+    owners: BTreeMap<usize, Option<positions::Declaration>>,
     diagnostics: Vec<Diagnostic>,
     table_order: BTreeMap<String, usize>,
 }
@@ -239,6 +248,33 @@ impl Loader {
                 format!("{} is already declared as {}", n.keyword(), obj.name),
             );
             return;
+        }
+        // Unnamed children (KPI, format string, etc.) belong to their named parent.
+        if !obj.name.is_empty() {
+            let span = n.span();
+            let parent = self
+                .owners
+                .range(..=span.start)
+                .next_back()
+                .and_then(|(_, d)| d.clone());
+            let table = parent.as_ref().and_then(|p| match p.kind.as_str() {
+                "table" => Some(p.name.clone()),
+                _ => p.table.clone(),
+            });
+            let owner = match (&*obj.kind, &parent) {
+                ("tablepermission", Some(role)) => positions::Declaration {
+                    kind: role.kind.clone(),
+                    name: role.name.clone(),
+                    table: Some(obj.name.clone()),
+                },
+                _ => positions::Declaration {
+                    kind: obj.kind.clone(),
+                    name: obj.name.clone(),
+                    table,
+                },
+            };
+            self.owners.insert(span.start, Some(owner));
+            self.owners.entry(span.end).or_insert(parent);
         }
         if let Some(description) = n.description() {
             if obj.description.is_some() || obj.fields.contains_key("description") {

@@ -88,6 +88,7 @@ pub(crate) fn diagnostic(code: &str, message: String, span: SourceSpan) -> Box<D
         message,
         span,
         severity: Severity::Error,
+        location: None,
         fix: None,
     })
 }

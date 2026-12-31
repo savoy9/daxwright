@@ -10,7 +10,7 @@ mod diagnostic;
 mod model;
 mod shape;
 use diagnostic::closest;
-use shape::{SHAPE_BUDGET, Shape};
+use shape::{FunctionShapes, SHAPE_BUDGET, Shape};
 
 pub use dax_core::{NodeId, ParseArena, SourceKind};
 pub use dax_model::Severity;
@@ -49,7 +49,7 @@ pub enum Target {
     QueryMeasure(NodeId),
     QueryFunction(NodeId),
     /// DEFINE COLUMN, the name literal introducing the column, or its producer
-    /// for implicit names (e.g. the Value column of a table constructor).
+    /// for implicit names and columns introduced by a model function call.
     QueryColumn(NodeId),
     Keyword,
     /// Insufficient evidence, e.g. unknown row shape.
@@ -156,43 +156,27 @@ pub(crate) fn bind_with_outputs(
     table: Option<&str>,
     outputs: Option<&mut Vec<Option<Vec<String>>>>,
 ) -> Bindings {
-    let syntax = parse(text, parse_options(kind));
-    let references: Vec<_> = syntax.references(text).collect();
-    let mut binder = Binder {
+    bind_cached(
         model,
         text,
-        tree: &syntax,
-        refs: references.iter().map(|r| (r.node, r)).collect(),
-        definitions: Vec::new(),
-        visuals: HashMap::new(),
-        rows: HashMap::new(),
-        homes: HashMap::new(),
-        roles: HashMap::new(),
-        lookup_results: HashMap::new(),
-        targets: HashMap::new(),
-        diagnostics: Vec::new(),
-    };
-    binder.collect(kind, table);
-    let mut forward = Vec::new();
-    for reference in &references {
-        let mut target = binder.resolve(reference);
-        if let Target::QueryColumn(source) = target
-            && binder.roles.contains_key(&source)
-            && binder.refs.contains_key(&source)
-        {
-            if let Some(column) = binder.projection(source) {
-                target = column;
-            } else {
-                forward.push((reference.node, source));
-            }
-        }
-        binder.record(reference.node, target);
-    }
-    for (id, source) in forward {
-        if let Some(column) = binder.projection(source) {
-            binder.record(id, column);
-        }
-    }
+        kind,
+        table,
+        outputs,
+        &FunctionShapes::default(),
+    )
+}
+
+fn bind_cached(
+    model: &Model,
+    text: &str,
+    kind: SourceKind,
+    table: Option<&str>,
+    outputs: Option<&mut Vec<Option<Vec<String>>>>,
+    functions: &FunctionShapes,
+) -> Bindings {
+    let syntax = parse(text, parse_options(kind));
+    let references: Vec<_> = syntax.references(text).collect();
+    let binder = bind_tree(model, text, &syntax, &references, kind, table, functions);
     if let Some(outputs) = outputs
         && syntax.diagnostics.is_empty()
         && let Some(root) = syntax.root()
@@ -216,6 +200,54 @@ pub(crate) fn bind_with_outputs(
     }
 }
 
+fn bind_tree<'a>(
+    model: &'a Model,
+    text: &'a str,
+    tree: &'a ParseArena,
+    references: &'a [Reference<'a>],
+    kind: SourceKind,
+    table: Option<&str>,
+    functions: &'a FunctionShapes,
+) -> Binder<'a> {
+    let mut binder = Binder {
+        model,
+        text,
+        tree,
+        functions,
+        refs: references.iter().map(|r| (r.node, r)).collect(),
+        definitions: Vec::new(),
+        visuals: HashMap::new(),
+        rows: HashMap::new(),
+        homes: HashMap::new(),
+        roles: HashMap::new(),
+        lookup_results: HashMap::new(),
+        targets: HashMap::new(),
+        diagnostics: Vec::new(),
+    };
+    binder.collect(kind, table);
+    let mut forward = Vec::new();
+    for reference in references {
+        let mut target = binder.resolve(reference);
+        if let Target::QueryColumn(source) = target
+            && binder.roles.contains_key(&source)
+            && binder.refs.contains_key(&source)
+        {
+            if let Some(column) = binder.projection(source) {
+                target = column;
+            } else {
+                forward.push((reference.node, source));
+            }
+        }
+        binder.record(reference.node, target);
+    }
+    for (id, source) in forward {
+        if let Some(column) = binder.projection(source) {
+            binder.record(id, column);
+        }
+    }
+    binder
+}
+
 struct Definition {
     id: NodeId,
     name: String,
@@ -230,6 +262,7 @@ struct Visual {
 
 struct Binder<'a> {
     model: &'a Model,
+    functions: &'a FunctionShapes,
     text: &'a str,
     tree: &'a ParseArena,
     refs: HashMap<NodeId, &'a Reference<'a>>,
