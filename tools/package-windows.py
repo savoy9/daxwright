@@ -77,12 +77,13 @@ def check_skill(folder, exe):
     # Exercise complete examples on synthetic inputs, never execute arbitrary Markdown.
     examples = {
         "--help",
-        "check model", "lint model", "check model --file app/override.dax",
+        "check model", "lint model", "lint model --fix", "check model --file app/override.dax",
         "check --project --strict", "lint --file app", "format app --check",
         "impact model '[Total]' --queries app --suite suite.json",
         "impact model --git HEAD --queries app",
         "rename model '[Total]' 'Net' --queries app --suite suite.json",
         "generate model --output stage",
+        "fixture generate model.vpax --scale 0.1",
         "test suite.json --model model --check",
     }
     documented = set(re.findall(r"`daxwright ([^`]+)`", skill))
@@ -90,6 +91,17 @@ def check_skill(folder, exe):
         raise RuntimeError(f"Update skill examples and smoke cases together: {documented ^ examples}")
     for example in sorted(examples - {"--help"}):
         cwd = "fixtures/project" if "--project" in example else "crates/dax-cli/tests/impact"
+        if example.startswith("fixture generate "):
+            cwd = exe.parent
+            with ZipFile(cwd / "model.vpax", "w") as vpax:
+                vpax.writestr("Model.bim", json.dumps({"model": {"tables": [
+                    {"name": "Sales", "columns": [{"name": "Units", "dataType": "int64"}]}
+                ]}}))
+                vpax.writestr("DaxModel.json", json.dumps({"Tables": [
+                    {"TableName": "Sales", "RowsCount": 100, "Columns": [
+                        {"ColumnName": "Units", "ColumnCardinality": 5}
+                    ]}
+                ]}))
         if example.startswith("generate "):
             cwd = exe.parent
             model = shutil.copytree(cwd / SAMPLE, cwd / "model")

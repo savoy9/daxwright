@@ -20,6 +20,8 @@ pub use helper::{cleanup, kept, recipe_schema};
 mod mutate;
 mod search;
 pub use search::{Expected, Search, Subject};
+mod shape;
+pub use shape::shape;
 mod run;
 pub use run::{Mode, Run, Snapshot};
 mod performance;

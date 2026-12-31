@@ -25,6 +25,7 @@ mod project;
 mod rename;
 mod schema;
 mod search;
+mod shape;
 mod test;
 use live::{Check, Limits, Operation};
 
@@ -36,6 +37,8 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [
        daxwright lint <folder|model.bim|model.vpax|query.dax> [--config <file>] [--rule <name> | --init]
        daxwright lint <TMDL folder> [--stats <file.vpax>] [--config <file>] [--expression <DAX|-> | --query <DAX|->]
        daxwright lint [<TMDL folder> [--stats <file.vpax>]] --file <query.dax|folder> [--config <file>] [--parameters <JSON>]
+       daxwright lint <folder|query.dax> --fix [--stats <file.vpax>] [--rule <name>] [--config <file>] [--write]
+       daxwright lint [<TMDL folder> [--stats <file.vpax>]] --file <query.dax|folder> --fix [--rule <name>] [--config <file>] [--parameters <JSON>] [--write]
        daxwright format <query.dax|file.tmdl|folder> [--git <revision> | --against <folder>] [--check] [--config <file>]
        daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
        daxwright lookup <TMDL folder|model.bim|model.vpax> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
@@ -58,6 +61,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [
        daxwright profile (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--rank | --compare <DAX|-> | --compare-file <query.dax> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--details] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright cleanup (--desktop <port> | --service <workspace URL> <model>) [--id <trace ID>] [--timeout-ms <ms>]
        daxwright cleanup --fixture <run ID>
+       daxwright fixture generate <model.vpax> [--scale <fraction>] [--seed <n>] [--write <new recipe.json>]
        daxwright fixture deploy <recipe.json> --workspace <workspace URL> [--rebuild]
        daxwright fixture list --workspace <workspace URL>
        daxwright fixture remove <key> --workspace <workspace URL>
@@ -80,7 +84,8 @@ Profile and cleanup do not support View As (--role or --as-user).
 const CLEANUP: &str =
     "Cleanup only removes inactive, locally owned traces or a verified temporary fixture model.";
 const FIXTURE: &str =
-    "Fixture deploy keeps a synthetic Import model. --rebuild deletes a stale owned model first.";
+    "Fixture generate previews a source-free recipe offline. Fill in missing facts before deploying.
+Fixture deploy keeps a synthetic Import model. --rebuild deletes a stale owned model first.";
 const VIEW_AS: &str = "For query execution, append [--role <name>]... [--as-user <UPN>].
 Desktop requires at least one role with --as-user.";
 
@@ -121,7 +126,7 @@ fn help(args: &[String]) -> bool {
             "\nSave visible names and types for offline query checks. Confirm case sensitivity with the model owner. --check compares without writing. Review names before committing."
         ),
         "lint" => println!(
-            "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition."
+            "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition. --fix previews checked edits in JSON; --rule limits edits and --write applies them."
         ),
         "match" => println!("\n{MATCH}"),
         "lsp" => println!(
@@ -213,6 +218,12 @@ fn main() -> ExitCode {
     {
         return generate::command(rest);
     }
+    if let [command, action, rest @ ..] = args.as_slice()
+        && command == "fixture"
+        && action == "generate"
+    {
+        return shape::command(rest);
+    }
     if let [command, rest @ ..] = args.as_slice()
         && command == "library"
     {
@@ -296,9 +307,8 @@ fn main() -> ExitCode {
     let result = if let [command, rest @ ..] = args.as_slice()
         && command == "lint"
     {
-        match lint::command(rest) {
-            Ok(None) => return ExitCode::SUCCESS,
-            Ok(Some(result)) => result,
+        match lint::command(rest, &format) {
+            Ok(code) => return code,
             Err(reason) => refused(reason),
         }
     } else {
@@ -729,16 +739,22 @@ fn execution_model(folder: &Path) -> Result<Load, String> {
 }
 
 fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
+    load_with_sources(folder, &mut Vec::new())
+}
+
+fn load_with_sources(
+    folder: &Path,
+    files: &mut Vec<(String, String)>,
+) -> Result<Option<Load>, String> {
     if model_file::is_model(folder) {
         return model_file::load(folder).map(Some);
     }
-    let mut files = Vec::new();
-    read_folder(folder, "tmdl", &mut files)
+    read_folder(folder, "tmdl", files)
         .map_err(|e| format!("Cannot load {}: {e}", folder.display()))?;
     if files.is_empty() {
         return Ok(None);
     }
-    Ok(Some(compose_model(folder, &files)?))
+    Ok(Some(compose_model(folder, files)?))
 }
 
 fn compose_model(folder: &Path, files: &[(String, String)]) -> Result<Load, String> {

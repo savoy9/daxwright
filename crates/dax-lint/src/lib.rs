@@ -2,6 +2,7 @@
 mod config;
 mod conventions;
 mod edits;
+pub mod fix;
 mod lookupvalue;
 mod pattern;
 mod query;
@@ -143,7 +144,7 @@ impl Rules {
             match input {
                 Input::Model => {
                     for bound in bodies() {
-                        run.body(&Body {
+                        run.lint_body(&Body {
                             text: bound.expression.text(),
                             bindings: bound.bindings.borrow(),
                             kind: bound.kind,
@@ -172,10 +173,28 @@ impl Rules {
 }
 
 impl Run<'_> {
+    fn lint_body(&mut self, body: &Body<'_>) {
+        let first = self.diagnostics.len();
+        self.body(body);
+        // Some rules only report a finding after verifying the suggestion.
+        // Protect the source without suppressing those diagnostics.
+        if body.bindings.syntax.trivia.iter().any(|t| {
+            t.kind.is_comment_trivia()
+                && t.span
+                    .text(body.text)
+                    .to_ascii_lowercase()
+                    .contains("lint-ignore")
+        }) {
+            for d in &mut self.diagnostics[first..] {
+                d.fix = None;
+            }
+        }
+    }
+
     fn dax(&mut self, text: &str, kind: SourceKind, file: Option<&str>) {
         let first = self.diagnostics.len();
         let bindings = bind(self.model, text, kind, None);
-        self.body(&Body {
+        self.lint_body(&Body {
             text,
             bindings: &bindings,
             kind,

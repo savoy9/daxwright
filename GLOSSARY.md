@@ -93,6 +93,9 @@ A disconnected model Daxwright owns and fills with synthetic rows. A temporary f
 **Recipe**:
 The definition, seed and row generation rules for a kept fixture model.
 
+**Shape recipe**:
+A recipe that keeps row counts, column types, distinct counts and relationships without the original names, expressions or values.
+
 **Equivalence**:
 Two measures agreeing across a stated set of filter contexts. It is evidence, not proof, so a result reads "no difference found in N contexts".
 _Avoid_: Equality, "the same"

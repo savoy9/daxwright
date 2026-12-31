@@ -17,7 +17,7 @@ record RecipeColumn(string Name, string Type, string? Min, int? Count, string[]?
                     int? BlankEvery, int? HotEvery, Plant[]? Set);
 record Readback(string Dax, List<object> Expected);
 
-sealed class Import
+sealed partial class Import
 {
     public const string Version = "1";
     public const string Fingerprint = "DaxwrightRecipe";
@@ -40,26 +40,42 @@ sealed class Import
     public Import(string text)
     {
         using var document = JsonDocument.Parse(text);
-        if (document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("partial", out _))
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Expected a recipe object.");
+        if (document.RootElement.TryGetProperty("partial", out _))
             throw new InvalidDataException("Kept recipes define their own schema. Use partial only in --fixtures with a TMDL model.");
-        var spec = document.RootElement.Deserialize<Recipe>(new JsonSerializerOptions {
+        var options = new JsonSerializerOptions {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
-        }) ?? throw new InvalidDataException("Missing recipe.");
-        Key = KeyOf(spec.Name);
-        if (spec.Tables is not { Length: > 0 and <= 32 })
-            throw new InvalidDataException("Supply 1 to 32 tables.");
-        var tables = spec.Tables.Select(t => Table(t, spec.Seed)).ToArray();
-        var relationships = (spec.Relationships ?? []).Select((r, i) => new {
-            name = $"Link{i}", fromTable = Identifier(r.FromTable), fromColumn = Identifier(r.FromColumn),
-            toTable = Identifier(r.ToTable), toColumn = "RowId"
-        });
+        };
+        object spec;
+        object[] tables, relationships;
+        if (document.RootElement.TryGetProperty("shape", out _))
+        {
+            var shape = document.RootElement.Deserialize<ShapeRecipe>(options)!;
+            spec = shape;
+            Key = KeyOf(shape.Name);
+            (tables, relationships) = Shape(shape);
+        }
+        else
+        {
+            var recipe = document.RootElement.Deserialize<Recipe>(options) ?? throw new InvalidDataException("Missing recipe.");
+            spec = recipe;
+            Key = KeyOf(recipe.Name);
+            if (recipe.Tables is not { Length: > 0 and <= 32 })
+                throw new InvalidDataException("Supply 1 to 32 tables.");
+            tables = recipe.Tables.Select(t => Table(t, recipe.Seed)).ToArray();
+            relationships = (recipe.Relationships ?? []).Select((r, i) => new {
+                name = $"Link{i}", fromTable = Identifier(r.FromTable), fromColumn = Identifier(r.FromColumn),
+                toTable = Identifier(r.ToTable), toColumn = "RowId"
+            }).ToArray();
+        }
         Database = JsonSerializer.SerializeToNode(new {
             name = Prefix + Key, compatibilityLevel = 1702, model = new { culture = "en-US", tables, relationships }
         })!.AsObject();
         var model = Bind().Model;
         foreach (var link in model.Relationships.Cast<TOM.SingleColumnRelationship>())
-            if (link.FromColumn.DataType != TOM.DataType.Int64)
-                throw new InvalidDataException("Relationships need integer foreign keys.");
+            if (link.FromColumn.DataType != link.ToColumn.DataType)
+                throw new InvalidDataException("Relationship key types must match.");
         // Include both inputs and emitted model, never the random owner or service ID.
         Digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             Version + "\n" + JsonSerializer.Serialize(spec) + "\n" + Database.ToJsonString())));
@@ -96,7 +112,7 @@ sealed class Import
                     actual.Expression.ReplaceLineEndings() != measure.Expression.ReplaceLineEndings()) return false;
         }
         return expected.Relationships.Cast<TOM.SingleColumnRelationship>().All(link =>
-            model.Relationships.Find(link.Name) is TOM.SingleColumnRelationship actual && actual.IsActive &&
+            model.Relationships.Find(link.Name) is TOM.SingleColumnRelationship actual && actual.IsActive == link.IsActive &&
             actual.FromColumn.Name == link.FromColumn.Name && actual.FromTable.Name == link.FromTable.Name &&
             actual.ToTable.Name == link.ToTable.Name && actual.ToColumn.Name == link.ToColumn.Name &&
             actual.CrossFilteringBehavior == link.CrossFilteringBehavior && actual.FromCardinality == link.FromCardinality &&
@@ -143,19 +159,36 @@ sealed class Import
                 expected.Add(value);
             }
         }
+        return ImportTable(name, t.Rows, columns, types, cells, expressions, expected, t.Measures);
+    }
+
+    object ImportTable(string name, int rows, List<object> columns, List<string> types, List<string> cells,
+                       List<string> expressions, List<object> expected, Calculation[]? measures)
+    {
         if (expected.Count > 512) throw new InvalidDataException($"{name}: too many sample checks.");
         string dax = "EVALUATE ROW(" + string.Join(",", expressions.Select((e, i) => $"\"v{i}\",{e}")) + ")";
         Checks.Add(new Readback(dax, expected));
-        string expression = Invariant($"#table(type table [{string.Join(",", types)}], List.Transform({{1..{t.Rows}}}, (i) => {{{string.Join(",", cells)}}}))");
+        string expression = Invariant($"#table(type table [{string.Join(",", types)}], List.Transform({{1..{rows}}}, (i) => {{{string.Join(",", cells)}}}))");
         return new {
             name, columns,
-            measures = (t.Measures ?? []).Select(m => new { name = Identifier(m.Name), expression =
+            measures = (measures ?? []).Select(m => new { name = Identifier(m.Name), expression =
                 !string.IsNullOrWhiteSpace(m.Expression) ? m.Expression : throw new InvalidDataException("Empty measure.") }),
             partitions = new[] { new { name, mode = "import", source = new { type = "m", expression } } }
         };
     }
 
     static object Integer(long n) => new { kind = "integer", value = n.ToString(Culture) };
+
+    static (string Expression, int Stride, long Offset) Bucket(int count, uint seed, int index, bool rotate = false)
+    {
+        // A coprime stride visits every bucket once per cycle. Keep all arithmetic below 2^53.
+        int stride = 7919 + 2 * index;
+        while (System.Numerics.BigInteger.GreatestCommonDivisor(stride, count) != 1) stride += 2;
+        long offset = seed + 104729L * index;
+        // Different streams shouldn't lock equal-cardinality columns into the same pairs on every cycle.
+        string shift = rotate ? Invariant($"+Number.IntegerDivide(i-1,{count})*{index}") : "";
+        return (Invariant($"Number.Mod(i*{stride}+{offset}{shift},{count})"), stride, offset);
+    }
 
     sealed class Rule
     {
@@ -187,11 +220,7 @@ sealed class Import
                 "string" => "text", "integer" => "Int64.Type", "currency" => "Currency.Type", "dateTime" => "date",
                 _ => throw new InvalidDataException($"{c.Name}: expected string, integer, currency or dateTime.")
             };
-            // A coprime stride visits every bucket once per cycle. Keep all arithmetic below 2^53.
-            int stride = 7919 + 2 * index;
-            while (System.Numerics.BigInteger.GreatestCommonDivisor(stride, count) != 1) stride += 2;
-            long offset = seed + 104729L * index;
-            string bucket = Invariant($"Number.Mod(i*{stride}+{offset},{count})");
+            var (bucket, stride, offset) = Bucket(count, seed, index);
             if (c.HotEvery is int hot) bucket = $"(if Number.Mod(i,{hot})=0 then 0 else {bucket})";
             string Literal(string? value, string delta) => c.Type switch {
                 "string" => Text(value!),
