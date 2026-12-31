@@ -81,6 +81,7 @@ fn note(result: &mut CommandResult, source: Source, strict: bool) {
         result.diagnostics.push(Diagnostic {
             code: "schema-coverage".into(),
             severity: Severity::Info,
+            location: matches!(source, Source::DaxFile { .. }).then(dax_semantics::query_start),
             span: SourceSpan {
                 source,
                 start: 0,

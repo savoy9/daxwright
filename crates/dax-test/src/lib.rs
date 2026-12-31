@@ -347,6 +347,7 @@ fn finish(runner: Runner, comparison: Comparison, cut: bool) -> CommandResult {
                 end: 0,
             },
             message: comparison.summary.clone(),
+            location: None,
             fix: None,
         });
         result.outcome = match result.outcome {

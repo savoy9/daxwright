@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use std::{env, fs};
 
 mod config;
+mod findings;
 mod format;
 mod git;
 mod impact;
@@ -94,6 +95,9 @@ fn help(args: &[String]) -> bool {
     println!("Usage: {first}");
     for form in forms {
         println!("       {form}");
+    }
+    if matches!(command.as_str(), "check" | "lint") {
+        println!("\nFor findings: --format json|summary|sarif|azure (default: json).");
     }
     match command.as_str() {
         "check" => println!(
@@ -195,6 +199,14 @@ fn main() -> ExitCode {
             }
         };
     }
+    let mut args = args;
+    let format = match findings::Format::take(&mut args) {
+        Ok(format) => format,
+        Err(reason) => {
+            findings::Format::Json.print(&refused(reason));
+            return ExitCode::from(2);
+        }
+    };
     let result = if let [command, rest @ ..] = args.as_slice()
         && command == "lint"
     {
@@ -206,7 +218,11 @@ fn main() -> ExitCode {
     } else {
         run(&args).unwrap_or_else(|reason| input_error(args.first().map(String::as_str), reason))
     };
-    println!("{}", serde_json::to_string(&result).unwrap());
+    if matches!(args.first().map(String::as_str), Some("check" | "lint")) {
+        format.print(&result);
+    } else {
+        println!("{}", serde_json::to_string(&result).unwrap());
+    }
     ExitCode::from(result.outcome.exit_code())
 }
 
@@ -222,6 +238,7 @@ fn input_error(command: Option<&str>, reason: String) -> CommandResult {
                 start: 0,
                 end: 0,
             },
+            location: None,
             fix: None,
         });
     }

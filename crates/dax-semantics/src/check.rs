@@ -39,6 +39,7 @@ pub fn load_diagnostics(load: &Load) -> Vec<Diagnostic> {
             severity: severity(d.severity),
             span: file_span(&d.source),
             message: d.message.clone(),
+            location: None,
             fix: None,
         })
         .collect()
@@ -89,6 +90,7 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
                         body.kind,
                     );
                 }
+                report.cycles();
             }
             Input::Query(text) | Input::Expression(text) => {
                 let kind = if matches!(input, Input::Query(_)) {
@@ -96,11 +98,16 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
                 } else {
                     SourceKind::Expression
                 };
-                report.body(&bind(&load.model, text, kind, None), text, None, kind);
+                let b = bind(&load.model, text, kind, None);
+                report.body(&b, text, None, kind);
+                report.cycles();
+                if kind == SourceKind::Query {
+                    crate::locate_query(&b.syntax, text, &mut report.diagnostics);
+                }
             }
         }
-        report.cycles();
     }
+    crate::locate_model(&load.model, &mut report.diagnostics);
     let outcome = if load.has_errors() {
         Outcome::Refused {
             engine: None,
@@ -217,6 +224,7 @@ impl Report {
             self.missing |= hidden && skipped.is_none();
             self.diagnostics.push(Diagnostic {
                 code: d.code.into(),
+                location: None,
                 severity: if skipped.is_some() {
                     Severity::Info
                 } else if hidden {
@@ -476,6 +484,7 @@ impl Report {
                     Severity::Warning
                 },
                 span: span(at),
+                location: None,
                 message,
                 fix,
             });
@@ -493,6 +502,7 @@ impl Report {
             code: code.into(),
             severity: Severity::Error,
             span,
+            location: None,
             message,
             fix: None,
         });
@@ -519,6 +529,7 @@ impl Report {
                         code: "circular-measure".into(),
                         severity: Severity::Error,
                         span: span.clone(),
+                        location: None,
                         message: "This reference closes a circular measure dependency.".into(),
                         fix: None,
                     });

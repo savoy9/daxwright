@@ -1,16 +1,43 @@
 use crate::pattern::Pattern;
-use dax_contract::Severity;
+use dax_contract::{Diagnostic, Owner, Severity, Source};
 use serde::Deserialize;
 use serde_yaml_ng::{Mapping, Value, from_str, from_value, to_string};
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
 const BUILTINS: &str = include_str!("rules.yaml");
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Ignore {
-    pub file: PathBuf,
-    pub start: u32,
+#[serde(untagged, deny_unknown_fields)]
+pub(crate) enum Ignore {
+    Offset { file: PathBuf, start: u32 },
+    Object { object: Owner },
+}
+
+impl Ignore {
+    pub fn matches(&self, d: &Diagnostic, folder: &Path) -> bool {
+        match self {
+            Self::Offset { file, start } => {
+                let (Source::Tmdl { path } | Source::DaxFile { path }) = &d.span.source else {
+                    return false;
+                };
+                *start == d.span.start
+                    && Path::new(path)
+                        .strip_prefix(folder)
+                        .is_ok_and(|p| p == file)
+            }
+            Self::Object { object } => d.location.as_ref().is_some_and(|l| &l.object == object),
+        }
+    }
+
+    pub fn description(&self) -> String {
+        match self {
+            Self::Offset { file, start } => format!("{} at byte {start}", file.display()),
+            Self::Object { object } => object.to_string(),
+        }
+    }
 }
 
 pub(crate) struct Rule {
@@ -138,9 +165,9 @@ impl Rules {
         let option = if map.contains_key("option") {
             let s = field(&map, "option")?;
             match (name, s) {
-                ("divide", "possible-zero" | "always") | ("comments", "all" | "todo") => {
-                    Some(s.to_owned())
-                }
+                ("divide", "possible-zero" | "always")
+                | ("comments", "all" | "todo")
+                | ("userelationship-rls", "endpoints" | "include-home") => Some(s.to_owned()),
                 _ => return Err(format!("invalid option {s:?}")),
             }
         } else {
@@ -150,13 +177,25 @@ impl Rules {
             Some(v) => from_value(v.clone()).map_err(|e| format!("ignore: {e}"))?,
             None => vec![],
         };
-        if ignore.iter().any(|i| {
-            i.file.as_os_str().is_empty()
-                || i.file
-                    .components()
-                    .any(|c| !matches!(c, std::path::Component::Normal(_)))
-        }) {
-            return Err("ignore.file must be relative to the input folder".into());
+        for entry in &ignore {
+            match entry {
+                Ignore::Offset { file, .. }
+                    if file.as_os_str().is_empty()
+                        || file
+                            .components()
+                            .any(|c| !matches!(c, std::path::Component::Normal(_))) =>
+                {
+                    return Err("ignore.file must be relative to the input folder".into());
+                }
+                Ignore::Object { object }
+                    if object.kind.trim().is_empty()
+                        || object.name.trim().is_empty()
+                        || object.table.as_ref().is_some_and(|t| t.trim().is_empty()) =>
+                {
+                    return Err("ignore.object requires nonempty names".into());
+                }
+                _ => (),
+            }
         }
         if map.contains_key("pattern") {
             let pattern =

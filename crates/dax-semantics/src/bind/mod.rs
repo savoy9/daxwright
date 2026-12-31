@@ -256,32 +256,30 @@ fn unique(mut matches: impl Iterator<Item = Target>) -> Option<Target> {
     })
 }
 
+pub(crate) fn node_value(tree: &ParseArena, text: &str, node: NodeId) -> String {
+    if tree.nodes[node.index()].kind == N::DottedName {
+        return tree
+            .children(node)
+            .iter()
+            .filter_map(|c| c.node())
+            .map(|n| node_value(tree, text, n))
+            .collect::<Vec<_>>()
+            .join(".");
+    }
+    tree.children(node)
+        .first()
+        .and_then(|c| c.token())
+        .map(|t| tree.tokens[t.index()].value_text(text).into_owned())
+        .unwrap_or_default()
+}
+
 impl Binder<'_> {
     fn kind(&self, id: NodeId) -> N {
         self.tree.nodes[id.index()].kind
     }
 
     fn value(&self, node: NodeId) -> String {
-        if self.kind(node) == N::DottedName {
-            return self
-                .tree
-                .children(node)
-                .iter()
-                .filter_map(|c| c.node())
-                .map(|n| self.value(n))
-                .collect::<Vec<_>>()
-                .join(".");
-        }
-        self.tree
-            .children(node)
-            .first()
-            .and_then(|c| c.token())
-            .map(|t| {
-                self.tree.tokens[t.index()]
-                    .value_text(self.text)
-                    .into_owned()
-            })
-            .unwrap_or_default()
+        node_value(self.tree, self.text, node)
     }
 
     fn record(&mut self, id: NodeId, target: Target) {

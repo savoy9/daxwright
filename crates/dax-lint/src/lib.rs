@@ -70,7 +70,7 @@ impl Rules {
             config: self,
             model: &load.model,
             folder,
-            diagnostics: load_diagnostics(load),
+            diagnostics: Vec::new(),
             measures: HashMap::new(),
             query_measures: HashMap::new(),
             activated: HashSet::new(),
@@ -93,7 +93,7 @@ impl Rules {
                 run.dax(text, SourceKind::Query, Some(path));
             }
         }
-        run.finish(load.has_errors())
+        run.finish(load, true)
     }
 
     /// `folder` is the prefix of the loader's source paths for model-relative ignores.
@@ -120,15 +120,17 @@ impl Rules {
                 Input::Expression(text) => run.dax(text, SourceKind::Expression, None),
             }
         }
-        run.finish(load.has_errors())
+        run.finish(load, matches!(input, Input::Model))
     }
 }
 
 impl Run<'_> {
     fn dax(&mut self, text: &str, kind: SourceKind, file: Option<&str>) {
+        let first = self.diagnostics.len();
+        let bindings = bind(self.model, text, kind, None);
         self.body(&Body {
             text,
-            bindings: &bind(self.model, text, kind, None),
+            bindings: &bindings,
             kind,
             table: None,
             object: "",
@@ -136,19 +138,25 @@ impl Run<'_> {
             expression: None,
             file,
         });
+        if file.is_some() {
+            dax_semantics::locate_query(&bindings.syntax, text, &mut self.diagnostics[first..]);
+        }
     }
 
-    fn finish(self, load_errors: bool) -> CommandResult {
-        let outcome = if load_errors {
+    fn finish(mut self, load: &Load, files: bool) -> CommandResult {
+        let mut diagnostics = load_diagnostics(load);
+        dax_semantics::locate_model(self.model, &mut diagnostics);
+        if files && !load.has_errors() {
+            dax_semantics::locate_model(self.model, &mut self.diagnostics);
+            self.suppress();
+        }
+        diagnostics.extend(self.diagnostics);
+        let outcome = if load.has_errors() {
             Outcome::Refused {
                 engine: None,
                 reason: "Cannot lint an incomplete model.".into(),
             }
-        } else if self
-            .diagnostics
-            .iter()
-            .any(|d| d.severity == Severity::Error)
-        {
+        } else if diagnostics.iter().any(|d| d.severity == Severity::Error) {
             Outcome::Refused {
                 engine: None,
                 reason: "Lint found errors.".into(),
@@ -160,10 +168,49 @@ impl Run<'_> {
         };
         CommandResult {
             outcome,
-            diagnostics: self.diagnostics,
+            diagnostics,
             truncated: false,
             objects: None,
             tests: None,
+        }
+    }
+
+    fn suppress(&mut self) {
+        let mut matched = HashSet::new();
+        self.diagnostics.retain(|d| {
+            let (name, rule) = self.config.rules.get_key_value(&d.code).unwrap();
+            let mut keep = true;
+            for (i, entry) in rule.ignore.iter().enumerate() {
+                if entry.matches(d, self.folder) {
+                    matched.insert((name, i));
+                    keep = false;
+                }
+            }
+            keep
+        });
+        if self.incomplete {
+            return;
+        }
+        for (name, rule) in &self.config.rules {
+            for (i, entry) in rule.ignore.iter().enumerate() {
+                if !matched.contains(&(name, i)) {
+                    self.diagnostics.push(Diagnostic {
+                        code: "unused-ignore".into(),
+                        severity: Severity::Warning,
+                        span: SourceSpan {
+                            source: Source::LintConfig,
+                            start: 0,
+                            end: 0,
+                        },
+                        location: None,
+                        message: format!(
+                            "rules.{name}.ignore[{i}] matched no findings: {}.",
+                            entry.description()
+                        ),
+                        fix: None,
+                    });
+                }
+            }
         }
     }
 
@@ -176,15 +223,6 @@ impl Run<'_> {
         let Some(severity) = rule.severity else {
             return;
         };
-        if let Source::Tmdl { path } | Source::DaxFile { path } = &span.source
-            && let Ok(relative) = Path::new(path).strip_prefix(self.folder)
-            && rule
-                .ignore
-                .iter()
-                .any(|i| i.start == span.start && relative == i.file)
-        {
-            return;
-        }
         let mut message = rule.message.clone();
         if !detail.is_empty() {
             message.push(' ');
@@ -194,6 +232,7 @@ impl Run<'_> {
             code: name.into(),
             severity,
             span,
+            location: None,
             message,
             fix,
         });

@@ -402,6 +402,13 @@ fn source_positions_and_dependencies_survive_partial_declarations() {
             panic!()
         };
         let file = if path == "a.tmdl" { a } else { b };
+        let location = d.location.as_ref().unwrap();
+        assert_eq!(location.object.kind, "measure");
+        assert_eq!(location.object.table.as_deref(), Some("T"));
+        assert_eq!(
+            (location.object.name.as_str(), location.line),
+            if path == "a.tmdl" { ("A", 5) } else { ("B", 4) }
+        );
         let text = &file[d.span.start as usize..d.span.end as usize];
         match d.code.as_str() {
             "no-row-context" => assert_eq!((path.as_str(), text), ("b.tmdl", "T[N]")),

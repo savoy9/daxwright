@@ -27,6 +27,70 @@ fn codes(dax: &str) -> Vec<String> {
 }
 
 #[test]
+fn ignore_matches_the_reported_object_per_rule_even_after_edits() {
+    let settings = "rules:
+  divide:
+    severity: error
+    ignore:
+      - {object: {kind: measure, table: T, name: Ratio}}
+      - {object: {kind: column, table: T, name: C}}
+      - {object: {kind: function, name: Local.Ratio}}
+      - {object: {kind: measure, table: Other, name: Ratio}}
+      - {file: model.tmdl, start: 12345}";
+    let text = "table T\n\tmeasure Ratio = IFERROR(1/0, 2/0)\n\tcolumn C = 3/0\n\
+        function 'Local.Ratio' = () => 4/0\n";
+    for model in [text.to_owned(), format!("table Earlier\n{text}")] {
+        let ds = run(&model, Input::Model, settings);
+        assert_eq!(
+            ds.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(),
+            ["iferror", "unused-ignore", "unused-ignore"],
+            "{ds:?}"
+        );
+        assert!(ds[1].message.contains("Other[Ratio]") && ds[2].message.contains("12345"));
+        assert_eq!(ds[1].severity, Severity::Warning);
+    }
+    assert_eq!(
+        run(text, Input::Model, "rules: {}")
+            .iter()
+            .find(|d| d.code == "divide")
+            .unwrap()
+            .severity,
+        Severity::Info
+    );
+    assert!(
+        Rules::parse(
+            "rules: {divide: {ignore: [{file: a, start: 1, object: {kind: table, name: T}}]}}"
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn security_warnings_distinguish_direct_and_propagated_roles() {
+    let model = "table Facts\n\tcolumn K\n\
+        table Dim\n\tcolumn K\n\
+        table Home\n\tcolumn K\n\tmeasure M = CALCULATE(1, USERELATIONSHIP(Dim[K], Facts[K]))\n\
+        relationship a\n\tisActive: false\n\tfromColumn: Facts.K\n\ttoColumn: Dim.K\n\
+        role Direct\n\ttablePermission Dim = Dim[K] = 1\n\
+        role Indirect\n\ttablePermission Home = Home[K] = 1\n";
+    let connected = format!("{model}relationship b\n\tfromColumn: Dim.K\n\ttoColumn: Home.K\n");
+    for (text, yaml, home) in [
+        (model, "rules: {}", false),
+        (&connected, "rules: {}", true),
+        (&connected, "rules: {userelationship-rls: endpoints}", false),
+    ] {
+        let ds = run(text, Input::Model, yaml);
+        assert_eq!(ds.len(), 1, "{ds:?}");
+        let message = &ds[0].message;
+        assert!(message.contains("'Direct' filters endpoint 'Dim'"));
+        assert_eq!(
+            message.contains("'Indirect' filters only home table 'Home'"),
+            home
+        );
+    }
+}
+
+#[test]
 fn bpa_counterexamples_are_syntactic() {
     assert!(codes("[Revenue] / 2 + [Revenue] / (-2.5)").is_empty());
     assert_eq!(codes("VAR n = [Revenue] RETURN 100 / n"), ["divide"]);

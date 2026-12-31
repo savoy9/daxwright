@@ -102,6 +102,24 @@ fn a_pending_write_counts_toward_the_limit_and_a_queued_reply_can_be_cancelled()
 }
 
 #[test]
+fn oversized_check_keeps_located_findings_and_the_original_outcome() {
+    let model = format!(
+        "table T\n{}",
+        (0..400)
+            .map(|i| format!("\tmeasure M{i} = [Missing]\n"))
+            .collect::<String>()
+    );
+    let load = dax_model::load_tmdl([("T.tmdl", model.as_str())]);
+    let result = dax_semantics::check(&load, dax_semantics::Input::Model);
+    let reply = content(result, false);
+    let body = &reply["structuredContent"];
+    assert_eq!(body["status"], "refused");
+    assert_eq!(body["truncated"], true);
+    assert_eq!(body["diagnostics"][0]["location"]["object"]["name"], "M0");
+    assert!(reply["content"][0]["text"].as_str().unwrap().len() <= MAX_RESULT);
+}
+
+#[test]
 fn oversized_full_comparison_cannot_publish_a_truncated_match() {
     let body = json!({"status":"ok","truncated":false,"diagnostics":[],
         "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,
@@ -563,6 +581,7 @@ fn a_slow_call_does_not_block_ping_engine_errors_or_cancellation() {
                         code: "engine-error".into(),
                         severity: Severity::Error,
                         message: "Unknown measure".into(),
+                        location: None,
                         fix: None,
                         span: SourceSpan {
                             source: Source::Dax,

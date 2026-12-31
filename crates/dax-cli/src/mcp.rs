@@ -63,6 +63,20 @@ fn content(mut result: CommandResult, full: bool) -> Value {
         match &mut reply {
             McpResult::Full(result) => {
                 result.truncated = true;
+                if result.diagnostics.len() > 1
+                    && result.diagnostics.iter().any(|d| d.location.is_some())
+                    && result.objects.is_none()
+                    && result.tests.is_none()
+                    && matches!(
+                        result.outcome,
+                        Outcome::Ok { engine: None }
+                            | Outcome::Degraded { engine: None, .. }
+                            | Outcome::Refused { engine: None, .. }
+                    )
+                {
+                    result.diagnostics.truncate(result.diagnostics.len() / 2);
+                    continue;
+                }
                 if let Some(objects) = &mut result.objects
                     && objects.len() > 1
                 {

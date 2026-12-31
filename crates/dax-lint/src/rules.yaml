@@ -51,7 +51,7 @@ rules:
     severity: info
     message: Omit the table name on a measure reference unless needed to disambiguate.
   divide:
-    severity: warning
+    severity: info
     option: possible-zero
     message: Consider DIVIDE for a denominator that may be zero or blank. Compare changes with equiv.
   inactive-relationship:
@@ -62,7 +62,8 @@ rules:
     message: The relationship columns have different data types.
   userelationship-rls:
     severity: warning
-    message: USERELATIONSHIP involves a table with a row-level security filter. Verify under the affected roles.
+    option: include-home
+    message: USERELATIONSHIP can fail under row-level security.
   topn-order-by:
     severity: warning
     message: TOPN selects rows but does not guarantee their order. Add ORDER BY to this EVALUATE if the client relies on ordering.
