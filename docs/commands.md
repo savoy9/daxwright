@@ -1507,11 +1507,16 @@ data; measures and tables without columns are omitted. Review counts and
 relationships before sharing: a distinctive shape can still identify a model.
 
 Exit 1 writes a **draft** if requested. Fill in null `rows`, `distinct`,
-`type` and `unmatchedKeys` before deployment. Choose a unique `name` and
-edit [skew and correlation](../crates/dax-test/#shape-recipes). Only then
-use `fixture deploy` with the matching helper. This is for testing query
-shapes, not predicting timings. [Compare against the source](roadmap.md#what-carried-over-to-a-shape-recipe)
-before trusting a performance decision.
+`type` and `unmatchedKeys` before deployment. Choose a unique `name`, then
+use `fixture deploy` with the matching helper. Dates use consecutive days
+from 2000-01-01, or seconds for a linked range that would exceed year 9999.
+They don't reproduce the source calendar.
+
+The defaults don't capture skew or correlation. Editing
+[`stream` and `hotEvery`](../crates/dax-test/#shape-recipes) nearly matched
+filter selectivity in a known example. That doesn't predict storage queries
+or timings. [Compare against the source](roadmap.md#what-carried-over-to-a-shape-recipe)
+before choosing a rewrite.
 
 ## Find gaps in measure tests
 

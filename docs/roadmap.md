@@ -321,31 +321,42 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 
 #### What carried over to a shape recipe
 
-We exported a synthetic million-row Import model with two correlated,
-skewed columns and three unmatched keys. We used the default distribution
-for its full-size copy. Both loaded through Power Query. Each had ten
-column segments, nine hash-encoded columns, one value-encoded column and
-1,144,748 dictionary bytes. Column data grew from 5,784,536 to 6,321,032
-bytes. The same filter selected **545,449 vs 8,265 rows**.
+We exported a synthetic million-row Import model with three unmatched keys.
+Two columns had 11 values each and always agreed. We made two full-size
+copies: one with the defaults and one with `stream: 2` and `hotEvery: 2`
+on both columns, as in the source. All three used the same Power Query
+generator. This tests a distribution we knew, not one inferred from VPAX.
+
+| Measurement | Source | Default | Edited |
+|---|---:|---:|---:|
+| Distinct pairs | 11 | 121 | 11 |
+| Rows where both values were 1 | 545,449 | 8,265 | 545,451 |
+| Column data bytes | 5,784,536 | 6,321,032 | 5,784,528 |
+
+The copies used seed 1 instead of 4283. The different order of values
+accounts for the two extra matches after editing. Each model had ten column
+segments, nine hash-encoded columns, one value-encoded column and 1,144,760
+dictionary bytes.
 
 Five cold service runs per query gave these ranges. Storage query counts
-and estimated result sizes agreed on both models. Bytes are for passing
+and estimated result sizes agreed on all three models. Bytes are for passing
 results to the formula engine, **not** bytes read from storage.
 
-| Query | Source ms | Copy ms | Storage queries | Estimated rows / bytes |
-|---|---:|---:|---:|---:|
-| Sum | 0–0 | 0–17 | 1 | 1 / 16 |
-| Sum with both filters | 0–17 | 0–17 | 1 | 1 / 16 |
-| Distinct count | 7–17 | 0–16 | 0 | — |
-| Grouped sum with a left join | 0–17 | 0–17 | 1 | 8 / 128 |
-| Iterate distinct prices | 94–110 | 94–110 | 1 | 250,000 / 1,000,000 |
-| Round each price before filtering | 234–250 | 234–237 | 1 with callback | 1 / 16 |
-| Filter the equivalent currency range | 0–17 | 0–17 | 1 without callback | 1 / 16 |
+| Query | Source ms | Default ms | Edited ms | Storage queries | Estimated rows / bytes |
+|---|---:|---:|---:|---:|---:|
+| Sum | 0–16 | 0–17 | 0–17 | 1 | 1 / 16 |
+| Sum with both filters | 0–0 | 0–17 | 0–17 | 1 | 1 / 16 |
+| Distinct count | 0–17 | 0–16 | 0–17 | 0 | — |
+| Grouped sum with a left join | 0–17 | 0–17 | 0–16 | 1 | 8 / 128 |
+| Iterate distinct prices | 94–110 | 94–110 | 93–125 | 1 | 250,000 / 1,000,000 |
+| Round each price before filtering | 234–282 | 250–281 | 250–313 | 1 with callback | 1 / 16 |
+| Filter the equivalent currency range | 0–26 | 0–17 | 0–16 | 1 without callback | 1 / 16 |
 
 The last two returned equal totals within each model. Removing the callback
-won on both. Short runs near timer resolution don't establish a ranking.
+won on all three, even when the default distribution missed the skew.
+Short runs near timer resolution don't establish a ranking.
 In a separate five-run warm comparison of part of a development model we
-own and its Import copy, even the distinct-count scan count differed.
+own and its Import copy, dictionary sizes and distinct-count scans differed.
 Use a copy to try query shapes. Recheck selectivity, storage queries and
 relative timings on the source before choosing a rewrite.
 

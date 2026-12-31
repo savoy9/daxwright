@@ -93,6 +93,7 @@ pub fn shape(model: &Model, scale: &str, seed: u32) -> Result<ShapeReport, Strin
             .ok_or("Missing relationship endpoint in the definition.")
     };
     let mut relationships = Vec::new();
+    let mut links = Vec::new();
     for r in &model.relationships {
         let (Some(from), Some(to)) = (&r.from, &r.to) else {
             return Err("Expected both relationship endpoints.".into());
@@ -153,10 +154,7 @@ pub fn shape(model: &Model, scale: &str, seed: u32) -> Result<ShapeReport, Strin
             parent_rows,
             source_count,
         ) {
-            if original > source_count
-                || source_count - original > source_parent
-                || scaled_missing > n
-            {
+            if original > source_count || source_count - original > source_parent {
                 unmatched_keys = None;
             } else {
                 col.distinct = Some(
@@ -165,6 +163,7 @@ pub fn shape(model: &Model, scale: &str, seed: u32) -> Result<ShapeReport, Strin
             }
         }
         incomplete |= unmatched_keys.is_none();
+        links.push(((i, j), (k, l), unmatched_keys));
         relationships.push(ShapeRelationship {
             from_table: tables[i].name.clone(),
             from_column: tables[i].columns[j].name.clone(),
@@ -175,6 +174,7 @@ pub fn shape(model: &Model, scale: &str, seed: u32) -> Result<ShapeReport, Strin
             unmatched_keys,
         });
     }
+    check_ranges(&tables, &links)?;
     let outcome = if incomplete {
         Outcome::Degraded {
             reason: "Draft only. Supply missing or inconsistent rows, type, distinct and unmatchedKeys where null. hotEvery is optional.".into(),
@@ -198,4 +198,80 @@ pub fn shape(model: &Model, scale: &str, seed: u32) -> Result<ShapeReport, Strin
             relationships,
         },
     })
+}
+
+type Field = (usize, usize);
+
+// Check the final counts, after all links sharing a column have capped its domain.
+// As in the Import helper, each parent begins at one. A fully matched child
+// fits anywhere inside it; a wholly unmatched child can start anywhere beyond it.
+fn check_ranges(
+    tables: &[ShapeTable],
+    links: &[(Field, Field, Option<u64>)],
+) -> Result<(), String> {
+    let mut ranges = BTreeMap::new();
+    for &(_, target, _) in links {
+        ranges.insert(target, (0, 0));
+    }
+    for &((i, j), (k, l), missing) in links {
+        let from = &tables[i].columns[j];
+        let to = &tables[k].columns[l];
+        if let (Some(a), Some(b)) = (from.ty, to.ty)
+            && a != b
+        {
+            return Err("Relationship key types must match.".into());
+        }
+        let (Some(count), Some(parent), Some(missing)) = (from.distinct, tables[k].rows, missing)
+        else {
+            continue;
+        };
+        let conflict =
+            "Conflicting key ranges. Choose another scale or simplify the relationships.";
+        if missing > count || count - missing > parent {
+            return Err(conflict.into());
+        }
+        let offset = parent - (count - missing);
+        let (low, high) = ranges.entry((i, j)).or_insert((0, u64::MAX));
+        if missing > 0 {
+            *low = (*low).max(offset);
+        }
+        if missing < count {
+            *high = (*high).min(offset);
+        }
+        if *low > *high || (from.ty == Some(ScalarType::Boolean) && *low + count > 2) {
+            return Err(conflict.into());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn generated_shared_ranges_must_have_a_common_offset() {
+    let bim = r#"{"model":{"tables":[
+                {"name":"Child","columns":[{"name":"K","dataType":"int64"}]},
+                {"name":"Small","columns":[{"name":"K","dataType":"int64"}]},
+                {"name":"Large","columns":[{"name":"K","dataType":"int64"}]}],
+                "relationships":[
+                {"name":"A","fromTable":"Child","fromColumn":"K","toTable":"Small","toColumn":"K"},
+                {"name":"B","fromTable":"Child","fromColumn":"K","toTable":"Large","toColumn":"K"}]}}"#;
+    let facts = r#"{"Tables":[
+                {"TableName":"Child","RowsCount":100,"Columns":[{"ColumnName":"K","ColumnCardinality":5}]},
+                {"TableName":"Small","RowsCount":10,"Columns":[{"ColumnName":"K","ColumnCardinality":10}]},
+                {"TableName":"Large","RowsCount":20,"Columns":[{"ColumnName":"K","ColumnCardinality":20}]}],
+                "Relationships":[{"Name":"A","MissingKeys":1},{"Name":"B","MissingKeys":1}]}"#;
+    let mut model = dax_model::vpax::load(Some(bim), Some(facts)).unwrap().model;
+    for _ in 0..2 {
+        assert!(
+            shape(&model, "1", 7)
+                .unwrap_err()
+                .contains("Conflicting key ranges")
+        );
+        model.relationships.reverse();
+    }
+    model.vpax.as_mut().unwrap().relationships[1]
+        .unmatched_keys
+        .as_mut()
+        .unwrap()
+        .value = 0;
+    assert_eq!(shape(&model, "1", 7).unwrap().outcome.exit_code(), 0);
 }

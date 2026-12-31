@@ -585,8 +585,10 @@ the remaining rows and matching keys allow. The default seed is 1.
 Supply 1–32 nonempty tables, each with 1–100,000,000 rows and 1–64 columns.
 `distinct` is a positive count up to `rows`. No auxiliary `RowId` is added.
 The generator uses consecutive integers starting at 1, text labels `V1` and
-up, `double` eighths, `currency` ten-thousandths, `dateTime` seconds after
-2000-01-01 or `boolean` (at most two values). No blanks or measures.
+up, `double` eighths, `currency` ten-thousandths or `boolean` (at most
+two values). `dateTime` uses consecutive days from 2000-01-01. If a range
+including unmatched keys would exceed 9999-12-31, that column and all
+columns linked to it use consecutive seconds instead. No blanks or measures.
 
 For correlation give columns with the same distinct count the same `stream`
 (1–64) and `hotEvery`. They'll visit corresponding values together. Different

@@ -32,8 +32,9 @@ sealed partial class Import
                 fields.Add((t.Name, c.Name), (t.Rows.Value, c));
             }
         }
-        var starts = new Dictionary<(string, string), int>();
-        var targets = recipe.Relationships.Select(r => (r.ToTable, r.ToColumn)).ToHashSet();
+        var ranges = new Dictionary<(string, string), (int Low, int High)>();
+        foreach (var r in recipe.Relationships)
+            ranges[(r.ToTable, r.ToColumn)] = (0, 0);
         var relationships = recipe.Relationships.Select((r, i) => {
             var key = (r.FromTable, r.FromColumn);
             if (!fields.TryGetValue(key, out var from) || !fields.TryGetValue((r.ToTable, r.ToColumn), out var to) ||
@@ -42,17 +43,36 @@ sealed partial class Import
             if (r.UnmatchedKeys is not int missing || missing < 0 || missing > from.Column.Distinct ||
                 from.Column.Distinct - missing > to.Rows)
                 throw new InvalidDataException($"Link{i}: supply unmatchedKeys between zero and the foreign distinct count, leaving at most one match per target key.");
-            // Keys occupy a contiguous range. Place exactly the requested tail beyond the parent.
-            int start = missing == 0 ? 0 : to.Rows - (from.Column.Distinct!.Value - missing);
-            if ((starts.TryGetValue(key, out int existing) && existing != start) || start != 0 && targets.Contains(key))
+            // Intersect offsets: all matched sets an upper bound, all unmatched a lower
+            // bound, and a partial overlap fixes the offset exactly.
+            int count = from.Column.Distinct!.Value;
+            int offset = to.Rows - (count - missing);
+            var (low, high) = ranges.GetValueOrDefault(key, (0, int.MaxValue));
+            if (missing > 0) low = Math.Max(low, offset);
+            if (missing < count) high = Math.Min(high, offset);
+            if (low > high)
                 throw new InvalidDataException($"Link{i}: conflicting key ranges for a shared column.");
-            starts[key] = start;
+            ranges[key] = (low, high);
             return new {
                 name = $"Link{i}", fromTable = r.FromTable, fromColumn = r.FromColumn,
                 toTable = r.ToTable, toColumn = r.ToColumn, isActive = r.Active,
                 crossFilteringBehavior = r.BothDirections ? "bothDirections" : "oneDirection"
             };
         }).ToArray();
+
+        // A shifted foreign key can cross the last representable day even when
+        // each column fits by itself. Propagate seconds across the whole join group.
+        int days = DateOnly.MaxValue.DayNumber - new DateOnly(2000, 1, 1).DayNumber + 1;
+        var seconds = fields.Where(f => f.Value.Column.Type == "dateTime" &&
+            ranges.GetValueOrDefault(f.Key).Low + f.Value.Column.Distinct > days).Select(f => f.Key).ToHashSet();
+        var neighbors = recipe.Relationships.SelectMany(r => new[] {
+            (From: (r.FromTable, r.FromColumn), To: (r.ToTable, r.ToColumn)),
+            (From: (r.ToTable, r.ToColumn), To: (r.FromTable, r.FromColumn))
+        }).ToLookup(edge => edge.From, edge => edge.To);
+        var pending = new Queue<(string, string)>(seconds);
+        while (pending.TryDequeue(out var key))
+            foreach (var neighbor in neighbors[key])
+                if (seconds.Add(neighbor)) pending.Enqueue(neighbor);
 
         object Table(ShapeTable t)
         {
@@ -64,7 +84,7 @@ sealed partial class Import
             foreach (var c in t.Columns)
             {
                 int count = c.Distinct!.Value;
-                int start = starts.GetValueOrDefault((t.Name, c.Name));
+                int start = ranges.GetValueOrDefault((t.Name, c.Name)).Low;
                 string bucket = Bucket(count, recipe.Seed, c.Stream!.Value, rotate: true).Expression;
                 // Reserve a complete cycle so skew cannot remove distinct or unmatched keys.
                 if (c.HotEvery is int hot)
@@ -75,7 +95,9 @@ sealed partial class Import
                     "double" => ("number", $"{value}/8"),
                     "currency" => ("Currency.Type", $"Currency.From({value}/10000)"),
                     "string" => ("text", $"\"V\" & Number.ToText({value},\"0\",\"en-US\")"),
-                    "dateTime" => ("datetime", $"#datetime(2000,1,1,0,0,0)+#duration(0,0,0,{value})"),
+                    "dateTime" when seconds.Contains((t.Name, c.Name)) =>
+                        ("datetime", $"#datetime(2000,1,1,0,0,0)+#duration(0,0,0,{value}-1)"),
+                    "dateTime" => ("datetime", $"Date.AddDays(#datetime(2000,1,1,0,0,0),{value}-1)"),
                     "boolean" when start + count <= 2 => ("logical", $"{value}=2"),
                     _ => throw new InvalidDataException($"{t.Name}[{c.Name}]: unsupported type or Boolean range.")
                 };
