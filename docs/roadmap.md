@@ -129,7 +129,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | [`rename`](commands.md#rename-an-object) | Which name edits preserve bindings across TMDL and app queries, and which result names change? |
 | [`library`](commands.md#share-private-functions) | Which private functions does each model have, and would an update break callers or fixture tests? |
 | `run` | What does this query return? |
-| `test` | Do these measures still give the expected values? |
+| `test` | Do these measures still give the expected values and meet [performance expectations](commands.md#test-performance)? |
 | [`counterexample`](commands.md#search-for-a-counterexample) | Which small made-up dataset separates two expressions or violates a chosen additivity rule? |
 | `equiv` | Do two measures or [whole queries](commands.md#compare-whole-queries) agree across the tested cases? |
 | `probe` | What is this subexpression's value in this cell? |
@@ -306,6 +306,7 @@ The debugger builds on these steps:
 - Total, formula engine, storage engine and CPU time, scans and cache hits, with every run and the median
 - The most expensive scans, with recognized columns for VertiPaq only. [Estimated scan bytes](../crates/dax-profile/#inspect-a-slow-scan) aren't the storage size of a table or column. Query plans are summarised, never returned whole: one was 658,000 characters.
 - Direct warnings, starting with row-by-row callbacks, which were never answered from the cache
+- [Performance expectations](commands.md#test-performance) on dev models and kept Import fixtures. Across four synthetic million-row workloads, five repetitions each on Desktop and the service with both cold and warm caches gave stable scan and callback-scan counts. Timing comparisons use a baseline from the same run and report differences within noise as inconclusive.
 - Comparison of two versions of a query, or a query with one measure removed
 - [Offline capture matching](commands.md#match-queries-offline) by the same versioned query IDs that `run` and `profile` report. Compare normalized text across models, not result equality.
 

@@ -211,6 +211,8 @@ or result data.
   `vertipaqCpuMs` does not count source waits as CPU. Timings can genuinely
   round to zero; the observed clock step was about 17 ms.
 - `scans` counts outer scans, batches and source queries, not internal scans.
+  `callbackScans` counts VertiPaq scans containing `CallbackDataID` before
+  limiting details. Both can be [test limits](../../docs/commands.md#test-performance).
   `cacheHits` counts cache matches. `sourceQueryMs` lists individual
   DirectQuery durations; `directQueryMs` sums them, including parallel time.
 - `topScans` lists up to five scans by duration, then CPU. VertiPaq scans

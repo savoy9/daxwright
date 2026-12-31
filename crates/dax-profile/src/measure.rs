@@ -262,6 +262,7 @@ pub fn measure(
         cpu_ms: number(end.cpu)?,
         vertipaq_cpu_ms: cpu,
         scans: scans.len() as u64,
+        callback_scans: scans.iter().filter(|(s, _)| s.callback).count() as u64,
         cache_hits: hits,
         direct_query_ms: source_query_ms.iter().sum(),
     };
@@ -281,7 +282,7 @@ pub fn measure(
         timings.fe_ms -= timings.se_ms;
     }
     let mut warnings = vec![];
-    if scans.iter().any(|(s, _)| s.callback) {
+    if timings.callback_scans != 0 {
         warnings.push("Row-by-row callback (CallbackDataID): the storage engine calls back into the formula engine; check repeated work on warm runs.".into());
     }
     scans.sort_by_key(|(s, _)| std::cmp::Reverse((s.duration_ms, s.cpu_ms)));

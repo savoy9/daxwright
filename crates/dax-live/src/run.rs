@@ -426,6 +426,7 @@ type Binding = Box<(Catalog, Snapshot, LiveModel)>;
 /// the caller's connection also handles discovery.
 pub struct Sessions {
     pub(super) query: Connection,
+    trace: bool,
     metadata: Option<Connection>,
     reusable: bool,
     binding: Option<Binding>,
@@ -435,6 +436,7 @@ impl Sessions {
     pub(super) fn new(query: Connection, reusable: bool) -> Self {
         Self {
             query,
+            trace: false,
             metadata: None,
             reusable,
             binding: None,
@@ -896,6 +898,21 @@ impl Runner {
         }
     }
 
+    /// Only a dedicated application name can isolate ExecutionMetrics.
+    pub fn trace_session<T, E: From<String>>(
+        &mut self,
+        sessions: &mut Sessions,
+        work: impl FnOnce(&mut Self, &mut Connection, &Cancellation) -> Result<T, E>,
+    ) -> Result<T, E> {
+        if !sessions.trace || self.report.identity.is_some() {
+            return Err(E::from(
+                "Tracing requires an isolated session without View As.".to_owned(),
+            ));
+        }
+        let cancellation = self.cancellation.clone();
+        work(self, &mut sessions.query, &cancellation)
+    }
+
     /// ExecutionMetrics has no session ID. Isolate it by application name.
     /// Traces never use a View As session, or contribute replay text or cells.
     pub fn with_trace_connection<T>(
@@ -1114,6 +1131,11 @@ impl Runner {
         for item in stream {
             match item {
                 Ok(ResultEvent::RowsetStart(columns)) if current.is_none() => {
+                    self.charge_result(|| {
+                        size_of::<xmla_rs::Rowset>()
+                            + columns.capacity() * size_of::<xmla_rs::Column>()
+                            + columns.iter().map(|c| c.name.capacity()).sum::<usize>()
+                    })?;
                     current = Some(xmla_rs::Rowset {
                         columns,
                         rows: vec![],
@@ -1121,6 +1143,21 @@ impl Runner {
                 }
                 Ok(ResultEvent::Row(row)) => {
                     let set = current.as_mut().ok_or(INCOMPLETE)?;
+                    self.charge_result(|| {
+                        size_of::<Vec<Cell>>()
+                            + row.capacity() * size_of::<Cell>()
+                            + row
+                                .iter()
+                                .map(|v| match v {
+                                    Cell::Text(text) | Cell::Xml(text) => text.capacity(),
+                                    Cell::Binary(data) => data.capacity(),
+                                    _ => 0,
+                                })
+                                .sum::<usize>()
+                    })?;
+                    if row.iter().any(|v| matches!(v, Cell::Table(_))) {
+                        return Err(INCOMPLETE.into());
+                    }
                     self.charge_rows(1)?;
                     if self.report.used.rows == self.report.budget.rows {
                         self.truncated = true;
@@ -1509,9 +1546,27 @@ impl Runner {
     }
 
     fn version(&self, c: &mut Sessions, edits: bool) -> Result<Version, String> {
+        let trace = c.trace;
         self.cancellation
             .timed(c.metadata(), self.remaining()?, |c| {
-                Version::read(c, edits, || self.remaining().map(|_| ()))
+                let version = Version::read(c, edits, || self.remaining().map(|_| ()))?;
+                // A retained Desktop fixture can also be addressed by its port.
+                if trace && matches!(version, Version::Full(_)) {
+                    self.remaining()?;
+                    let rows = c
+                        .discover(&xmla_rs::DiscoverRequest::new("TMSCHEMA_ANNOTATIONS"))
+                        .map_err(
+                            |_| "Cannot verify fixture ownership before performance testing.",
+                        )?;
+                    let key = rows
+                        .column_index("Name")
+                        .ok_or("Missing annotation name.")?;
+                    check_fixture_kind(rows.rows.iter().filter_map(|row| match row.get(key) {
+                        Some(Cell::Text(name)) => Some(name.as_str()),
+                        _ => None,
+                    }))?;
+                }
+                Ok(version)
             })
     }
 
@@ -1567,14 +1622,27 @@ impl Runner {
             return Err("Cannot change the query identity during an invocation.".into());
         }
         self.cancellation = execution.cancellation.clone();
-        let (mut sessions, key) =
-            execution.acquire(self.remaining()?, self.report.budget.time_ms, false)?;
+        if execution.trace {
+            self.cancellation.cancel_on_disconnect();
+        }
+        let _slot = execution
+            .cache
+            .filter(|_| execution.trace)
+            .map(|cache| cache.profile_slot(execution.target, self))
+            .transpose()?;
+        let (mut sessions, key) = execution.acquire(
+            self.remaining()?,
+            self.report.budget.time_ms,
+            execution.trace,
+        )?;
+        sessions.trace = execution.trace;
         self.parameters = execution.parameters;
         self.preflight_identity = None;
         self.report.identity = execution.identity;
         self.connected = true;
         let result = self.remaining().and_then(|_| work(self, &mut sessions));
         self.connected = false;
+        sessions.trace = false;
         let metadata = sessions.metadata.take();
         let close = match (execution.cache, key) {
             (Some(cache), Some(key))
@@ -1595,6 +1663,21 @@ impl Runner {
         }
         result
     }
+}
+
+fn check_fixture_kind<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), String> {
+    let mut temporary = false;
+    for name in names {
+        match name {
+            "DaxwrightKept" => return Ok(()),
+            "DaxwrightFixtureOwner" => temporary = true,
+            _ => {}
+        }
+    }
+    if temporary {
+        return Err("Performance tests cannot run on a temporary calculated-table fixture.".into());
+    }
+    Ok(())
 }
 
 fn read_model(c: &mut Connection) -> Result<ModelRow<Model>, String> {
@@ -1619,9 +1702,30 @@ struct CancelState {
     trace: TraceCancellation,
     active: Option<mpsc::Sender<()>>,
     result_bytes: Option<usize>,
+    disconnected: bool,
+    cancel_on_disconnect: bool,
 }
 
 impl Cancellation {
+    // A saved suite can opt into tracing after the client has already gone.
+    pub fn cancel_on_disconnect(&self) {
+        let mut state = self.0.lock().unwrap();
+        state.cancel_on_disconnect = true;
+        if state.disconnected {
+            drop(state);
+            self.cancel();
+        }
+    }
+
+    pub fn disconnect(&self) {
+        let mut state = self.0.lock().unwrap();
+        state.disconnected = true;
+        if state.cancel_on_disconnect {
+            drop(state);
+            self.cancel();
+        }
+    }
+
     /// Share this invocation's cancellation with the trace startup worker.
     pub fn trace_signal(&self) -> TraceCancellation {
         self.0.lock().unwrap().trace.clone()
@@ -2195,6 +2299,33 @@ mod tests {
         assert!(report.truncated);
         assert!(matches!(report.outcome, Outcome::Ok { engine: Some(e) }
             if e.queries.len() == 1 && e.budget.time_ms == 60_000));
+    }
+
+    #[test]
+    fn a_retained_fixture_is_not_a_performance_model() {
+        assert!(check_fixture_kind(["DaxwrightFixtureOwner"].into_iter()).is_err());
+        check_fixture_kind(["DaxwrightFixtureOwner", "DaxwrightKept"].into_iter()).unwrap();
+        check_fixture_kind(["Other"].into_iter()).unwrap();
+    }
+
+    #[test]
+    fn trace_replays_share_the_result_byte_budget_with_answers() {
+        let mut runner =
+            Runner::new(DEFAULT_BUDGET).cancellable(Cancellation::with_result_limit(4096));
+        runner.charge_result(|| 2048).unwrap();
+        let mut stream = [
+            ResultEvent::RowsetStart(vec![]),
+            ResultEvent::Row(vec![Cell::Text("x".repeat(2100))]),
+            ResultEvent::RowsetEnd,
+        ]
+        .into_iter()
+        .map(Ok);
+        let reason = runner
+            .read_profile(&query(), &mut stream, false)
+            .unwrap_err();
+        assert!(reason.contains("byte limit"));
+        assert!(runner.truncated());
+        assert!(matches!(stream.next(), Some(Ok(ResultEvent::RowsetEnd))));
     }
 
     #[test]

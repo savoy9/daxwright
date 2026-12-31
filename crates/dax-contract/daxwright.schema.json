@@ -4561,6 +4561,12 @@
           "format": "uint64",
           "minimum": 0
         },
+        "callbackScans": {
+          "description": "VertiPaq scans containing CallbackDataID, before limiting scan details.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
         "cpuMs": {
           "type": "integer",
           "format": "uint64",
@@ -4606,6 +4612,7 @@
         "cpuMs",
         "vertipaqCpuMs",
         "scans",
+        "callbackScans",
         "cacheHits",
         "directQueryMs"
       ]
@@ -4617,6 +4624,11 @@
           "type": "number",
           "format": "double"
         },
+        "callbackScans": {
+          "description": "VertiPaq scans containing CallbackDataID, before limiting scan details.",
+          "type": "number",
+          "format": "double"
+        },
         "cpuMs": {
           "type": "number",
           "format": "double"
@@ -4655,6 +4667,7 @@
         "cpuMs",
         "vertipaqCpuMs",
         "scans",
+        "callbackScans",
         "cacheHits",
         "directQueryMs"
       ]

@@ -179,6 +179,7 @@ pub fn summarize(series: &mut Series) {
         cpu_ms: median(|t| t.cpu_ms),
         vertipaq_cpu_ms: median(|t| t.vertipaq_cpu_ms),
         scans: median(|t| t.scans),
+        callback_scans: median(|t| t.callback_scans),
         cache_hits: median(|t| t.cache_hits),
         direct_query_ms: median(|t| t.direct_query_ms),
     });

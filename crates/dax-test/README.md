@@ -11,6 +11,10 @@ Keep live results, connection details and snapshots private.
 
 ## Run a suite
 
+For a live dev model or kept Import fixture, add [performance limits](../../docs/commands.md#test-performance)
+beside `expect` to check scans, callback scans or time against a baseline.
+These cases need trace permission, not just query access.
+
 ```powershell
 daxwright test tests/cases.json --model definition --fixtures tests/data.json --check --format summary
 daxwright test tests/cases.json --model definition --desktop 12345 --case units --format summary

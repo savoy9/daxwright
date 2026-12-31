@@ -206,6 +206,92 @@ fn details_add_storage_text_only_to_top_scans_without_changing_measurements() {
 }
 
 #[test]
+fn performance_counts_include_callbacks_outside_the_top_five_and_use_the_worst_run() {
+    use crate::performance::assess;
+    use dax_contract::{TestVerdict, profile::Profile};
+    let mut events = sample(100);
+    for ms in 1..=6 {
+        let mut scan = event(VertiPaqSeQueryEnd, SCAN, 10, 10 + ms, 0);
+        if ms == 1 {
+            scan.text = Some("[CallbackDataID(ROUND(...))]");
+        }
+        events.extend([event(VertiPaqSeQueryEnd, INTERNAL, 10, 10 + ms, 0), scan]);
+    }
+    let run = measure(&events, Cache::Cold, Some(1)).unwrap();
+    assert!(matches!(&run, Run::Measured { top_scans, .. }
+            if top_scans.len() == 5 && top_scans.iter().all(|s| !s.callback)));
+    let plain = measure(&sample(100), Cache::Cold, Some(1)).unwrap();
+    let mut profile = Profile {
+        cache_policy: String::new(),
+        baseline: Series {
+            runs: vec![plain.clone(), run, plain],
+            ..Default::default()
+        },
+        candidate: None,
+        ranking: None,
+        saved_ms: None,
+        hint: None,
+    };
+    summarize(&mut profile.baseline);
+    let limits =
+        serde_json::from_str(r#"{"cache":"cold","maxScans":5,"maxCallbackScans":0}"#).unwrap();
+    let (verdict, message) = assess(&profile, &limits).unwrap();
+    assert_eq!(verdict, TestVerdict::Failed);
+    assert!(message.contains("at most 5, measured up to 6"));
+    assert!(message.contains("callback scans: expected at most 0, measured up to 1"));
+    let exact =
+        serde_json::from_str(r#"{"cache":"cold","maxScans":6,"maxCallbackScans":1}"#).unwrap();
+    assert_eq!(assess(&profile, &exact).unwrap().0, TestVerdict::Passed);
+    profile.baseline.runs.pop();
+    assert!(assess(&profile, &exact).is_err());
+}
+
+#[test]
+fn performance_compares_both_directions_above_noise_and_requires_every_pair() {
+    use crate::performance::assess;
+    use dax_contract::{TestVerdict::*, profile::Profile};
+    let series = |times: [i64; 3]| {
+        let mut series = Series {
+            runs: times
+                .iter()
+                .map(|&ms| measure(&sample(ms), Cache::Warm, Some(1)).unwrap())
+                .collect(),
+            ..Default::default()
+        };
+        summarize(&mut series);
+        series
+    };
+    let limit = serde_json::from_str(r#"{"cache":"warm","noSlowerThan":"deployed"}"#).unwrap();
+    let mut profile = Profile {
+        cache_policy: String::new(),
+        baseline: series([95, 100, 105]),
+        candidate: None,
+        ranking: None,
+        saved_ms: None,
+        hint: None,
+    };
+    for (times, expected, label) in [
+        ([70, 71, 72], Passed, "faster"),
+        ([119, 121, 123], Failed, "slower"),
+        ([117; 3], NotRun, "inconclusive"),
+        ([115, 120, 125], NotRun, "inconclusive"),
+    ] {
+        profile.candidate = Some(series(times));
+        let (verdict, message) = assess(&profile, &limit).unwrap();
+        assert_eq!(verdict, expected);
+        assert!(message.contains("baseline 100 ms") && message.ends_with(label));
+    }
+    profile.baseline.runs[1] = Run::Failed {
+        cache: Cache::Warm,
+        reason: MISSING.into(),
+    };
+    assert_eq!(assess(&profile, &limit).unwrap_err(), MISSING);
+    profile.baseline = series([100; 3]);
+    profile.candidate.as_mut().unwrap().runs.pop();
+    assert!(assess(&profile, &limit).is_err());
+}
+
+#[test]
 fn query_timeout_keeps_earlier_measurements() {
     use crate::series::{self, Pending};
     let runs = series::run(

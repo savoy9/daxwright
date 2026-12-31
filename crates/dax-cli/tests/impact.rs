@@ -32,6 +32,9 @@ fn suggests_cases_by_suite_including_filters_and_external_queries() {
         6
     );
     let partial = tests.iter().find(|t| t.id == "partial").unwrap();
+    let baseline = tests.iter().find(|t| t.id == "missing").unwrap();
+    assert!(baseline.direct && baseline.not_analysed.is_some());
+    assert_eq!(baseline.references[0].target.name, "Total");
     assert!(partial.direct);
     assert_eq!(partial.references[0].target.name, "Total");
     let broken = run(&[MODEL, "Orders[Amount]", "--suite", PARTIAL], 1);
