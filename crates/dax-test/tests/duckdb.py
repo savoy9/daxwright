@@ -101,8 +101,8 @@ def time_intelligence(root):
     run(args([*safe, rank, page, *tagged, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
                                                 "01-31", "02-01", "02-29", table="Dates")]))
     periods = search(folder, "TOTALMTD([Days],'Dates Cal')", "[Nested]", "--datasets", "10")
-    assert "prior-year" in periods["message"] and periods["verdict"] == "unconfirmed", periods
-    assert [v["value"] for v in periods["finding"]["duckdb"]] == ["1", "2"], periods
+    assert periods["verdict"] == "unconfirmed" and "2024-03-01" in periods["finding"]["filters"][0], periods
+    assert [v["value"] for v in periods["finding"]["duckdb"]] == ["1", "61"], periods
     # Check the same hand-written caller, period calculation and budget
     # variance against a recipe and independently written TMDL.
     source = folder / "tables" / "Dates.tmdl"
@@ -648,12 +648,20 @@ def period_search(root, confirm=False):
         assert hit["fixtures"]["calendars"]["Dates"]["columns"] == ["day"]
         failed, = run([out / "suite.json", "--model", model, "--fixtures", out / "fixtures.json"], code=1)
         assert failed["tests"]["cases"][0]["verdict"] == "failed", failed
-    for left, right in [("[Running]", "CALCULATE([Volume], DATESYTD(Dates[Stamp]))"),
+    for left, right in [("[Prior]", "CALCULATE([Volume], DATEADD(Dates[Stamp], -1, YEAR))"),
+                        ("[Running]", "CALCULATE([Volume], DATESYTD(Dates[Stamp]))"),
                         ("[Fixed]", "VAR d = MAX(Dates[Stamp]) - 365 RETURN CALCULATE([Volume], FILTER(ALL(Dates[Stamp]), Dates[Stamp] = d))")]:
         same = search(model, left, right, "--datasets", "4", "--column", "Dates[Stamp]", code=0)
         assert same["verdict"] == "nothingFound" and same["compared"] == 24, same
     unsupported = search(model, "[Running]", 'TOTALYTD([Volume], Dates[Stamp], "6/30")', "--datasets", "1")
     assert unsupported["verdict"] == "inconclusive" and unsupported["refused"], unsupported
+    holes = 'CALCULATE([Prior], Dates[Stamp] <> dt"2024-03-02")'
+    unsafe = search(model, holes, holes, "--datasets", "1")
+    assert unsafe["verdict"] == "inconclusive" and unsafe["refused"] == unsafe["contexts"], unsafe
+    for size in (31, 167):
+        only = f"IF(COUNTROWS(Dates) = {size}, [Running], BLANK())"
+        result = search(model, only, "BLANK()", "--datasets", "1")
+        assert result["verdict"] == "unconfirmed" and "<=" in result["finding"]["filters"][0], result
 
 
 def counterexamples(root, confirm=False):
