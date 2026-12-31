@@ -600,7 +600,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
         tool("probe","List steps with node:\"list\", then pass one engine.nodes path for its value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a cell's tree or subtree.",schema::<Call<Visual,Explain>>(),true),
         tool("diverge","Trace the first equiv difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),
-        tool("why_blank","Trace a blank cell's origin.",schema::<Call<Visual>>(),true),
+        tool("why_blank","Trace a blank cell or scalar step's origin.",schema::<Call<Visual,Explain>>(),true),
         tool("profile","Time DAX (trace permission; warm default). rank:true for output costs, or compare/without/equiv.",schema::<Profile>(),true)
     ]})
 }
@@ -997,12 +997,13 @@ pub(super) fn call(
             )
         }
         "why_blank" => {
-            let Call { live, input, .. } = parse::<Call<Visual>>(args)?;
+            let Call { live, input, extra } = parse::<Call<Visual, Explain>>(args)?;
             execute(
                 live,
                 Operation::WhyBlank {
                     query: &input.query,
                     cell: input.cell,
+                    path: extra.node,
                 },
                 input.parameters,
                 input.max_queries,

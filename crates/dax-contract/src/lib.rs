@@ -341,6 +341,9 @@ pub struct Finding {
     /// The two node replays show visible filter keys after replacement vs intersection.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keep_filters: Option<KeepFiltersChange>,
+    /// Left and right operators with equal, verified operands.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub operators: Option<[String; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gap: Option<Diagnostic>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -390,10 +393,20 @@ pub struct ProbeNode {
     pub parent: Option<usize>,
     pub span: SourceSpan,
     pub expression: String,
+    /// Original parameter declarations and argument expressions at this call.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bindings: Vec<ProbeBinding>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub replay: Option<ProbeReplay>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub refusal: Option<Diagnostic>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProbeBinding {
+    pub parameter: String,
+    pub argument: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

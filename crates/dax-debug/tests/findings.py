@@ -95,7 +95,58 @@ def verify_filters(run):
     print("KEEPFILTERS: checked visible keys, transitions, paired edits and blank")
 
 
-def verify(root, port, binary):
+def verify_functions(run):
+    def step(data, expression):
+        node, = [n for n in data["engine"]["nodes"] if n["expression"] == expression]
+        return node
+
+    # East has 13 units; the inner filter replaces East with West (3).
+    for mode, expected in [("VAL", "13"), ("EXPR", "3")]:
+        query = f'''DEFINE FUNCTION Lab.Check = (x:STRING {mode}) =>
+            CALCULATE(x,Dispatch[Depot]="West")
+            EVALUATE SUMMARIZECOLUMNS(TREATAS({{"East"}},Dispatch[Depot]),"v",IGNORE(Lab.Check([Total Units])))'''
+        data = run("explain", "--query", query, "--cell", CELL)
+        assert data["status"] == "ok"
+        assert step(data, "x")["values"] == [{"kind": "string", "value": expected}]
+
+    query = '''DEFINE FUNCTION Lab.Mask = (x:INT64 VAL) => x*0
+        EVALUATE ROW("v",Lab.Mask(2.8))'''
+    data = run("explain", "--query", query, "--cell", CELL)
+    assert data["status"] == "ok"
+    assert step(data, "x")["values"] == [{"kind": "integer", "value": "3"}]
+
+    query = '''DEFINE FUNCTION Lab.Ratio = (x:NUMERIC VAL) => COALESCE(DIVIDE(1,x),42)
+        EVALUATE ROW("v",Lab.Ratio(0))'''
+    args = ["--query", query, "--cell", CELL, "--node"]
+    path = json.dumps(step(run("probe", *args, "list"), "DIVIDE(1,x)")["path"])
+    assert step(run("probe", *args, path), "DIVIDE(1,x)")["values"] == [{"kind": "blank"}]
+    data = run("why_blank", *args, path)
+    assert data["status"] == "ok" and data["engine"]["finding"]["cause"] == "zeroDenominator"
+
+    left = '''DEFINE FUNCTION Lab.Prior = (dt : DATETIME VAL) =>
+        VAR yr = YEAR(dt)
+        VAR cutoff = DATE(yr,2,28)
+        VAR shifted = IF(dt < cutoff, DATE(yr-1,MONTH(dt),DAY(dt)), DATE(yr-1,12,31)-(DATE(yr,12,31)-dt))
+        RETURN shifted
+        FUNCTION Lab.Wrap = (arg : DATETIME EXPR) => Lab.Prior(arg)
+        EVALUATE ROW("v",Lab.Wrap(DATE(2025,2,28)))'''
+    right = left.replace("<", "<=")
+    for query, day in [(left, 29), (right, 28)]:
+        data = run("explain", "--query", query, "--cell", CELL)
+        assert not data["truncated"]
+        assert {n["refusal"]["code"] for n in data["engine"]["nodes"] if "refusal" in n} == {"probe-unreached"}
+        assert step(data, "shifted")["values"] == [{"kind": "dateTime", "value": f"2024-02-{day}T00:00:00"}]
+    data = run("diverge", left, right, "--cell", CELL)
+    assert data["status"] == "ok" and data["engine"]["finding"]["operators"] == ["<", "<="]
+    for node, query, truth in zip(data["engine"]["nodes"], [left, right], [False, True], strict=True):
+        span = node["span"]
+        assert query[span["start"]:span["end"]] == node["expression"]
+        assert node["bindings"] == [{"parameter": "dt : DATETIME VAL", "argument": "arg"}]
+        assert node["values"] == [{"kind": "boolean", "value": truth}]
+    print("Functions: checked VAL, EXPR, conversion, a selected blank and the leap-year boundary")
+
+
+def desktop(port, binary):
     def run(name, *args):
         process = subprocess.run([binary, name, "--desktop", port, *args], capture_output=True, timeout=100)
         assert not process.stderr
@@ -104,7 +155,7 @@ def verify(root, port, binary):
         engine = data["engine"]
         assert engine["used"]["queries"] <= engine["budget"]["queries"]
         assert engine["used"]["rows"] <= engine["budget"]["rows"]
-        if data["status"] == "refused":
+        if data["status"] == "refused" or (name == "probe" and args[-1] == "list"):
             assert all("resultSets" not in q for q in engine.get("queries", []))
             return data
         for node in engine.get("nodes", []):
@@ -120,6 +171,12 @@ def verify(root, port, binary):
                 node["values"] = [row[index] for row in result["rows"]]
         return data
 
+    return run
+
+
+def verify(root, port, binary):
+    run = desktop(port, binary)
+    verify_functions(run)
     verify_filters(run)
 
     def check(label, data, expected, uncertain=False):

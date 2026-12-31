@@ -925,6 +925,12 @@ cell and optional `--edits` folder. The [example and refusal codes](../crates/da
 show how to distinguish a blank from a padded cell or a skipped branch.
 Never log the result, definitions or replay text.
 
+Paths can enter [model and `DEFINE` functions](../crates/dax-debug/#step-inside-a-function).
+Read `bindings` for each parameter and its argument, then probe a parameter
+use for its converted value. `why_blank --node <JSON path>` traces a scalar
+even in a nonblank cell. `diverge` follows both definitions and reports
+`engine.finding.operators` for an operator change with equal checked operands.
+
 Use [`diverge` and `why_blank`](../crates/dax-debug/#find-a-difference-or-a-blank)
 for a short answer instead of a tree. Read `engine.finding` and `engine.nodes`.
 A `gap` means the reported step is a checked observation, not a proven origin.
@@ -1115,7 +1121,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 | `diverge` | `{"target":{"desktop":12345},"left":"[Billed]","right":"[Billed]+1"}` | Follow a difference to a checked step. Optionally select a `cell`. |
 | `probe` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"v\", [Billed])","cell":{"resultSet":0,"row":{},"column":"[v]"},"node":"list"}` | Discover paths, then replace `"list"` with an `engine.nodes` path array to inspect one occurrence. |
 | `explain` | Same as `probe`, omitting `node` or supplying a path | Inspect the whole tree or a subtree, including refusals. |
-| `why_blank` | Same as `probe`, omitting `node` | Trace a typed blank. A gap in `engine.finding` isn't a proven cause. |
+| `why_blank` | Same as `explain`, with optional `node` path | Trace a typed blank in a cell or scalar step. A gap in `engine.finding` isn't a proven cause. |
 | `profile` | `{"target":{"desktop":12345},"query":"EVALUATE ROW(\"bill\",[Billed],\"units\",[Total Units])","rank":true}` | Rank output costs. Omit `rank` for five warm runs of the original. Use `full: true` for individual runs or `details: true` for storage queries and top physical operators. |
 
 Live `check` accepts `timeoutMs` and `full`, not edits or identity overrides.

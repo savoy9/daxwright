@@ -217,6 +217,27 @@ fn only_follow_verified_blank_propagation() {
 }
 
 #[test]
+fn operator_edits_require_both_checked_operands() {
+    let left = || {
+        observed(
+            "28<28",
+            &[Some(Boolean(false)), Some(Integer(28)), Some(Integer(28))],
+        )
+    };
+    let right = |operand| observed("28<=28", &[Some(Boolean(true)), Some(Integer(28)), operand]);
+    let f = difference(left(), right(Some(Integer(28)))).2;
+    assert_eq!(f.operators, Some(["<".into(), "<=".into()]));
+    assert!(f.gap.is_none());
+    for operand in [None, Some(Integer(29)), Some(Double(28.0))] {
+        let f = difference(left(), right(operand)).2;
+        assert!(f.operators.is_none() && f.gap.is_some());
+    }
+    let a = observed("-2", &[Some(Integer(-2)), Some(Integer(2))]);
+    let b = observed("+2", &[Some(Integer(2)), Some(Integer(2))]);
+    assert_eq!(difference(a, b).2.operators, Some(["-".into(), "+".into()]));
+}
+
+#[test]
 fn a_changed_sign_stops_alignment_at_the_operator() {
     let a = observed("-(1+2)", &[-3, 3, 3, 1, 2].map(|v| Some(Integer(v))));
     let b = observed("+(1+3)", &[4, 4, 4, 1, 3].map(|v| Some(Integer(v))));

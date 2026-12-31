@@ -175,14 +175,33 @@ pub fn why_blank<'a>(
     folder: Option<&Load>,
     limits: impl Into<Limits>,
 ) -> CommandResult {
+    why_blank_at(target, query, cell, None, folder, limits)
+}
+
+/// Trace a scalar occurrence while retaining the original visual and cell.
+pub fn why_blank_at<'a>(
+    target: impl Into<Execution<'a>>,
+    query: &str,
+    cell: &Cell,
+    path: Option<&[NodeId]>,
+    folder: Option<&Load>,
+    limits: impl Into<Limits>,
+) -> CommandResult {
     diagnose(target, limits.into(), folder, |session, live| {
         let mut subject = execute::setup(live, query, cell, folder)?;
         let model = subject.model;
         let base = session.baseline(query, &subject.edits)?;
         let mut tree = Explanation::default();
-        session.observe(&mut tree, &mut subject, cell, None, Some(&base))?;
+        session.observe(&mut tree, &mut subject, cell, path, Some(&base))?;
         let a = &subject.analysis;
+        let start = tree.start;
         let tree = Tree::new(a, tree)?;
+        if !matches!(tree.steps[0].value(), Some(Answer::Scalar(_))) {
+            return Err(error(
+                "probe-context",
+                "Select a scalar occurrence to trace a blank.",
+            ));
+        }
         let mut report = Report::new(Some(cell.clone()), 1, FindingKind::Blank);
         let at = locate(model, &tree.steps, &mut report.finding);
         let step = &tree.steps[at];
@@ -216,7 +235,7 @@ pub fn why_blank<'a>(
             if let Some(d) = allowance(session.runner, session.limits.budget, rows) {
                 report.truncated = true;
                 report.finding.gap = Some(*d);
-            } else if let Some((plan, label)) = a.blank_check(at, witness) {
+            } else if let Some((plan, label)) = a.blank_check(start + at, witness) {
                 let row = a.locate(&base, cell)?;
                 let query = session.runner.report().queries.len();
                 let sets =

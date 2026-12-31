@@ -41,7 +41,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright explain (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright diverge (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <template|->] [--cell <JSON>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
-       daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
+       daxwright why_blank (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> [--node <JSON path>] [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright profile (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--rank | --compare <DAX|-> | --compare-file <query.dax> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--details] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright cleanup (--desktop <port> | --service <workspace URL> <model>) [--id <trace ID>] [--timeout-ms <ms>]
        daxwright cleanup --fixture <run ID>
@@ -435,7 +435,10 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             }
             "--parameters" if command == "equiv" => parameter_sets.push(parameters(value)?),
             "--cell" if debug && cell.is_none() => cell = Some(value),
-            "--node" if matches!(command.as_str(), "probe" | "explain") && node.is_none() => {
+            "--node"
+                if matches!(command.as_str(), "probe" | "explain" | "why_blank")
+                    && node.is_none() =>
+            {
                 node = Some(value.as_str())
             }
             "--row-limit" if debug && row_limit.is_none() => {
@@ -541,7 +544,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             _ => return Err(USAGE.into()),
         };
         return execute(match command.as_str() {
-            "why_blank" => Operation::WhyBlank { query, cell },
+            "why_blank" => Operation::WhyBlank { query, cell, path },
             "explain" => Operation::Explain { query, cell, path },
             _ => Operation::Probe { query, cell, path },
         });

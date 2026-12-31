@@ -37,7 +37,7 @@ with `edits: true` for the startup folder.
 
 `list` reads metadata but runs no DAX. Each `path` is a JSON array of opaque
 [node IDs](../../docs/adr/0006-shared-json-formats.md): each call site on the
-way into another measure, then the selected node. Query definitions use the
+way into another measure or function, then the selected node. Query definitions use the
 original query text; model and edited bodies use their exact expression text.
 Choose by path and span, not by matching text when an expression repeats.
 An optional `refusal` explains why that occurrence cannot be selected.
@@ -65,6 +65,36 @@ ordinal in the last replay; other result sets are empty after comparison.
 `ok` (0) and `degraded` (1, with reason) may carry a typed `blank`. `refused`
 (2) carries usage but never values. **Never log stdout:** even discovery and
 replay text can contain private definitions.
+
+## Step inside a function
+
+Keep the original query. `probe --node list` follows calls into model and
+`DEFINE FUNCTION` bodies, including nested calls. Each call's `bindings`
+pairs the parameter declaration (including type and passing mode) with
+the argument text. This is **not** a value: probe a parameter use for
+the typed value at that point. For example, the inner `x` in
+`Lab.Check([Total Units])` can have two different answers:
+
+```dax
+DEFINE FUNCTION Lab.Check = (x : STRING EXPR) =>
+    CALCULATE(x, Dispatch[Depot]="West")
+EVALUATE SUMMARIZECOLUMNS(TREATAS({"East"},Dispatch[Depot]),"v",IGNORE(Lab.Check([Total Units])))
+```
+
+On DispatchLab, Desktop returned `"3"` for `EXPR` (West, at use) and
+`"13"` for `VAL` (East, once at the call). The replay keeps the original
+signature and arguments so Power BI performs conversions too: `INT64 VAL`
+bound to `2.8` gave integer `3` even inside `x*0`. Each projection still
+has to reconstruct the original cell. Spans refer to the query, model
+`function.expression` or edited TMDL, never to the replay function.
+
+Use the path with `probe`, `explain` or `why_blank --node` to select a
+scalar inside the body. A skipped branch has no value, so the whole
+explanation may be `degraded` even when the selected branch checks out.
+Table and reference parameters, shadowed model references, volatile
+arguments and unverified calculation-item or iterator contexts can leave
+gaps. A nested call passed as an argument needs a proven unguarded use
+in the caller's context to step into that argument independently.
 
 ## Inspect rows
 
@@ -323,6 +353,13 @@ or on interrupted verification the result is `refused` (2), without values.
   a checked Boolean test, a matching returned arm and a skipped other arm.
   A new arithmetic operation on the same checked scalar has no counterpart
   for its extra literal: report the operation and the original scalar.
+- Follow each side's own function definition, even for identical call text.
+  For a changed unary or binary operator, `finding.operators` names the
+  left and right operators only when the operand expressions match and
+  both replays show equal typed operands. In the [Desktop controls](tests/findings.py),
+  shifting February 28, 2025 back a year selects February 29, 2024 with
+  `<` and February 28 with `<=`. `diverge` reports `["<","<="]` with
+  `false` and `true` at the two comparisons.
 - For a single added or removed `KEEPFILTERS` in a matched calculation,
   `finding.keepFilters` is `added` or `removed`. Both selected replays
   show the **effective keys**, even for the plain argument. The `cell`
@@ -347,8 +384,9 @@ or on interrupted verification the result is `refused` (2), without values.
 
 ### Tracing a blank
 
-`why_blank` returns `notBlank` for a nonblank root. For `blank`, follow
-verified measure calls, variables, `CALCULATE`, selected branches and
+`why_blank` returns `notBlank` for a nonblank root. With `--node`, the
+selected scalar is the root even if the cell is nonblank. For `blank`, follow
+verified measure and function calls, variables, `CALCULATE`, selected branches and
 blank-propagating operands. `cause` distinguishes `explicitBlank`, `branch`,
 `blankOperand`, `zeroDenominator`, `blankDenominator`, `noRows` and
 `missingMatch`. A skipped arm has **no** value. `evidence` points to the

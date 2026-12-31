@@ -6,7 +6,7 @@ use replay::Sample;
 use verify::{Execute, Failure, Read, Step, Subject, allowance};
 
 mod finding;
-pub use finding::{diverge, why_blank};
+pub use finding::{diverge, why_blank, why_blank_at};
 
 pub const EXPLAIN_BUDGET: Budget = Budget {
     queries: 32,

@@ -17,7 +17,7 @@ mod tests;
 mod verify;
 mod visual;
 pub use execute::{DEFAULT_BUDGET, probe};
-pub use explain::{EXPLAIN_BUDGET, diverge, explain, why_blank};
+pub use explain::{EXPLAIN_BUDGET, diverge, explain, why_blank, why_blank_at};
 
 /// The shared invocation budget and the maximum rows shown per row probe.
 #[derive(Clone, Copy)]
@@ -327,6 +327,12 @@ fn analyze_query(model: &Model, query: &str, cell: &Cell) -> Result<Analysis> {
     }
     let visual = visual::recognize(model, &q, root, cell)?;
     let mut names = query.to_lowercase();
+    for function in &model.functions {
+        names.push_str(&function.name.to_lowercase());
+        if let Some(e) = &function.expression {
+            names.push_str(&e.text().to_lowercase());
+        }
+    }
     for table in &model.tables {
         names.push_str(&table.name.to_lowercase());
         for c in &table.columns {

@@ -7,7 +7,7 @@ use replay::Answer;
 
 mod blank;
 mod difference;
-pub use blank::why_blank;
+pub use blank::{why_blank, why_blank_at};
 #[cfg(test)]
 mod tests;
 
@@ -36,7 +36,13 @@ impl Step {
     fn forwarded(&self, steps: &[Step], at: usize) -> Option<usize> {
         match (&self.op, self.children.as_slice()) {
             (Operation::Syntax(N::ParenthesizedExpression), [body])
+            | (Operation::Function, [body, ..])
             | (Operation::Syntax(N::VariableExpression), [.., body]) => Some(*body),
+            (Operation::Argument(id), _) => (at + 1..steps.len()).find(|&i| {
+                let path = &steps[i].node.path;
+                path.last() == Some(id)
+                    && path[..path.len() - 1] == self.node.path[..self.node.path.len() - 1]
+            }),
             (Operation::Variable(id), _) => (0..at).rev().find(|&i| {
                 let path = &steps[i].node.path;
                 path.last() == Some(id)
@@ -132,6 +138,7 @@ impl Report {
                 gap: None,
                 iteration: None,
                 keep_filters: None,
+                operators: None,
                 evidence: None,
             },
             selected: vec![],
