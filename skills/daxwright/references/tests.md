@@ -18,3 +18,9 @@ and `--target duckdb`. Check `tests.cases` for skipped assertions first.
 Use `survivedDifferent` to design a case from the reported context and values.
 Confirm in Power BI and rerun until that edit is `caught`. `survivedNoDifferenceFound`
 isn't proof of equivalence; inspect `notRun` and `omitted` before trusting coverage.
+
+For missing **data**, run CLI `counterexample definition '[Old]' '[New]' --seed 1`
+or use `--additive-over 'Sales[Ticket]'` instead of the second measure when
+the total should add up. Confirm in Power BI with `--confirm local`. Check
+`verdict` and `skipped`; only `confirmed` reproduces both values. Ask which
+version is right before using `--expect left|right --write <new folder>`.

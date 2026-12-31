@@ -18,6 +18,8 @@ pub use fixtures::{Config, Fixtures, Location};
 mod helper;
 pub use helper::{cleanup, kept, recipe_schema};
 mod mutate;
+mod search;
+pub use search::{Expected, Search, Subject};
 mod run;
 pub use run::{Mode, Run, Snapshot};
 

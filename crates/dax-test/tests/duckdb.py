@@ -555,6 +555,105 @@ for await (const line of createInterface({input: process.stdin})) {
     assert all(m["verdict"] == "notRun" for m in failed["mutations"])
 
 
+def search_model(root):
+    model = root / "orders"
+    (model / "tables").mkdir(parents=True)
+    (model / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1604\n")
+    (model / "model.tmdl").write_text(
+        "model Model\n\tculture: en-US\n\tdefaultPowerBIDataSourceVersion: powerBI_V3\n\n"
+        "ref table Stores\nref table Sales\n")
+    (model / "relationships.tmdl").write_text(
+        "relationship StoreSales\n\tfromColumn: Sales.StoreKey\n\ttoColumn: Stores.StoreKey\n")
+    for name, fields in [("Stores", ["StoreKey"]), ("Sales", ["Ticket", "StoreKey", "Qty", "Cost"])]:
+        body = f"table {name}\n"
+        if name == "Sales":
+            body += """
+	measure Volume = SUM(Sales[Qty])
+	measure Merged = SUMX(VALUES(Sales[Qty]), Sales[Qty])
+	measure MeanQty = AVERAGE(Sales[Qty])
+	measure UnitPrice = DIVIDE(SUM(Sales[Cost]), [Volume])
+	measure RawPrice = SUM(Sales[Cost]) / [Volume]
+	measure Places = COUNTROWS(VALUES(Stores[StoreKey]))
+	measure Stored = COUNTROWS(DISTINCT(Stores[StoreKey]))
+	measure DenseRank = IF(HASONEVALUE(Sales[StoreKey]), RANKX(ALL(Sales[StoreKey]), [Volume],, DESC, DENSE))
+	measure SkipRank = IF(HASONEVALUE(Sales[StoreKey]), RANKX(ALL(Sales[StoreKey]), [Volume],, DESC, SKIP))
+"""
+        for field in fields:
+            body += f"\n\tcolumn {field}\n\t\tdataType: int64\n\t\tsourceColumn: {field}\n"
+            if field == fields[0]:
+                body += "\t\tisKey\n"
+            elif field == "StoreKey":
+                body += "\t\tisNullable: false\n"
+        body += f'\n\tpartition {name} = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n'
+        (model / "tables" / f"{name}.tmdl").write_text(body)
+    return model
+
+
+def counterexamples(root, confirm=False):
+    model = search_model(root)
+
+    def search(*args, code=1):
+        p = subprocess.run([sys.argv[1], "counterexample", model, *args, "--seed", "88"],
+                           capture_output=True, timeout=180)
+        reply = json.loads(p.stdout)
+        assert p.returncode == code, (reply, p.stderr)
+        return reply
+
+    versions = ["[Volume]", "[Merged]"]
+    preview = search(*versions)
+    hit = preview["finding"]
+    assert preview["seed"] == 88 and preview["verdict"] == "unconfirmed", preview
+    assert not preview["written"] and hit["suite"] is None
+    assert hit["duckdb"] == [hosted.cell("integer", "4"), hosted.cell("integer", "2")], hit
+    assert sum(len(t["rows"]) for t in hit["fixtures"]["tables"]) == 2 < hit["initialRows"]
+    assert not hit["shrinkIncomplete"] and hit["shrinkAttempts"] > 0
+    mixed = ["[Volume]", "IF(MAX(Sales[Qty]) > 5, 1, [Volume])", "--datasets", "24"]
+    later = search(*mixed)
+    assert later["patterns"]["mixed"] and later["finding"] == search(*mixed)["finding"]
+    out = root / "regression"
+    search(*versions, "--write", out, code=2)
+    assert not out.exists()
+    save = [*versions, "--write", out, "--expect", "left"]
+    saved = search(*save, *(["--confirm", "local"] if confirm else []))
+    assert saved["written"] and saved["finding"]["fixtures"] == hit["fixtures"], saved
+    if confirm:
+        assert saved["verdict"] == "confirmed" and saved["finding"]["powerBi"] == hit["duckdb"], saved
+    search(*save, code=2)
+    failed, = run([out / "suite.json", "--model", model, "--fixtures", out / "fixtures.json"], code=1)
+    assert failed["tests"]["cases"][0]["verdict"] == "failed"
+    rule = search("[MeanQty]", "--additive-over", "Sales[Ticket]")
+    assert rule["verdict"] == "unconfirmed" and rule["finding"]["suite"], rule
+    for left, right in [("[UnitPrice]", "[RawPrice]"), ("[Places]", "[Stored]"),
+                        ("[DenseRank]", "[SkipRank]")]:
+        result = search(left, right, "--datasets", "8")
+        assert result["verdict"] == "unconfirmed", result
+        a, b = result["finding"]["duckdb"]
+        assert a != b and not result["finding"]["shrinkIncomplete"], result
+        if left == "[DenseRank]":
+            assert result["finding"]["filters"] and [a["value"], b["value"]] == ["2", "3"], result
+        if left == "[Places]":
+            assert result["finding"]["dataset"] == 7, result
+    for expression, counter in [('ERROR("no result")', "failed"), ("USERNAME()", "refused"),
+                                ("1.0", "refused")]:
+        skipped = search("1", expression, "--datasets", "1")
+        assert skipped["verdict"] == "inconclusive" and skipped["compared"] == 0, skipped
+        assert skipped[counter] == skipped["contexts"] > 0
+    timeout = search(*versions, "--timeout-ms", "1")
+    assert timeout["verdict"] == "inconclusive" and timeout["timedOut"] and timeout["truncated"], timeout
+    for flag in ("--max-queries", "--max-rows"):
+        cut = search(*versions, flag, "1")
+        assert cut["verdict"] == "inconclusive" and cut["truncated"] and not cut["finding"], cut
+    cut = search(*versions, "--max-queries", str(preview["contexts"]))
+    assert cut["finding"]["shrinkIncomplete"] and cut["truncated"], cut
+    unverified = root / "unverified"
+    cut = search(*versions, "--max-queries", str(preview["contexts"]), "--confirm", "local",
+                 "--expect", "right", "--write", unverified)
+    assert cut["verdict"] == "unconfirmed" and cut["failed"] and not unverified.exists(), cut
+    same = search("[Volume]", "SUMX(Sales, Sales[Qty])", "--datasets", "12", code=0)
+    assert same["verdict"] == "nothingFound" and same["datasets"] == 12, same
+    assert same["compared"] == same["contexts"] > 12 and "Not proof" in same["message"]
+
+
 def cold(root):
     lab = Path(__file__).resolve().parents[3] / "benchmarks/agent-eval/DispatchLab.SemanticModel/definition"
     data = write(root, "no-physical-inputs.json", {"tables": []})
@@ -594,6 +693,7 @@ if __name__ == "__main__":
         time_intelligence(Path(folder))
         date_keys(Path(folder))
         mutations(Path(folder))
+        counterexamples(Path(folder), "--confirm-local" in sys.argv)
         library(Path(folder))
         examples = Path(__file__).resolve().parents[1] / "examples"
         run([examples / "sales-tests.json", "--model", examples / "sales.json"])

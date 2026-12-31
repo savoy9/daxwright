@@ -3,6 +3,111 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+#[schemars(extend("unevaluatedProperties" = false))]
+pub struct SearchReport {
+    #[serde(flatten)]
+    pub result: super::CommandResult,
+    pub verdict: SearchVerdict,
+    pub message: String,
+    pub seed: u32,
+    pub semantics: Semantics,
+    pub expressions: [String; 2],
+    pub additive_over: Option<String>,
+    pub columns: Vec<String>,
+    #[serde(flatten)]
+    pub coverage: SearchCoverage,
+    pub search_ms: u32,
+    pub confirmation: Option<String>,
+    pub finding: Option<Counterexample>,
+    pub written: bool,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchCoverage {
+    pub patterns: BTreeMap<String, u32>,
+    pub datasets: u32,
+    pub contexts: u32,
+    pub compared: u32,
+    pub both_blank: u32,
+    pub refused: u32,
+    pub failed: u32,
+    pub timed_out: u32,
+    pub skipped: BTreeMap<String, u32>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum SearchVerdict {
+    NothingFound,
+    Inconclusive,
+    Unconfirmed,
+    Confirmed,
+    EngineDisagreement,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Counterexample {
+    pub dataset: u32,
+    pub filters: Vec<String>,
+    pub duckdb: [super::Value; 2],
+    pub power_bi: Option<[super::Value; 2]>,
+    pub initial_rows: usize,
+    pub shrink_attempts: u32,
+    pub shrink_incomplete: bool,
+    pub fixtures: GeneratedFixture,
+    pub suite: Option<RegressionSuite>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeneratedFixture {
+    pub tables: Vec<FixtureTable>,
+    pub allow_orphans: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FixtureTable {
+    pub name: String,
+    pub columns: Vec<FixtureHeader>,
+    pub rows: Vec<Vec<super::Value>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FixtureHeader {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub ty: ScalarType,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RegressionSuite {
+    pub cases: [RegressionCase; 1],
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RegressionCase {
+    pub id: String,
+    pub kind: TestKind,
+    pub input: RegressionQuery,
+    pub expect: RegressionValue,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RegressionQuery {
+    pub query: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RegressionValue {
+    pub value: super::Value,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[schemars(extend("unevaluatedProperties" = false))]
 pub struct MutationReport {
     #[serde(flatten)]
