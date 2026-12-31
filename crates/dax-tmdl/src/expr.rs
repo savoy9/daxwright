@@ -196,6 +196,20 @@ pub(crate) fn unquote_value(raw: &str) -> Option<Cow<'_, str>> {
 /// Splits a name or an object path at its dots and removes the quotes: `'Fact Sales'.Id` is
 /// `Fact Sales` and `Id`. A dot inside quotes does not split.
 pub fn split_path(raw: &str) -> Vec<Cow<'_, str>> {
+    path_parts(raw)
+        .into_iter()
+        .map(|r| unquote_name(&raw[r]))
+        .collect()
+}
+
+/// Byte ranges of the individual spellings of a path, including quotes but not
+/// surrounding whitespace, for edits that leave the separators untouched.
+pub fn path_parts(raw: &str) -> Vec<Range<usize>> {
+    let part = |start: usize, end: usize| {
+        let s = &raw[start..end];
+        let left = start + s.len() - s.trim_start().len();
+        left..left + s.trim().len()
+    };
     let mut parts = Vec::new();
     let mut start = 0;
     let mut quoted = false;
@@ -203,13 +217,13 @@ pub fn split_path(raw: &str) -> Vec<Cow<'_, str>> {
         match c {
             '\'' => quoted = !quoted,
             '.' if !quoted => {
-                parts.push(unquote_name(&raw[start..i]));
+                parts.push(part(start, i));
                 start = i + 1;
             }
             _ => {}
         }
     }
-    parts.push(unquote_name(&raw[start..]));
+    parts.push(part(start, raw.len()));
     parts
 }
 

@@ -126,6 +126,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | [`format`](commands.md#format-dax) | Which model expressions or standalone queries need formatting? |
 | `lookup` | Where is this table, column or measure defined in TMDL? |
 | [`impact`](commands.md#trace-change-impact) | Which model objects and `.dax` queries depend on this object or changed between model versions? |
+| [`rename`](commands.md#rename-an-object) | Which name edits preserve bindings across TMDL and app queries, and which result names change? |
 | `run` | What does this query return? |
 | `test` | Do these measures still give the expected values? |
 | `equiv` | Do two measures or [whole queries](commands.md#compare-whole-queries) agree across the tested cases? |
@@ -320,11 +321,11 @@ Local Direct Lake semantics do not provision a lake or measure its performance.
 
 General workspace and model discovery (`find`), storage statistics (`stats`)
 and TMDL export from a live model (`export`) are possible future commands.
-Other work: language server, applying mechanical lint fixes, model-wide safe rename and full model-level semantic diff.
+Other work: language server, applying mechanical lint fixes and full model-level semantic diff.
 The offline [impact index](commands.md#trace-change-impact) compares
 binding-model properties, traces references, suggests test cases and compares
 query output names. [Remaining impact work](https://github.com/savoy9/daxwright/issues/81)
-includes rename, VPAX sizes and CI limits, report files and MCP.
+includes VPAX sizes and CI limits, report files and MCP.
 
 ### Not planned
 

@@ -22,11 +22,21 @@ pub struct CommandResult {
     pub outcome: Outcome,
     pub diagnostics: Vec<Diagnostic>,
     pub truncated: bool,
+    /// DAX bodies by kind, only for check. An absent kind has zero bodies.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<CheckCoverage>,
     /// Present only for a successful model lookup, including an empty page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub objects: Option<Vec<ModelObject>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tests: Option<TestReport>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CheckCoverage {
+    pub checked: BTreeMap<String, usize>,
+    pub skipped: BTreeMap<String, usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -331,6 +341,8 @@ pub struct CompactResult {
     pub status: CompactStatus,
     pub diagnostics: Vec<Diagnostic>,
     pub truncated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<CheckCoverage>,
     pub engine: CompactEngine,
 }
 

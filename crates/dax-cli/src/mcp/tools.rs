@@ -46,6 +46,8 @@ struct CheckArgs {
     input: Check,
     #[serde(default)]
     lint: bool,
+    #[serde(default)]
+    strict: bool,
     #[schemars(with = "Option<Object>")]
     target: Option<Model>,
     timeout_ms: Option<NonZeroU32>,
@@ -587,12 +589,12 @@ pub(super) fn list(mode: super::Mode) -> Value {
             check["properties"].as_object_mut().unwrap().remove(field);
         }
         return json!({"tools":[
-            tool("check","Check expression, query or whole TMDL model offline. lint:true for conventions instead.",check,false),
+            tool("check","Check expression, query or whole TMDL model offline. strict:true rejects unknown functions; lint:true for conventions instead.",check,false),
             lookup
         ]});
     }
     json!({"tools":[
-        tool("check","Check DAX or model without execution. Omit target for TMDL; lint:true for rules. Parameter kinds: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers.",schema::<CheckArgs>(),true),
+        tool("check","Check DAX or model without execution. Omit target for TMDL; strict:true rejects unknown functions when definitions are available; lint:true for rules. Parameter kinds: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers.",schema::<CheckArgs>(),true),
         lookup,
         tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
         tool("test",r#"Startup .json or {cases:[{id:"a",kind:"dev model",input:{query:"EVALUATE {@p}"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. For kind:"fixture" use duckdb, TMDL, optional import/directlake. First use installs via npm/Git."#,schema::<Call<Test>>(),true),
@@ -772,6 +774,9 @@ pub(super) fn call(
             let args = parse::<CheckArgs>(args)?;
             let input = args.input.input()?;
             if args.lint {
+                if args.strict {
+                    return Err("Use strict with check, not lint.".into());
+                }
                 if !args.input.parameters.is_empty() {
                     return Err("Parameters require check, not lint.".into());
                 }
@@ -792,8 +797,12 @@ pub(super) fn call(
                     ..Limits::default()
                 };
                 return Ok((
-                    Operation::Check(crate::live::Check::One(input), &args.input.parameters)
-                        .execute(target, None, limits)?,
+                    Operation::Check(
+                        crate::live::Check::One(input),
+                        &args.input.parameters,
+                        args.strict,
+                    )
+                    .execute(target, None, limits)?,
                     args.full,
                 ));
             }
@@ -806,7 +815,7 @@ pub(super) fn call(
                         crate::live::check_input(
                             &model,
                             crate::live::Check::One(input),
-                            dax_semantics::Coverage::Full,
+                            dax_semantics::Coverage::model(args.strict),
                             &args.input.parameters,
                         )
                     })

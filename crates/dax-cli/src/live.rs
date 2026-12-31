@@ -67,7 +67,7 @@ pub enum Check<'a> {
 }
 
 pub enum Operation<'a> {
-    Check(Check<'a>, &'a Parameters),
+    Check(Check<'a>, &'a Parameters, bool),
     Run(Dax<'a>),
     Test {
         suite: &'a str,
@@ -134,7 +134,9 @@ impl Operation<'_> {
         let edits = folder.map(load).transpose()?;
         let edits = edits.as_ref();
         Ok(match self {
-            Self::Check(input, parameters) => check(target, input, limits.budget, parameters),
+            Self::Check(input, parameters, strict) => {
+                check(target, input, limits.budget, parameters, strict)
+            }
             Self::Run(input) => dax_live::run(target, input, edits, limits.budget),
             Self::Test { suite, selected } => {
                 dax_test::suite::Suite::run_existing(suite, selected, target, edits, limits.budget)?
@@ -164,10 +166,11 @@ fn check(
     input: Check<'_>,
     budget: Budget,
     parameters: &Parameters,
+    strict: bool,
 ) -> CommandResult {
     let mut runner = Runner::new(budget);
     match runner.load(target) {
-        Ok(live) => check_loaded(runner, live, input, parameters),
+        Ok(live) => check_loaded(runner, live, input, parameters, strict),
         Err(reason) => runner.finish(Err(reason)),
     }
 }
@@ -197,6 +200,9 @@ pub fn check_input(
             for (path, text) in files {
                 let mut result = check(Input::Query(text));
                 if load.has_errors() {
+                    if let Some(counts) = &mut result.coverage {
+                        counts.skipped.insert("queries".into(), files.len());
+                    }
                     return result;
                 }
                 result.diagnostics.retain_mut(|d| {
@@ -222,6 +228,17 @@ pub fn check_input(
 
 pub fn merge_check(combined: &mut Option<CommandResult>, result: CommandResult) {
     if let Some(all) = combined {
+        if let Some(counts) = result.coverage {
+            let total = all.coverage.get_or_insert_default();
+            for (totals, incoming) in [
+                (&mut total.checked, counts.checked),
+                (&mut total.skipped, counts.skipped),
+            ] {
+                for (kind, count) in incoming {
+                    *totals.entry(kind).or_default() += count;
+                }
+            }
+        }
         all.truncated |= result.truncated;
         all.diagnostics.extend(result.diagnostics);
         if result.outcome.exit_code() > all.outcome.exit_code() {
@@ -251,6 +268,7 @@ fn check_loaded(
     live: dax_live::LiveModel,
     input: Check<'_>,
     parameters: &Parameters,
+    strict: bool,
 ) -> CommandResult {
     // Closing the session and checking local DAX can each outlast the deadline.
     if let Err(reason) = runner.remaining() {
@@ -260,14 +278,16 @@ fn check_loaded(
     if visible_only && matches!(input, Check::One(Input::Model)) {
         return runner.finish(Err("Checking the deployed model requires Write permission to read measure expressions and other definitions.".into()));
     }
+    let coverage = if visible_only {
+        Coverage::Visible
+    } else if !live.functions_available() {
+        Coverage::NoFunctions
+    } else {
+        Coverage::model(strict)
+    };
     let loaded = dax_model::Load {
         model: live.model,
         diagnostics: Vec::new(),
-    };
-    let coverage = if visible_only {
-        Coverage::Visible
-    } else {
-        Coverage::Full
     };
     let mut result = check_input(&loaded, input, coverage, parameters);
     if let Err(reason) = runner.remaining() {
@@ -327,6 +347,7 @@ mod tests {
             },
             Check::Files(&files),
             &Parameters::default(),
+            false,
         );
         assert_eq!(result.outcome.exit_code(), 2);
         assert!(
@@ -356,6 +377,7 @@ mod tests {
                 },
                 Check::One(input),
                 &Parameters::default(),
+                true,
             )
         };
         let known = check(Input::Query("EVALUATE { [M] }"));
@@ -402,12 +424,41 @@ mod tests {
             live,
             Check::One(Input::Expression("[Missing]")),
             &Parameters::default(),
+            false,
         );
         assert!(
             matches!(result.outcome, Outcome::Refused { reason, engine: Some(usage) }
                         if reason.contains("time budget exhausted") && usage.used.queries == 0)
         );
         assert!(result.diagnostics.is_empty());
+    }
+
+    #[test]
+    fn live_definitions_check_function_signatures_and_keep_counts() {
+        let check = |text| {
+            let model = dax_model::load_tmdl([("f", "function 'Local.F' = (a) => a\n")]).model;
+            check_loaded(
+                Runner::new(dax_live::DEFAULT_BUDGET),
+                dax_live::LiveModel {
+                    model,
+                    unavailable: vec![],
+                },
+                Check::One(Input::Expression(text)),
+                &Parameters::default(),
+                false,
+            )
+        };
+        for (text, code) in [
+            ("Local.F()", "argument-count"),
+            ("Local.Gone(1)", "unknown-function"),
+        ] {
+            let result = check(text);
+            assert_eq!(result.outcome.exit_code(), 2);
+            assert_eq!(result.diagnostics[0].code, code);
+        }
+        let result = check("Local.F(1)");
+        assert_eq!(result.outcome.exit_code(), 0);
+        assert_eq!(result.coverage.unwrap().checked["expressions"], 1);
     }
 
     #[test]
@@ -422,12 +473,16 @@ mod tests {
                 live,
                 Check::One(Input::Expression(text)),
                 &Parameters::default(),
+                true,
             )
         };
         assert!(
             matches!(check("1").outcome, Outcome::Degraded { reason, engine: Some(report) }
                         if reason.contains("TMSCHEMA_FUNCTIONS") && report.queries.is_empty())
         );
+        let unknown = check("Local.Gone(1)");
+        assert_eq!(unknown.outcome.exit_code(), 1);
+        assert!(unknown.diagnostics[0].message.contains("Not checked"));
         let result = check("[Missing]");
         assert!(
             matches!(result.outcome, Outcome::Refused { reason, engine: Some(_) }

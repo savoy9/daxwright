@@ -18,14 +18,15 @@ mod matching;
 mod mcp;
 mod profile;
 mod project;
+mod rename;
 mod schema;
 mod test;
 use live::{Check, Limits, Operation};
 
-const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>]
+const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--strict]
        daxwright check <schema.json> (--query <DAX|-> | --file <query.dax|folder>) [--parameters <JSON>] [--strict]
        daxwright check --project [--strict]
-       daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--timeout-ms <ms>]
+       daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--strict] [--timeout-ms <ms>]
        daxwright schema (--desktop <port> | --service <workspace URL> <model>) --case-sensitive <true|false> --output <schema.json> [--check] [--timeout-ms <ms>]
        daxwright lint <folder|query.dax> [--config <file>] [--rule <name> | --init]
        daxwright lint <TMDL folder> [--config <file>] (--expression <DAX|-> | --query <DAX|->)
@@ -34,6 +35,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]...
+       daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--project] [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
@@ -101,7 +103,7 @@ fn help(args: &[String]) -> bool {
     }
     match command.as_str() {
         "check" => println!(
-            "\n--project checks the nearest dax-interact.config.json with a saved schema per query. With a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
+            "\n--strict rejects every unknown function when model functions are available. --project checks the nearest dax-interact.config.json with a saved schema per query. With a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
         ),
         "schema" => println!(
             "\nSave visible names and types for offline query checks. Confirm case sensitivity with the model owner. --check compares without writing. Review names before committing."
@@ -115,6 +117,9 @@ fn help(args: &[String]) -> bool {
         ),
         "impact" => println!(
             "\nOffline references to [Measure], Table[Column], a table, function or relationship. Use a kind: prefix for ambiguous names. Repeat --suite for suggested test cases. Repeat --queries for .dax folders. --git compares model and query files at the revision. With --against, follow each --queries with --against-queries to compare an older query folder, or omit it to compare the same queries against both models."
+        ),
+        "rename" => println!(
+            "\nPreview an offline rename of [Measure], Table[Column], table:Name or function:Name. Supply the new name without quotes or brackets. --write applies the checked edits. Suites are searched, not edited."
         ),
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
@@ -164,6 +169,11 @@ fn main() -> ExitCode {
         && command == "impact"
     {
         return impact::command(rest);
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "rename"
+    {
+        return rename::command(rest);
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "match"
@@ -254,6 +264,7 @@ fn refused(reason: String) -> CommandResult {
         diagnostics: Vec::new(),
         truncated: false,
         objects: None,
+        coverage: None,
         tests: None,
     }
 }
@@ -415,9 +426,6 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let mut rest = rest;
     while let [flag, tail @ ..] = rest {
         if flag == "--strict" && command == "check" && !strict {
-            if target.is_some() || !schema::is_schema(Path::new(source)) {
-                return Err("--strict requires a saved schema.json.".into());
-            }
             strict = true;
             rest = tail;
             continue;
@@ -602,10 +610,10 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         None => Ok(live::check_input(
             &load(Path::new(source))?,
             input,
-            dax_semantics::Coverage::Full,
+            dax_semantics::Coverage::model(strict),
             &bindings,
         )),
-        Some(_) => execute(Operation::Check(input, &bindings)),
+        Some(_) => execute(Operation::Check(input, &bindings, strict)),
     }
 }
 
@@ -661,6 +669,23 @@ fn read_text(path: &Path) -> io::Result<String> {
         return Err(io::Error::other("Expected a regular file under 4 GiB"));
     }
     fs::read_to_string(path)
+}
+
+fn replace(path: &Path, original: &str, output: &str) -> io::Result<()> {
+    use io::Write;
+    let permissions = fs::metadata(path)?.permissions();
+    if permissions.readonly() {
+        return Err(io::Error::other("File is read-only."));
+    }
+    let mut temp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+    temp.write_all(output.as_bytes())?;
+    temp.as_file().set_permissions(permissions)?;
+    temp.as_file().sync_all()?;
+    if read_text(path)? != original {
+        return Err(io::Error::other("File changed during editing."));
+    }
+    temp.persist(path)?;
+    Ok(())
 }
 
 fn read_folder(

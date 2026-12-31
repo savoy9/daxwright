@@ -7,6 +7,68 @@ const DISPATCH: &str = include_str!(
 );
 
 #[test]
+fn function_defaults_apply_by_position_not_by_number_of_required_parameters() {
+    let load = load_tmdl([(
+        "functions.tmdl",
+        "function 'Local.Test' = (a = 1, b, c : INT64 = DIVIDE(4,2)) => a+b+c\n\
+         function 'Local.Zero' = () => 1\nfunction 'Local.All' = (a=1, b=2) => a+b\n",
+    )]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    for expr in [
+        "Local.Test(,2)",
+        "Local.Test(1,2,)",
+        "Local.Test(,2,3)",
+        "Local.Zero()",
+        "Local.All()",
+    ] {
+        let result = check(&load, Input::Expression(expr));
+        assert!(result.diagnostics.is_empty(), "{expr}: {result:?}");
+    }
+    for expr in [
+        "Local.Test(1)",
+        "Local.Test(1,,3)",
+        "Local.Test(1,2,3,4)",
+        "Local.Zero(1)",
+    ] {
+        let result = check(&load, Input::Expression(expr));
+        assert_eq!(result.outcome.exit_code(), 2, "{expr}: {result:?}");
+        assert_eq!(result.diagnostics[0].code, "argument-count");
+    }
+    for (args, exit) in [("1", 0), ("1,2", 2)] {
+        let q = format!("DEFINE FUNCTION Local.Test = (a) => a EVALUATE {{ Local.Test({args}) }}");
+        let result = check(&load, Input::Query(&q));
+        assert_eq!(result.outcome.exit_code(), exit, "{q}: {result:?}");
+    }
+}
+
+#[test]
+fn a_damaged_function_definition_does_not_supply_an_arity() {
+    let load = load_tmdl([("functions.tmdl", "function 'Local.F' = (a, ) => a\n")]);
+    let result = check(&load, Input::Expression("Local.F()"));
+    assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    assert_eq!(result.diagnostics[0].code, "unchecked-function");
+}
+
+#[test]
+fn coverage_counts_bodies_not_calls_and_skips_damaged_dax() {
+    let load = load_tmdl([(
+        "model.tmdl",
+        "table T\n\tcolumn Id\n\tcolumn C = Local.F(1)\n\tmeasure M = Local.F(1) + Local.F(2)\n\tmeasure Broken = ABS(\n\
+         function 'Local.F' = (a) => a\nrole Reader\n\ttablePermission T = T[Id] = 1\n",
+    )]);
+    assert!(!load.has_errors(), "{:?}", load.diagnostics);
+    let result = check(&load, Input::Model);
+    let counts = result.coverage.unwrap();
+    assert_eq!(
+        counts.checked,
+        ["measures", "columns", "functions", "roles"]
+            .map(|k| (k.into(), 1))
+            .into()
+    );
+    assert_eq!(counts.skipped, [("measures".into(), 1)].into());
+}
+
+#[test]
 fn visibility_cannot_supply_a_missing_query_local_column() {
     let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
     for text in [

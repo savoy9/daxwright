@@ -171,6 +171,7 @@ impl Run<'_> {
             diagnostics,
             truncated: false,
             objects: None,
+            coverage: None,
             tests: None,
         }
     }

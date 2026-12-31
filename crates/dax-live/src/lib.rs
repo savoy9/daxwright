@@ -42,6 +42,11 @@ impl LiveModel {
     pub fn visible_only(&self) -> bool {
         self.unavailable.contains(&visible::DENIED)
     }
+
+    pub fn functions_available(&self) -> bool {
+        use xmla_rs::tmschema::{Function, MetadataRow};
+        !self.visible_only() && !self.unavailable.contains(&Function::ROWSET)
+    }
 }
 
 pub fn load(connection: &mut Connection) -> Result<LiveModel, String> {

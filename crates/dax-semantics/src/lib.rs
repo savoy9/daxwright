@@ -15,6 +15,7 @@ mod check;
 pub mod impact;
 mod location;
 mod model_lookup;
+pub mod rename;
 
 pub use bind::*;
 pub use check::{
