@@ -76,9 +76,10 @@ For future shells, add the install folder (`Get-Location` now) to your user
 #### Verify who built the ZIP
 
 Releases through **0.3.0** have no build attestation. For later releases,
-download the ZIP and run this in its folder **before extracting it**. Use
-the [GitHub CLI](https://cli.github.com/) to check that this repository's
-release workflow built the ZIP from the tag you expect:
+use [GitHub CLI](https://cli.github.com/) **2.102.0 or later** (`gh --version`).
+Earlier versions may accept the wrong workflow or tag. In the download
+folder, run this **before extracting the ZIP** to check that this repository's
+release workflow built it from the tag you expect:
 
 ```powershell
 $version = Read-Host 'Release version without the leading v'
