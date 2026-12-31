@@ -411,6 +411,150 @@ def library(root):
     assert (model / "functions.tmdl").read_bytes() == before
 
 
+def mutations(root, target="duckdb"):
+    model = root / "discounts"
+    (model / "tables").mkdir(parents=True)
+    (model / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1604\n")
+    (model / "model.tmdl").write_text("model Model\n\tculture: en-US\n\nref table Sales\n")
+    source = model / "tables" / "Sales.tmdl"
+    source.write_text("""table Sales
+	measure Eligible = CALCULATE(SUM(Sales[Units]), KEEPFILTERS(Sales[Units] <= 2))
+	measure Billed = [Eligible]
+	measure Twice = CALCULATE(SUM(Sales[Units]), Sales[Units] = 2, Sales[Units] = 2)
+	measure Guarded = IF(MAX(Sales[Units]) <= 3, 1, ERROR("outside range"))
+	measure Selected = CALCULATE(SUM(Sales[Units]), ALLSELECTED(Sales))
+	measure Visual = CALCULATE(SUM(Sales[Units]), ALLSELECTED())
+	measure Strict = IF(MAX(Sales[Units]) < 3 || MIN(Sales[Units]) > 1, 0, 1)
+	measure EmptyResult = IF(MAX(Sales[Units]) > 9, 1)
+	measure Gate = IF(MAX(Sales[Units]) <= 3, 1, 0)
+	measure CallerGuard = IF([Gate] = 1, 1, ERROR("wrong group"))
+
+	column Units
+		dataType: int64
+		sourceColumn: Units
+
+	partition Sales = m
+		mode: import
+		source = error "Never execute"
+""", encoding="utf-8")
+    original = source.read_bytes()
+    data = write(root, "units.json", {"tables": [hosted.table(
+        "Sales", {"Units": "integer"}, [("1",), ("2",), ("3",)])]})
+    cases = [hosted.case("caller", 'EVALUATE ROW("v",CALCULATE([Billed],Sales[Units]=1))', 1),
+             hosted.case("unrelated", 'EVALUATE ROW("v",42)', 0),
+             hosted.case("redundant", 'EVALUATE ROW("v",[Twice])', 2),
+             hosted.case("guard", 'EVALUATE ROW("v",[Guarded])', 1),
+             hosted.case("total", 'EVALUATE ROW("v",[Selected])', 6)]
+
+    def mutate(name, code, *options, env=None):
+        suite = write(root, "mutations.json", {"cases": cases})
+        proc = subprocess.run([sys.argv[1], "mutate", model, "--measure", name, "--suite", suite,
+                               "--fixtures", data, "--target", target, *options],
+                              capture_output=True, timeout=180, env=env)
+        reply = json.loads(proc.stdout)
+        assert proc.returncode == code and reply["target"] == target, (reply, proc.stderr)
+        assert source.read_bytes() == original
+        return reply
+
+    reply = mutate("[Eligible]", 1)
+    assert [c["id"] for c in reply["tests"]["cases"]] == ["caller"], reply
+    removed, intersection, boundary = reply["mutations"]
+    assert removed["verdict"] == boundary["verdict"] == "survivedDifferent", reply
+    assert boundary["context"] == "total" and boundary["row"] == {}
+    assert (boundary["before"], boundary["after"]) == (hosted.cell("integer", "3"), hosted.cell("integer", "1"))
+    assert original[boundary["span"]["start"]:boundary["span"]["end"]] == b"<="
+    assert "Sales[Units] < 2" in boundary["dax"] and "2" in boundary["suggestion"]
+    assert intersection["verdict"] == "caught" and intersection["case"] == "caller"
+    assert intersection["cause"] == "expectedValue"
+    assert "[Billed] =" in reply["engine"]["queries"][intersection["query"]]["dax"]
+    print(f"{target}: boundary 3 -> 1, dropped KEEPFILTERS caught through caller")
+    cases.append(hosted.case("boundary", 'EVALUATE ROW("v", CALCULATE([Billed], Sales[Units]=2))', 2))
+    caught = mutate("Eligible", 1)["mutations"][-1]
+    assert caught["verdict"] == "caught" and caught["case"] == "boundary", caught
+    same = mutate("Twice", 0)["mutations"]
+    assert len(same) == 2 and all(m["verdict"] == "survivedNoDifferenceFound"
+                                  and m["contexts"] > 1 for m in same), same
+    error, = mutate("Guarded", 0)["mutations"]
+    assert error["verdict"] == "caught" and error["cause"] == "daxError", error
+    print(f"{target}: explicit ERROR caught")
+    if target != "duckdb":
+        cases.append(hosted.case("visual", 'EVALUATE ROW("v",[Visual])', 6))
+        visual = mutate("Visual", 1)["mutations"][-1]
+        assert visual["replacement"] == "ALL" and "ALL()" in visual["dax"], visual
+        return
+    selected = mutate("Selected", 1)["mutations"][-1]
+    assert selected["replacement"] == "ALL" and selected["verdict"] == "survivedDifferent", selected
+    cases.append(hosted.case("strict", 'EVALUATE ROW("v",[Strict])', 1))
+    strict = mutate("Strict", 0)["mutations"]
+    assert [m["replacement"] for m in strict] == ["<=", ">="] and all(m["verdict"] == "caught" for m in strict)
+    cases.append(hosted.case("outer", 'EVALUATE ROW("v",[CallerGuard])', 1))
+    assert mutate("Gate", 0)["mutations"][0]["cause"] == "daxError"
+    cases[-1] = hosted.case("inline", 'EVALUATE ROW("v",IF([Gate]=1,1,ERROR("wrong total")))', 1)
+    assert mutate("Gate", 0)["mutations"][0]["cause"] == "daxError"
+    cases.append({**hosted.case("empty", 'EVALUATE ROW("v",[EmptyResult])', 0),
+                  "expect": {"value": {"kind": "blank"}}})
+    empty, = mutate("EmptyResult", 1)["mutations"]
+    assert empty["verdict"] == "notRun" and "nonblank" in empty["reason"], empty
+    cases.append({**hosted.case("param", 'EVALUATE ROW("v",[Twice]+@n)', 3),
+                  "parameters": {"n": hosted.cell("integer", "1")}})
+    partial = mutate("Twice", 1)
+    passed, skipped = partial["tests"]["cases"]
+    assert passed["verdict"] == "passed" and skipped["verdict"] == "notRun" and "parameters" in skipped["message"]
+    assert partial["mutations"][0]["verdict"] == "survivedNoDifferenceFound" and "param" in partial["reason"]
+    cases.pop()
+    cases.append({**hosted.case("negative", 'EVALUATE ROW("v",[Selected])', 0),
+                  "expect": {"error": "failure"}})
+    partial = mutate("Selected", 1)
+    assert partial["mutations"][-1]["verdict"] == "survivedDifferent" and "negative" in partial["reason"]
+    cases.pop()
+    row_limit = mutate("Twice", 1, "--max-rows", "5")
+    assert row_limit["truncated"] and row_limit["mutations"][0]["verdict"] == "notRun", row_limit
+    limited = mutate("Eligible", 1, "--max-queries", "2", "--max-mutations", "1")
+    assert limited["truncated"] and limited["omitted"] == 2
+    assert limited["mutations"][0]["verdict"] == "notRun"
+    # One successful baseline, then fail the changed query at the worker boundary.
+    hook = root / "fault.mjs"
+    hook.write_text("""
+import { createInterface } from 'node:readline';
+let attempt = 0;
+for await (const line of createInterface({input: process.stdin})) {
+    const input = JSON.parse(line);
+    const [dax] = input.queries;
+    if (attempt++ && (!input.resume || input.fixtures || input.model)) process.exit(5);
+    if (!dax.includes('MEASURE')) {
+        console.log(JSON.stringify({answers: [{data: {types: ['integer'],
+            set: {columns: [{name: '[v]'}], rows: [[{kind: 'integer', value: '1'}]]}}}]}));
+        continue;
+    }
+    if (process.env.FAULT === 'first' && attempt === 4) {
+        console.log(JSON.stringify({answers: [{data: {types: ['string'],
+            set: {columns: [{name: '[v]'}], rows: [[{kind: 'string', value: 'one'}]]}}}]}));
+        continue;
+    }
+    if (process.env.FAULT === 'timeout') await new Promise(resolve => setTimeout(resolve, 30000));
+    if (process.env.FAULT === 'exit') process.exit(4);
+    const fault = process.env.FAULT === 'first' ? 'refused' : process.env.FAULT;
+    console.log(JSON.stringify({answers: [{[fault]: 'could not execute'}]}));
+}
+""")
+    for fault in ("refused", "rejected", "exit", "timeout"):
+        env = dict(os.environ, NODE_OPTIONS=f"--import={hook.as_uri()}", FAULT=fault)
+        reply = mutate("Guarded", 1, "--timeout-ms", "3000", env=env)
+        assert reply["tests"]["cases"][0]["verdict"] == "passed"
+        change, = reply["mutations"]
+        assert change["verdict"] == "notRun" and change["reason"], reply
+        if fault == "timeout":
+            assert reply["truncated"] and "time budget" in change["reason"], reply
+    cases.append(hosted.case("later", 'EVALUATE ROW("v",[Guarded]+0)', 1))
+    env = dict(os.environ, NODE_OPTIONS=f"--import={hook.as_uri()}", FAULT="first")
+    later, = mutate("Guarded", 0, env=env)["mutations"]
+    assert later["case"] == "later" and later["cause"] == "expectedValue", later
+    cases[0]["expect"]["value"]["value"] = "9"
+    failed = mutate("Eligible", 2)
+    assert "Unchanged case caller failed" in failed["reason"] and failed["engine"]["used"]["queries"] == 1
+    assert all(m["verdict"] == "notRun" for m in failed["mutations"])
+
+
 def cold(root):
     lab = Path(__file__).resolve().parents[3] / "benchmarks/agent-eval/DispatchLab.SemanticModel/definition"
     data = write(root, "no-physical-inputs.json", {"tables": []})
@@ -449,6 +593,7 @@ if __name__ == "__main__":
         fixture(Path(folder))
         time_intelligence(Path(folder))
         date_keys(Path(folder))
+        mutations(Path(folder))
         library(Path(folder))
         examples = Path(__file__).resolve().parents[1] / "examples"
         run([examples / "sales-tests.json", "--model", examples / "sales.json"])

@@ -259,14 +259,21 @@ function inspectPlan(compiler, dax, code) {
     }
 }
 
-let batch;
+let batch, pinned;
 async function run(input) {
     const timing = { compile: 0, query: 0 };
     if (!DuckDBInstance) await start(timing);
     const state = input.isolated ? await database(timing) : (batch ??= await database(timing));
     try {
         const begin = clock();
-        await load(input, state);
+        if (input.resume) {
+            if (!pinned) refuse('Missing mutation fixture.');
+            input.plan = pinned;
+        } else {
+            await load(input, state);
+            input.plan = prepare(input);
+            if (input.pin) pinned = input.plan;
+        }
         timing.load = clock() - begin;
         return await query(input, state.db, timing);
     } finally {
@@ -277,13 +284,17 @@ async function run(input) {
     }
 }
 
-async function query(input, db, timing) {
-    const { model, semantics } = input;
+function prepare({ model, semantics }) {
     const compiler = createCompiler(model, { semantics, columnNames: 'dax', castOutput: false });
     const physicalDates = new Set(model.tables.filter(t => !t.dax).flatMap(t => t.columns
         .filter(c => !c.dax && c.type === 'datetime').map(c => c.name.toLowerCase())));
     const bodies = model.tables.flatMap(t => [t.dax, ...t.measures.map(m => m.dax), ...t.columns.map(c => c.dax),
         ...t.calculationGroup?.items.map(i => i.dax) ?? [], t.calculationGroup?.noSelection, t.calculationGroup?.multipleOrEmpty]).filter(Boolean);
+    return { compiler, physicalDates, bodies };
+}
+
+async function query(input, db, timing) {
+    const { compiler, physicalDates, bodies } = input.plan;
     const answers = [];
     let remaining = input.maxRows;
     for (const [index, dax] of input.queries.entries()) {
@@ -303,7 +314,8 @@ async function query(input, db, timing) {
             try {
                 if (r.currentRowCount > remaining) {
                     remaining = 0;
-                    refuse('Local row budget exceeded.');
+                    answers.push({ rowLimit: 'Local row budget exceeded.' });
+                    continue;
                 }
                 remaining -= r.currentRowCount;
                 const columns = r.columnNames().map(name => ({ name }));

@@ -54,6 +54,99 @@ fn read(path: &str) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))
 }
 
+pub fn mutate(args: &[String]) -> Result<dax_contract::MutationReport, String> {
+    let [folder, options @ ..] = args else {
+        return Err(USAGE.into());
+    };
+    let mut budget = dax_contract::Budget {
+        queries: 1024,
+        rows: 10000,
+        time_ms: 120_000,
+    };
+    let mut limit = 32;
+    let mut suite = None;
+    let mut measure = None;
+    let mut data = None;
+    let mut config = Config::default();
+    let mut target = None;
+    let mut semantics = None;
+    let mut seen = BTreeSet::new();
+    for pair in options.chunks(2) {
+        let [flag, value] = pair else {
+            return Err(USAGE.into());
+        };
+        if value.starts_with("--") || !seen.insert(flag) {
+            return Err(format!("Missing value or duplicate option: {flag}."));
+        }
+        let positive = || {
+            value
+                .parse::<std::num::NonZeroU32>()
+                .map(|n| n.get())
+                .map_err(|_| format!("Expected a positive integer for {flag}."))
+        };
+        match flag.as_str() {
+            "--measure" => measure = Some(value),
+            "--suite" => suite = Some(value),
+            "--fixtures" => data = Some(value),
+            "--config" => {
+                config = serde_json::from_str(&read(value)?).map_err(|e| format!("{value}: {e}"))?
+            }
+            "--target" => {
+                target = Some(match value.as_str() {
+                    "local" => Location::Local,
+                    "hosted" => Location::Hosted,
+                    "duckdb" => Location::DuckDb,
+                    _ => return Err("Expected --target local, hosted or duckdb.".into()),
+                })
+            }
+            "--semantics" => {
+                semantics = Some(match value.as_str() {
+                    "import" => Semantics::Import,
+                    "directlake" => Semantics::DirectLake,
+                    _ => return Err("Expected --semantics import or directlake.".into()),
+                })
+            }
+            "--max-mutations" => limit = positive()? as usize,
+            "--max-queries" => budget.queries = positive()?,
+            "--max-rows" => budget.rows = positive()?,
+            "--timeout-ms" => budget.time_ms = positive()?,
+            _ => return Err(format!("Unknown mutate option: {flag}.")),
+        }
+    }
+    config.target = Some(target.ok_or("Specify --target duckdb, local or hosted.")?);
+    config.semantics = semantics.or(config.semantics);
+    let folder = Path::new(folder);
+    let base = execution_model(folder)?;
+    let suite = suite.ok_or("Specify --suite.")?;
+    let cases = Catalog::with_files(&read(suite)?, |name| {
+        super::read_query(&query_path(suite, name)?)
+    })?
+    .check(&base, &[])?;
+    let fixtures = Fixtures::parse(&read(data.ok_or("Specify --fixtures.")?)?, &base)?;
+    let cancellation = dax_live::Cancellation::default();
+    let signal = cancellation.clone();
+    ctrlc::set_handler(move || signal.cancel())
+        .map_err(|e| format!("Cannot handle cancellation: {e}"))?;
+    cases.mutate(
+        Run {
+            config: &config,
+            folder,
+            base: &base,
+            cancellation,
+            fixtures: Some(&fixtures),
+            edits: None,
+            identity: Identity {
+                roles: vec![],
+                user: None,
+            },
+            budget,
+            mode: Mode::Test,
+        },
+        measure.ok_or("Specify --measure.")?,
+        limit,
+    )
+}
+
 fn destination(path: &str) -> Result<PathBuf, String> {
     let path = Path::new(path);
     let name = path.file_name().ok_or("Expected a new snapshot file.")?;

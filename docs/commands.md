@@ -26,6 +26,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Share private functions](#share-private-functions) | `library` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
+| [Find gaps in measure tests](#find-gaps-in-measure-tests) | `mutate` | No |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
 | [Compare two versions](#compare-a-rewrite) | `equiv` | Yes |
 | [Debug a visual cell](#explain-a-visual-cell) | `probe`, `explain`, `diverge`, `why_blank` | Yes |
@@ -1420,6 +1421,42 @@ For repeated performance measurements, use
 `daxwright fixture deploy recipe.json --workspace <workspace URL>` instead.
 This [kept Import model](../crates/dax-test/#kept-import-fixtures) stays
 until `fixture remove`. Query the returned model name with `--service`.
+
+## Find gaps in measure tests
+
+```sh
+daxwright mutate definition --measure '[Sales in selection]' --suite tests/cases.json --fixtures tests/data.json --target duckdb
+```
+
+`tests` reports the unchanged run. The [impact index](#trace-change-impact)
+selects fixture cases that can reach the measure, including callers and
+uncertain references. At least one value or table assertion must run and
+all that run must pass. Check `tests.cases` for `notRun`: a skipped case
+could catch any survivor. The command loads
+one synthetic fixture and changes only query definitions, never files or
+deployed measures. Confirm DuckDB evidence with `--target local` (Desktop)
+or `--target hosted --config tests/targets.json` (creates and deletes a
+[temporary model](#run-a-synthetic-fixture)). Don't configure a dev model or reuse.
+
+Read `mutations` in source order. Each entry shows the original span,
+changed DAX and a case to try. Changes replace `ALLSELECTED` with `ALL`,
+drop `KEEPFILTERS` or one calculation filter, or switch between strict
+and inclusive inequalities. For example, test a slicer selecting only one product before
+trusting a total computed with `ALLSELECTED`.
+
+- `caught`: `case` failed its assertion or hit an attributable literal DAX `ERROR` (`cause`).
+  Unknown engine errors never count. A later case can still catch the change.
+- `survivedDifferent`: the cases run passed, but [equiv](#compare-a-rewrite)
+  found a difference. It's a proven suite gap only if no cases were skipped.
+  Inspect `context`, `row`, `before`, `after` and the two replay query indices.
+- `survivedNoDifferenceFound`: agreement in `contexts` nonblank pairs, **not proof**. Check `skipped`.
+- `notRun`: check, execution or comparison was incomplete. Read `reason`; this isn't a catch.
+
+Exit 1 for a demonstrated gap, skipped cases or incomplete search, 2 for a refusal
+(including a broken baseline), otherwise 0. A survivor without a
+counterexample alone doesn't fail CI. Defaults: `--max-mutations 32`
+(maximum 100), `--timeout-ms 120000`, `--max-queries 1024`, `--max-rows 10000`.
+`omitted` counts later edits beyond the cap. Keep the JSON private.
 
 ## Test as a role or user
 

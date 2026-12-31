@@ -2,6 +2,61 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("unevaluatedProperties" = false))]
+pub struct MutationReport {
+    #[serde(flatten)]
+    pub result: super::CommandResult,
+    pub target: String,
+    pub measure: String,
+    pub mutations: Vec<Mutation>,
+    /// Later source locations beyond the requested limit.
+    pub omitted: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("unevaluatedProperties" = false))]
+pub struct Mutation {
+    pub span: super::SourceSpan,
+    pub original: String,
+    pub replacement: String,
+    pub dax: String,
+    pub suggestion: String,
+    #[serde(flatten)]
+    pub verdict: MutationVerdict,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "verdict", rename_all = "camelCase", deny_unknown_fields)]
+pub enum MutationVerdict {
+    Caught {
+        case: String,
+        cause: Catch,
+        query: usize,
+    },
+    SurvivedDifferent {
+        context: String,
+        row: BTreeMap<String, super::Value>,
+        before: super::Value,
+        after: super::Value,
+        queries: [usize; 2],
+    },
+    SurvivedNoDifferenceFound {
+        contexts: usize,
+        skipped: Vec<String>,
+    },
+    NotRun {
+        reason: String,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Catch {
+    ExpectedValue,
+    DaxError,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum ScalarType {

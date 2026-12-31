@@ -3,6 +3,9 @@
   "title": "Daxwright",
   "anyOf": [
     {
+      "$ref": "#/$defs/MutationReport"
+    },
+    {
       "$ref": "#/$defs/GenerationReport"
     },
     {
@@ -141,6 +144,13 @@
         "count",
         "timed",
         "variants"
+      ]
+    },
+    "Catch": {
+      "type": "string",
+      "enum": [
+        "expectedValue",
+        "daxError"
       ]
     },
     "Cell": {
@@ -2279,6 +2289,295 @@
         "name",
         "table"
       ]
+    },
+    "Mutation": {
+      "type": "object",
+      "properties": {
+        "dax": {
+          "type": "string"
+        },
+        "original": {
+          "type": "string"
+        },
+        "replacement": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "suggestion": {
+          "type": "string"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "string"
+            },
+            "cause": {
+              "$ref": "#/$defs/Catch"
+            },
+            "query": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "verdict": {
+              "type": "string",
+              "const": "caught"
+            }
+          },
+          "required": [
+            "verdict",
+            "case",
+            "cause",
+            "query"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/Value"
+            },
+            "before": {
+              "$ref": "#/$defs/Value"
+            },
+            "context": {
+              "type": "string"
+            },
+            "queries": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "row": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/Value"
+              }
+            },
+            "verdict": {
+              "type": "string",
+              "const": "survivedDifferent"
+            }
+          },
+          "required": [
+            "verdict",
+            "context",
+            "row",
+            "before",
+            "after",
+            "queries"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contexts": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "skipped": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "verdict": {
+              "type": "string",
+              "const": "survivedNoDifferenceFound"
+            }
+          },
+          "required": [
+            "verdict",
+            "contexts",
+            "skipped"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string",
+              "const": "notRun"
+            }
+          },
+          "required": [
+            "verdict",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "span",
+        "original",
+        "replacement",
+        "dax",
+        "suggestion"
+      ],
+      "unevaluatedProperties": false
+    },
+    "MutationReport": {
+      "description": "One command invocation. Truncation is independent of a fallback.",
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "description": "DAX bodies by kind, only for check. An absent kind has zero bodies.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CheckCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "measure": {
+          "type": "string"
+        },
+        "mutations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Mutation"
+          }
+        },
+        "objects": {
+          "description": "Present only for a successful model lookup, including an empty page.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ModelObject"
+          }
+        },
+        "omitted": {
+          "description": "Later source locations beyond the requested limit.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "target": {
+          "type": "string"
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "diagnostics",
+        "truncated",
+        "target",
+        "measure",
+        "mutations",
+        "omitted"
+      ],
+      "unevaluatedProperties": false
     },
     "NodeId": {
       "description": "Opaque handle for a subexpression in one exact DAX source.",

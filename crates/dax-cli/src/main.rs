@@ -45,6 +45,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--project] [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
+       daxwright mutate <TMDL folder> --measure <name> --suite <file> --fixtures <file> --target duckdb|local|hosted [--config <file>] [--semantics import|directlake] [--max-mutations <count>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) <left> (<right> | --edits <TMDL folder>) [--column <column>]... [--filter <filter>]... [--query <DAX|->] [--tolerance <absolute>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright equiv (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) (--compare <DAX|-> | --compare-file <query.dax>) [--parameters <JSON>]... [--column <output key>]... [--filter <filter>]... [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright probe (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] --cell <JSON> --node <list|JSON path> [--edits <TMDL folder>] [--row-limit <1..1000>] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -141,6 +142,9 @@ fn help(args: &[String]) -> bool {
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
         "fixture" => println!("\n{FIXTURE}"),
+        "mutate" => println!(
+            "\nRun fixture assertions first. Try up to 32 independent changes and compare survivors in sampled contexts. Exit 1 for demonstrated gaps or incomplete runs, 2 if the baseline or fixture cannot be verified."
+        ),
         "test" => println!(
             "\n--project uses scalar defaults and expected output columns from the nearest dax-interact.config.json for queryFile cases.\n{VIEW_AS}"
         ),
@@ -222,6 +226,20 @@ fn main() -> ExitCode {
         && command == "test"
     {
         return test::command(rest);
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "mutate"
+    {
+        return match test::mutate(rest) {
+            Ok(report) => {
+                println!("{}", serde_json::to_string(&report).unwrap());
+                report.result.outcome.exit_code().into()
+            }
+            Err(reason) => {
+                println!("{}", serde_json::to_string(&refused(reason)).unwrap());
+                ExitCode::from(2)
+            }
+        };
     }
     if let [command, options @ ..] = args.as_slice()
         && command == "mcp"
