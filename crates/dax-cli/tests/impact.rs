@@ -107,6 +107,52 @@ fn pbir_traces_filter_paths_and_unqualified_measures_of_a_selected_table() {
 }
 
 #[test]
+fn report_measure_needs_its_home_table_even_without_a_dax_reference() {
+    let root = tempfile::tempdir().unwrap();
+    let old = root.path().join("old");
+    let new = root.path().join("new");
+    let report = root.path().join("definition");
+    for folder in [&old, &new, &report] {
+        fs::create_dir(folder).unwrap();
+    }
+    fs::write(old.join("model.tmdl"), "table Home\n\ntable Other\n").unwrap();
+    fs::write(new.join("model.tmdl"), "table Other\n").unwrap();
+    fs::write(
+        report.join("reportExtensions.json"),
+        r#"{"entities":[
+        {"name":"Home","measures":[{"name":"Constant","expression":"1"}]},
+        {"name":"Other","measures":[{"name":"Display","expression":"[Constant]"}]}
+    ]}"#,
+    )
+    .unwrap();
+    fs::write(
+        report.join("report.json"),
+        r#"{"fields":[
+        {"Measure":{"Expression":{"SourceRef":{"Entity":"Home"}},"Property":"Constant"}},
+        {"Measure":{"Expression":{"SourceRef":{"Entity":"Other"}},"Property":"Display"}}
+    ]}"#,
+    )
+    .unwrap();
+    let old = old.to_str().unwrap();
+    let report = report.to_str().unwrap();
+    for result in [
+        run(&[old, "table:Home", "--reports", report], 0),
+        run(
+            &[new.to_str().unwrap(), "--against", old, "--reports", report],
+            0,
+        ),
+    ] {
+        let hits = &result.reports[0].references;
+        assert!(
+            hits.iter().any(|h| h.target.name == "Constant"
+                && h.affected_by.as_ref().is_some_and(|o| o.name == "Home")),
+            "{hits:?}"
+        );
+        assert!(hits.iter().any(|h| h.target.name == "Display"));
+    }
+}
+
+#[test]
 fn report_measures_follow_table_function_and_generated_kpi_bindings() {
     let root = tempfile::tempdir().unwrap();
     let definition = root.path().join("definition");

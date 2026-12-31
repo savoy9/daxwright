@@ -390,15 +390,40 @@ fn extensions(
         let mut extended = base.clone();
         extended.vpax = None;
         let mut local = BTreeSet::new();
+        let mut hosted = Vec::new();
         for entity in &ext.entities {
             if let Some(t) = extended
                 .tables
                 .iter_mut()
                 .find(|t| t.name.to_lowercase() == entity.name.to_lowercase())
             {
+                // Report measures need their home table even for constant DAX.
+                // A partition edit alone doesn't change that association.
+                let home = roots.iter().find(|o| {
+                    o.kind == "table"
+                        && o.name == t.name
+                        && (models.len() == 1
+                            || models
+                                .iter()
+                                .any(|m| !m.tables.iter().any(|x| x.name == t.name)))
+                });
                 for m in &entity.measures {
                     let object = member("measure", &t.name, &m.name);
-                    fields.entry(key(&object, None)).or_default();
+                    let hits = fields.entry(key(&object, None)).or_default();
+                    if let Some(table) = home {
+                        let owner = member("reportMeasure", &t.name, &m.name);
+                        hits.insert((owner, Some(table.clone())));
+                        hosted.push(object.clone());
+                        report.references.push(ReportReference {
+                            path: path.display().to_string(),
+                            page: None,
+                            visual: None,
+                            report_measure: Some(m.name.clone()),
+                            target: table.clone(),
+                            level: None,
+                            affected_by: None,
+                        });
+                    }
                     local.insert(object);
                     t.measures.push(Measure {
                         name: m.name.clone(),
@@ -408,7 +433,14 @@ fn extensions(
                 }
             }
         }
-        let analysis = ReferenceIndex::new(&extended).dependents(roots);
+        let index = ReferenceIndex::new(&extended);
+        let mut analysis = index.dependents(roots);
+        // Trace callers separately: roots are excluded from their own dependents.
+        if !hosted.is_empty() {
+            analysis
+                .dependents
+                .extend(index.dependents(&hosted).dependents);
+        }
         for object in &local {
             if !analysis.not_analysed.iter().any(|g| &g.object == object) {
                 unresolved.remove(object.name.as_str());
@@ -419,12 +451,15 @@ fn extensions(
             .into_iter()
             .filter(|d| local.contains(&d.object))
         {
+            let via_home = hosted.contains(&d.object);
             let mut owner = d.object;
             owner.kind = "reportMeasure".into();
-            fields
-                .entry(key(&owner, None))
-                .or_default()
-                .insert((owner.clone(), None));
+            if !via_home {
+                fields
+                    .entry(key(&owner, None))
+                    .or_default()
+                    .insert((owner.clone(), None));
+            }
             for reference in d.references {
                 let mut target = reference.target;
                 if local.contains(&target) {
