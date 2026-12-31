@@ -1253,6 +1253,42 @@
         "replacement"
       ]
     },
+    "FixtureDefaults": {
+      "type": "object",
+      "properties": {
+        "blankColumns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "emptyTables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "referencedBy": {
+          "description": "Selected fixture case ID to DAX references, including through model expressions.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "emptyTables",
+        "blankColumns",
+        "referencedBy"
+      ]
+    },
     "FixtureState": {
       "type": "string",
       "enum": [
@@ -3043,6 +3079,16 @@
           "format": "uint",
           "minimum": 0
         },
+        "fixtureDefaults": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixtureDefaults"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "injectedDefinitions": {
           "description": "Definitions per query, counted once per target (fixture and dev model).",
           "type": "integer",
@@ -3144,6 +3190,16 @@
           "type": "integer",
           "format": "uint",
           "minimum": 0
+        },
+        "fixtureDefaults": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixtureDefaults"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "injectedDefinitions": {
           "type": "integer",

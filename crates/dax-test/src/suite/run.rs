@@ -75,7 +75,7 @@ fn a_wrong_expected_value_fails_the_run_and_retains_the_case_id() {
     });
     let load = dax_model::load_tmdl([("T.tmdl", "table T\n\tmeasure M = 1\n")]);
     let suite = Suite::parse(r#"{"cases":[{"id":"wrong","kind":"dev model","input":{"measure":{"name":"[M]"}},"expect":{"value":{"kind":"integer","value":"2"}}}]}"#, &load, &[]).unwrap();
-    let mut report = suite.checked();
+    let mut report = suite.checked(&load, None);
     suite
         .execute(
             TestKind::DevModel,
@@ -337,6 +337,7 @@ impl Catalog {
         let catalog = self.select_existing(selected)?;
         let mut unsupported = false;
         let mut report = TestReport {
+            fixture_defaults: None,
             semantics: None,
             source: if edits.is_some() {
                 TestSource::Edited
@@ -460,6 +461,8 @@ impl Suite {
             return Err("No snapshot cases selected.".into());
         }
         let mut report = TestReport {
+            fixture_defaults: self
+                .fixture_defaults(request.edits.unwrap_or(request.base), request.fixtures),
             semantics: None,
             source: if request.edits.is_some() {
                 TestSource::Edited

@@ -214,6 +214,66 @@ impl<'a> ReferenceIndex<'a> {
         self.add_statement(object("query", None, path), text);
     }
 
+    /// Follow bound reads forward from each query. A measure's home table
+    /// qualifier does not read its rows. Unlike impact, don't speculate about
+    /// possible filter paths or changes to relationship definitions.
+    pub fn query_reads(&self) -> BTreeMap<&str, BTreeSet<Object>> {
+        let mut reads = BTreeMap::<_, Vec<_>>::new();
+        for (target, sites) in &self.uses {
+            for site in sites.iter().filter(|s| s.reads_rows) {
+                reads
+                    .entry(&site.owner)
+                    .or_default()
+                    .push((target, site.via));
+            }
+        }
+        let mut queries = BTreeMap::new();
+        for &query in reads.keys().filter(|o| o.kind == "query") {
+            let mut found = BTreeSet::new();
+            let mut pending = vec![query.clone()];
+            while let Some(owner) = pending.pop() {
+                if owner.kind == "calendar"
+                    && let Some(home) = &owner.table
+                {
+                    let key = dax_model::facts::path(&["calendar", home, &owner.name]);
+                    let groups = self
+                        .model
+                        .preview
+                        .as_ref()
+                        .and_then(|p| p.calendar_groups.get(&key));
+                    let columns = groups
+                        .into_iter()
+                        .flatten()
+                        .flat_map(|g| std::iter::once(&g.primary).chain(&g.associated));
+                    for target in std::iter::once(table(home))
+                        .chain(columns.map(|c| object("column", Some(home), c)))
+                    {
+                        if found.insert(target.clone()) {
+                            pending.push(target);
+                        }
+                    }
+                }
+                for &(target, via) in reads.get(&owner).into_iter().flatten() {
+                    if found.insert(target.clone()) {
+                        pending.push(target.clone());
+                    }
+                    if via == Evidence::WholeTable
+                        && let Some(t) = self.model.tables.iter().find(|t| t.name == target.name)
+                    {
+                        for c in &t.columns {
+                            let column = object("column", Some(&t.name), &c.name);
+                            if found.insert(column.clone()) {
+                                pending.push(column);
+                            }
+                        }
+                    }
+                }
+            }
+            queries.insert(query.name.as_str(), found);
+        }
+        queries
+    }
+
     /// Suite queries can be generated from a measure and filters. Their byte
     /// offsets are not locations in the suite file.
     pub fn add_test(

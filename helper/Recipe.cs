@@ -39,7 +39,10 @@ sealed class Import
 
     public Import(string text)
     {
-        var spec = JsonSerializer.Deserialize<Recipe>(text, new JsonSerializerOptions {
+        using var document = JsonDocument.Parse(text);
+        if (document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("partial", out _))
+            throw new InvalidDataException("Kept recipes define their own schema. Use partial only in --fixtures with a TMDL model.");
+        var spec = document.RootElement.Deserialize<Recipe>(new JsonSerializerOptions {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
         }) ?? throw new InvalidDataException("Missing recipe.");
         Key = KeyOf(spec.Name);

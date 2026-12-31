@@ -128,6 +128,7 @@ async function load({ fixtures, recipe, model }, { db, previous }) {
             previous.delete(name);
         }
     }
+    const empty = [];
     for (const t of inputs) {
         const signature = JSON.stringify([recipe?.seed, t.columns, t.rows]);
         if (previous.get(t.name) === signature) continue;
@@ -136,7 +137,9 @@ async function load({ fixtures, recipe, model }, { db, previous }) {
             const columns = t.columns.map((c, i) => generated(c, i + 1, recipe.seed));
             await db.run(`${create} AS SELECT ${['i AS RowId', ...columns]} FROM range(1, ${t.rows + 1}) r(i)`);
         } else {
-            await db.run(`${create} (${t.columns.map(c => `${ident(c.name)} ${sqlTypes[c.type]}`)})`);
+            const ddl = `${create} (${t.columns.map(c => `${ident(c.name)} ${sqlTypes[c.type]}`)})`;
+            if (t.rows.length === 0) empty.push(ddl);
+            else await db.run(ddl);
             for (let i = 0; i < t.rows.length; i += 1024) {
                 const batch = t.rows.slice(i, i + 1024).map(row => `(${row.map(fieldSQL)})`);
                 await db.run(`INSERT INTO ${ident(t.name)} VALUES ${batch}`);
@@ -144,6 +147,9 @@ async function load({ fixtures, recipe, model }, { db, previous }) {
         }
         previous.set(t.name, signature);
     }
+    // Keep every physical table available to the compiler, with one trip to
+    // DuckDB for all the empty schemas. A failed load discards this worker.
+    if (empty.length) await db.run(empty.join(';'));
 }
 
 function numeric(x, source, kind) {
@@ -259,7 +265,9 @@ async function run(input) {
     if (!DuckDBInstance) await start(timing);
     const state = input.isolated ? await database(timing) : (batch ??= await database(timing));
     try {
+        const begin = clock();
         await load(input, state);
+        timing.load = clock() - begin;
         return await query(input, state.db, timing);
     } finally {
         if (input.isolated) {

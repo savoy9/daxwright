@@ -260,6 +260,12 @@ fn run(
     };
     let recipe =
         folder.is_some() && path.is_file() && path.extension().is_some_and(|e| e == "json");
+    if recipe && fixtures_file.is_some() {
+        return Err(
+            "Recipes define their own schema and rows. Use --fixtures only with a TMDL model."
+                .into(),
+        );
+    }
     let generated = (recipe && duck).then(|| Recipe::read(path)).transpose()?;
     let base = if let Some(spec) = &generated {
         spec.schema()?
@@ -274,7 +280,7 @@ fn run(
         .map(|path| Fixtures::parse(&read(path)?, &base).map_err(|e| format!("{path}: {e}")))
         .transpose()?;
     let suite = catalog()?.check(load, &selected)?;
-    if recipe && (suite.needs_fixtures() || edits.is_some() || fixtures.is_some()) {
+    if recipe && (suite.needs_fixtures() || edits.is_some()) {
         return Err(
             "Use a recipe only for dev model cases without edits or temporary fixtures.".into(),
         );
@@ -286,7 +292,7 @@ fn run(
         return Err("Fixture cases need --fixtures <file>; not run.".into());
     }
     if seen.contains("--check") {
-        let report = suite.checked();
+        let report = suite.checked(load, fixtures.as_ref());
         let outcome = if report
             .cases
             .iter()
@@ -358,6 +364,43 @@ fn report(result: &CommandResult) -> (usize, &[dax_contract::TestResult]) {
     }
 }
 
+fn fixture_notes(report: &TestReport) -> Vec<String> {
+    let Some(defaults) = &report.fixture_defaults else {
+        return vec![];
+    };
+    let mut notes = Vec::new();
+    let mut note = |label: &str, names: &[String]| {
+        if !names.is_empty() {
+            let shown = names
+                .iter()
+                .take(5)
+                .map(|s| s.escape_debug().to_string())
+                .collect::<Vec<_>>()
+                .join(", ");
+            let more = if names.len() > 5 {
+                ", ... (see JSON)"
+            } else {
+                ""
+            };
+            notes.push(format!("{label} ({}): {shown}{more}", names.len()));
+        }
+    };
+    note("Empty tables", &defaults.empty_tables);
+    let columns = defaults
+        .blank_columns
+        .iter()
+        .flat_map(|(table, cols)| cols.iter().map(move |c| format!("{table}[{c}]")))
+        .collect::<Vec<_>>();
+    note("Blank columns", &columns);
+    for (id, names) in &defaults.referenced_by {
+        note(
+            &format!("Warning: {} references fixture defaults", id.escape_debug()),
+            names,
+        );
+    }
+    notes
+}
+
 fn summary(result: &CommandResult) -> String {
     let (count, cases) = report(result);
     let (source, injected) = result.tests.as_ref().map_or(("not run", 0), |report| {
@@ -380,6 +423,11 @@ fn summary(result: &CommandResult) -> String {
         cases.len(),
         if cases.len() == 1 { "" } else { "s" }
     );
+    if let Some(report) = &result.tests {
+        for note in fixture_notes(report) {
+            writeln!(text, "{note}").unwrap();
+        }
+    }
     for case in cases {
         writeln!(text, "{:?} {}: {}", case.verdict, case.id, case.message).unwrap();
     }
@@ -431,6 +479,16 @@ fn junit(result: &CommandResult) -> String {
             None => "unresolved",
         };
         write!(text, r#"<property name="source" value="localDuckDb"/><property name="semantics" value="{name}"/>"#).unwrap();
+    }
+    if let Some(report) = &result.tests {
+        for (i, note) in fixture_notes(report).iter().enumerate() {
+            write!(
+                text,
+                r#"<property name="fixtureDefaults.{i}" value="{}"/>"#,
+                xml(note)
+            )
+            .unwrap();
+        }
     }
     text.push_str("</properties>");
     for case in cases {

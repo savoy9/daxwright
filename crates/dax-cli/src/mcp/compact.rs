@@ -35,6 +35,7 @@ pub(super) fn project(reply: McpResult) -> McpResult {
             outcome: result.outcome,
             tests: TestSummary {
                 source: report.source,
+                fixture_defaults: report.fixture_defaults,
                 semantics: report.semantics,
                 injected_definitions: report.injected_definitions,
                 details: (failed > 0).then(|| {
@@ -173,6 +174,40 @@ fn examples(engine: &mut CompactEngine) {
             }
         }
     }
+}
+
+pub(super) fn reduce_tests(result: &mut CompactTestResult) -> bool {
+    result.truncated = true;
+    let tests = &mut result.tests;
+    // Keep counts and failures ahead of input inventories. Trim case
+    // warnings only if the reduced inventory still doesn't fit.
+    if let Some(defaults) = &mut tests.fixture_defaults {
+        if !defaults.empty_tables.is_empty() || !defaults.blank_columns.is_empty() {
+            defaults
+                .empty_tables
+                .truncate(defaults.empty_tables.len() / 2);
+            halve_names(&mut defaults.blank_columns);
+        } else if !defaults.referenced_by.is_empty() {
+            halve_names(&mut defaults.referenced_by);
+        } else {
+            tests.fixture_defaults = None;
+        }
+        return true;
+    }
+    if tests.issues.is_empty() {
+        return false;
+    }
+    tests.issues.truncate(tests.issues.len() / 2);
+    true
+}
+
+fn halve_names(groups: &mut std::collections::BTreeMap<String, Vec<String>>) {
+    let mut keep = groups.values().map(Vec::len).sum::<usize>() / 2;
+    groups.retain(|_, names| {
+        names.truncate(keep);
+        keep -= names.len();
+        !names.is_empty()
+    });
 }
 
 /// Reduce only at complete evidence boundaries. A finding's two sides and

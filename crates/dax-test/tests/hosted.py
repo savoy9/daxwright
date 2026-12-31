@@ -82,6 +82,29 @@ def case(name, query, expected):
             "expect": {"value": cell("integer", str(expected))}}
 
 
+def partial_control():
+    full = deepcopy(DATA)
+    for row in full[0]["rows"]:
+        row[1] = cell("string", None)
+    full[3]["rows"] = []
+    short = [table("Products", {"ProductID": "integer"}, [("1",), ("2",)]), DATA[1]]
+    cases = [
+        case("all", 'EVALUATE ROW("v", [Orders])', 2),
+        case("empty", 'EVALUATE ROW("v", COALESCE(COUNTROWS(EmptyFeed),0))', 0),
+        case("blank", 'EVALUATE ROW("v", COUNTROWS(FILTER(Products, ISBLANK(Products[Color]))))', 2),
+    ]
+    return cases, {"tables": full}, {"partial": True, "tables": short}
+
+
+def check_partial(reply):
+    defaults = reply["tests"]["fixtureDefaults"]
+    assert defaults["emptyTables"] == ["EmptyFeed", "Samples"], defaults
+    assert defaults["blankColumns"] == {"Products": ["Color"]}, defaults
+    assert set(defaults["referencedBy"]) == {"empty", "blank"}, defaults
+    assert "EmptyFeed" in defaults["referencedBy"]["empty"][0]
+    assert "[Color]" in defaults["referencedBy"]["blank"][0]
+
+
 def run(root, args, mode):
     folder = root / "definition"
     stage(folder, mode == "lake", mode == "inactive")
@@ -102,6 +125,9 @@ def run(root, args, mode):
         case("empty", 'EVALUATE ROW("v", COALESCE(COUNTROWS(EmptyFeed),0))', 0),
         case("derived", """EVALUATE ROW("v", SUM('Totals'[Derived]))""", 10),
     ]
+    if mode in ("full", "partial"):
+        cases, full, short = partial_control()
+        data.write_text(json.dumps(short if mode == "partial" else full))
     catalog.write_text(json.dumps({"cases": cases}))
     command = [args.binary, "test", catalog, "--model", folder, "--config", config, "--fixtures", data]
     if mode != "correct":
@@ -175,6 +201,8 @@ def run(root, args, mode):
                 assert "Desktop reload:" in process.stderr
             args.retained = run_id
     assert reply["tests"]["comparisons"] == len(cases)
+    if mode == "partial":
+        check_partial(reply)
     assert [c["id"] for c in reply["tests"]["cases"] if c["verdict"] == "failed"] == failures
     if mode == "edit":
         assert "MEASURE 'Lines'[Orders]" in reply["engine"]["queries"][0]["dax"]
@@ -190,7 +218,7 @@ if __name__ == "__main__":
     parser.add_argument("modes", nargs="*")
     options = parser.parse_args()
     if not options.modes:
-        options.modes = ["correct", "inactive", "edit", "lake", "role"]
+        options.modes = ["correct", "inactive", "edit", "lake", "role", "full", "partial"]
         if options.local:
             options.modes += ["changed", "cold"]
         options.modes.append("killed")

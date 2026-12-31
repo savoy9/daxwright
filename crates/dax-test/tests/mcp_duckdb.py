@@ -102,6 +102,9 @@ def fixtures(folder):
         submit(proc, 8, suite={"cases": [large]}, full=True)
         body = reply(proc, 8)
         assert body["truncated"] and body["tests"]["passed"] == 1
+        controls, _, short = hosted.partial_control()
+        submit(proc, 9, suite={"cases": controls}, target={"duckdb": short})
+        hosted.check_partial(reply(proc, 9))
 
 
 def cached_without_staging(folder):

@@ -93,10 +93,7 @@ fn content(mut result: CommandResult, full: bool) -> Value {
                 }
             }
             McpResult::Tests(result) => {
-                let issues = &mut result.tests.issues;
-                if !issues.is_empty() {
-                    result.truncated = true;
-                    issues.truncate(issues.len() / 2);
+                if compact::reduce_tests(result) {
                     continue;
                 }
             }
