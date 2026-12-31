@@ -33,7 +33,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright format <query.dax|file.tmdl|folder> [--git <revision> | --against <folder>] [--check] [--config <file>]
        daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
-       daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]...
+       daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
        daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
@@ -112,7 +112,7 @@ fn help(args: &[String]) -> bool {
             "\nFormat .dax queries in place, or read a query from stdin (-) and write to stdout. --check reports differences without writing. Settings come from daxlint.yaml."
         ),
         "impact" => println!(
-            "\nOffline references to [Measure], Table[Column], a table, function or relationship. Use a kind: prefix for ambiguous names. Repeat --suite for suggested test cases. Repeat --queries for .dax folders. --git compares model and query files at the revision. With --against, follow each --queries with --against-queries to compare an older query folder, or omit it to compare the same queries against both models."
+            "\nOffline references to [Measure], Table[Column], a table, function or relationship. Use a kind: prefix for ambiguous names. Repeat --suite for suggested test cases. Repeat --queries for .dax folders. --git compares model and query files at the revision. With --against, follow each --queries with --against-queries to compare an older query folder, or omit it to compare the same queries against both models. Default: full JSON. Use --format summary for a short Markdown review."
         ),
         "rename" => println!(
             "\nPreview an offline rename of [Measure], Table[Column], table:Name or function:Name. Supply the new name without quotes or brackets. --write applies the checked edits. Suites are searched, not edited."

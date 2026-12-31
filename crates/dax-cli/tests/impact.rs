@@ -99,6 +99,10 @@ fn suggestions_keep_old_bindings_and_unanalysable_current_cases() {
 }
 
 fn run(args: &[&str], exit: i32) -> ImpactReport {
+    serde_json::from_str(&output(args, exit)).unwrap()
+}
+
+fn output(args: &[&str], exit: i32) -> String {
     let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
         .arg("impact")
         .args(args)
@@ -110,7 +114,171 @@ fn run(args: &[&str], exit: i32) -> ImpactReport {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    serde_json::from_slice(&out.stdout).unwrap()
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[test]
+fn summary_counts_callers_not_occurrences_and_preserves_json_and_refusals() {
+    let json = output(&[MODEL, "[Total]"], 0);
+    assert_eq!(output(&[MODEL, "[Total]", "--format", "json"], 0), json);
+    let summary = output(
+        &[MODEL, "[Total]", "--format", "summary", "--suite", SUITE],
+        0,
+    );
+    assert!(summary.contains("6 direct, 1 indirect"));
+    assert!(summary.contains("| Kind: measure | 3 | 1 |"));
+    assert!(summary.contains("| Table: `Orders` | 3 | 1 |"));
+    assert!(summary.contains("| Table: `Summary` | 1 | 0 |"));
+    assert!(summary.contains("| No table | 1 | 0 |"));
+    assert!(summary.contains("`'Orders'[Twice]`"));
+    assert!(!summary.contains("[Fee]"));
+    assert!(summary.contains("`tests/impact/suite.json`: `indirect`"));
+    assert!(!summary.contains("minimum"));
+
+    let refused = output(&[MODEL, "[Absent]", "--format", "summary"], 2);
+    assert!(refused.contains("Impact refused") && refused.contains("No model object"));
+    assert!(!refused.contains("0 direct"));
+    for options in [
+        &["--format", "other"][..],
+        &["--format", "json", "--format", "summary"],
+    ] {
+        let args = [&[MODEL, "[Total]"][..], options].concat();
+        assert!(output(&args, 2).contains("Expected impact"));
+    }
+}
+
+#[test]
+fn summary_counts_each_incomplete_expression_once_per_reason() {
+    let model = tempfile::tempdir().unwrap();
+    fs::write(
+        model.path().join("Model.tmdl"),
+        "table Sales\n\tmeasure Base = 1\n\tmeasure A = [Base] + [Missing] + [Missing] + [Other]\n\tmeasure B = [Missing]\n",
+    ).unwrap();
+    let summary = output(
+        &[
+            model.path().to_str().unwrap(),
+            "[Base]",
+            "--format",
+            "summary",
+        ],
+        1,
+    );
+    assert!(summary.contains("minimum"));
+    assert!(summary.contains("1 direct, 0 indirect"));
+    assert!(summary.contains("Expressions not fully analysed: 2"));
+    assert!(summary.contains("2: `Cannot find 'Missing'"));
+    assert!(summary.contains("1: `Cannot find 'Other'"));
+}
+
+#[test]
+fn summary_keeps_both_graphs_and_marks_even_test_or_header_only_gaps() {
+    let comparison = output(
+        &[
+            "tests/impact/after",
+            "--against",
+            "tests/impact/before",
+            "--suite",
+            PARTIAL,
+            "--format",
+            "summary",
+        ],
+        1,
+    );
+    assert!(comparison.contains("**Current dependents:** 1 direct"));
+    assert!(comparison.contains("**Before dependents:** 2 direct"));
+    assert!(comparison.contains("`'Orders'[Caller]`"));
+    assert_eq!(comparison.matches("`partial`").count(), 1);
+    let tests = output(
+        &[MODEL, "[Total]", "--suite", PARTIAL, "--format", "summary"],
+        1,
+    );
+    assert!(tests.contains("minimum") && tests.contains("6 not fully analysed"));
+    let headers = output(
+        &[
+            MODEL,
+            "--against",
+            MODEL,
+            "--queries",
+            "tests/impact/new-app",
+            "--against-queries",
+            "tests/impact/old-app",
+            "--format",
+            "summary",
+        ],
+        1,
+    );
+    assert!(headers.contains("minimum") && headers.contains("3 changed result sets, 1 unknown"));
+    assert!(headers.contains("page.dax` (result set 0): removed `[Net]`, `Product Info[Cost]`"));
+    assert!(headers.contains("added `[net]`"));
+    assert!(headers.contains("unknown.dax` (result set 0): unknown"));
+}
+
+#[test]
+fn summary_limits_test_cases_result_sets_and_headers_within_a_set() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().to_str().unwrap();
+    let older = root.path().join("older");
+    fs::create_dir(&older).unwrap();
+    let cases: Vec<_> = (0..12)
+        .map(|i| {
+            serde_json::json!({
+                "id": format!("case{i:02}"), "kind": "dev model",
+                "input": {"query": "EVALUATE { [Total] }"},
+                "expect": {"structure": {"minRows": 1}}
+            })
+        })
+        .collect();
+    let suite = root.path().join("cases.json");
+    fs::write(&suite, serde_json::json!({"cases": cases}).to_string()).unwrap();
+    fs::write(
+        root.path().join("report.dax"),
+        "EVALUATE ROW(\"A\", 1, \"B\", 2, \"C\", 3, \"D\", 4)\n".repeat(12),
+    )
+    .unwrap();
+    let summary = output(
+        &[
+            "tests/impact/after",
+            "--against",
+            "tests/impact/before",
+            "--queries",
+            path,
+            "--against-queries",
+            older.to_str().unwrap(),
+            "--suite",
+            suite.to_str().unwrap(),
+            "--format",
+            "summary",
+        ],
+        1,
+    );
+    assert!(summary.contains("2 more tests") && !summary.contains("case10"));
+    assert!(summary.contains("2 more result sets") && !summary.contains("result set 10"));
+    assert!(summary.contains("added `[A]`, `[B]`, `[C]`, 1 more"));
+}
+
+#[test]
+fn summary_stays_small_with_1900_dependents() {
+    use std::fmt::Write;
+    let model = tempfile::tempdir().unwrap();
+    let mut text = String::from("table Source\n\tmeasure Base = 1\n");
+    for table in 0..19 {
+        writeln!(text, "\ntable Group{table:02}").unwrap();
+        for i in 0..100 {
+            writeln!(
+                text,
+                "\tmeasure M{table:02}_{i:02} = [Base] + [Base] + [Base] + [Base]"
+            )
+            .unwrap();
+        }
+    }
+    fs::write(model.path().join("Model.tmdl"), text).unwrap();
+    let folder = model.path().to_str().unwrap();
+    let summary = output(&[folder, "[Base]", "--format", "summary"], 0);
+    assert!(summary.contains("1900 direct, 0 indirect"));
+    assert!(summary.contains("| 9 other tables | 900 | 0 |"));
+    assert!(summary.contains("[M00_09]") && !summary.contains("[M00_10]"));
+    assert!(summary.contains("1890 more"));
+    assert!(summary.len() < 2048, "{} bytes", summary.len());
 }
 
 fn find<'a>(analysis: &'a Analysis, name: &str) -> &'a Dependent {

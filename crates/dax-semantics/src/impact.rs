@@ -151,6 +151,7 @@ pub struct ReferenceIndex<'a> {
     model: &'a Model,
     uses: BTreeMap<Object, Vec<Site>>,
     gaps: Vec<Gap>,
+    expression_gaps: Vec<std::ops::Range<usize>>,
     tests: BTreeMap<Object, SuggestedTest>,
 }
 
@@ -160,6 +161,7 @@ impl<'a> ReferenceIndex<'a> {
             model,
             uses: BTreeMap::new(),
             gaps: Vec::new(),
+            expression_gaps: Vec::new(),
             tests: BTreeMap::new(),
         };
         for b in bind_model(model) {
@@ -315,7 +317,22 @@ impl<'a> ReferenceIndex<'a> {
         self.bind(body, text, &bind_query(self.model, text));
     }
 
+    /// One group per incomplete model expression or app query. A single body
+    /// can have several diagnostics, and partitions can share an owner and property.
+    pub fn expression_gaps(&self) -> impl Iterator<Item = &[Gap]> {
+        self.expression_gaps.iter().map(|r| &self.gaps[r.clone()])
+    }
+
     fn bind(&mut self, body: Body<'_>, text: &str, bindings: &Bindings) {
+        let start = self.gaps.len();
+        let test = body.owner.kind == "test";
+        self.index_body(body, text, bindings);
+        if !test && self.gaps.len() > start {
+            self.expression_gaps.push(start..self.gaps.len());
+        }
+    }
+
+    fn index_body(&mut self, body: Body<'_>, text: &str, bindings: &Bindings) {
         let tree = &bindings.syntax;
         if let Some(d) = tree.diagnostics.first() {
             self.gaps.push(body.gap(d.span, d.code.default_message()));
