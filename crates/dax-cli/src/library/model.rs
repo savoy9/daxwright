@@ -53,23 +53,42 @@ fn hash(text: &str) -> String {
 // Keep DAX whitespace, descriptions and metadata in the edit check.
 fn function_hash(text: &str) -> String {
     let tree = dax_tmdl::parse(text);
-    let [node] = tree.nodes.as_slice() else {
-        return hash(text);
-    };
-    let expression = node
-        .expression()
-        .map(|e| e.text().trim().replace("\r\n", "\n"));
-    let mut metadata = node
-        .children
-        .iter()
-        .filter(|c| !c.is("lineageTag"))
-        .map(|c| {
-            let span = c.span();
-            text[span.start..span.end].trim().replace("\r\n", "\n")
-        })
-        .collect::<Vec<_>>();
+    match tree.nodes.as_slice() {
+        [node] if !tree.has_errors() => node_hash(node),
+        _ => hash(text),
+    }
+}
+
+fn node_hash(node: &dax_tmdl::Node<'_>) -> String {
+    let mut expression = node.expression();
+    let mut metadata = Vec::new();
+    for child in &node.children {
+        if node.is("function") {
+            if child.is("lineageTag") {
+                continue;
+            }
+            if child.is("expression")
+                && expression.is_none()
+                && child.children.is_empty()
+                && let Some(body) = child.expression()
+            {
+                expression = Some(body);
+                continue;
+            }
+        }
+        metadata.push(node_hash(child));
+    }
     metadata.sort();
-    hash(&serde_json::to_string(&(node.name(), node.description(), expression, metadata)).unwrap())
+    let fields = (
+        node.keyword().to_ascii_lowercase(),
+        node.is_ref(),
+        node.header.name.map(|n| dax_tmdl::split_path(n.text)),
+        node.description(),
+        node.value(),
+        expression.map(|e| e.text().trim().replace("\r\n", "\n")),
+        metadata,
+    );
+    hash(&serde_json::to_string(&fields).unwrap())
 }
 
 pub(super) fn definitions(text: Option<&str>) -> Result<BTreeMap<String, &str>, String> {

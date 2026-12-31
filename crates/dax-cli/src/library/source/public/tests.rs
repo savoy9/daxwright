@@ -209,6 +209,7 @@ fn adopt_without_rewriting_then_update_preserving_lineage_and_check_offline_drif
     let model = dir.path();
     let functions = model.join("functions.tmdl");
     let original = V1
+        .replace("PackageId = Lab", "PackageId=Lab")
         .replacen("\n", "\n\tlineageTag: deployed\n\n", 1)
         .replace('\n', "\r\n");
     fs::write(&functions, &original).unwrap();
@@ -244,6 +245,15 @@ fn adopt_without_rewriting_then_update_preserving_lineage_and_check_offline_drif
     assert_eq!(entry.source, URL);
     assert_eq!(entry.daxlib_sha256.as_ref().unwrap().len(), 64);
     assert!(status.models[0].updates.is_none());
+    assert!(status.models[0].edited.is_empty());
+    fs::write(
+        &functions,
+        original.replace("PackageId=Lab", "PackageId=Other"),
+    )
+    .unwrap();
+    let edited = invoke(model, &["status"], None).unwrap();
+    assert_eq!(edited.models[0].edited, ["Lab.Double"]);
+    fs::write(&functions, &original).unwrap();
     let online = invoke(model, &["status", "--check-updates"], Some(&files)).unwrap();
     assert_eq!(online.models[0].updates.as_ref().unwrap()["Lab"], "1.10.0");
     files.insert(

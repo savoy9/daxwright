@@ -469,7 +469,7 @@ fn private_updates_keep_lineage_added_on_save_and_ignore_tmdl_layout() {
     let dir = setup();
     let root = dir.path();
     run(root, &["install", "b", "pkg", "--write"], 0);
-    let saved = V1.replace("= (x)", "=\n\t\t(x)").replace(
+    let saved = V1.replace(" = (x)", "\n\texpression =\n\t\t\t(x)").replace(
         "\n\tannotation DAXLIB_PackageId",
         "\n\tlineageTag: deployed\n\n\tannotation DAXLIB_PackageId",
     );
