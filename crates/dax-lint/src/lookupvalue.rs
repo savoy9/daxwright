@@ -1,4 +1,7 @@
-use crate::{Body, Run, rules::unwrap};
+use crate::{
+    Body, Run,
+    rules::{row_input, unwrap},
+};
 use dax_core::{NodeId, NodeKind as N, SourceKind};
 use dax_model::{Cardinality, ColumnRef, CrossFiltering, Mode, Model, PartitionKind};
 use dax_semantics::{FilterEffect, Iteration, Target, lookup};
@@ -38,21 +41,10 @@ impl Body<'_> {
             let f = lookup(name)?;
             match f.iteration() {
                 Iteration::None if f.filter_effect() == FilterEffect::Unchanged => continue,
-                Iteration::Rows { table, expressions } => {
+                Iteration::Rows { .. } => {
                     let args: Vec<_> = tree.argument_slots(call).collect();
-                    // Without Value, RANKX also evaluates Expression outside the row.
-                    if *name == "RANKX" && args.get(2).is_none_or(Option::is_none) {
-                        return None;
-                    }
                     let index = args.iter().position(|a| *a == tree.expression(arg))?;
-                    let slot = f.argument(index, args.len())?;
-                    if !expressions
-                        .iter()
-                        .any(|&i| f.arguments[i].name == slot.name)
-                    {
-                        return None;
-                    }
-                    let input = unwrap(tree, (*args.get(table)?)?);
+                    let input = unwrap(tree, row_input(f, &args, index)?);
                     return match b.target(input)? {
                         Target::Table(t) => Some(t),
                         _ => None,

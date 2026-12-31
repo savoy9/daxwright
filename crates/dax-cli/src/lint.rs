@@ -33,6 +33,7 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         _ => (None, None, args),
     };
     let mut bindings = None;
+    let mut stats = None;
     let (mut config, mut dax, mut rule, mut init) = (None, None, None, false);
     let (mut fix, mut write) = (false, false);
     while let [flag, rest @ ..] = args {
@@ -58,6 +59,7 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         }
         match flag.as_str() {
             "--config" if config.is_none() => config = Some(Path::new(value)),
+            "--stats" if stats.is_none() => stats = Some(Path::new(value)),
             "--file" if file.is_none() => file = Some(Path::new(value)),
             "--parameters" if bindings.is_none() => bindings = Some(parameters(value)?),
             "--rule" if rule.is_none() => rule = Some(value.as_str()),
@@ -84,6 +86,9 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         crate::model_file::require_folder(dir)?;
     }
     let config_root = input_folder(folder.or(file).ok_or(USAGE)?);
+    if stats.is_some() && (init || (rule.is_some() && !fix) || !folder.is_some_and(Path::is_dir)) {
+        return Err("--stats requires linting a TMDL folder.".into());
+    }
     let print = |result: CommandResult| {
         format.print(&result);
         Ok(ExitCode::from(result.outcome.exit_code()))
@@ -115,17 +120,20 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         }
     }
     let mut tmdl = Vec::new();
-    let model = match folder {
+    let mut model = match folder {
         Some(dir) => load_with_sources(dir, &mut tmdl)?,
         None => None,
     };
     if let Some(dir) = folder
         && model.is_none()
-        && (file.is_some() || dax.is_some())
+        && (file.is_some() || dax.is_some() || stats.is_some())
     {
         return Err(format!("No TMDL files in {}.", dir.display()));
     }
-    if let (Some(model), Some(dir), None) = (&model, folder, file) {
+    if let (Some(load), Some(path)) = (&mut model, stats) {
+        crate::model_file::attach_stats(&mut load.model, path)?;
+    }
+    if let (Some(model), Some(dir), None) = (&mut model, folder, file) {
         if bindings.is_some() {
             return Err("Lint parameters require query files.".into());
         }
@@ -137,7 +145,7 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         let mut plan = Plan::new(&tmdl, &result.diagnostics, rule)?;
         let mut report = result;
         while !plan.edits.is_empty() {
-            let candidate = compose_model(dir, &updated(&tmdl, &plan))?;
+            let mut candidate = compose_model(dir, &updated(&tmdl, &plan))?;
             if let Some(d) = candidate
                 .diagnostics
                 .iter()
@@ -149,6 +157,7 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
                 continue;
             }
             if write {
+                candidate.model.vpax = model.model.vpax.take();
                 report = rules.lint(&candidate, Input::Model, input_folder(dir));
             }
             break;

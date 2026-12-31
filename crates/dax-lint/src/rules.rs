@@ -6,7 +6,7 @@ use dax_core::{
     is_valid_bare_identifier, quote_table_name,
 };
 use dax_model::{ColumnRef, DataType, Model, SecurityFiltering};
-use dax_semantics::{FilterEffect, Iteration, Target, file_span, lookup};
+use dax_semantics::{FilterEffect, Function, Iteration, Target, file_span, lookup};
 use std::collections::{HashSet, hash_map::Entry};
 
 pub(super) fn unwrap(tree: &ParseArena, mut id: NodeId) -> NodeId {
@@ -14,6 +14,25 @@ pub(super) fn unwrap(tree: &ParseArena, mut id: NodeId) -> NodeId {
         id = tree.expression(id).unwrap();
     }
     id
+}
+
+// Return the table input only for expressions evaluated exclusively per row.
+pub(super) fn row_input(f: &Function, args: &[Option<NodeId>], index: usize) -> Option<NodeId> {
+    let Iteration::Rows { table, expressions } = f.iteration() else {
+        return None;
+    };
+    // Without Value, RANKX also evaluates Expression outside the row.
+    if f.name == "RANKX" && args.get(2).is_none_or(Option::is_none) {
+        return None;
+    }
+    let slot = f.argument(index, args.len())?;
+    if expressions
+        .iter()
+        .any(|&i| f.arguments[i].name == slot.name)
+    {
+        return *args.get(table)?;
+    }
+    None
 }
 
 fn has_comment(tree: &ParseArena, span: TextSpan) -> bool {
@@ -73,6 +92,9 @@ impl Run<'_> {
         }
         if body.kind == SourceKind::Measure && self.enabled("duplicate-measure") {
             self.duplicate(body);
+        }
+        if body.kind == SourceKind::Measure && self.enabled("measure-length") {
+            self.measure_length(body, tree.trimmed_span(tree.root().unwrap()));
         }
         if body.kind == SourceKind::Query {
             self.query(body);
@@ -137,15 +159,27 @@ impl Run<'_> {
             }
         }
         for id in tree.descendant_nodes(tree.root().unwrap(), false) {
+            if self.stats.enabled && tree.nodes[id.index()].kind == N::CallExpression {
+                self.iterator_size(body, id);
+            }
             for (name, pattern) in &self.config.patterns {
-                if pattern.matches(tree, body.text, id) {
+                if pattern.matches(tree, body.text, id)
+                    && (!self.config.rules[name].measure_only || body.in_measure(id))
+                {
                     self.emit(name, body.span(tree.trimmed_span(id)), "", None);
                 }
             }
             match tree.nodes[id.index()].kind {
-                N::VariableDeclaration | N::QueryVariableDefinition
-                    if !used.contains(&id) && self.enabled("unused-variable") =>
-                {
+                N::VariableExpression if self.enabled("return-result") => {
+                    self.return_result(body, id)
+                }
+                N::VariableDeclaration | N::QueryVariableDefinition => {
+                    if self.enabled("variable-prefix") {
+                        self.variable_prefix(body, id);
+                    }
+                    if used.contains(&id) || !self.enabled("unused-variable") {
+                        continue;
+                    }
                     let span = unused_span(tree, id).filter(|s| !has_comment(tree, *s));
                     let fix = span.and_then(|s| body.verified(self.model, s, String::new()));
                     self.emit(
@@ -167,6 +201,9 @@ impl Run<'_> {
                 }
                 N::CallExpression => match b.target(id) {
                     Some(Target::Builtin("CALCULATE" | "CALCULATETABLE")) => {
+                        if self.enabled("calculate-depth") {
+                            self.calculate_depth(body, id);
+                        }
                         let mut slots = tree.argument_slots(id);
                         let Some(Some(first)) = slots.next() else {
                             continue;
@@ -182,6 +219,9 @@ impl Run<'_> {
                             );
                         }
                         for filter in slots.flatten() {
+                            if self.enabled("keepfilters") {
+                                self.keepfilters(body, filter);
+                            }
                             if let Some(at) = body.table_filter(first, filter) {
                                 self.emit("filter-table", body.span(at), "", None);
                             }

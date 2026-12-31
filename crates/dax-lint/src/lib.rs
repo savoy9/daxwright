@@ -1,11 +1,13 @@
 //! Offline rules for DAX conventions, independent of validity checks.
 mod config;
+mod conventions;
 mod edits;
 pub mod fix;
 mod lookupvalue;
 mod pattern;
 mod query;
 mod rules;
+mod stats;
 mod time;
 
 pub use config::Rules;
@@ -69,6 +71,7 @@ struct Run<'a> {
     query_measures: HashMap<(String, Vec<u8>), String>,
     query_owners: HashSet<dax_contract::Owner>,
     activated: HashSet<usize>,
+    stats: stats::Stats,
     incomplete: bool,
     unknown_activation: bool,
 }
@@ -84,6 +87,7 @@ impl Rules {
             query_measures: HashMap::new(),
             query_owners: HashSet::new(),
             activated: HashSet::new(),
+            stats: stats::Stats::new(self, &load.model),
             incomplete: false,
             unknown_activation: false,
         }
@@ -214,7 +218,9 @@ impl Run<'_> {
         dax_semantics::locate_model(self.model, &mut diagnostics);
         if !load.has_errors() {
             dax_semantics::locate_model(self.model, &mut self.diagnostics);
+            self.stats.rank(&mut self.diagnostics);
             self.suppress(scope);
+            self.diagnostics.extend(self.stats.notices());
         }
         diagnostics.extend(self.diagnostics);
         let errors = diagnostics.iter().any(|d| d.severity == Severity::Error);
@@ -268,6 +274,9 @@ impl Run<'_> {
             return;
         }
         for (name, rule) in &self.config.rules {
+            if self.stats.missing.contains_key(name.as_str()) {
+                continue;
+            }
             for (i, entry) in rule.ignore.iter().enumerate() {
                 let in_scope = match (&scope, entry) {
                     (Scope::Inline, _) => return,

@@ -13,6 +13,48 @@ fn run(root: &Path, args: &[&str], code: i32) -> Value {
 }
 
 #[test]
+#[ignore = "run python fixtures/fetch.py first"]
+fn written_model_keeps_vpax_counts_for_remaining_findings() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let vpax = Path::new("../../fixtures/vpax-corpus/Contoso.vpax")
+        .canonicalize()
+        .unwrap();
+    fs::write(
+        root.join("daxlint.yaml"),
+        "rules: {large-table-iterator: 18868}",
+    )
+    .unwrap();
+    fs::write(
+        root.join("model.tmdl"),
+        "table Customer\n\tcolumn CustomerKey\n\tmeasure Local = SUMX(Customer, [CustomerKey])\n",
+    )
+    .unwrap();
+    let result = run(
+        root,
+        &[
+            ".",
+            "--stats",
+            vpax.to_str().unwrap(),
+            "--fix",
+            "--rule",
+            "unqualified-column",
+            "--write",
+        ],
+        0,
+    );
+    assert_eq!(result["written"], true, "{result}");
+    assert_eq!(result["diagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(result["diagnostics"][0]["code"], "large-table-iterator");
+    assert!(
+        result["diagnostics"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("18869")
+    );
+}
+
+#[test]
 fn preview_and_write_bind_lookup_search_columns_to_the_result_table() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
