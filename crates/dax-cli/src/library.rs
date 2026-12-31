@@ -254,6 +254,7 @@ fn check(
         .filter(|c| c.before.is_some())
         .map(|c| select(&original.model, &format!("function:{}", c.name)))
         .collect::<Result<Vec<_>, _>>()?;
+    let function_count = roots.len();
     if original.model.has_measure_families && !candidate.has_errors() {
         report.measure_changes = changes(&original.model, &candidate.model)?
             .into_iter()
@@ -272,6 +273,18 @@ fn check(
         index.add_query(path, text);
     }
     report.impact = index.dependents(&roots);
+    let (functions, measures) = roots.split_at(function_count);
+    if !functions.is_empty() && !measures.is_empty() {
+        // The combined trace excludes roots, even when a changed measure
+        // is itself a caller of a changed function.
+        report.impact.dependents.extend(
+            index
+                .dependents(functions)
+                .dependents
+                .into_iter()
+                .filter(|caller| measures.contains(&caller.object)),
+        );
+    }
     let mut incomplete = false;
     for query in std::iter::once(None).chain(queries.iter().map(Some)) {
         let mut inspect = |load: &Load| {
@@ -329,10 +342,10 @@ fn check(
         (d.code.starts_with("unchecked-") || d.severity == Severity::Error)
             && report.impact.dependents.iter().any(|caller| {
                 caller.direct
-                    && caller.references.iter().any(|r| {
-                        r.target.kind == "function"
-                            && report.changes.iter().any(|c| c.name == r.target.name)
-                    })
+                    && caller
+                        .references
+                        .iter()
+                        .any(|r| functions.contains(&r.target))
                     && match &d.span.source {
                         Location::DaxFile { path } => {
                             caller.object.kind == "query" && *path == caller.object.name

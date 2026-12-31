@@ -230,6 +230,39 @@ fn preview_tracks_variant_changes_and_removed_callers_without_churning_lineage()
 }
 
 #[test]
+fn a_metadata_change_does_not_hide_a_broken_direct_function_caller() {
+    let dir = setup();
+    let root = dir.path();
+    let table = "table T\n\tmeasure Sales = 2\n";
+    write(root, "b/T.tmdl", &format!("{table}\tmeasure Pending = 3\n"));
+    write(
+        root,
+        "b/measure-families.json",
+        r#"{"families":[{"template":"annual","bases":["Sales"]}]}"#,
+    );
+    let mut variant = json!({"suffix":"PY","expression":"Lab.Double(${base}) + [Pending]"});
+    publish(root, json!([variant]));
+    run(root, &["install", "b", "pkg", "--write"], 0);
+    write(root, "b/T.tmdl", table);
+    variant["description"] = json!("Prior year");
+    publish(root, json!([variant]));
+    write(root, "pkg/lib/functions.tmdl", &V1.replace("* 2", "* 3"));
+    let result = run(root, &["update", "b", "pkg", "--write"], 2);
+    assert_eq!(result["written"], false);
+    assert_eq!(result["existingDiagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        result["impact"]["dependents"][0]["object"]["name"],
+        "Sales PY"
+    );
+    assert!(
+        result["reason"]
+            .as_str()
+            .unwrap()
+            .contains("not proven safe")
+    );
+}
+
+#[test]
 fn template_function_calls_report_the_variant_and_base_and_block_breaking_updates() {
     let dir = setup();
     let root = dir.path();
