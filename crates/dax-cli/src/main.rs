@@ -22,10 +22,10 @@ mod schema;
 mod test;
 use live::{Check, Limits, Operation};
 
-const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>]
+const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--strict]
        daxwright check <schema.json> (--query <DAX|-> | --file <query.dax|folder>) [--parameters <JSON>] [--strict]
        daxwright check --project [--strict]
-       daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--timeout-ms <ms>]
+       daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--strict] [--timeout-ms <ms>]
        daxwright schema (--desktop <port> | --service <workspace URL> <model>) --case-sensitive <true|false> --output <schema.json> [--check] [--timeout-ms <ms>]
        daxwright lint <folder|query.dax> [--config <file>] [--rule <name> | --init]
        daxwright lint <TMDL folder> [--config <file>] (--expression <DAX|-> | --query <DAX|->)
@@ -99,7 +99,7 @@ fn help(args: &[String]) -> bool {
     }
     match command.as_str() {
         "check" => println!(
-            "\n--project checks the nearest dax-interact.config.json with a saved schema per query. With a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
+            "\n--strict rejects every unknown function when model functions are available. --project checks the nearest dax-interact.config.json with a saved schema per query. With a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
         ),
         "schema" => println!(
             "\nSave visible names and types for offline query checks. Confirm case sensitivity with the model owner. --check compares without writing. Review names before committing."
@@ -247,6 +247,7 @@ fn refused(reason: String) -> CommandResult {
         diagnostics: Vec::new(),
         truncated: false,
         objects: None,
+        coverage: None,
         tests: None,
     }
 }
@@ -408,9 +409,6 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
     let mut rest = rest;
     while let [flag, tail @ ..] = rest {
         if flag == "--strict" && command == "check" && !strict {
-            if target.is_some() || !schema::is_schema(Path::new(source)) {
-                return Err("--strict requires a saved schema.json.".into());
-            }
             strict = true;
             rest = tail;
             continue;
@@ -595,10 +593,10 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
         None => Ok(live::check_input(
             &load(Path::new(source))?,
             input,
-            dax_semantics::Coverage::Full,
+            dax_semantics::Coverage::model(strict),
             &bindings,
         )),
-        Some(_) => execute(Operation::Check(input, &bindings)),
+        Some(_) => execute(Operation::Check(input, &bindings, strict)),
     }
 }
 

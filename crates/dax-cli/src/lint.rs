@@ -73,6 +73,7 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
             diagnostics: Vec::new(),
             truncated: false,
             objects: None,
+            coverage: None,
             tests: None,
         }));
     }

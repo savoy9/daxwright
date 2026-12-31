@@ -2,11 +2,15 @@ use crate::{
     Bindings, Function, ImplicitContext, Iteration, Kind, MeasureId, NodeId, SourceKind, Target,
     bind, bind_model, lookup,
 };
-use dax_contract::{CommandResult, Diagnostic, Fix, Outcome, Severity, Source, SourceSpan};
+use dax_contract::{
+    CheckCoverage, CommandResult, Diagnostic, Fix, Outcome, Severity, Source, SourceSpan,
+};
 use dax_core::{DiagCode, Document, NodeKind as N, TextSpan};
 use dax_editor::{Decision, Editor};
-use dax_model::Load;
+use dax_model::{Load, Model};
 use std::collections::{HashMap, HashSet};
+
+mod functions;
 
 pub enum Input<'a> {
     Model,
@@ -67,9 +71,19 @@ pub fn check_with_visibility(load: &Load, input: Input<'_>, visible_only: bool) 
 pub enum Coverage {
     #[default]
     Full,
+    /// A complete model, with unknown built-ins treated as errors too.
+    Strict,
+    /// Other definitions are visible but the engine cannot list model functions.
+    NoFunctions,
     Visible,
     /// Require names that a saved schema can represent, not full definitions.
     StrictSchema,
+}
+
+impl Coverage {
+    pub fn model(strict: bool) -> Self {
+        if strict { Self::Strict } else { Self::Full }
+    }
 }
 
 pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) -> CommandResult {
@@ -83,6 +97,7 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
             Input::Model => {
                 for body in bind_model(&load.model) {
                     report.body(
+                        &load.model,
                         &body.bindings,
                         body.expression.text(),
                         Some(&body),
@@ -96,10 +111,26 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
                 } else {
                     SourceKind::Expression
                 };
-                report.body(&bind(&load.model, text, kind, None), text, None, kind);
+                report.body(
+                    &load.model,
+                    &bind(&load.model, text, kind, None),
+                    text,
+                    None,
+                    kind,
+                );
             }
         }
         report.cycles();
+    } else {
+        match input {
+            Input::Model => {
+                for body in crate::model_expressions(&load.model) {
+                    report.count(body.kind, true, true);
+                }
+            }
+            Input::Query(_) => report.count(SourceKind::Query, false, true),
+            Input::Expression(_) => report.count(SourceKind::Expression, false, true),
+        }
     }
     let outcome = if load.has_errors() {
         Outcome::Refused {
@@ -142,15 +173,16 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
         outcome,
         diagnostics: report.diagnostics,
         truncated: report.assistance_truncated,
+        coverage: Some(report.counts),
         objects: None,
         tests: None,
     }
 }
 
 /// Check an already bound query without reparsing it or losing its references.
-pub(crate) fn query_error(bindings: &Bindings, text: &str) -> Option<Diagnostic> {
+pub(crate) fn query_error(model: &Model, bindings: &Bindings, text: &str) -> Option<Diagnostic> {
     let mut report = Report::default();
-    report.body(bindings, text, None, SourceKind::Query);
+    report.body(model, bindings, text, None, SourceKind::Query);
     report.cycles();
     report
         .diagnostics
@@ -168,6 +200,8 @@ enum Measure {
 struct Report {
     diagnostics: Vec<Diagnostic>,
     coverage: Coverage,
+    counts: CheckCoverage,
+    signatures: functions::Signatures,
     missing: bool,
     incomplete: bool,
     assistance_truncated: bool,
@@ -176,8 +210,33 @@ struct Report {
 }
 
 impl Report {
+    fn count(&mut self, kind: SourceKind, model_body: bool, skipped: bool) {
+        use SourceKind::*;
+        let key = match kind {
+            Measure => "measures",
+            UdfBody => "functions",
+            CalculatedColumn => "columns",
+            CalculatedTable => "calculatedTables",
+            CalculationItem => "calculationItems",
+            RowLevelSecurity => "roles",
+            FormatStringExpression => "formatStrings",
+            DetailRows => "detailRows",
+            DataCoverage => "dataCoverage",
+            Expression if model_body => "kpis",
+            Query => "queries",
+            Expression | VisualCalculation | FormulaDefinition => "expressions",
+        };
+        let counts = if skipped {
+            &mut self.counts.skipped
+        } else {
+            &mut self.counts.checked
+        };
+        *counts.entry(key.into()).or_default() += 1;
+    }
+
     fn body(
         &mut self,
+        model: &Model,
         b: &Bindings,
         text: &str,
         body: Option<&crate::BoundExpression<'_>>,
@@ -185,6 +244,7 @@ impl Report {
     ) {
         let owner = body.and_then(|b| b.measure.as_ref());
         let tree = &b.syntax;
+        self.count(kind, body.is_some(), !tree.diagnostics.is_empty());
         let span = |s: TextSpan| {
             let bytes = s.start as usize..s.end() as usize;
             if let Some(at) = body.and_then(|b| b.expression.file_span(bytes)) {
@@ -205,7 +265,8 @@ impl Report {
             return;
         }
         for d in &b.diagnostics {
-            let hidden = self.coverage != Coverage::Full
+            let function = d.code == "unknown-function";
+            let hidden = matches!(self.coverage, Coverage::Visible | Coverage::StrictSchema)
                 && !d.query_local
                 && matches!(
                     d.code,
@@ -214,13 +275,16 @@ impl Report {
             let skipped = d
                 .outside_schema
                 .filter(|_| hidden && self.coverage == Coverage::StrictSchema);
+            let unavailable = function && self.coverage == Coverage::NoFunctions;
             self.missing |= hidden && skipped.is_none();
             self.diagnostics.push(Diagnostic {
                 code: d.code.into(),
-                severity: if skipped.is_some() {
+                severity: if skipped.is_some() || unavailable {
                     Severity::Info
                 } else if hidden {
                     Severity::Warning
+                } else if d.model_function || (function && self.coverage == Coverage::Strict) {
+                    Severity::Error
                 } else {
                     severity(d.severity)
                 },
@@ -230,6 +294,8 @@ impl Report {
                 }),
                 message: if let Some(kind) = skipped {
                     format!("Not checked: {kind} outside the saved schema.")
+                } else if unavailable || (hidden && function) {
+                    "Not checked: model functions are hidden or unavailable.".into()
                 } else if hidden {
                     "Cannot verify this name. It may be hidden or absent from the visible schema."
                         .into()
@@ -272,6 +338,12 @@ impl Report {
             }
             let call = NodeId::new(i as u32).unwrap();
             let Some(Target::Builtin(name)) = b.target(call) else {
+                if let Some(diagnostic) = self
+                    .signatures
+                    .check(model, b, call, text, || span(tree.trimmed_span(call)))
+                {
+                    self.diagnostics.push(diagnostic);
+                }
                 skip_rows.insert(call);
                 skip_edges.insert(call);
                 continue;

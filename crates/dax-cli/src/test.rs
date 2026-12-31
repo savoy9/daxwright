@@ -304,6 +304,7 @@ fn run(
             diagnostics: vec![],
             truncated: false,
             objects: None,
+            coverage: None,
             tests: Some(report),
         });
     }

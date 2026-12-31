@@ -605,6 +605,18 @@ fn a_slow_call_does_not_block_ping_engine_errors_or_cancellation() {
 }
 
 #[test]
+fn compact_live_check_keeps_coverage() {
+    let counts = json!({"checked":{"queries":1},"skipped":{}});
+    let result = serde_json::from_value(json!({
+        "status":"ok", "truncated":false, "diagnostics":[], "coverage":counts,
+        "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,"queries":[]}
+    }))
+    .unwrap();
+    let reply = content(result, false);
+    assert_eq!(reply["structuredContent"]["coverage"], counts);
+}
+
+#[test]
 fn compact_answers_keep_typed_rows_and_full_replays_are_opt_in() {
     let result: CommandResult = serde_json::from_value(json!({
         "status":"ok","truncated":false,"diagnostics":[],

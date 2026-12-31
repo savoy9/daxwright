@@ -272,7 +272,7 @@ impl<'a> ReferenceIndex<'a> {
         }
         if body.expression.is_none()
             && bindings.diagnostics.is_empty()
-            && let Some(d) = crate::check::query_error(bindings, text)
+            && let Some(d) = crate::check::query_error(self.model, bindings, text)
         {
             self.gaps.push(body.gap(
                 TextSpan {

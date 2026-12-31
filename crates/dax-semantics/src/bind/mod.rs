@@ -65,6 +65,7 @@ pub struct Diagnostic {
     pub severity: Severity,
     pub(crate) query_local: bool,
     pub(crate) outside_schema: Option<&'static str>,
+    pub(crate) model_function: bool,
     /// Half-open UTF-8 bytes in the input, suitable for `Expression::file_span`.
     pub span: Range<usize>,
     pub message: String,
@@ -409,6 +410,7 @@ impl Binder<'_> {
                                 severity: Severity::Error,
                                 query_local: true,
                                 outside_schema: None,
+                                model_function: false,
                                 span: span.start as usize..span.end() as usize,
                                 message: format!("'{name}' is already declared in this scope."),
                                 suggestion: None,

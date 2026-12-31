@@ -1299,6 +1299,7 @@ impl Runner {
             diagnostics: self.diagnostics,
             truncated: self.truncated,
             objects: None,
+            coverage: None,
             tests: None,
         }
     }

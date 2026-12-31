@@ -67,7 +67,8 @@ column is being read as a scalar.
 Binding diagnostics have half-open UTF-8 byte ranges. `unknown-table`,
 `unknown-member` (column or measure), `unknown-name` (bare name),
 `ambiguous-name` and `duplicate-variable` are errors. `unknown-function`
-is a warning: a function outside the model and catalog may be newer.
+is a warning at binding time. [Checking](#checking) also considers whether
+the model's function list is complete.
 A suggestion is a spelling, not a safe automatic edit. Syntax diagnostics
 remain on `bindings.syntax.diagnostics()`.
 
@@ -133,8 +134,16 @@ reports invalid declaration names at the target:
 
 The checker also reports these semantic errors:
 
-- `argument-count` checks catalog bounds and complete `ROW` and `ADDCOLUMNS`
-  pairs. It does not try to match every optional, skipped or repeating slot.
+- `unknown-function` is an error for a dotted name outside the catalog's
+  built-in families when the model can list functions. `Coverage::Strict`
+  also rejects bare unknowns and unknowns within those families.
+- `argument-count` checks model and query functions using the bound
+  declaration's lambda, not a comma count. On Power BI, `(a = 1, b) => a+b`
+  accepted `(,2)` but rejected `(2)`; `(a,b = 2) => a+b` accepted both
+  `(1)` and `(1,)`. The last required position sets the minimum; an empty
+  slot needs a default there. An unreadable signature gets a warning, not
+  a guessed count. For built-ins the check covers catalog bounds and complete
+  `ROW` and `ADDCOLUMNS` pairs, not every optional, skipped or repeating slot.
 - `argument-type` covers clear first-argument shape mismatches in selected
   column aggregations and table functions. It also rejects axis pairs and
   sort directions such as `DESC BLANKS LAST` in scalar or column slots
@@ -165,7 +174,6 @@ names the expected checker diagnostic, not an engine code. **49 caught, three
 missed** (`gap`): a column inside `CALCULATE`
 under `SUMX` after context transition, a nonnumeric string in arithmetic,
 and `COUNTROWS()` without a home table.
-Unknown functions are warnings.
 
 The four queries with `VAR` after `+`, `&&`, `^` or `=`
 previously reported `degraded` and skipped semantic checks. They now

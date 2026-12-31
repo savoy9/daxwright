@@ -95,6 +95,7 @@ pub(super) fn project(reply: McpResult) -> McpResult {
     McpResult::Compact(Box::new(CompactResult {
         status,
         engine,
+        coverage: result.coverage,
         diagnostics: result.diagnostics,
         truncated: result.truncated,
     }))
