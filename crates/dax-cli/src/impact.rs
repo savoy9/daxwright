@@ -83,7 +83,7 @@ pub fn command(args: &[String]) -> ExitCode {
         .find(|p| p[0] == "--format")
         .is_some_and(|p| p[1] == "summary");
     let mut sides = String::new();
-    match run(args, summary.then_some(&mut sides)) {
+    match run(args, summary.then_some(&mut sides), crate::test::query_path) {
         Ok(report) => {
             if summary {
                 print!("{}", summary::render(&report, &sides));
@@ -118,7 +118,11 @@ fn has_gaps(
         })
 }
 
-fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport, String> {
+pub(crate) fn run(
+    args: &[String],
+    mut summary: Option<&mut String>,
+    query_path: impl Fn(&str, &str) -> Result<PathBuf, String>,
+) -> Result<ImpactReport, String> {
     let [folder, action, rest @ ..] = args else {
         return Err(USAGE.into());
     };
@@ -289,7 +293,7 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
             }
             for (path, suite) in &suites {
                 suite.index(path, load, &mut index, |name| {
-                    let file = crate::test::query_path(path, name)?;
+                    let file = query_path(path, name)?;
                     if !app_paths.is_empty()
                         && let Some(&key) = app_paths.get(&app_key(&file)?)
                     {
@@ -376,6 +380,7 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         outcome,
         diagnostics,
         truncated: false,
+        totals: BTreeMap::new(),
         scope,
         query_files: paths.len(),
         query_outputs,

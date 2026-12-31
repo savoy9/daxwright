@@ -150,7 +150,7 @@ def smoke_test(archive, version):
             {"id": 2, "method": "tools/list", "params": {}},
         ]
         stdin = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
-        offline = {"check", "lookup"}
+        offline = {"check", "lookup", "impact"}
         live = {"run", "test", "equiv", "probe", "explain", "diverge", "why_blank", "profile"}
         for args, expected in [((), offline | live), (("--offline",), offline)]:
             init, listing = map(json.loads, run("mcp", *args, SAMPLE, stdin=stdin).splitlines())

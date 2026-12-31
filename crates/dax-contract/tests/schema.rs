@@ -15,7 +15,6 @@ enum Daxwright {
     Generation(Box<dax_contract::GenerationReport>),
     Library(Box<dax_contract::library::LibraryReport>),
     Rename(Box<dax_contract::impact::RenameReport>),
-    Impact(Box<dax_contract::impact::ImpactReport>),
     Match(Box<dax_contract::matching::MatchReport>),
     Result(Box<McpResult>),
     Diagnostic(Diagnostic),

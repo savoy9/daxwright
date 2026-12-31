@@ -1759,7 +1759,7 @@ impl Cancellation {
         Ok(())
     }
 
-    fn timed<T>(
+    pub(super) fn timed<T>(
         &self,
         connection: &mut Connection,
         remaining: Duration,

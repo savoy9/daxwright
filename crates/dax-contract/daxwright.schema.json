@@ -21,9 +21,6 @@
       "$ref": "#/$defs/RenameReport"
     },
     {
-      "$ref": "#/$defs/ImpactReport"
-    },
-    {
       "$ref": "#/$defs/MatchReport"
     },
     {
@@ -1876,6 +1873,15 @@
           "format": "uint",
           "minimum": 0
         },
+        "totals": {
+          "description": "Original lengths of shortened lists, keyed by JSON Pointer.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
         "truncated": {
           "type": "boolean"
         }
@@ -2448,6 +2454,9 @@
       "description": "Live MCP tools return the compact projection by default. Request `full: true`\nwith the same arguments for exact replay DAX, all rows and usage.",
       "type": "object",
       "anyOf": [
+        {
+          "$ref": "#/$defs/ImpactReport"
+        },
         {
           "$ref": "#/$defs/CommandResult"
         },

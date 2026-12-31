@@ -65,8 +65,8 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [
        daxwright fixture deploy <recipe.json> --workspace <workspace URL> [--rebuild]
        daxwright fixture list --workspace <workspace URL>
        daxwright fixture remove <key> --workspace <workspace URL>
-       daxwright mcp [folder]
-       daxwright mcp --offline <TMDL folder|model.bim|model.vpax|schema.json>
+       daxwright mcp [folder] [--root <app folder>]
+       daxwright mcp --offline <TMDL folder|model.bim|model.vpax|schema.json> [--root <app folder>]
        daxwright lsp <TMDL folder> [--queries <folder>]
        daxwright lsp --project
        daxwright --version";
@@ -272,9 +272,18 @@ fn main() -> ExitCode {
             }
         };
     }
+    if args == ["--mcp-impact-worker"] {
+        return mcp::worker();
+    }
     if let [command, options @ ..] = args.as_slice()
         && command == "mcp"
     {
+        let (options, root) = match options {
+            [rest @ .., flag, root] if flag == "--root" && !root.starts_with("--") => {
+                (rest, Some(Path::new(root)))
+            }
+            _ => (options, None),
+        };
         let (folder, offline) = match options {
             [] => (None, false),
             [folder] if !folder.starts_with("--") => (Some(Path::new(folder)), false),
@@ -288,7 +297,7 @@ fn main() -> ExitCode {
         };
         // A panic payload could contain private DAX or engine data.
         std::panic::set_hook(Box::new(|_| eprintln!("MCP internal error.")));
-        return match mcp::serve(folder, offline) {
+        return match mcp::serve(folder, offline, root) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("MCP stdio: {error}");
@@ -830,6 +839,17 @@ fn query_files(path: &Path) -> Result<Vec<(String, String)>, String> {
 }
 
 fn read_text(path: &Path) -> io::Result<String> {
+    if mcp::in_worker() {
+        use std::io::Read;
+        let file = mcp::open_input(path)?;
+        let size = file.metadata()?.len();
+        mcp::charge_input(size, true)?;
+        let text = io::read_to_string(file.take(size + 1))?;
+        if text.len() as u64 != size {
+            return Err(io::Error::other("MCP input changed during analysis."));
+        }
+        return Ok(text);
+    }
     let metadata = path.symlink_metadata()?;
     if !metadata.is_file() || metadata.len() > u32::MAX.into() {
         return Err(io::Error::other("Expected a regular file under 4 GiB"));
@@ -872,6 +892,18 @@ fn read_folder(
     })
 }
 
+fn is_link(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        meta.file_attributes()
+            & windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT
+            != 0
+    }
+    #[cfg(not(windows))]
+    meta.is_symlink()
+}
+
 fn visit_files(
     folder: &Path,
     extension: &str,
@@ -880,13 +912,19 @@ fn visit_files(
     let mut entries = fs::read_dir(folder)?
         .map(|entry| {
             let entry = entry?;
+            if mcp::in_worker() {
+                mcp::charge_input(entry.path().as_os_str().len() as u64 + 64, false)?;
+            }
             let kind = entry.file_type()?;
-            if kind.is_symlink() {
+            if kind.is_symlink()
+                || (cfg!(windows) && mcp::in_worker() && is_link(&entry.metadata()?))
+            {
                 return Err(io::Error::other(format!(
                     "Unexpected link: {}",
                     entry.path().display()
                 )));
             }
+
             Ok((kind.is_dir(), entry.path()))
         })
         .collect::<io::Result<Vec<_>>>()?;

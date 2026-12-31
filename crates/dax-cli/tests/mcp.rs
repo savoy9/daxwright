@@ -12,6 +12,280 @@ fn session(requests: &[Value]) -> Vec<Value> {
     session_with(&[LAB], requests)
 }
 
+fn call(id: u32, name: &str, arguments: Value) -> Value {
+    request(id, "tools/call", json!({"name":name,"arguments":arguments}))
+}
+
+#[test]
+fn impact_traces_queries_tests_and_both_model_versions_without_a_live_target() {
+    let replies = session_with(
+        &["--offline", "tests/impact/model", "--root", "tests/impact"],
+        &[
+            call(
+                1,
+                "impact",
+                json!({"object":"[Total]","queries":["app"],"suites":["suite.json"]}),
+            ),
+            call(
+                2,
+                "impact",
+                json!({"against":"model","queries":["new-app"],"againstQueries":["old-app"]}),
+            ),
+            call(3, "impact", json!({"object":"[Total]","git":"HEAD"})),
+            call(4, "impact", json!({"git":"HEAD","target":{"desktop":1}})),
+            call(
+                5,
+                "impact",
+                json!({"object":"[Total]","queries":["../impact/app"]}),
+            ),
+            call(
+                6,
+                "impact",
+                json!({"against":"model","againstQueries":["app"]}),
+            ),
+        ],
+    );
+    let report = &replies[0]["result"]["structuredContent"];
+    assert_eq!(report["status"], "ok");
+    assert_eq!(report["queryFiles"], 2);
+    assert_eq!(report["testSuites"], 1);
+    assert!(
+        report["current"]["dependents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["object"]["name"]
+                .as_str()
+                .unwrap()
+                .ends_with("totals.dax")
+                && d["direct"] == false)
+    );
+    assert!(
+        report["current"]["suggestedTests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["id"] == "file")
+    );
+    let diff = &replies[1]["result"]["structuredContent"];
+    assert_eq!(diff["status"], "degraded");
+    assert!(diff["before"].is_object());
+    assert!(
+        diff["queryOutputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|q| q["change"]["status"] == "unknown")
+    );
+    for reply in &replies[2..] {
+        assert_eq!(reply["error"]["code"], -32602, "{reply}");
+    }
+}
+
+#[test]
+fn impact_accepts_git_revision_syntax_but_not_options() {
+    let replies = session_with(
+        &["--offline", "tests/impact/model"],
+        &[
+            call(1, "impact", json!({"git":"HEAD^{commit}"})),
+            call(2, "impact", json!({"git":"-x"})),
+        ],
+    );
+    assert!(
+        replies[0]["result"]["structuredContent"]["before"].is_object(),
+        "{replies:?}"
+    );
+    assert_eq!(replies[1]["error"]["code"], -32602);
+}
+
+#[test]
+fn impact_refuses_oversized_files_and_combined_scans() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let mib = 1024 * 1024;
+    std::fs::create_dir(root.join("queries")).unwrap();
+    std::fs::File::create(root.join("large.dax"))
+        .unwrap()
+        .set_len(16 * mib + 1)
+        .unwrap();
+    std::fs::write(
+        root.join("suite.json"),
+        r#"{"cases":[{"id":"large","input":{"queryFile":"large.dax"}}]}"#,
+    )
+    .unwrap();
+    for i in 0..4 {
+        std::fs::File::create(root.join(format!("queries/{i}.dax")))
+            .unwrap()
+            .set_len(16 * mib)
+            .unwrap();
+    }
+    let replies = session_with(
+        &[
+            "--offline",
+            "tests/impact/model",
+            "--root",
+            root.to_str().unwrap(),
+        ],
+        &[
+            call(
+                1,
+                "impact",
+                json!({"object":"[Total]","suites":["suite.json"]}),
+            ),
+            call(
+                2,
+                "impact",
+                json!({"object":"[Total]","queries":["queries"]}),
+            ),
+        ],
+    );
+    for reply in replies {
+        let body = &reply["result"]["structuredContent"];
+        assert_eq!(body["status"], "refused", "{reply}");
+        assert!(body["reason"].as_str().unwrap().contains("64 MiB"));
+    }
+}
+
+#[test]
+fn impact_shortens_large_evidence_without_losing_gaps() {
+    let root = tempfile::tempdir().unwrap();
+    let mut model = String::from("table T\n\tmeasure M = 1\n\tmeasure Gap = [Missing]\n");
+    for i in 0..70 {
+        let source = if i < 3 { "M" } else { "N0" };
+        model.push_str(&format!("\tmeasure N{i} = [{source}]\n"));
+    }
+    std::fs::write(root.path().join("t.tmdl"), model).unwrap();
+    let cases: Vec<_> = (0..4)
+        .map(|i| json!({"id":format!("case{i}"), "input":{"query":"EVALUATE {[M]}"}}))
+        .collect();
+    std::fs::write(
+        root.path().join("suite.json"),
+        json!({"cases":cases}).to_string(),
+    )
+    .unwrap();
+    let replies = session_with(
+        &[root.path().to_str().unwrap()],
+        &[
+            call(1, "impact", json!({"object":"[M]","suites":["suite.json"]})),
+            call(
+                2,
+                "impact",
+                json!({"object":"[M]","suites":["suite.json"],"full":true}),
+            ),
+        ],
+    );
+    for (i, reply) in replies.iter().enumerate() {
+        let body = &reply["result"]["structuredContent"];
+        let text = reply["result"]["content"][0]["text"].as_str().unwrap();
+        assert_eq!(serde_json::from_str::<Value>(text).unwrap(), *body);
+        assert!(text.len() <= [8192, 65536][i]);
+        assert_eq!(body["status"], "degraded");
+        assert_eq!(body["truncated"], i == 0);
+        assert_eq!(body["current"]["notAnalysed"][0]["object"]["name"], "Gap");
+        let count = body["current"]["dependents"].as_array().unwrap().len();
+        assert!(count > 0);
+        assert_eq!(count == 70, i == 1);
+        assert_eq!(
+            body["current"]["suggestedTests"].as_array().unwrap().len(),
+            4
+        );
+        if i == 0 {
+            assert_eq!(body["totals"]["/current/dependents"], 70);
+            assert!(
+                body["current"]["dependents"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .take(3)
+                    .all(|d| d["direct"] == true)
+            );
+        }
+    }
+}
+
+#[test]
+fn query_files_work_with_saved_names_and_are_not_implicit_targets() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("query.dax");
+    std::fs::write(&file, "EVALUATE TOPN(@n, Dispatch, Dispatch[Units])").unwrap();
+    let check = call(
+        1,
+        "check",
+        json!({"queryFile":"query.dax","parameters":{"n":{"kind":"integer","value":"2"}}}),
+    );
+    let schema = "../../fixtures/app/schema.json";
+    let replies = session_with(
+        &["--offline", schema, "--root", root.path().to_str().unwrap()],
+        &[
+            check.clone(),
+            call(
+                2,
+                "check",
+                json!({"queryFile":"query.dax","query":"EVALUATE {1}"}),
+            ),
+            call(
+                3,
+                "check",
+                json!({"queryFile":"query.dax","target":{"rayfin":"demo"}}),
+            ),
+            call(4, "check", json!({"queryFile":file})),
+        ],
+    );
+    assert_eq!(
+        replies[0]["result"]["structuredContent"]["status"],
+        "degraded"
+    );
+    assert_eq!(
+        replies[0]["result"]["structuredContent"]["diagnostics"],
+        json!([])
+    );
+    for reply in &replies[1..] {
+        assert_eq!(reply["error"]["code"], -32602);
+    }
+    assert_eq!(
+        session_with(&["--offline", schema], &[check])[0]["error"]["code"],
+        -32602
+    );
+}
+
+#[test]
+fn saved_suite_references_cannot_leave_the_impact_root() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("app");
+    std::fs::create_dir_all(root.join("tests")).unwrap();
+    std::fs::write(root.join("inside.dax"), "EVALUATE {[Total]}").unwrap();
+    std::fs::write(dir.path().join("outside.dax"), "EVALUATE {[Total]}").unwrap();
+    std::fs::write(
+        root.join("tests/cases.json"),
+        r#"{"cases":[{"id":"outside","input":{"queryFile":"../../outside.dax"}},{"id":"inside","input":{"queryFile":"../inside.dax"}}]}"#,
+    )
+    .unwrap();
+    let replies = session_with(
+        &["tests/impact/model", "--root", root.to_str().unwrap()],
+        &[call(
+            1,
+            "impact",
+            json!({"object":"[Total]","suites":["tests/cases.json"]}),
+        )],
+    );
+    let body = &replies[0]["result"]["structuredContent"];
+    assert_eq!(body["status"], "degraded");
+    let cases = body["current"]["suggestedTests"].as_array().unwrap();
+    let case = cases.iter().find(|c| c["id"] == "outside").unwrap();
+    assert!(
+        cases
+            .iter()
+            .any(|c| c["id"] == "inside" && c["notAnalysed"].is_null())
+    );
+    assert!(
+        case["notAnalysed"]
+            .as_str()
+            .unwrap()
+            .contains("relative path")
+    );
+    assert_eq!(case["references"], json!([]));
+}
+
 fn session_with(options: &[&str], requests: &[Value]) -> Vec<Value> {
     let mut child = Command::new(env!("CARGO_BIN_EXE_daxwright"))
         .arg("mcp")
@@ -105,13 +379,16 @@ fn offline_schema_only_advertises_and_accepts_query_checks() {
     );
     let tools = replies[0]["result"]["tools"].as_array().unwrap();
     assert_eq!(tools.len(), 1);
-    assert_eq!(tools[0]["inputSchema"]["required"], json!(["query"]));
+    assert_eq!(
+        tools[0]["inputSchema"]["properties"]["queryFile"]["type"],
+        "string"
+    );
     assert_eq!(
         tools[0]["inputSchema"]["properties"]
             .as_object()
             .unwrap()
             .len(),
-        2
+        3
     );
     let result = &replies[1]["result"]["structuredContent"];
     assert_eq!(result["status"], "degraded");
@@ -151,7 +428,7 @@ fn offline_mode_limits_both_discovery_and_invocation() {
         ],
     );
     let tools = replies[0]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 2);
+    assert_eq!(tools.len(), 3);
     assert!(
         tools
             .iter()
@@ -345,6 +622,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
     let names = [
         "check",
         "lookup",
+        "impact",
         "run",
         "test",
         "equiv",
@@ -366,7 +644,7 @@ fn check_is_the_cli_result_in_both_mcp_encodings() {
         assert_eq!(schema["type"], "object");
         assert_eq!(schema["additionalProperties"], false);
         assert!(!schema.to_string().contains("\"$ref\""));
-        let live = name != "lookup";
+        let live = !matches!(name, "lookup" | "impact");
         assert_eq!(
             tool["annotations"],
             json!({"readOnlyHint":!matches!(name,"profile"|"test"),"openWorldHint":live})

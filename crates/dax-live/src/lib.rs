@@ -130,7 +130,15 @@ fn failure(step: &str, error: Error) -> String {
 /// The workspace is a full powerbi:// XMLA address. The model is its catalog name.
 #[derive(Clone, Copy)]
 pub enum Target<'a> {
-    Service { workspace: &'a str, model: &'a str },
+    Service {
+        workspace: &'a str,
+        model: &'a str,
+    },
+    Fabric {
+        workspace: &'a str,
+        model: &'a str,
+        item_id: &'a str,
+    },
     Desktop(u16),
 }
 
@@ -223,7 +231,7 @@ impl<'a> Target<'a> {
 
     fn catalog(self) -> Option<&'a str> {
         match self {
-            Self::Service { model, .. } => Some(model),
+            Self::Service { model, .. } | Self::Fabric { model, .. } => Some(model),
             Self::Desktop(_) => None,
         }
     }
@@ -265,7 +273,7 @@ impl<'a> Target<'a> {
             std::sync::LazyLock::new(ConnectOptions::default);
         let disable_binary = std::env::var_os("DAXWRIGHT_NO_BINARY_XML").is_some();
         let base = match (self, identity) {
-            (Self::Service { .. }, None) => SERVICE.clone(),
+            (Self::Service { .. } | Self::Fabric { .. }, None) => SERVICE.clone(),
             _ => ConnectOptions::default(),
         };
         let mut options = base
@@ -299,11 +307,15 @@ impl<'a> Target<'a> {
         sign_in: impl Fn() -> login::SignIn + Send + Sync + 'static,
     ) -> Result<Connection, Error> {
         match self {
-            Self::Service { workspace, model } => {
+            Self::Service { workspace, model }
+            | Self::Fabric {
+                workspace, model, ..
+            } => {
                 // The driver redacts provider errors. Retain only our local
                 // sign-in diagnostic for this open, never Azure CLI output.
                 let reason = Arc::new(OnceLock::new());
                 let local_error = reason.clone();
+                let deadline = sign_in();
                 let token = move || match sign_in().login() {
                     Ok((token, _)) => Ok(AccessToken::new(token)),
                     Err(why) => {
@@ -311,14 +323,16 @@ impl<'a> Target<'a> {
                         Err(login::FAILED)
                     }
                 };
-                Connection::service(workspace, model, token, &options).map_err(|error| {
-                    match (error, reason.get()) {
+                let connection = Connection::service(workspace, model, token, &options).map_err(
+                    |error| match (error, reason.get()) {
                         (Error::Token(_), Some(why)) => {
                             Error::Token(Box::new(login::SignInError(why.clone())))
                         }
                         (error, _) => error,
-                    }
-                })
+                    },
+                )?;
+                self.verified(connection, &deadline)
+                    .map_err(Error::InvalidInput)
             }
             #[cfg(windows)]
             Self::Desktop(port) => Connection::desktop(port, &options),
@@ -328,4 +342,53 @@ impl<'a> Target<'a> {
             )),
         }
     }
+
+    fn verified(
+        self,
+        mut connection: Connection,
+        deadline: &login::SignIn,
+    ) -> Result<Connection, String> {
+        let Self::Fabric { model, item_id, .. } = self else {
+            return Ok(connection);
+        };
+        let request =
+            xmla_rs::DiscoverRequest::new("DBSCHEMA_CATALOGS").restrict("CATALOG_NAME", model);
+        let verification = deadline.remaining().and_then(|remaining| {
+            deadline.cancellation.timed(&mut connection, remaining, |c| {
+                let result = c.discover(&request).map_err(|e| failure("XMLA catalog", e))?;
+                if !matches_item(&result.rows, result.column_index("DATABASE_ID"), item_id) {
+                    return Err("XMLA catalog does not match the requested Fabric item ID. Retry to refresh the target.".into());
+                }
+                Ok(())
+            })
+        });
+        if let Err(mut reason) = verification {
+            if let Err(e) = connection.close() {
+                reason.push_str(&format!(" {}", failure("End XMLA session", e)));
+            }
+            return Err(reason);
+        }
+        Ok(connection)
+    }
+}
+
+fn matches_item(rows: &[Vec<xmla_rs::Value>], column: Option<usize>, expected: &str) -> bool {
+    let ([row], Some(index)) = (rows, column) else {
+        return false;
+    };
+    matches!(row.get(index), Some(xmla_rs::Value::Text(id)) if id.eq_ignore_ascii_case(expected))
+}
+
+#[test]
+fn cached_name_swapped_to_a_different_item_is_not_a_match() {
+    let row = |id: &str| {
+        vec![
+            xmla_rs::Value::Text("Sales".into()),
+            xmla_rs::Value::Text(id.into()),
+        ]
+    };
+    assert!(matches_item(&[row("a")], Some(1), "A"));
+    assert!(!matches_item(&[row("b")], Some(1), "a"));
+    assert!(!matches_item(&[row("a"), row("b")], Some(1), "a"));
+    assert!(!matches_item(&[row("a")], None, "a"));
 }

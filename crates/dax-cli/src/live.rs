@@ -1,5 +1,5 @@
 //! Both front ends decode their inputs before crossing this boundary. In
-//! particular, MCP strings can never select CLI flags, paths or stdin.
+//! particular, MCP query text can never select CLI flags, paths or stdin.
 use crate::execution_model;
 use dax_contract::{Budget, Cell, CommandResult, NodeId, Outcome};
 use dax_live::{Dax, Execution, Parameters, Runner};
@@ -69,10 +69,7 @@ pub enum Check<'a> {
 pub enum Operation<'a> {
     Check(Check<'a>, &'a Parameters, bool),
     Run(Dax<'a>),
-    Test {
-        suite: &'a str,
-        selected: &'a [String],
-    },
+    Test(dax_test::suite::Catalog),
     Equiv {
         pair: Pair<'a>,
         tolerance: Option<f64>,
@@ -100,18 +97,22 @@ pub enum Operation<'a> {
 }
 
 impl Operation<'_> {
+    pub fn defaults(&self) -> Budget {
+        match self {
+            Self::Check(..) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
+            Self::Equiv { .. } | Self::Test(_) | Self::Queries(_) => dax_test::DEFAULT_BUDGET,
+            Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
+            _ => dax_debug::EXPLAIN_BUDGET,
+        }
+    }
+
     pub fn execute(
         self,
         target: Execution<'_>,
         folder: Option<&Path>,
         limits: Limits,
     ) -> Result<CommandResult, String> {
-        let limits = limits.apply(match self {
-            Self::Check(..) | Self::Run(_) => dax_live::DEFAULT_BUDGET,
-            Self::Equiv { .. } | Self::Test { .. } | Self::Queries(_) => dax_test::DEFAULT_BUDGET,
-            Self::Probe { .. } => dax_debug::DEFAULT_BUDGET,
-            _ => dax_debug::EXPLAIN_BUDGET,
-        })?;
+        let limits = limits.apply(self.defaults())?;
         if let Self::Probe {
             path: Some(path), ..
         }
@@ -142,9 +143,9 @@ impl Operation<'_> {
                 check(target, input, limits.budget, parameters, strict)
             }
             Self::Run(input) => dax_live::run(target, input, edits, limits.budget),
-            Self::Test { suite, selected } => dax_test::suite::Catalog::inline(suite)?
+            Self::Test(suite) => suite
                 .with_profiling(dax_profile::test_case, false)
-                .run_existing(selected, target, edits, limits.budget)?,
+                .run_existing(&[], target, edits, limits.budget)?,
             Self::Equiv { pair, tolerance } => {
                 dax_test::equiv(target, &pair.request(edits, tolerance)?, limits.budget)
             }

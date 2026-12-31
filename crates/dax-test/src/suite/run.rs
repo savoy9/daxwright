@@ -457,7 +457,7 @@ impl Catalog {
         })
     }
 
-    fn select_existing(mut self, selected: &[String]) -> Result<Self, String> {
+    pub fn select_existing(mut self, selected: &[String]) -> Result<Self, String> {
         self.validate_ids(selected)?;
         if !selected.is_empty() {
             for case in self.cases.iter().filter(|c| !selected.contains(&c.id)) {

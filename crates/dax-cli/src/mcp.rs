@@ -8,9 +8,15 @@ use std::path::Path;
 use std::sync::Mutex;
 
 mod compact;
+mod files;
+mod impact;
+mod rayfin;
 #[cfg(test)]
 mod tests;
 mod tools;
+
+pub(crate) use files::open as open_input;
+pub(crate) use impact::{charge_input, in_worker, worker};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -20,35 +26,48 @@ enum Mode {
 }
 
 const MAX_RESULT: usize = 64 * 1024;
-const MAX_COLLECTED: usize = 16 * 1024 * 1024;
+pub(crate) const MAX_COLLECTED: usize = 16 * 1024 * 1024;
 const MAX_ACTIVE: usize = 8;
 
-fn content(mut result: CommandResult, full: bool) -> Value {
-    let usage = match &result.outcome {
-        Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => engine
-            .as_ref()
-            .map(|e| (e.budget, e.used, e.fingerprints.clone())),
-        Outcome::Refused { engine, .. } => engine
-            .as_ref()
-            .map(|e| (e.budget, e.used, e.fingerprints.clone())),
+fn command((result, full): (CommandResult, bool)) -> (McpResult, bool) {
+    (McpResult::Full(Box::new(result)), full)
+}
+
+fn bounded(mut reply: McpResult, full: bool) -> (McpResult, String) {
+    let usage = if let McpResult::Full(result) = &reply {
+        match &result.outcome {
+            Outcome::Ok { engine } | Outcome::Degraded { engine, .. } => engine
+                .as_ref()
+                .map(|e| (e.budget, e.used, e.fingerprints.clone())),
+            Outcome::Refused { engine, .. } => engine
+                .as_ref()
+                .map(|e| (e.budget, e.used, e.fingerprints.clone())),
+        }
+    } else {
+        None
     };
     if !full
+        && let McpResult::Full(result) = &mut reply
         && let Outcome::Refused {
             engine: Some(e), ..
         } = &mut result.outcome
     {
         e.queries = None;
     }
-    let mut reply = McpResult::Full(Box::new(result));
     if !full {
         reply = compact::project(reply);
     }
-    let mut buffer = vec![0; MAX_RESULT];
+    let limit = if !full && matches!(reply, McpResult::Impact(_)) {
+        8192
+    } else {
+        MAX_RESULT
+    };
+    let mut buffer = vec![0; limit];
     let text = loop {
         let mut out = buffer.as_mut_slice();
         match serde_json::to_writer(&mut out, &reply) {
             Ok(()) => {
-                let len = MAX_RESULT - out.len();
+                let len = limit - out.len();
                 buffer.truncate(len);
                 break String::from_utf8(buffer).unwrap();
             }
@@ -61,6 +80,17 @@ fn content(mut result: CommandResult, full: bool) -> Value {
             }
         }
         match &mut reply {
+            McpResult::Impact(report) => {
+                if impact::reduce(report) {
+                    continue;
+                }
+                let mut result = refused(
+                    "Impact evidence exceeds the MCP limit. Use full:true or the CLI.".into(),
+                );
+                result.truncated = true;
+                reply = McpResult::Full(Box::new(result));
+                continue;
+            }
             McpResult::Full(result) => {
                 result.truncated = true;
                 if result.diagnostics.len() > 1
@@ -127,7 +157,13 @@ fn content(mut result: CommandResult, full: bool) -> Value {
         }
         reply = McpResult::Full(Box::new(result));
     };
+    (reply, text)
+}
+
+fn encode(reply: McpResult, full: bool) -> Value {
+    let (reply, text) = bounded(reply, full);
     let is_error = match &reply {
+        McpResult::Impact(report) => matches!(report.outcome, Outcome::Refused { .. }),
         McpResult::Full(result) => matches!(result.outcome, Outcome::Refused { .. }),
         McpResult::Tests(result) => matches!(result.outcome, Outcome::Refused { .. }),
         McpResult::Compact(_) => false,
@@ -234,14 +270,14 @@ impl Calls {
 fn send_reply(
     id: &Value,
     calls: &Calls,
-    result: Result<(CommandResult, bool), String>,
+    result: Result<(McpResult, bool), String>,
     output: &Mutex<impl Fn(Value) -> io::Result<()>>,
     mut stderr: impl Write,
 ) -> io::Result<()> {
-    let cleanup_failed = matches!(&result, Ok((result, _))
+    let cleanup_failed = matches!(&result, Ok((McpResult::Full(result), _))
         if matches!(&result.outcome, Outcome::Refused {reason, ..} if reason.ends_with(dax_profile::TRACE_DELETE_FAILED)));
     let response = match result {
-        Ok((result, full)) => success(id, content(result, full)),
+        Ok((result, full)) => success(id, encode(result, full)),
         Err(message) => error(id, -32602, &message),
     };
     let write = output.lock().unwrap();
@@ -296,13 +332,16 @@ fn respond(
                 "protocolVersion":version, "capabilities":{"tools":{}},
                 "serverInfo":{"name":"daxwright", "version":env!("CARGO_PKG_VERSION")}
             });
-            if mode == Mode::Live {
+            let files = "Use queryFile instead of query for .dax files. Paths are relative to --root or the startup model directory. No links; only saved suites can use .. in suite-relative queryFile paths within the root.";
+            result["instructions"] = if mode == Mode::Live {
                 let limits = tools::LIMITS.map(|(field, max)| format!("{field}: {max}"));
-                result["instructions"] = json!(format!(
-                    "Maximum tool budgets: {}. edits:true previews TMDL. asUser takes a UPN; Desktop requires roles.",
+                json!(format!(
+                    "Positive budgets up to {}. edits:true previews TMDL. asUser takes a UPN; Desktop requires roles. Use exact run labels in cell; row:{{}} for one row. Parameters: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers. {files} Use compareFile instead of compare, leftFile/rightFile with queries:true. target:{{rayfin:\"connectorName\"}} selects a fabric-semanticmodel in rayfin/rayfin.yml; never guess a target.",
                     limits.join(", ")
-                ));
-            }
+                ))
+            } else {
+                json!(files)
+            };
             result
         }
         "initialize" => return Some(error(id, -32600, "Already initialized")),
@@ -331,7 +370,7 @@ fn serve_with(
     mode: Mode,
     mut lines: impl Iterator<Item = io::Result<String>>,
     write: impl Fn(Value) -> io::Result<()> + Send,
-    call: impl Fn(Value, Cancellation) -> Result<(CommandResult, bool), String> + Sync,
+    call: impl Fn(Value, Cancellation) -> Result<(McpResult, bool), String> + Sync,
 ) -> io::Result<()> {
     let mut phase = Phase::New;
     let calls = &Calls::default();
@@ -369,7 +408,11 @@ fn serve_with(
     })
 }
 
-pub fn serve(folder: Option<&Path>, offline: bool) -> io::Result<()> {
+pub fn serve(folder: Option<&Path>, offline: bool, root: Option<&Path>) -> io::Result<()> {
+    let root = root.or_else(|| folder.filter(|path| path.is_dir()));
+    if root.is_some_and(|path| !path.is_dir()) {
+        return Err(io::Error::other("Expected a directory for --root."));
+    }
     let mode = if !offline {
         Mode::Live
     } else if folder.is_some_and(crate::schema::is_schema) {
@@ -389,9 +432,18 @@ pub fn serve(folder: Option<&Path>, offline: bool) -> io::Result<()> {
         },
         |params, cancel| {
             if mode == Mode::Schema {
-                tools::schema_check(folder.unwrap(), params)
+                tools::schema_check(folder.unwrap(), root, params).map(command)
+            } else if params["name"] == "impact" {
+                impact::call(folder, root, params, &cancel)
             } else {
-                tools::call(folder, &cache, &db, params, cancel)
+                let rayfin = params["arguments"]["target"].get("rayfin").is_some();
+                let reply = tools::call(folder, root, &cache, &db, params, cancel);
+                if rayfin
+                    && !matches!(&reply, Ok((result, _)) if !matches!(result.outcome, Outcome::Refused { .. }))
+                {
+                    cache.clear_service_names();
+                }
+                reply.map(command)
             }
         },
     );

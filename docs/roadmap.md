@@ -107,14 +107,16 @@ Commands return JSON by default. The CLI and MCP server share one schema.
 `profile` keeps only a local trace ownership record for crash recovery.
 
 The [stdio MCP server](commands.md#register-the-mcp-server) exposes offline
-`lookup`, offline or live `check`, `test` on existing models or local DuckDB fixtures, plus `run`, `equiv`, `probe`, `explain`, `diverge`,
+`lookup` and `impact`, offline or live `check`, `test` on existing models or local DuckDB fixtures, plus `run`, `equiv`, `probe`, `explain`, `diverge`,
 `why_blank` and `profile` through the CLI operations. Each live call names a Desktop port
-or a service XMLA URL and model. Any model accessible to the signed-in user
+or a service XMLA URL and model, or selects a named Rayfin semantic model connector.
+Any model accessible to the signed-in user
 can be queried; teams specify which to use in their own agent guidance.
-Results and replay DAX return to the agent. Disable client logging. Only the startup
-folder can supply files for definitions, suites or query-scoped edits.
+Results and replay DAX return to the agent. Disable client logging. The startup
+model supplies definitions and edits. `--root` can point to a separate app
+folder for queries, suites and Rayfin configuration.
 With a [saved schema](adr/0013-share-the-app-schema.md) instead of a folder,
-offline MCP checks query text only. Cancellation
+offline MCP checks query text or a `.dax` file under `--root`. Cancellation
 interrupts the active request without blocking other calls. The MCP response
 limit shortens lookup pages or explicitly refuses oversized evidence.
 
@@ -373,7 +375,7 @@ supports editors. Comparing agent performance with and without it remains open.
 The offline [impact index](commands.md#trace-change-impact) compares
 binding-model properties, traces references, suggests test cases and compares
 query output names. [Remaining impact work](https://github.com/savoy9/daxwright/issues/81)
-includes VPAX sizes and CI limits, report files and MCP.
+includes VPAX sizes and CI limits and report files.
 
 ### Not planned
 
