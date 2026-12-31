@@ -11,8 +11,9 @@ command). Names below work on both unless marked CLI only. For input shapes
 see the [command reference](https://github.com/savoy9/daxwright/blob/main/docs/commands.md).
 If a step is unavailable, do the remaining checks and say what is unverified.
 
-- **Offline:** use one model's TMDL `definition` folder. MCP uses its startup
-  folder; send DAX text, not paths. `daxwright mcp --offline definition`
+- **Offline:** replace `model` in CLI examples with one model's TMDL
+  `definition` folder. MCP uses its startup folder; send DAX text, not paths.
+  `daxwright mcp --offline model`
   exposes `check` and `lookup`; starting offline with a saved schema instead
   exposes only query `check`.
 - **Live:** use the same model, identity, parameters and edits across replays.
@@ -39,23 +40,23 @@ is a pass**. Report the scope, any gaps and what you reran.
 1. Use `lookup` for table, column and measure definitions. Read function
    signatures and calculation group selection rules in TMDL.
 2. Use `check` on a standalone scalar draft, then the **whole** saved model
-   (`daxwright check definition` or folder MCP `check` with `{}`). Checking
-   one body misses callers. For conventions, run `daxwright lint definition`
+   (`daxwright check model` or folder MCP `check` with `{}`). Checking
+   one body misses callers. For conventions, run `daxwright lint model`
    or a separate folder `check` with `lint: true`.
 3. Use `run` for values. Exercise totals and detail rows, functions through
    callers, and calculation groups with and without a selection. Preview
-   supported measure/function edits without deploying via `--edits definition`
+   supported measure/function edits without deploying via `--edits model`
    or `edits: true` (whole matching folder). For calculation group changes,
    test on a model containing the change; deployed values alone don't verify it.
 
 ## Change or rename an existing object
 
-1. **Before editing** (CLI only): `daxwright impact definition '[Amount]' --queries app --suite cases.json`.
+1. **Before editing** (CLI only): `daxwright impact model '[Total]' --queries app --suite suite.json`.
    Substitute the object and include relevant query folders and suites when
    present. Inspect scope, callers and suggested tests. Use `--format summary`
    for a short Markdown review, default JSON for the full lists. With MCP
    alone, inspect available source and run the broader suite; impact is unknown.
-2. **Rename** (CLI only): preview `daxwright rename definition '[Amount]' 'Net' --queries app --suite cases.json`.
+2. **Rename** (CLI only): preview `daxwright rename model '[Total]' 'Net' --queries app --suite suite.json`.
    Only add `--write` after an `ok` preview and review of edits and
    `queryOutputs`. Check `written` even on `degraded`;
    update suite JSON and app consumers separately. MCP has no checked rename.
@@ -69,8 +70,8 @@ is a pass**. Report the scope, any gaps and what you reran.
 
 ## Write or change a Rayfin query
 
-1. Keep the original `EVALUATE` query. Use `daxwright check definition --file app`
-   or MCP `check` with `query` per file. Bind `@n` with typed `parameters`
+1. Keep the original `EVALUATE` query. Use `daxwright check model --file app/override.dax`
+   (or pass a folder) or MCP `check` with `query` per file. Bind `@n` with typed `parameters`
    (CLI `--parameters`) such as `{"n":{"kind":"integer","value":"5"}}`,
    not interpolation.
    With `dax-interact.config.json` use `daxwright check --project --strict`
@@ -80,7 +81,7 @@ is a pass**. Report the scope, any gaps and what you reran.
    `daxwright lint --file app` for query files. Preview formatting with
    `daxwright format app --check` (exit 1 means differences); without the
    flag it edits files in place, including TMDL.
-3. CLI only: `daxwright impact definition --git HEAD --queries app` checks
+3. CLI only: `daxwright impact model --git HEAD --queries app` checks
    changed headers offline. For folders use `--against` and `--against-queries`
    instead. Check exact output names against app bindings.
 4. `run` the query. For a rewrite use whole-query `equiv` (MCP `queries: true`,
@@ -102,7 +103,7 @@ is a pass**. Report the scope, any gaps and what you reran.
 
 ## Add regression tests
 
-Use `test` with expected values or table structure. `daxwright test cases.json --model definition --check`
+Use `test` with expected values or table structure. `daxwright test suite.json --model model --check`
 only checks the suite offline. Run the cases and inspect `tests.source`,
 injected definitions, failures and `notRun`. Live `--model` alone tests
 deployed definitions; use `--edits` to preview. MCP accepts inline suites

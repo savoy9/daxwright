@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -48,18 +49,38 @@ def notices(archive, packages):
             archive.write(path, f"licenses/{name}-{package['version']}/{path.relative_to(root).as_posix()}")
 
 
-def check_skill(skill, help_text):
+def check_skill(skill, exe):
     def flags(text):
         return set(re.findall(r"--\w[\w-]*", text)) - {"--help"}
 
-    forms = re.findall(r"daxwright (\w+) (.*)", help_text)
+    help_text = subprocess.check_output([exe, "--help"], text=True, timeout=30)
     unknown = flags(skill) - flags(help_text)
     if unknown:
         raise RuntimeError(f"Unknown flags in skill: {unknown}")
-    for example in re.findall(r"`daxwright (\w[^`]*)`", skill):
-        command = example.split()[0]
-        if not any(command == name and flags(example) <= flags(args) for name, args in forms):
-            raise RuntimeError(f"No matching CLI usage for skill example: {example}")
+
+    # Exercise complete examples on synthetic inputs, never execute arbitrary Markdown.
+    examples = {
+        "--help", "check --help", "mcp --offline model",
+        "check model", "lint model", "check model --file app/override.dax",
+        "check --project --strict", "lint --file app", "format app --check",
+        "impact model '[Total]' --queries app --suite suite.json",
+        "impact model --git HEAD --queries app",
+        "rename model '[Total]' 'Net' --queries app --suite suite.json",
+        "test suite.json --model model --check",
+    }
+    documented = set(re.findall(r"`daxwright ([^`]+)`", skill))
+    if documented != examples:
+        raise RuntimeError(f"Update skill examples and smoke cases together: {documented ^ examples}")
+    for example in sorted(examples - {"--help"}):
+        cwd = "fixtures/project" if "--project" in example else "crates/dax-cli/tests/impact"
+        result = subprocess.run(
+            [exe, *shlex.split(example)], cwd=cwd, input="", capture_output=True,
+            text=True, encoding="utf-8", timeout=30,
+        )
+        if result.returncode == 1 and example == "format app --check":
+            continue  # The synthetic queries need formatting.
+        if result.returncode:
+            raise RuntimeError(f"Skill example failed: {example}\n{result.stdout}{result.stderr}")
 
 
 def smoke_test(archive, version):
@@ -77,7 +98,7 @@ def smoke_test(archive, version):
         skill = Path(folder, SKILL).read_text(encoding="utf-8")
         if not skill.startswith("---\nname: daxwright\ndescription: "):
             raise RuntimeError("Missing Daxwright skill metadata")
-        check_skill(skill, run("--help"))
+        check_skill(skill, exe)
         if json.loads(run("check", SAMPLE))["status"] != "ok":
             raise RuntimeError("Offline check failed")
         report = json.loads(run("match", "-", stdin="EVALUATE {1}"))
