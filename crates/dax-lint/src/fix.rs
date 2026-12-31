@@ -1,11 +1,11 @@
 //! Batch the linter's checked replacements against the original UTF-8 files.
 use crate::edits::same_bindings;
 use dax_contract::{Diagnostic, Source};
-use dax_core::SourceKind;
+use dax_core::{NodeKind, SourceKind};
 use dax_model::{Expression, Model};
 use dax_semantics::{Bindings, bind, bind_model};
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, ops::Range};
 
 #[derive(Clone, Serialize)]
 pub struct Edit {
@@ -19,6 +19,15 @@ pub struct Edit {
 pub struct Plan {
     pub edits: Vec<Edit>,
     pub changed: BTreeMap<String, String>,
+    pub skipped: Vec<Skipped>,
+}
+
+#[derive(Serialize)]
+pub struct Skipped {
+    path: String,
+    start: usize,
+    end: usize,
+    reason: String,
 }
 
 impl Plan {
@@ -51,10 +60,19 @@ impl Plan {
                 std::cmp::Reverse(b.end),
             ))
         });
+        Self::build(files, edits, Vec::new())
+    }
+
+    fn build(
+        files: &[(String, String)],
+        edits: Vec<Edit>,
+        skipped: Vec<Skipped>,
+    ) -> Result<Self, String> {
         let sources: BTreeMap<_, _> = files.iter().map(|(p, s)| (p, s)).collect();
         let mut plan = Self {
             edits: Vec::new(),
             changed: BTreeMap::new(),
+            skipped,
         };
         for group in edits.chunk_by(|a, b| a.path == b.path) {
             let path = &group[0].path;
@@ -99,8 +117,15 @@ impl Plan {
         &self.edits[start..end]
     }
 
-    pub fn verify_model(&self, before: &Model, after: &Model) -> Result<(), String> {
+    /// Return false when the caller must reload the reduced set and check again.
+    pub fn verify_model(
+        &mut self,
+        files: &[(String, String)],
+        before: &Model,
+        after: &Model,
+    ) -> Result<bool, String> {
         let mut candidate = bind_model(after);
+        let mut skipped = Vec::new();
         let missing = "Lint fixes changed the model's DAX expressions or their owners.";
         for a in bind_model(before) {
             let b = candidate.next().ok_or(missing)?;
@@ -112,33 +137,157 @@ impl Plan {
                 return Err(missing.into());
             }
             let path = path.as_deref().unwrap_or("");
-            verify(
-                self.for_file(path),
-                (&a.bindings, a.expression.text(), Some(a.expression)),
-                (&b.bindings, b.expression.text(), Some(b.expression)),
-            )
-            .map_err(|e| format!("{path}: {} ({}): {e}", a.object, a.property))?;
+            let original = a.expression.text();
+            let edited = b.expression.text();
+            if original == edited && unchanged(&a.bindings, &b.bindings, original) {
+                continue;
+            }
+            let range = a
+                .expression
+                .file_span(0..original.len())
+                .ok_or(missing)?
+                .bytes;
+            let edits = self.for_file(path);
+            if !edits.iter().any(|e| range.contains(&e.start)) {
+                return Err(format!(
+                    "{path}: an unedited expression changed: {} ({}).",
+                    a.object, a.property
+                ));
+            }
+            if let Err(reason) = verify(
+                edits,
+                (&a.bindings, original, Some(a.expression)),
+                (&b.bindings, edited, Some(b.expression)),
+            ) {
+                skipped.extend(reject(
+                    path,
+                    range,
+                    edits,
+                    &a.bindings,
+                    Some(a.expression),
+                    format!("{} ({}): {reason}", a.object, a.property),
+                ));
+            }
         }
         if candidate.next().is_some() {
             return Err(missing.into());
         }
-        Ok(())
+        self.exclude(files, skipped)
     }
 
-    pub fn verify_queries(&self, model: &Model, files: &[(String, String)]) -> Result<(), String> {
+    pub fn verify_queries(
+        &mut self,
+        model: &Model,
+        files: &[(String, String)],
+    ) -> Result<bool, String> {
+        let mut skipped = Vec::new();
         for (path, original) in files {
-            let edited = self.changed.get(path).unwrap_or(original);
+            let Some(edited) = self.changed.get(path) else {
+                continue;
+            };
             let before = bind(model, original, SourceKind::Query, None);
             let after = bind(model, edited, SourceKind::Query, None);
-            verify(
-                self.for_file(path),
-                (&before, original, None),
-                (&after, edited, None),
-            )
-            .map_err(|e| format!("{path}: {e}"))?;
+            let edits = self.for_file(path);
+            if let Err(reason) = verify(edits, (&before, original, None), (&after, edited, None)) {
+                skipped.extend(reject(
+                    path,
+                    0..original.len(),
+                    edits,
+                    &before,
+                    None,
+                    reason,
+                ));
+            }
         }
-        Ok(())
+        self.exclude(files, skipped)
     }
+
+    fn exclude(
+        &mut self,
+        files: &[(String, String)],
+        skipped: Vec<Skipped>,
+    ) -> Result<bool, String> {
+        if skipped.is_empty() {
+            return Ok(true);
+        }
+        let mut edits = std::mem::take(&mut self.edits);
+        let count = edits.len();
+        edits.retain(|e| {
+            !skipped
+                .iter()
+                .any(|s| s.path == e.path && (s.start..s.end).contains(&e.start))
+        });
+        if count == edits.len() {
+            return Err("Could not isolate failed lint fixes.".into());
+        }
+        self.skipped.extend(skipped);
+        *self = Self::build(files, edits, std::mem::take(&mut self.skipped))?;
+        Ok(false)
+    }
+}
+
+fn unchanged(before: &Bindings, after: &Bindings, text: &str) -> bool {
+    // Identical source gives identical node IDs, even with parser recovery.
+    before.diagnostics == after.diagnostics
+        && before
+            .syntax
+            .references(text)
+            .all(|r| before.target(r.node) == after.target(r.node))
+}
+
+fn reject(
+    path: &str,
+    range: Range<usize>,
+    edits: &[Edit],
+    before: &Bindings,
+    expression: Option<&Expression>,
+    reason: String,
+) -> Vec<Skipped> {
+    let tree = &before.syntax;
+    let mut deferred = Vec::new();
+    // Each VAR deletion is valid alone, but removing every declaration leaves
+    // a bare RETURN (or DEFINE). Keep the last one and recheck the subset.
+    if let Some(root) = tree.root() {
+        for scope in tree.descendant_nodes(root, true) {
+            if !matches!(
+                tree.nodes[scope.index()].kind,
+                NodeKind::VariableExpression | NodeKind::DefineSection
+            ) {
+                continue;
+            }
+            let deletion = |id| {
+                let start = tree.trimmed_span(id).start as usize;
+                let start = expression
+                    .and_then(|e| e.file_offset(start))
+                    .unwrap_or(start);
+                edits
+                    .iter()
+                    .find(|e| e.start == start && e.code == "unused-variable")
+            };
+            if let Some(all) = tree
+                .declarations(scope)
+                .map(deletion)
+                .collect::<Option<Vec<_>>>()
+                && let [_, .., last] = all.as_slice()
+            {
+                deferred.push(Skipped {
+                    path: path.into(),
+                    start: last.start,
+                    end: last.end,
+                    reason: "Kept the final VAR to preserve its scope. Run --fix again.".into(),
+                });
+            }
+        }
+    }
+    if deferred.is_empty() {
+        deferred.push(Skipped {
+            path: path.into(),
+            start: range.start,
+            end: range.end,
+            reason,
+        });
+    }
+    deferred
 }
 
 fn verify(

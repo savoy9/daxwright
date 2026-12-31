@@ -148,7 +148,61 @@ fn query_fixes_require_explicit_write_and_preserve_ignore_comments() {
 }
 
 #[test]
-fn combined_invalid_deletions_and_late_write_failures_leave_all_files_intact() {
+fn unrelated_errors_do_not_prevent_safe_fixes_in_the_same_model_or_query_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let model = "table T\n\tmeasure M = VAR unused = 1 RETURN 2\n\tmeasure Broken = [Missing]\n";
+    let path = root.join("m.tmdl");
+    fs::write(&path, model).unwrap();
+    let report = run(root, &[".", "--fix", "--write"], 0);
+    assert_eq!(report["written"], true, "{report}");
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        model.replace("VAR unused = 1 RETURN ", "")
+    );
+
+    let bad = root.join("bad.dax");
+    let good = root.join("good.dax");
+    fs::write(&bad, "EVALUATE {1 + }").unwrap();
+    fs::write(&good, "EVALUATE {T[M]}").unwrap();
+    let result = run(root, &[".", "--file", ".", "--fix", "--write"], 1);
+    assert_eq!(result["written"], true, "{result}");
+    assert_eq!(fs::read_to_string(&bad).unwrap(), "EVALUATE {1 + }");
+    assert_eq!(fs::read_to_string(&good).unwrap(), "EVALUATE {[M]}");
+}
+
+#[test]
+fn edit_protection_keeps_error_level_findings() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(
+        root.join("daxlint.yaml"),
+        "rules: {qualified-measure: error}",
+    )
+    .unwrap();
+    fs::write(
+        root.join("model.tmdl"),
+        "table Sales\n\tmeasure Total = 1\n",
+    )
+    .unwrap();
+    let text = "// daxlint-ignore comments\nEVALUATE {Sales[Total]}";
+    fs::write(root.join("q.dax"), text).unwrap();
+    for args in [
+        &[".", "--file", "q.dax"][..],
+        &[".", "--file", "q.dax", "--fix", "--write"],
+    ] {
+        let report = run(root, args, 2);
+        assert_eq!(
+            report["diagnostics"][0]["code"], "qualified-measure",
+            "{report}"
+        );
+        assert!(report["diagnostics"][0]["fix"].is_null());
+    }
+    assert_eq!(fs::read_to_string(root.join("q.dax")).unwrap(), text);
+}
+
+#[test]
+fn keep_one_unused_declaration_until_return_can_be_removed_safely() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let first = root.join("a.tmdl");
@@ -158,14 +212,43 @@ fn combined_invalid_deletions_and_late_write_failures_leave_all_files_intact() {
     fs::write(&first, good).unwrap();
     fs::write(&last, invalid_batch).unwrap();
     let args = [".", "--fix", "--write"];
-    let result = run(root, &args, 2);
-    assert!(
-        result["reason"].as_str().unwrap().contains("z.tmdl"),
-        "{result}"
-    );
+    let preview = run(root, &[".", "--fix"], 0);
     assert_eq!(fs::read_to_string(&first).unwrap(), good);
     assert_eq!(fs::read_to_string(&last).unwrap(), invalid_batch);
+    let result = run(root, &args, 0);
+    assert_eq!(preview["edits"], result["edits"]);
+    assert_eq!(preview["skipped"], result["skipped"]);
+    assert_eq!(result["edits"].as_array().unwrap().len(), 2, "{result}");
+    assert!(
+        result["skipped"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("VAR")
+    );
+    assert_eq!(
+        fs::read_to_string(&first).unwrap(),
+        "table T\n\tmeasure M = 2\n"
+    );
+    assert_eq!(
+        fs::read_to_string(&last).unwrap(),
+        invalid_batch.replace("VAR a = 1", "")
+    );
+    run(root, &args, 0);
+    assert_eq!(
+        fs::read_to_string(&last).unwrap(),
+        "table U\n\tmeasure N =  3\n"
+    );
+}
 
+#[test]
+fn late_write_failures_leave_all_files_intact() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let first = root.join("a.tmdl");
+    let last = root.join("z.tmdl");
+    let args = [".", "--fix", "--write"];
+    let good = "table T\n\tmeasure M = VAR unused = 1 RETURN 2\n";
+    fs::write(&first, good).unwrap();
     let other = "table U\n\tmeasure N = VAR unused = 3 RETURN 4\n";
     fs::write(&last, other).unwrap();
     let permissions = fs::metadata(&last).unwrap().permissions();

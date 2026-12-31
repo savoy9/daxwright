@@ -6,15 +6,6 @@ use dax_semantics::{Bindings, Target, bind};
 
 impl Body<'_> {
     pub fn verified(&self, model: &Model, at: TextSpan, replacement: String) -> Option<Fix> {
-        if self.bindings.syntax.trivia.iter().any(|t| {
-            t.kind.is_comment_trivia()
-                && t.span
-                    .text(self.text)
-                    .to_ascii_lowercase()
-                    .contains("lint-ignore")
-        }) {
-            return None;
-        }
         let mut edited = self.text.to_owned();
         edited.replace_range(at.start as usize..at.end() as usize, &replacement);
         let after = bind(model, &edited, self.kind, self.table);

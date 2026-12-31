@@ -6,7 +6,7 @@ use crate::{
 use dax_contract::{CommandResult, Diagnostic, Outcome};
 use dax_lint::{
     Rules,
-    fix::{Edit, Plan},
+    fix::{Edit, Plan, Skipped},
 };
 use dax_live::{Dax, Parameters};
 use dax_model::Load;
@@ -134,17 +134,20 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         if !fix {
             return print(result);
         }
-        let plan = Plan::new(&tmdl, &result.diagnostics, rule)?;
+        let mut plan = Plan::new(&tmdl, &result.diagnostics, rule)?;
         let mut report = result;
-        if !plan.edits.is_empty() {
+        while !plan.edits.is_empty() {
             let candidate = compose_model(dir, &updated(&tmdl, &plan))?;
             if let Some(d) = candidate.diagnostics.first() {
                 return Err(format!("Cannot reload {}: {}", d.source.file, d.message));
             }
-            plan.verify_model(&model.model, &candidate.model)?;
+            if !plan.verify_model(&tmdl, &model.model, &candidate.model)? {
+                continue;
+            }
             if write {
                 report = rules.lint(&candidate, Input::Model, input_folder(dir));
             }
+            break;
         }
         return finish(plan, report, &tmdl.iter().collect::<Vec<_>>(), write);
     }
@@ -168,9 +171,11 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
     if !fix {
         return print(result);
     }
-    let plan = Plan::new(&files, &result.diagnostics, rule)?;
-    if !plan.edits.is_empty() {
-        plan.verify_queries(&model.model, &files)?;
+    let mut plan = Plan::new(&files, &result.diagnostics, rule)?;
+    while !plan.edits.is_empty() {
+        if !plan.verify_queries(&model.model, &files)? {
+            continue;
+        }
         let candidate = updated(&files, &plan);
         if let Some(d) = parameter_errors(&candidate, bindings.as_ref()).first() {
             return Err(format!(
@@ -181,6 +186,7 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         if write {
             result = rules.lint_files(&model, &candidate, root);
         }
+        break;
     }
     let inputs = tmdl.iter().chain(&files).collect::<Vec<_>>();
     finish(plan, result, &inputs, write)
@@ -213,6 +219,7 @@ struct Report {
     #[serde(flatten)]
     result: CommandResult,
     edits: Vec<Edit>,
+    skipped: Vec<Skipped>,
     written: bool,
 }
 
@@ -230,6 +237,7 @@ fn finish(
     findings::print_json(&Report {
         result,
         edits: plan.edits,
+        skipped: plan.skipped,
         written,
     });
     Ok(exit)
