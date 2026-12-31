@@ -73,6 +73,21 @@ project](#register-the-mcp-server) or [try the sample](#check-the-sample).
 For future shells, add the install folder (`Get-Location` now) to your user
 `Path` in Windows Environment Variables, then restart the terminal.
 
+#### Verify who built the ZIP
+
+Releases through **0.3.0** have no build attestation. For later releases,
+download the ZIP and run this in its folder **before extracting it**. Use
+the [GitHub CLI](https://cli.github.com/) to check that this repository's
+release workflow built the ZIP from the tag you expect:
+
+```powershell
+$version = Read-Host 'Release version without the leading v'
+gh attestation verify "daxwright-$version-windows-x64.zip" --repo savoy9/daxwright --signer-workflow savoy9/daxwright/.github/workflows/release.yml --source-ref "refs/tags/v$version"
+```
+
+Stop if verification fails. The attestation does not sign `daxwright.exe`
+and does not satisfy Windows policies that require signed programs.
+
 ### Upgrade from 0.2.0 or 0.1.x
 
 1. Stop your MCP client. Run the [Windows install block](#windows-x64) in
