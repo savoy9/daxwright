@@ -103,7 +103,9 @@ impl Samples {
 
 struct Field {
     unique: bool,
+    one: bool,
     foreign: bool,
+    calendar_key: bool,
     required: bool,
     day: bool,
     period: Option<CalendarField>,
@@ -280,7 +282,9 @@ impl<'a> Generator<'a> {
                     .transpose()?;
                 columns.push(Field {
                     unique: unique || day,
+                    one: one.contains(&k),
                     foreign: many.contains(&k),
+                    calendar_key: false,
                     required: c.is_key
                         || one.contains(&k)
                         || day
@@ -319,6 +323,7 @@ impl<'a> Generator<'a> {
                     .insert((to.table.clone(), to.column.clone()));
             }
         }
+        let mut other_dates = vec![];
         for (table, fields) in self.empty.tables.iter().zip(&self.fields) {
             let mut dense = false;
             for (c, f) in table.columns.iter().zip(fields) {
@@ -326,12 +331,14 @@ impl<'a> Generator<'a> {
                     continue;
                 }
                 let key = (table.name.clone(), c.name.clone());
-                if self.samples.columns.contains(&key)
+                if self.samples.operands.contains(&key)
                     || f.day && self.samples.calendars.contains(&table.name)
                 {
                     self.dates.push(qualified(&table.name, &c.name));
-                    dense |=
-                        f.day || f.unique && !f.foreign || self.samples.operands.contains(&key);
+                    dense = true;
+                } else if self.samples.columns.contains(&key) {
+                    other_dates.push(qualified(&table.name, &c.name));
+                    dense |= f.day || f.one;
                 }
             }
             if !dense {
@@ -349,11 +356,14 @@ impl<'a> Generator<'a> {
                     }
                 })
                 .collect();
-            for field in fields {
-                if let (Some(period), Some(sort)) = (field.period, field.sort_by)
+            for (c, field) in table.columns.iter().zip(fields) {
+                let rule = field
+                    .period
+                    .or_else(|| (c.ty == ScalarType::Boolean).then_some(CalendarField::Parity));
+                if let (Some(rule), Some(sort)) = (rule, field.sort_by)
                     && columns[sort] == CalendarField::Ordinal
                 {
-                    columns[sort] = period;
+                    columns[sort] = rule;
                 }
             }
             self.empty.calendars.insert(
@@ -365,8 +375,29 @@ impl<'a> Generator<'a> {
                 },
             );
         }
-        self.empty.expand_calendars()?;
-        Ok(())
+        if !self.samples.shift || self.dates.is_empty() {
+            self.dates.extend(other_dates);
+        }
+        if self.empty.calendars.is_empty() {
+            return Ok(());
+        }
+        for r in &self.load.model.relationships {
+            let (Some(from), Some(to)) = (&r.from, &r.to) else {
+                continue;
+            };
+            if self.empty.calendars.contains_key(&to.table)
+                && let Some((table, fields)) = self
+                    .empty
+                    .tables
+                    .iter()
+                    .zip(&mut self.fields)
+                    .find(|(t, _)| t.name == from.table)
+                && let Some(i) = table.columns.iter().position(|c| c.name == from.column)
+            {
+                fields[i].calendar_key = true;
+            }
+        }
+        self.empty.expand_calendars()
     }
 
     pub(in crate::suite) fn missing_dates(&self) -> bool {
@@ -392,9 +423,9 @@ impl<'a> Generator<'a> {
             &PERIODS[..]
         };
         let ordinary = index.saturating_sub(periods.len());
+        let paired = periods.get(index);
         let sample = ordinary.saturating_sub(PATTERNS.len());
-        let pattern = periods
-            .get(index)
+        let pattern = paired
             .map(|p| p.0)
             .or_else(|| PATTERNS.get(ordinary).copied())
             .unwrap_or(
@@ -419,7 +450,7 @@ impl<'a> Generator<'a> {
                 continue;
             }
             let mut count = match pattern {
-                _ if index < periods.len() => 4,
+                _ if paired.is_some() => 4,
                 "empty" => 0,
                 "singleton" | "literal" => 1,
                 "ties" => 3,
@@ -439,8 +470,12 @@ impl<'a> Generator<'a> {
             }
             for i in 0..count {
                 let mut row = vec![];
-                let date = boundary.unwrap_or_else(|| NaiveDate::from_ymd_opt(2024, 2, 2).unwrap())
-                    + Days::new(i.into());
+                let date = if let Some((_, days)) = paired {
+                    days[i as usize].parse::<NaiveDate>().unwrap()
+                } else {
+                    boundary.unwrap_or_else(|| NaiveDate::from_ymd_opt(2024, 2, 2).unwrap())
+                        + Days::new(i.into())
+                };
                 for (j, (field, col)) in fields.iter().zip(&input.columns).enumerate() {
                     let random = next();
                     let id = i64::from(i + 1);
@@ -448,18 +483,23 @@ impl<'a> Generator<'a> {
                         row.push(Value::Integer(period(tag, date)));
                         continue;
                     }
-                    if !periods.is_empty() && col.ty == ScalarType::DateTime && !field.day {
-                        let days = periods[index % periods.len()].1;
-                        let day = days[if pattern == "mixed" {
-                            random as usize % 4
+                    let outside = field.calendar_key
+                        && (pattern == "outsideCalendar" || pattern == "unmatched" && i == 0);
+                    if (paired.is_some() || boundary.is_some() || outside)
+                        && (col.ty == ScalarType::DateTime
+                            || field.calendar_key && col.ty == ScalarType::Integer)
+                    {
+                        let day = if outside {
+                            NaiveDate::from_ymd_opt(2025, 1, i + 1).unwrap()
                         } else {
-                            i as usize
-                        }];
-                        row.push(Value::DateTime(format!("{day}T00:00:00")));
-                        continue;
-                    }
-                    if boundary.is_some() && col.ty == ScalarType::DateTime {
-                        row.push(Value::DateTime(format!("{date}T00:00:00")));
+                            date
+                        };
+                        row.push(if col.ty == ScalarType::DateTime {
+                            Value::DateTime(format!("{day}T00:00:00"))
+                        } else {
+                            let start = NaiveDate::from_ymd_opt(2023, 1, 1).unwrap();
+                            Value::Integer((day - start).num_days() + 1)
+                        });
                         continue;
                     }
                     if pattern == "literal"
@@ -666,6 +706,82 @@ relationship CalendarOrders
         assert_eq!(serde_json::to_value(replay).unwrap(), expanded);
         compact["calendars"]["Dates"]["lastYear"] = 2022.into();
         assert!(Fixtures::parse(&compact.to_string(), &model).is_err());
+    }
+
+    #[test]
+    fn unique_fact_dates_still_shrink_and_the_shift_operand_gets_the_filters() {
+        let text = MODEL.replace("Orders", "Activity").replace(
+            "\tcolumn Serial",
+            "\tcolumn Created\n\t\tdataType: dateTime\n\t\tisUnique\n\tcolumn Posted\n\t\tdataType: dateTime\n\tcolumn Serial",
+        );
+        let model = dax_model::load_tmdl([("model.tmdl", text.as_str())]);
+        let mut generator = Generator::new(&model, 88).unwrap();
+        generator
+            .inspect([
+                "CALCULATE(SUM(Activity[Amount]), SAMEPERIODLASTYEAR(Dates[Day]))",
+                "MAX(Activity[Created]) + MAX(Activity[Posted]) - MAX(Activity[Stamp])",
+            ])
+            .unwrap();
+        let mut columns = vec![];
+        generator.prioritize_dates(&mut columns);
+        assert_eq!(columns, [qualified("Dates", "Day")]);
+        let (_, mut data) = generator.generate(0);
+        assert!(generator.valid(&mut data));
+        assert_eq!(data.variable_rows(), 4);
+        assert_eq!(data.subset(|i| i == 0).variable_rows(), 1);
+    }
+
+    #[test]
+    fn period_patterns_do_not_replace_blanks_duplicates_or_orphans() {
+        let model = dax_model::load_tmdl([("model.tmdl", MODEL)]);
+        let mut generator = Generator::new(&model, 88).unwrap();
+        generator
+            .inspect(["COUNTBLANK(Orders[Stamp])", "0"])
+            .unwrap();
+        for (i, pattern) in PATTERNS.iter().enumerate() {
+            let (name, data) = generator.generate((PERIODS.len() + i) as u32);
+            assert_eq!(name, *pattern);
+            let orders = data.tables.iter().find(|t| t.name == "Orders").unwrap();
+            let stamp = orders
+                .columns
+                .iter()
+                .position(|c| c.name == "Stamp")
+                .unwrap();
+            match name {
+                "blank" => assert_eq!(orders.rows[0][stamp], Value::Blank),
+                "duplicate" => assert_eq!(orders.rows[0][stamp], orders.rows[1][stamp]),
+                "unmatched" | "outsideCalendar" => {
+                    let days = data.modern_dates("Dates", "Day", true).unwrap();
+                    assert!(!data.complete_calendar(&model.model, "Dates", "Day", &days));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    #[test]
+    fn boolean_sort_and_surrogate_dates_survive_replay() {
+        let text = MODEL.replace("table Orders", "\tcolumn Id\n\t\tdataType: int64\n\tcolumn Weekend\n\t\tdataType: boolean\n\t\tsortByColumn: FlagOrder\n\tcolumn FlagOrder\n\t\tdataType: int64\ntable Orders")
+            .replace("column Stamp\n\t\tdataType: dateTime", "column Stamp\n\t\tdataType: int64")
+            .replace("toColumn: Dates.Day", "toColumn: Dates.Id");
+        let model = dax_model::load_tmdl([("model.tmdl", text.as_str())]);
+        let mut generator = Generator::new(&model, 88).unwrap();
+        generator.inspect(["MAX(Dates[Day])", "0"]).unwrap();
+        let (_, mut data) = generator.generate(0);
+        assert!(generator.valid(&mut data));
+        let text = serde_json::to_string(&data.generated()).unwrap();
+        let mut replay = Fixtures::parse(&text, &model).unwrap();
+        assert!(generator.valid(&mut replay));
+        let days = replay.modern_dates("Dates", "Day", true).unwrap();
+        assert!(replay.complete_calendar(&model.model, "Dates", "Day", &days));
+        let orders = replay.tables.iter().find(|t| t.name == "Orders").unwrap();
+        let stamp = orders
+            .columns
+            .iter()
+            .position(|c| c.name == "Stamp")
+            .unwrap();
+        assert_eq!(orders.rows[0][stamp], Value::Integer(60));
+        assert_eq!(orders.rows[3][stamp], Value::Integer(426));
     }
 
     #[test]

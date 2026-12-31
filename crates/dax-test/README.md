@@ -358,12 +358,14 @@ classic date table directly, e.g.
 nonblank foreign dates on one-way relationships. Its `calendars` map
 expands the empty input table from `firstYear` through `lastYear` inclusive:
 one rule per column in header order (`day`, `year`, `yearQuarter`,
-`yearMonth` or one-based `ordinal`). These rules generate values, not tags.
+`yearMonth`, one-based `ordinal` or its `parity`). These rules generate
+values, not tags.
 The limit is one million calendar cells per fixture.
 
 For these calendars `DATEADD` and `SAMEPERIODLASTYEAR` can run inside
 `CALCULATE` in a simple `ROW` comparison with a generated contiguous date
-filter or no filter. Other nested `DATEADD` selections need Power BI;
+filter or no filter. Scalar wrappers such as `IF` and `DIVIDE` preserve
+that selection. Other nested `DATEADD` selections need Power BI;
 direct `EVALUATE DATEADD(...)` is still supported. Its intervals and those of `DATESINPERIOD`
 are `DAY`, `MONTH`, `QUARTER` or `YEAR`. Start `DATESINPERIOD` at a stored
 date (for example `dt"2024-02-29"`) or `MAX` of the same column. These

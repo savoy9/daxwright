@@ -3,7 +3,9 @@ use crate::suite::Fixtures;
 use dax_contract::Semantics;
 use dax_core::{NodeId, NodeKind};
 use dax_model::{CalendarGroup, DataType, Model};
-use dax_semantics::{Bindings, Kind, Target, lookup};
+use dax_semantics::{
+    Bindings, FilterEffect, ImplicitContext, Iteration, Kind, Return, Target, Volatility, lookup,
+};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Default)]
@@ -33,6 +35,13 @@ fn contiguous(b: &Bindings, text: &str, node: NodeId, filters: &BTreeSet<String>
                     .is_some_and(|id| filters.contains(tree.trimmed_span(id).text(text)))
                     && args.next().is_none()
             }
+            Some(Target::Builtin(name)) => lookup(name).is_some_and(|f| {
+                f.returns == Return::Scalar
+                    && f.volatility() == Volatility::Stable
+                    && f.iteration() == Iteration::None
+                    && f.filter_effect() == FilterEffect::Unchanged
+                    && f.implicit_context() == ImplicitContext::None
+            }),
             _ => false,
         })
 }
@@ -214,6 +223,7 @@ pub(super) fn inspector<'a>(
     let filters = fixtures.map(Fixtures::calendar_filters).unwrap_or_default();
     move |b: &Bindings, text: &str| {
         let mut deps = Dependencies::default();
+        let mut query_calls = false;
         if !b.syntax.diagnostics.is_empty() {
             deps.reason = Some("Cannot verify time intelligence after syntax recovery.".into());
             return deps;
@@ -221,6 +231,10 @@ pub(super) fn inspector<'a>(
         for r in b.syntax.references(text) {
             let name = match b.target(r.node) {
                 Some(Target::Builtin(name)) => *name,
+                Some(Target::QueryMeasure(_) | Target::QueryFunction(_)) => {
+                    query_calls = true;
+                    continue;
+                }
                 Some(Target::Measure(id)) => {
                     deps.measures.push((
                         id.name.to_lowercase(),
@@ -375,6 +389,15 @@ pub(super) fn inspector<'a>(
             if let Some(reason) = reason {
                 deps.reason = Some(format!("{name} time intelligence: {reason}."));
                 break;
+            }
+        }
+        // A DEFINE initializer's ancestors do not include its call sites.
+        if query_calls && !filters.is_empty() {
+            if deps.shift {
+                deps.reason = Some(DISCONTIGUOUS.into());
+            }
+            for (_, safe) in &mut deps.measures {
+                *safe = false;
             }
         }
         deps

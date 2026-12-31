@@ -86,6 +86,7 @@ impl Fixtures {
                         .map(|(column, field)| match field {
                             CalendarField::Day => Value::DateTime(format!("{date}T00:00:00")),
                             CalendarField::Ordinal => value(column.ty, i as i64 + 1),
+                            CalendarField::Parity => value(column.ty, (i as i64 + 1) % 2),
                             _ => value(column.ty, period(*field, date)),
                         })
                         .collect(),
@@ -104,30 +105,53 @@ impl Fixtures {
         column: &str,
         dates: &BTreeSet<&str>,
     ) -> bool {
-        self.calendars.contains_key(table)
-            && model.relationships.iter().all(|r| {
-                let (Some(to), Some(from)) = (&r.to, &r.from) else {
-                    return false;
-                };
-                if from.table == table {
-                    return false;
-                }
-                if to.table != table {
-                    return true;
-                }
-                if to.column != column || r.cross_filtering != CrossFiltering::OneDirection {
-                    return false;
-                }
-                let Some(fact) = self.tables.iter().find(|t| t.name == from.table) else {
-                    return false;
-                };
-                let Some(i) = fact.columns.iter().position(|c| c.name == from.column) else {
-                    return false;
-                };
-                fact.rows.iter().all(|row| {
+        let Some(calendar) = self.calendars.get(table) else {
+            return false;
+        };
+        model.relationships.iter().all(|r| {
+            let (Some(to), Some(from)) = (&r.to, &r.from) else {
+                return false;
+            };
+            if from.table == table {
+                return false;
+            }
+            if to.table != table {
+                return true;
+            }
+            if r.cross_filtering != CrossFiltering::OneDirection {
+                return false;
+            }
+            let Some(fact) = self.tables.iter().find(|t| t.name == from.table) else {
+                return false;
+            };
+            let Some(i) = fact.columns.iter().position(|c| c.name == from.column) else {
+                return false;
+            };
+            if to.column == column {
+                return fact.rows.iter().all(|row| {
                     matches!(&row[i], Value::DateTime(s)
-                if s.strip_suffix("T00:00:00").is_some_and(|d| dates.contains(d)))
-                })
+                        if s.strip_suffix("T00:00:00").is_some_and(|d| dates.contains(d)))
+                });
+            }
+            // A surrogate relationship does not itself mark the date column.
+            let marked = model
+                .tables
+                .iter()
+                .any(|t| t.name == table && t.columns.iter().any(|c| c.name == column && c.is_key));
+            let ordinal = self
+                .tables
+                .iter()
+                .find(|t| t.name == table)
+                .is_some_and(|t| {
+                    t.columns.iter().zip(&calendar.columns).any(|(c, rule)| {
+                        c.name == to.column
+                            && c.ty == ScalarType::Integer
+                            && *rule == CalendarField::Ordinal
+                    })
+                });
+            marked && ordinal && fact.rows.iter().all(|row| {
+                matches!(row[i], Value::Integer(n) if (1..=dates.len() as i64).contains(&n))
             })
+        })
     }
 }

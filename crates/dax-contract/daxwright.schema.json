@@ -121,7 +121,8 @@
         "year",
         "yearQuarter",
         "yearMonth",
-        "ordinal"
+        "ordinal",
+        "parity"
       ]
     },
     "CaptureSummary": {

@@ -120,6 +120,33 @@ pub(in crate::suite) fn reachable_errors(model: &Model, text: &str) -> BTreeSet<
     inspector(model, None, Semantics::Import, HashMap::new())(text).errors
 }
 
+#[test]
+fn implicit_item_cannot_prove_the_selection_of_a_referenced_shift() {
+    let load = dax_model::load_tmdl([(
+        "model.tmdl",
+        "table Dates
+	column Day
+		dataType: dateTime
+		isKey
+	measure Prior = CALCULATE(COUNTROWS(Dates), SAMEPERIODLASTYEAR(Dates[Day]))
+table Choice
+	calculationGroup
+		calculationItem Copy = [Prior]
+",
+    )]);
+    let data = Fixtures::parse(
+        r#"{
+        "tables":[{"name":"Dates","columns":[{"name":"Day","type":"dateTime"}],"rows":[]}],
+        "calendars":{"Dates":{"firstYear":2023,"lastYear":2024,"columns":["day"]}}
+    }"#,
+        &load,
+    )
+    .unwrap();
+    let mut check = inspector(&load.model, Some(&data), Semantics::Import, HashMap::new());
+    let query = r#"EVALUATE CALCULATETABLE(ROW("v", 1), Dates[Day] <> dt"2024-03-02")"#;
+    assert_eq!(check(query).refusal.as_deref(), Some(time::DISCONTIGUOUS));
+}
+
 pub(super) fn inspector<'a>(
     model: &'a Model,
     fixtures: Option<&'a Fixtures>,
@@ -159,7 +186,9 @@ pub(super) fn inspector<'a>(
                 .reason
                 .or(deps.reason)
                 .or_else(|| deps.shift.then(|| time::DISCONTIGUOUS.into()));
-            roots.measures.extend(deps.measures);
+            roots
+                .measures
+                .extend(deps.measures.into_iter().map(|(name, _)| (name, false)));
         }
     }
     move |text| {

@@ -87,6 +87,7 @@ pub enum CalendarField {
     YearQuarter,
     YearMonth,
     Ordinal,
+    Parity,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

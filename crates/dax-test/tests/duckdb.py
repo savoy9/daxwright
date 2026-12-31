@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 from copy import deepcopy
+from datetime import date, timedelta
 from pathlib import Path
 
 import hosted
@@ -617,6 +618,8 @@ def period_model(root):
         body += "\n\tcolumn Stamp\n\t\tdataType: dateTime\n\t\tsourceColumn: Stamp\n"
         if name == "Dates":
             body += "\t\tisKey\n"
+            for field in ("Yr", "Mo"):
+                body += f"\n\tcolumn {field}\n\t\tdataType: int64\n\t\tsourceColumn: {field}\n"
         else:
             body += """
 	column Qty
@@ -626,6 +629,8 @@ def period_model(root):
 	measure Volume = SUM(Sales[Qty])
 	measure Prior = CALCULATE([Volume], SAMEPERIODLASTYEAR(Dates[Stamp]))
 	measure Fixed = VAR d = MAX(Dates[Stamp]) - 365 RETURN CALCULATE([Volume], Dates[Stamp] = d)
+	measure Growth = IF(NOT ISBLANK([Prior]), DIVIDE([Volume] - [Prior], [Prior]))
+	measure FixedGrowth = IF(NOT ISBLANK([Fixed]), DIVIDE([Volume] - [Fixed], [Fixed]))
 	measure Running = TOTALYTD([Volume], Dates[Stamp])
 	measure Exclusive = VAR d = MAX(Dates[Stamp]) RETURN CALCULATE([Volume], FILTER(ALL(Dates[Stamp]), Dates[Stamp] < d && YEAR(Dates[Stamp]) = YEAR(d)))
 """
@@ -645,10 +650,11 @@ def period_search(root, confirm=False):
         assert "2024-03-01" in hit["filters"][0] and hit["duckdb"][0] != hit["duckdb"][1], hit
         assert not hit["shrinkIncomplete"] and hit["initialRows"] == 4
         assert sum(len(t["rows"]) for t in hit["fixtures"]["tables"]) == 1
-        assert hit["fixtures"]["calendars"]["Dates"]["columns"] == ["day"]
+        assert hit["fixtures"]["calendars"]["Dates"]["columns"].count("day") == 1
         failed, = run([out / "suite.json", "--model", model, "--fixtures", out / "fixtures.json"], code=1)
         assert failed["tests"]["cases"][0]["verdict"] == "failed", failed
     for left, right in [("[Prior]", "CALCULATE([Volume], DATEADD(Dates[Stamp], -1, YEAR))"),
+                        ("[Growth]", "DIVIDE([Volume] - [Prior], [Prior])"),
                         ("[Running]", "CALCULATE([Volume], DATESYTD(Dates[Stamp]))"),
                         ("[Fixed]", "VAR d = MAX(Dates[Stamp]) - 365 RETURN CALCULATE([Volume], FILTER(ALL(Dates[Stamp]), Dates[Stamp] = d))")]:
         same = search(model, left, right, "--datasets", "4", "--column", "Dates[Stamp]", code=0)
@@ -662,6 +668,42 @@ def period_search(root, confirm=False):
         only = f"IF(COUNTROWS(Dates) = {size}, [Running], BLANK())"
         result = search(model, only, "BLANK()", "--datasets", "1")
         assert result["verdict"] == "unconfirmed" and "<=" in result["finding"]["filters"][0], result
+    growth = search(model, "[Growth]", "[FixedGrowth]", "--datasets", "1")
+    assert growth["verdict"] == "unconfirmed" and not growth["refused"], growth
+    nullable = search(model, "COALESCE(COUNTBLANK(Sales[Stamp]), 0)", "0", "--datasets", "7")
+    assert nullable["verdict"] == "unconfirmed", nullable
+
+    # Power BI Import on both versions: the relationship clears the March
+    # filter for YTD even without isKey. Each day's quantity is its ordinal.
+    data = {"calendars": {"Dates": {"firstYear": 2023, "lastYear": 2024,
+                                    "columns": ["day", "year", "yearMonth"]}},
+            "tables": [hosted.table("Dates", {"Stamp": "dateTime", "Yr": "integer", "Mo": "integer"}, []),
+                       hosted.table("Sales", {"Stamp": "dateTime", "Qty": "integer"},
+                                    [(f"{date(2023, 1, 1) + timedelta(days=i)}T00:00:00", str(i + 1))
+                                     for i in range(731)])]}
+    cases = [hosted.case(name, f'EVALUATE CALCULATETABLE(ROW("v",[{name}]), Dates[Mo]=202403)', expected)
+             for name, expected in [("Running", 37401), ("Volume", 13671)]]
+    cases.extend([
+        hosted.case("leap-day", """EVALUATE CALCULATETABLE(ROW("v",[Prior]),
+            'Dates'[Stamp] = dt"2024-02-29")""", 59),
+        hosted.case("march-to-february", """EVALUATE CALCULATETABLE(
+            ROW("v", CALCULATE([Volume], DATEADD(Dates[Stamp], -1, MONTH))),
+            'Dates'[Stamp] >= dt"2024-03-01" && 'Dates'[Stamp] <= dt"2024-03-31")""", 11919),
+    ])
+    args = [write(root, "months.json", {"cases": cases}), "--model", model,
+            "--fixtures", write(root, "days.json", data)]
+    run(args)
+    indirect = [hosted.case(label, f"""DEFINE {definition}
+        EVALUATE CALCULATETABLE(ROW("v", {call}), Dates[Stamp] <> dt"2024-03-02")""", 0)
+        for label, definition, call in [
+            ("alias", "MEASURE Sales[Alias] = [Prior]", "[Alias]"),
+            ("function", "FUNCTION Shift = (x : NUMERIC) => [Prior] + x", "Shift(1)"),
+        ]]
+    refused, = run([write(root, "indirect.json", {"cases": indirect}), *args[1:]], code=2)
+    assert all("contiguous" in c["message"] for c in refused["tests"]["cases"]), refused
+    dates = model / "tables" / "Dates.tmdl"
+    dates.write_text(dates.read_text().replace("\tdataCategory: Time\n", "").replace("\t\tisKey\n", ""))
+    run(args)
 
 
 def counterexamples(root, confirm=False):
