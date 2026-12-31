@@ -14,6 +14,15 @@ rules:
   filter-table:
     severity: info
     message: Consider filtering the column instead of the whole table. Check filter semantics with equiv.
+  manual-time-intelligence:
+    severity: info
+    message: Check February 28 and 29 and month ends with equiv. Consider EDATE for one date or time intelligence functions for a period. For a trailing window, shift the end date first, then build the window.
+  sumx-values:
+    severity: info
+    message: Consider COUNTROWS(VALUES(...)) to count the same rows directly. For a column, DISTINCTCOUNT counts stored blanks but can miss the blank row added for unmatched keys. Compare with equiv.
+    pattern: SUMX(VALUES($input), 1)
+    bad: SUMX(VALUES(Items[Color]), 1)
+    good: COUNTROWS(VALUES(Items[Color]))
   iferror:
     severity: warning
     message: Consider preventing the error rather than catching it. Compare changes with equiv.

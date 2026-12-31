@@ -83,6 +83,9 @@ impl Run<'_> {
                 .tables
                 .iter()
                 .any(|t| t.is_auto_date && Some(t.name.as_str()) == body.table);
+        if !generated && self.enabled("manual-time-intelligence") {
+            self.manual_time(body);
+        }
         let comments = &self.config.rules["comments"];
         if comments.severity.is_some() {
             for t in &tree.trivia {
@@ -325,7 +328,7 @@ impl Run<'_> {
 }
 
 impl Body<'_> {
-    fn number(&self, id: NodeId) -> Option<f64> {
+    pub(super) fn number(&self, id: NodeId) -> Option<f64> {
         let tree = &self.bindings.syntax;
         let mut id = unwrap(tree, id);
         let mut sign = 1.0;

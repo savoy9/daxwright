@@ -21,6 +21,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Trace change impact](#trace-change-impact) | `impact` | No |
 | [Rename an object](#rename-an-object) | `rename` | No |
+| [Share private functions](#share-private-functions) | `library` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
@@ -631,6 +632,8 @@ are errors. Run `check` separately for validity.
 | `evaluateandlog` | warning | An `EVALUATEANDLOG` call |
 | `calculate-variable` | warning | The first argument of `CALCULATE` is a variable, already evaluated |
 | `filter-table` | info | A direct whole-table `FILTER` with a simple column comparison in a calculation filter argument. Skips `ALL`/`ALLSELECTED` and calculations that directly reference other tables, since expanded-table effects can be intentional |
+| `manual-time-intelligence` | info | Shifting a recognizable date by 30, 31, 90, 92, 365 or 366 days (including a constant passed to a model function), testing for leap years by hand, or shifting the year or month while rebuilding a date |
+| `sumx-values` | info | `SUMX(VALUES(Items[Color]), 1)` counts rows. Consider `COUNTROWS(VALUES(Items[Color]))`. This YAML pattern also matches `VALUES` of a table, where the rows need not be distinct |
 | `iferror`, `iserror` | warning | Calls to `IFERROR` or `ISERROR`, respectively |
 | `lookupvalue-filter` | warning | An active bidirectional or many-to-many relationship can filter the result table even though `LOOKUPVALUE` removes local filters. For calculated columns, requires a row on the filtering side. Skips searches on that row's relationship key |
 | `lookupvalue-directquery` | warning | `LOOKUPVALUE` in a calculated column or RLS filter on a known DirectQuery table, not a measure. [Microsoft documents this as unsupported](https://learn.microsoft.com/en-us/dax/lookupvalue-function-dax#remarks); accepting the model definition does not establish runtime support |
@@ -651,6 +654,23 @@ are errors. Run `check` separately for validity.
 | `repeated-query-measure` | info | A later file defines the same measure name and normalized expression. The finding names the first file; check local dependencies before moving it |
 | `multiple-evaluate` | off | A second `EVALUATE` in a query. Set to `warning` or `error` for clients expecting one result set |
 | `comments` | off | Set `all` or `todo` to warn on every DAX comment or only those containing `TODO` (case insensitive) |
+
+`manual-time-intelligence` can't tell whether every offset means a calendar
+period. It skips range bounds, whole weeks, calculated tables and arithmetic
+on numeric sequence columns. See SQLBI's [month](https://www.daxpatterns.com/month-related-calculations/),
+[week](https://www.daxpatterns.com/week-related-calculations/) and
+[custom calendar](https://www.daxpatterns.com/custom-time-related-calculations/)
+patterns. For **one date**, compare `TODAY() - 365` with `EDATE(TODAY(), -12)`.
+For **a period**, consider a time intelligence function. Shifting a set with
+`SAMEPERIODLASTYEAR` can extend it at month end. For a fixed-length trailing
+window, shift its end first, then build the window. Use `equiv` around
+February 28 and 29 and other month ends before changing results.
+
+On a synthetic Power BI model, `SUMX(VALUES(c), 1)`, `DISTINCTCOUNT(c)` and
+`COUNTROWS(VALUES(c))` all counted a stored blank and all returned BLANK
+with no rows. With two lookup keys and an unmatched fact key, they returned
+**3, 2 and 3** respectively. `DISTINCTCOUNT` missed the relationship's
+extra blank row. Neither rule offers an automatic edit.
 
 Power BI rejected `USERELATIONSHIP` on a synthetic model both when a role
 filtered the lookup table directly and when the filter reached it from the
@@ -884,6 +904,105 @@ failure it rolls back earlier replacements or names any files it couldn't
 restore. This isn't crash recovery. Check `written` and `scope`. Binding
 doesn't guarantee unchanged values: for example, `NAMEOF` can return the new
 name. Rerun the affected tests or use `equiv` on representative contexts.
+
+## Share private functions
+
+Point `library` at the model's **definition folder** and a package folder.
+No registry, Power BI account or live model is involved. For example, put
+`{"id":"Lab","version":"1.0.0"}` in `shared/manifest.daxlib` and this in
+`shared/lib/functions.tmdl`:
+
+```tmdl
+function 'Lab.Double' = (x) => x * 2
+```
+
+```powershell
+daxwright library install .\a\definition .\shared
+daxwright library install .\a\definition .\shared --write
+daxwright library install .\b\definition .\shared --write
+daxwright library status .\a\definition .\b\definition
+daxwright library update .\a\definition .\shared --queries .\app
+```
+
+Suppose a measure now calls `Lab.Double(3)`. Change the package to version
+`2.0.0` and its function to `(x, factor) => x * factor`. The update reports
+the caller and `argument-count`, exits 2 and refuses even with `--write`.
+Give `factor` a default of `2` to keep that call valid. Check `changes`
+(old and new declarations), `impact` (original direct and indirect callers),
+`diagnostics` (new findings in the model and supplied queries)
+and `tests` before repeating with `--write`. Both versions are checked.
+Unrelated problems that remain in `existingDiagnostics` give `degraded`
+(exit 1) but allow a write; check `written`. New problems, incomplete or
+truncated checks, and existing errors or unchecked references in direct
+callers block writes. When a parameter type changes, a supplied argument
+must be provably compatible. This check recognizes simple scalar and numeric
+literals and named tables; other conversions can give `unchecked-argument-type`.
+Repeat `--queries` for more `.dax` files or folders. No reports or other
+app code are searched. Static checks can't establish equal values.
+
+**Sources.** Without `--git`, a local folder supplies its current files.
+Add `--git <revision>` to use only committed files at that revision of a
+local Git repository. An HTTPS Git URL reads the package at the repository
+root (`HEAD` unless `--git` names a branch, tag or commit). Use Git's own
+credential manager, not credentials or query parameters in the URL.
+Git reads blobs without checking out files or running package scripts.
+Always supply the source again on update. The manifest ID selects the
+installed library, not the path or a version comparison.
+
+**Packages.** Use a unique ID made of letters, digits and underscores
+separated by dots or hyphens. All functions install together, including
+helpers. To include another private library, add e.g.
+`"dependencies":{"Core":"1.0.0"}` to the manifest. Supply that exact
+package in `dependencies/Core/` with its own manifest, `lib/functions.tmdl`
+and license. All transitive dependencies use the same top-level
+`dependencies/` folder. No registry lookups, version ranges or automatic
+removal of unused libraries. Conflicting versions, a name already owned
+by another library or local function, and shadowing a built-in refuse
+the change. Qualify names in the library before trying again.
+
+An update can move the whole bundle to another folder or Git revision.
+If two libraries pin `Core` and both need a new version, put the second
+library in `dependencies/Peer/` alongside `dependencies/Core/` and run
+`daxwright library update .\a\definition .\shared --with Peer`. Repeat
+`--with` for other installed libraries. All pins, including those of
+libraries outside the update, must agree before either model file changes.
+
+**Tests.** Both preview and write run normal [fixture cases](#run-a-test-suite)
+from `tests/suite.json` with `tests/fixtures.json` under each incoming
+package and the model definition folder. For `queryFile` use a `.dax`
+path under `tests/` with `/` separators. For other model suites repeat
+`--suite <file> --fixtures <file>`. Cases run against the proposed model
+on [local DuckDB](../crates/dax-test/#duckdb-fixtures), not Power BI.
+Use `--semantics import|directlake` for ambiguous storage modes and
+`--max-queries <n>` for suites with more than 16 cases. Suite files,
+queries and fixture data are checked again before writing.
+Failed, unsupported or unrun cases block writes. Absent suites are
+optional: `tests` lists only those found or supplied.
+
+**What to commit.** Commit `functions.tmdl` and `daxwright.lock.json` to
+Git in the same change. In PBIP the lock sits at the semantic model root,
+beside `definition/`, not inside it. For any TMDL folder not named
+`definition`, it sits inside that folder. The lock is not part of a
+service export. Restore it from Git when refreshing the model.
+`status` reports `lockPresent` and lists package-annotated functions without
+lock entries in `untracked` (exit 1). Without annotations or a lock, private
+functions cannot be distinguished from local ones.
+
+The lock records the source as supplied, resolved Git commit, version,
+dependencies, license text (`LICENSE`, `LICENSE.md` or `LICENSE.txt`, otherwise
+`unknown`) and per-function fingerprints. Review paths and licensing before
+sharing. `status` reads only local files. `edited` includes changes to
+descriptions, formatting and annotations, ignoring CRLF versus LF; `missing`
+includes deleted or renamed functions. Reconcile local changes with the
+library or restore them from version control before updating. There is
+no force overwrite. Model compatibility level must be at least 1702;
+an unknown or lower level gives a degraded inventory and blocks changes.
+The command never raises it. If the second file write fails, it tries
+to restore the first; this isn't crash recovery.
+
+This [private layout](adr/0014-lock-private-function-libraries.md) preserves
+supplied `DAXLIB_PackageId` and `DAXLIB_PackageVersion` annotations. It
+doesn't install packages from DAX Lib.
 
 ## Run DAX
 

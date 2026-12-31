@@ -24,6 +24,7 @@ Check [row caps and MCP limits](docs/releases/v0.3.0.md#changes-for-callers).
 | [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in the model's text files (TMDL). | Both |
 | [`impact`](docs/commands.md#trace-change-impact) | Find callers and tests to rerun, or compare models and `.dax` output names across folders or Git revisions offline. | CLI only |
 | [`rename`](docs/commands.md#rename-an-object) | Preview or apply a checked rename across TMDL and supplied `.dax` folders offline. | CLI only |
+| [`library`](docs/commands.md#share-private-functions) | Install or update shared DAX functions from a folder or Git, and compare installed versions and local edits across models. | CLI only |
 | [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live metadata, or app queries against a [saved schema](docs/commands.md#check-app-queries-without-signing-in), without executing the DAX. | Both |
 | [`schema`](docs/commands.md#check-app-queries-without-signing-in) | Save visible model names and types for offline checks, or detect changes. | CLI only |
 | [`lint`](docs/commands.md#lint-dax) | Flag risky DAX in models and app queries offline, using built-in rules or your team's YAML patterns. | CLI (including `.dax` files) and MCP `check` with `lint: true` |
@@ -72,6 +73,22 @@ Expect `daxwright 0.3.0`. In this window, [register the MCP server for your
 project](#register-the-mcp-server) or [try the sample](#check-the-sample).
 For future shells, add the install folder (`Get-Location` now) to your user
 `Path` in Windows Environment Variables, then restart the terminal.
+
+#### Verify who built the ZIP
+
+Releases through **0.3.0** have no build attestation. For later releases,
+use [GitHub CLI](https://cli.github.com/) **2.102.0 or later** (`gh --version`).
+Earlier versions may accept the wrong workflow or tag. In the download
+folder, run this **before extracting the ZIP** to check that this repository's
+release workflow built it from the tag you expect:
+
+```powershell
+$version = Read-Host 'Release version without the leading v'
+gh attestation verify "daxwright-$version-windows-x64.zip" --repo savoy9/daxwright --signer-workflow savoy9/daxwright/.github/workflows/release.yml --source-ref "refs/tags/v$version"
+```
+
+Stop if verification fails. The attestation does not sign `daxwright.exe`
+and does not satisfy Windows policies that require signed programs.
 
 ### Upgrade from 0.2.0 or 0.1.x
 

@@ -3,7 +3,7 @@ use dax_live::{Dax, Parameters, Target};
 use dax_model::{Load, load_tmdl};
 use dax_semantics::Input;
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::{env, fs};
 
@@ -12,6 +12,7 @@ mod findings;
 mod format;
 mod git;
 mod impact;
+mod library;
 mod lint;
 mod live;
 mod matching;
@@ -36,6 +37,8 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
        daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
+       daxwright library status <TMDL folder>...
+       daxwright library install|update <TMDL folder> <source> [--git <revision>] [--with <id>]... [--queries <folder>]... [--suite <suite.json> --fixtures <fixtures.json>]... [--semantics import|directlake] [--max-queries <n>] [--write]
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--project] [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
@@ -121,6 +124,9 @@ fn help(args: &[String]) -> bool {
         "rename" => println!(
             "\nPreview an offline rename of [Measure], Table[Column], table:Name or function:Name. Supply the new name without quotes or brackets. --write applies the checked edits. Suites are searched, not edited."
         ),
+        "library" => println!(
+            "\nPreview a private function library from a folder, a local Git revision or an HTTPS Git URL. Runs tests/suite.json with tests/fixtures.json for each package and model on DuckDB. --write applies checked changes to files only."
+        ),
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
         "fixture" => println!("\n{FIXTURE}"),
@@ -169,6 +175,11 @@ fn main() -> ExitCode {
         && command == "impact"
     {
         return impact::command(rest);
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "library"
+    {
+        return library::command(rest);
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "rename"
@@ -632,16 +643,6 @@ fn is_definition(folder: &Path) -> bool {
         .is_some_and(|name| name.eq_ignore_ascii_case("definition"))
 }
 
-fn model_root(folder: &Path) -> Result<std::path::PathBuf, String> {
-    let mut path = folder
-        .canonicalize()
-        .map_err(|e| format!("{}: {e}", folder.display()))?;
-    if is_definition(&path) {
-        path.pop();
-    }
-    Ok(path)
-}
-
 fn execution_model(folder: &Path) -> Result<Load, String> {
     let load = load(folder)?;
     if let Some(d) = load
@@ -682,6 +683,16 @@ fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Some(source)),
         Err(e) => Err(format!("Cannot read {}: {e}", path.display())),
     }
+}
+
+fn model_root(folder: &Path) -> Result<PathBuf, String> {
+    let mut root = folder
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", folder.display()))?;
+    if is_definition(&root) {
+        root.pop();
+    }
+    Ok(root)
 }
 
 fn read_query(path: &Path) -> Result<String, String> {

@@ -23,7 +23,7 @@ Read only the relevant task guide:
 | Task | Guide |
 |---|---|
 | Write a measure, calculation group or function | [Author](references/author.md) |
-| Change or rename a model object | [Impact and comparison](references/change.md) |
+| Change or rename a model object, or share functions | [Impact and comparison](references/change.md) |
 | Write or rewrite a Rayfin `.dax` query | [Query contract](references/queries.md) |
 | Investigate a wrong, blank or slow result | [Diagnosis](references/diagnose.md) |
 | Add tests or synthetic data | [Tests and fixtures](references/tests.md) |

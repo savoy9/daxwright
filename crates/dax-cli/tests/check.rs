@@ -111,6 +111,7 @@ fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
         "lookup",
         "impact",
         "rename",
+        "library",
         "match",
         "run",
         "test",

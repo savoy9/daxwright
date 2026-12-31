@@ -3,6 +3,9 @@
   "title": "Daxwright",
   "anyOf": [
     {
+      "$ref": "#/$defs/LibraryReport"
+    },
+    {
       "$ref": "#/$defs/RenameReport"
     },
     {
@@ -1347,6 +1350,30 @@
         "removed"
       ]
     },
+    "FunctionChange": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "before": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
     "Gap": {
       "type": "object",
       "properties": {
@@ -1651,6 +1678,57 @@
         }
       ]
     },
+    "Inventory": {
+      "type": "object",
+      "properties": {
+        "compatibilityLevel": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "edited": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "libraries": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Package"
+          }
+        },
+        "lockPresent": {
+          "type": "boolean"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "model": {
+          "type": "string"
+        },
+        "untracked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "libraries",
+        "edited",
+        "missing",
+        "lockPresent",
+        "untracked"
+      ]
+    },
     "KeepFiltersChange": {
       "type": "string",
       "enum": [
@@ -1691,6 +1769,146 @@
         "model",
         "state"
       ]
+    },
+    "LibraryReport": {
+      "description": "Only engine commands include `engine`. A refusal never carries values.",
+      "type": "object",
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FunctionChange"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "existingDiagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "impact": {
+          "$ref": "#/$defs/Analysis"
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Inventory"
+          }
+        },
+        "proposed": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Package"
+          }
+        },
+        "scope": {
+          "type": "string"
+        },
+        "tests": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/SuiteRun"
+          }
+        },
+        "written": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "written",
+        "models",
+        "proposed",
+        "changes",
+        "impact",
+        "diagnostics",
+        "existingDiagnostics",
+        "tests",
+        "scope"
+      ],
+      "unevaluatedProperties": false
     },
     "Location": {
       "type": "object",
@@ -1985,6 +2203,47 @@
       "required": [
         "kind",
         "name"
+      ]
+    },
+    "Package": {
+      "type": "object",
+      "properties": {
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dependencies": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "functions": {
+          "description": "SHA-256 of each declaration with LF line endings.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "license": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "version",
+        "dependencies",
+        "license",
+        "functions"
       ]
     },
     "Plan": {
@@ -3127,6 +3386,28 @@
         "direct",
         "references"
       ]
+    },
+    "SuiteRun": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
     },
     "TestIssue": {
       "type": "object",

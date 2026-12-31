@@ -5,6 +5,7 @@ mod lookupvalue;
 mod pattern;
 mod query;
 mod rules;
+mod time;
 
 pub use config::Rules;
 use dax_contract::{CommandResult, Diagnostic, Fix, Outcome, Severity, Source, SourceSpan};
