@@ -1,4 +1,4 @@
-use super::{USAGE, load, refused};
+use super::{USAGE, execution_model, refused};
 use dax_contract::{
     CommandResult, Identity, Outcome, Semantics, TestReport, TestSource, TestVerdict,
 };
@@ -272,9 +272,12 @@ fn run(
     } else if recipe {
         dax_test::suite::recipe_schema(path)?
     } else {
-        load(path)?
+        execution_model(path)?
     };
-    let candidate = edits.filter(|_| folder.is_some()).map(load).transpose()?;
+    let candidate = edits
+        .filter(|_| folder.is_some())
+        .map(execution_model)
+        .transpose()?;
     let load = candidate.as_ref().unwrap_or(&base);
     let fixtures = fixtures_file
         .map(|path| Fixtures::parse(&read(path)?, &base).map_err(|e| format!("{path}: {e}")))

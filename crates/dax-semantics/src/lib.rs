@@ -12,6 +12,7 @@
 mod bind;
 mod catalog;
 mod check;
+pub mod families;
 pub mod impact;
 mod location;
 mod model_lookup;

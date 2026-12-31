@@ -63,6 +63,9 @@ daxwright check $model --query 'EVALUATE { [Billed] }'
 
 With no flag, check the model's DAX bodies and measure dependencies. `--expression`, `--query` or [`--file`](#query-files-and-parameters) checks **only** that input against the loaded model. Use `-` to read UTF-8 from stdin. A standalone expression has no home table or current row; use `DEFINE MEASURE` or `DEFINE COLUMN` in a query to supply that context. `dax-interact check` answers a different question: whether a query supports interactions.
 
+If the folder contains [measure families](#generate-measure-families-in-memory),
+loading includes expanding and checking their definitions, even for a single query.
+
 **Function calls.** With a complete model, `Local.Gone(1)` fails with
 `unknown-function` (exit 2) even if the last `Local.*` definition was deleted.
 An unknown bare name or a new member of a built-in family such as `INFO.*`
@@ -144,6 +147,65 @@ definitions or every name inside it.
 - `refused` (2): errors or an input problem. Read `reason` and `diagnostics`. A load error stops checking because declarations could be missing.
 
 Branch on `code`, not message text. Spans are zero-based, half-open UTF-8 byte ranges in the original file (including BOM and CRLF) or supplied DAX. See [coverage and missed errors](../crates/dax-semantics/README.md#checking).
+
+### Generate measure families in memory
+
+Put `measure-families.json` directly in the TMDL folder you pass to Daxwright.
+For a model with `[Sales]`, `[Budget]` and `'Dates'[Day]`:
+
+```json
+{
+  "families": [
+    {
+      "name": "annual",
+      "bases": ["Sales"],
+      "variants": [
+        {"suffix": "PY", "expression": "CALCULATE(${base}, SAMEPERIODLASTYEAR('Dates'[Day]))",
+         "description": "Prior-year ${base}"},
+        {"suffix": "Growth", "expression": "DIVIDE(${base} - ${variant:PY}, ${variant:PY})",
+         "formatString": "0.0%"}
+      ]
+    },
+    {
+      "name": "budget",
+      "bases": ["Sales"],
+      "variants": [
+        {"suffix": "Variance", "expression": "${base} - [Budget]", "displayFolder": "Targets"}
+      ]
+    }
+  ]
+}
+```
+
+`measure 'Sales vs PY' = [Sales] - [Sales PY]` now binds without writing
+`[Sales PY]` to disk. Each base is a source measure name, without brackets.
+Names match case-insensitively. A variant creates `base + space + suffix` on
+the base's table. Remove a base to drop its variants on the next load.
+
+- In DAX, `${base}` and `${variant:PY}` insert **complete bracketed
+  references** with names escaped. Use the exact suffix of a sibling variant,
+  in any order. Write other DAX references normally, including calls to model
+  functions. There are no scripts, includes or package lookups.
+- Variants inherit `description`, `displayFolder`, `formatString` (static)
+  and `isHidden` unless overridden. Descriptions and folders can use `${base}`
+  as plain text. Set `inheritPerspectives` to `false` to skip copying explicit
+  memberships. Daxwright does not copy KPIs, detail rows or dynamic formats.
+- A collision, missing base, unknown function, missing reference or circular
+  measure dependency in a variant fails the load. Check the family, base and
+  variant in the reported JSON file. Fix the template, not the expanded DAX.
+
+`check`, `lookup`, `lint`, `impact` (including `--git`), fixture tests and
+edit previews use these definitions. `format` edits source DAX only. `rename`
+refuses folders with a recipe: update the recipe and callers together.
+The Power BI fixture helper must match the CLI. It adds the measures only
+to the disconnected fixture. This does not deploy them or emit TMDL.
+
+Live commands without `--edits` use deployed definitions only. Dev model tests
+with a recipe in `--model` refuse differing definitions rather than silently
+testing stale measures. With `--edits`, normal query-scoped preview limits
+apply: a new measure with visibility or format changes can require deployment.
+`equiv` needs a deployed measure to compare; a new variant can affect a
+deployed caller but has no baseline of its own.
 
 ### Read findings and annotate CI
 

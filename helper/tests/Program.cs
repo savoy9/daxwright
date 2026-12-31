@@ -103,8 +103,19 @@ const string measures = """
    "partitions":[{"name":"Derived","source":{"type":"m","expression":"error \"Do not load\""}}]}
 ]}}
 """;
-var noInputs = Parse(FixtureModel.Generate(Parse(measures), [], "New", "owner").ToJsonString()).Model.Tables;
+var withVariants = Parse(measures);
+var finance = new TOM.Perspective { Name = "Finance" };
+withVariants.Model.Perspectives.Add(finance);
+finance.PerspectiveTables.Add(new TOM.PerspectiveTable { Table = withVariants.Model.Tables["Metrics"] });
+FixtureModel.Compose(withVariants.Model, [new("Metrics", "Total PY", "[Total]", null, "Time", "0.0", true, ["Finance"])]);
+var composed = Parse(FixtureModel.Generate(withVariants, [], "New", "owner").ToJsonString()).Model;
+var noInputs = composed.Tables;
 var measureTable = noInputs["Metrics"];
+var prior = measureTable.Measures["Total PY"];
+Check(prior.Expression == "[Total]" && prior.IsHidden && prior.FormatString == "0.0" &&
+    prior.DisplayFolder == "Time" &&
+    composed.Perspectives["Finance"].PerspectiveTables["Metrics"].PerspectiveMeasures["Total PY"].Measure == prior,
+    "preserve generated measures on the disconnected fixture");
 Check(measureTable.Measures["Total"].Expression == "1" &&
     measureTable.Partitions.Single().Source is TOM.CalculatedPartitionSource empty &&
     !empty.Expression.Contains("Do not load") && measureTable.Columns.Single().IsHidden,

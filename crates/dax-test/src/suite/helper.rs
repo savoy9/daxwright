@@ -179,6 +179,7 @@ fn cleanup_reply(helper: impl Exchange, run: &str) -> Result<(), String> {
 #[serde(rename_all = "camelCase")]
 struct Request<'a> {
     folder: &'a Path,
+    measures: Vec<Generated<'a>>,
     workspace: Option<&'a str>,
     desktop: bool,
     reuse_desktop: bool,
@@ -187,9 +188,23 @@ struct Request<'a> {
     fixtures: &'a Fixtures,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Generated<'a> {
+    table: &'a str,
+    name: &'a str,
+    expression: &'a str,
+    description: Option<&'a str>,
+    display_folder: Option<&'a str>,
+    format_string: Option<&'a str>,
+    is_hidden: bool,
+    perspectives: &'a [String],
+}
+
 pub(super) fn run(
     config: &Config,
     folder: &Path,
+    model: &dax_model::Model,
     fixtures: &Fixtures,
     timeout_ms: u32,
     cancel: &Cancellation,
@@ -210,8 +225,34 @@ pub(super) fn run(
         Some(Location::DuckDb) => return Err("DuckDB does not use the fixture helper.".into()),
         None => return Err("Choose --target local, hosted or duckdb for fixtures.".into()),
     };
+    let mut measures = Vec::new();
+    for table in &model.tables {
+        for m in table.measures.iter().filter(|m| m.generated.is_some()) {
+            measures.push(Generated {
+                table: &table.name,
+                name: &m.name,
+                expression: m
+                    .expression
+                    .as_ref()
+                    .ok_or("Missing generated expression.")?
+                    .text(),
+                description: m.description.as_deref(),
+                display_folder: m.display_folder.as_deref(),
+                format_string: m.format_string.as_deref(),
+                is_hidden: m.is_hidden,
+                perspectives: &m.perspectives,
+            });
+        }
+    }
+    // An older helper would silently ignore new JSON fields.
+    let command = if measures.is_empty() {
+        "fixture"
+    } else {
+        "fixture-families"
+    };
     let mut request = serde_json::to_vec(&Request {
         folder,
+        measures,
         workspace,
         desktop: workspace.is_none(),
         reuse_desktop: config.reuse_desktop,
@@ -223,7 +264,7 @@ pub(super) fn run(
     if cancel.is_cancelled() {
         return Err("Fixture setup cancelled.".into());
     }
-    spawn(helper()?.arg("fixture"), REPLY)?
+    spawn(helper()?.arg(command), REPLY)?
         .cancellable(cancel)
         .temporary(workspace, config.reuse_desktop, &request, work)
 }

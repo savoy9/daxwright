@@ -45,6 +45,7 @@ fn output(folder: &Path, args: &[&str]) -> Result<String, String> {
 
 pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
     let mut files = Vec::new();
+    let mut recipe = None;
     read_files(
         folder,
         revision,
@@ -52,11 +53,19 @@ pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
             if !regular {
                 return Err(format!("Expected a regular file: {revision}:{path}"));
             }
-            Ok(Path::new(path)
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl")))
+            Ok(path == crate::FAMILIES
+                || Path::new(path)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("tmdl")))
         },
-        |commit, path, text| files.push((format!("{commit}:{path}"), text)),
+        |commit, path, text| {
+            let entry = (format!("{commit}:{path}"), text);
+            if path == crate::FAMILIES {
+                recipe = Some(entry);
+            } else {
+                files.push(entry);
+            }
+        },
     )?;
     if files.is_empty() {
         return Err(format!(
@@ -64,11 +73,15 @@ pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
             folder.display()
         ));
     }
-    Ok(load_tmdl(
+    let source = load_tmdl(
         files
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
-    ))
+    );
+    Ok(match recipe {
+        Some((path, text)) => dax_semantics::families::compose(source, &path, &text),
+        None => source,
+    })
 }
 
 pub fn commit(folder: &Path, revision: &str) -> Result<String, String> {

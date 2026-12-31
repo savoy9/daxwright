@@ -125,6 +125,7 @@ impl Run<'_> {
         helper::run(
             self.config,
             self.folder,
+            &self.base.model,
             fixtures,
             self.budget.time_ms,
             cancel,
@@ -511,9 +512,18 @@ impl Suite {
             let target = target
                 .view_as(request.identity.roles, request.identity.user)
                 .cancellable(request.cancellation);
-            status = if let Some(folder) = request.edits {
+            let has_variants = request
+                .base
+                .model
+                .tables
+                .iter()
+                .any(|t| t.measures.iter().any(|m| m.generated.is_some()));
+            status = if let Some(folder) = request.edits.or(has_variants.then_some(request.base)) {
                 runner.with_model(target, true, CHANGED, |runner, sessions, live, _| {
                     let edits = Edits::between(&live, folder)?;
+                    if request.edits.is_none() && edits.definition_count() != 0 {
+                        return Err("The deployed definitions differ from the model with measure families. Use --edits to preview changes.".into());
+                    }
                     report.injected_definitions += edits.definition_count();
                     self.execute(
                         TestKind::DevModel,

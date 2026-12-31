@@ -2,9 +2,31 @@ using System.Text.Json.Nodes;
 using AS = Microsoft.AnalysisServices;
 using TOM = Microsoft.AnalysisServices.Tabular;
 
+record GeneratedMeasure(string Table, string Name, string Expression, string? Description,
+    string? DisplayFolder, string? FormatString, bool IsHidden, string[] Perspectives);
+
 static class FixtureModel
 {
     public const string Marker = "DaxwrightFixtureOwner";
+
+    public static void Compose(TOM.Model model, GeneratedMeasure[] measures)
+    {
+        foreach (var item in measures)
+        {
+            var table = model.Tables[item.Table];
+            var measure = new TOM.Measure {
+                Name = item.Name, Expression = item.Expression, Description = item.Description,
+                DisplayFolder = item.DisplayFolder, FormatString = item.FormatString, IsHidden = item.IsHidden
+            };
+            table.Measures.Add(measure);
+            foreach (var name in item.Perspectives)
+            {
+                var members = model.Perspectives[name].PerspectiveTables[item.Table];
+                if (!members.IncludeAll)
+                    members.PerspectiveMeasures.Add(new TOM.PerspectiveMeasure { Measure = measure });
+            }
+        }
+    }
 
     public static void Ready(TOM.Model model, JsonObject definition)
     {

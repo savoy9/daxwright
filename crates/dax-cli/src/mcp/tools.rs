@@ -168,7 +168,7 @@ impl Profile {
             _ => return Err("Choose at most one of rank, compare, without and equiv.".into()),
         };
         let edits = if self.edits {
-            match load(folder.ok_or(FOLDER)?) {
+            match crate::execution_model(folder.ok_or(FOLDER)?) {
                 Ok(model) => Some(model),
                 Err(reason) => return Ok(refused(reason)),
             }
@@ -358,7 +358,7 @@ impl LocalTest {
         let suite = self.input.suite.read(Some(folder), check)?;
         let fixtures = self.target.duckdb.read(Some(folder), check)?;
         check()?;
-        let base = load(folder)?;
+        let base = crate::execution_model(folder)?;
         check()?;
         let fixtures = Fixtures::parse(&fixtures, &base)?;
         check()?;

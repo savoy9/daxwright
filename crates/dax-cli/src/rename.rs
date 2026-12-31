@@ -59,6 +59,16 @@ fn run(args: &[String]) -> Result<RenameReport, String> {
         }
         options = tail;
     }
+    let recipe = Path::new(folder).join(crate::FAMILIES);
+    if recipe
+        .try_exists()
+        .map_err(|e| format!("{}: {e}", recipe.display()))?
+    {
+        return Err(format!(
+            "Rename cannot update measure families. Edit {} and its callers together, then run check.",
+            recipe.display()
+        ));
+    }
     let mut model = Vec::new();
     read_folder(Path::new(folder), "tmdl", &mut model).map_err(|e| format!("{folder}: {e}"))?;
     if model.is_empty() {

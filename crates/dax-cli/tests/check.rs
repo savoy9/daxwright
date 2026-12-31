@@ -4,6 +4,68 @@ use std::process::Command;
 const LAB: &str = "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition";
 
 #[test]
+fn model_readers_share_variants_without_editing_sources_or_suggesting_template_fixes() {
+    use std::fs;
+    let root = tempfile::tempdir().unwrap();
+    let source = "table T\n\tmeasure Sales = 10\n\tmeasure Gap = [Sales] - [Sales PY]\n";
+    let recipe = r#"{"families":[{"name":"annual","bases":["Sales"],"variants":[
+    {"suffix":"PY","expression":"IFERROR(${base}, 0)"}
+]}]}"#;
+    let dir = root.path();
+    let tmdl = dir.join("T.tmdl");
+    let path = dir.join("measure-families.json");
+    fs::write(&tmdl, source).unwrap();
+    fs::write(&path, recipe).unwrap();
+    let run = |args: &[&str], code| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(dir)
+            .args(args)
+            .output()
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(code), "{json}");
+        json
+    };
+    let first = run(&["check", "."], 0);
+    assert_eq!(first, run(&["check", "."], 0));
+    run(&["check", ".", "--expression", "[Sales PY]"], 0);
+    let lint = run(&["lint", "."], 0);
+    let finding = &lint["diagnostics"][0];
+    assert_eq!(finding["code"], "iferror");
+    assert_eq!(finding["location"]["line"], 2);
+    assert!(finding["message"].as_str().unwrap().contains("[Sales]"));
+    assert!(finding["fix"].is_null());
+    let impact = run(&["impact", ".", "[Sales]"], 0);
+    let callers = impact["current"]["dependents"].as_array().unwrap();
+    assert!(callers.iter().any(|c| c["object"]["name"] == "Sales PY"));
+    assert!(callers.iter().any(|c| {
+        c["object"]["name"] == "Gap"
+            && c["references"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["target"]["name"] == "Sales PY")
+    }));
+    let refusal = run(&["rename", ".", "[Sales PY]", "Prior", "--write"], 2);
+    assert!(
+        refusal["reason"]
+            .as_str()
+            .unwrap()
+            .contains("measure-families.json")
+    );
+    assert_eq!(fs::read_to_string(&tmdl).unwrap(), source);
+    assert_eq!(fs::read_to_string(&path).unwrap(), recipe);
+    assert_eq!(fs::read_dir(dir).unwrap().count(), 2);
+    fs::write(&path, recipe.replace("\"Sales\"", "")).unwrap();
+    assert!(
+        run(&["check", "."], 2)["diagnostics"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Sales PY")
+    );
+}
+
+#[test]
 fn comparison_expressions_may_begin_with_line_comments() {
     let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
         .args([

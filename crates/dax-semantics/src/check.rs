@@ -583,14 +583,26 @@ impl Report {
                 continue;
             }
             active.insert(start);
-            let mut stack = vec![(start, self.edges[start].iter())];
-            while let Some((node, edges)) = stack.last_mut() {
+            let mut stack = vec![(start, self.edges[start].iter(), None::<&SourceSpan>)];
+            while let Some((node, edges, _)) = stack.last_mut() {
                 let Some((next, span)) = edges.next() else {
                     active.remove(*node);
                     stack.pop();
                     continue;
                 };
                 if active.contains(next) {
+                    // A hand-written edge can close a cycle introduced by a
+                    // variant. Prefer the generated edge within that cycle.
+                    let span = std::iter::once(span)
+                        .chain(
+                            stack
+                                .iter()
+                                .rev()
+                                .take_while(|(m, _, _)| *m != next)
+                                .filter_map(|(_, _, incoming)| *incoming),
+                        )
+                        .find(|s| matches!(s.source, Source::Model { .. }))
+                        .unwrap_or(span);
                     self.diagnostics.push(Diagnostic {
                         code: "circular-measure".into(),
                         severity: Severity::Error,
@@ -603,7 +615,7 @@ impl Report {
                     && let Some(outgoing) = self.edges.get(next)
                 {
                     active.insert(next);
-                    stack.push((next, outgoing.iter()));
+                    stack.push((next, outgoing.iter(), Some(span)));
                 }
             }
         }

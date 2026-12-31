@@ -1,6 +1,6 @@
 //! Both front ends decode their inputs before crossing this boundary. In
 //! particular, MCP strings can never select CLI flags, paths or stdin.
-use crate::load;
+use crate::execution_model;
 use dax_contract::{Budget, Cell, CommandResult, NodeId, Outcome};
 use dax_live::{Dax, Execution, Parameters, Runner};
 use dax_semantics::{Coverage, Input};
@@ -135,7 +135,7 @@ impl Operation<'_> {
                 return Ok(runner.finish(Err(reason)));
             }
         }
-        let edits = folder.map(load).transpose()?;
+        let edits = folder.map(execution_model).transpose()?;
         let edits = edits.as_ref();
         Ok(match self {
             Self::Check(input, parameters, strict) => {
