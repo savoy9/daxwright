@@ -1998,6 +1998,13 @@
             "type": "string"
           }
         },
+        "updateErrors": {
+          "description": "Incomplete version checks by public package ID.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
         "updates": {
           "description": "Newer public versions by package ID. Absent when not checked.",
           "type": [
@@ -2813,7 +2820,7 @@
           }
         },
         "functions": {
-          "description": "SHA-256 of each declaration with LF line endings.",
+          "description": "SHA-256 of each function's name, description, expression and metadata except lineageTag.",
           "type": "object",
           "additionalProperties": {
             "type": "string"

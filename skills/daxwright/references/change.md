@@ -3,7 +3,7 @@
 For shared functions or measure templates, check `library status` across models. Preview
 `library install` or `library update` with the trusted source and `--queries`.
 For DAX Lib use `daxlib:<id>@<exact-version>` and repeat with `--git <commit>`
-from the preview. Use `library status --check-updates` to look for newer releases.
+from a trusted preview. Use `library status --check-updates` to look for newer releases.
 Private `daxlibDependencies` need matching installed releases or explicit `--daxlib main`.
 Review local edits, `measureChanges`, callers and fixture results before `--write`. On exit 1,
 check `written`: existing diagnostics can remain after a write. Commit

@@ -68,34 +68,11 @@ pub(in crate::library) fn snapshot(revision: &str) -> Result<Source, String> {
     if revision != "main" && !revision.eq_ignore_ascii_case(&commit) {
         return Err("Fetched a different DAX Lib commit than requested.".into());
     }
-    let mut files = BTreeMap::new();
-    git::read_files(
-        repo.path(),
-        &commit,
-        |path, regular| {
-            let mut parts = path.splitn(5, '/');
-            Ok(regular
-                && parts.next() == Some("packages")
-                && matches!(
-                    parts.nth(3),
-                    Some(
-                        "manifest.daxlib"
-                            | "lib/functions.tmdl"
-                            | "LICENSE"
-                            | "LICENSE.md"
-                            | "LICENSE.txt"
-                            | "README.md"
-                    )
-                ))
-        },
-        |_, path, text| {
-            files.insert(path.to_owned(), text);
-        },
-    )?;
+    let blobs = git::regular_blobs(repo.path(), &commit)?;
     Ok(Source {
         location: URL.into(),
         commit: Some(commit),
-        files: Files::Git(files),
+        files: Files::Registry { repo, blobs },
     })
 }
 
@@ -186,6 +163,7 @@ pub(in crate::library) fn resolve(
 ) -> Result<(), String> {
     let mut pending = VecDeque::from(pins);
     let mut seen = BTreeMap::new();
+    let mut canonical = BTreeMap::new();
     while let Some((id, v)) = pending.pop_front() {
         version(&v)?;
         if let Some(previous) = seen.insert(id.to_ascii_lowercase(), v.clone()) {
@@ -204,40 +182,87 @@ pub(in crate::library) fn resolve(
             return Err(format!("{id} is both private and public."));
         }
         pending.extend(package.manifest.dependencies.clone());
+        canonical.insert(id.to_ascii_lowercase(), package.manifest.id.clone());
         packages.push(package);
+    }
+    for package in packages {
+        let pins = if package.release.is_some() {
+            &mut package.manifest.dependencies
+        } else {
+            &mut package.manifest.public
+        };
+        for (name, v) in std::mem::take(pins) {
+            let id = &canonical[&name.to_ascii_lowercase()];
+            if pins.insert(id.clone(), v).is_some() {
+                return Err(format!("Duplicate DAX Lib dependency {id}."));
+            }
+        }
     }
     Ok(())
 }
 
-pub(in crate::library) fn check(source: &Source, model: &mut Inventory) -> Result<(), String> {
-    let Files::Git(files) = &source.files else {
-        return Err("Missing DAX Lib snapshot.".into());
-    };
+pub(in crate::library) fn check(source: Result<&Source, &String>, model: &mut Inventory) {
     let mut updates = BTreeMap::new();
     for (id, package) in &model.libraries {
         if package.daxlib_sha256.is_none() {
             continue;
         }
-        let prefix = directory(id)?;
-        let current = version(&package.version)?;
+        let (Ok(source), Ok(prefix), Ok(current)) =
+            (source, directory(id), version(&package.version))
+        else {
+            model.update_errors.insert(
+                id.clone(),
+                source
+                    .err()
+                    .cloned()
+                    .unwrap_or_else(|| "Invalid locked DAX Lib ID or version.".into()),
+            );
+            continue;
+        };
+        let files = match &source.files {
+            Files::Git(files) | Files::Registry { blobs: files, .. } => files,
+            Files::Folder(_) => {
+                model
+                    .update_errors
+                    .insert(id.clone(), "Missing DAX Lib snapshot.".into());
+                continue;
+            }
+        };
         let mut latest = None;
-        for (path, text) in files {
+        for path in files.keys() {
             if let Some(v) = path
                 .strip_prefix(&prefix)
                 .and_then(|p| p.strip_suffix("/manifest.daxlib"))
             {
-                published(path, text, id, v)?;
-                let candidate = version(v)?;
+                let candidate = match version(v).and_then(|candidate| {
+                    published(path, &source.required(path)?, id, v)?;
+                    Ok(candidate)
+                }) {
+                    Ok(candidate) => candidate,
+                    Err(reason) => {
+                        model.update_errors.entry(id.clone()).or_insert(reason);
+                        continue;
+                    }
+                };
                 if latest.as_ref().is_none_or(|previous| candidate > *previous) {
                     latest = Some(candidate);
                 }
             }
         }
-        let latest = latest.ok_or_else(|| format!("No DAX Lib releases found for {id}."))?;
-        if latest > current {
-            updates.insert(id.clone(), latest.to_string());
+        match latest {
+            None => {
+                model
+                    .update_errors
+                    .entry(id.clone())
+                    .or_insert_with(|| format!("No DAX Lib releases found for {id}."));
+            }
+            Some(v) if v > current => {
+                updates.insert(id.clone(), v.to_string());
+            }
+            _ => {}
         }
     }
-    model.updates = Some(updates);
-    Ok(())
+    if !updates.is_empty() || model.update_errors.is_empty() {
+        model.updates = Some(updates);
+    }
 }

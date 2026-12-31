@@ -95,12 +95,28 @@ fn run(
                 .iter()
                 .any(|m| m.libraries.values().any(|p| p.daxlib_sha256.is_some()))
         {
-            let registry = snapshot("main")?;
-            for model in &mut report.models {
-                public::check(&registry, model)?;
-            }
+            let registry = snapshot("main");
             report.scope =
                 "Local inventory and newer DAX Lib versions (including prereleases).".into();
+            for model in &mut report.models {
+                public::check(registry.as_ref(), model);
+            }
+            if report.models.iter().any(|m| !m.update_errors.is_empty()) {
+                let mut reason =
+                    "Incomplete DAX Lib version checks. See updateErrors for affected libraries."
+                        .to_string();
+                if let Outcome::Degraded {
+                    reason: earlier, ..
+                } = &report.outcome
+                {
+                    reason.push(' ');
+                    reason.push_str(earlier);
+                }
+                report.outcome = Outcome::Degraded {
+                    reason,
+                    engine: None,
+                };
+            }
         }
         return Ok(report);
     }
@@ -198,22 +214,37 @@ fn run(
                 .join(", ")
         ));
     }
-    for &id in &together {
-        if !inventory.libraries.contains_key(id) {
-            return Err(format!("Cannot update {id}: not installed."));
-        }
-    }
     let source;
     let mut packages;
     if let Some(spec) = location.strip_prefix("daxlib:") {
-        if registry_revision.is_some() || !together.is_empty() {
-            return Err("--daxlib and --with are for private sources only.".into());
+        if registry_revision.is_some() {
+            return Err("--daxlib is for private sources only.".into());
         }
         let (id, version) = public::request(spec)?;
+        let mut pins = vec![(id.into(), version.into())];
+        for peer in together {
+            let spec = peer
+                .strip_prefix("daxlib:")
+                .ok_or("Expected --with daxlib:<id>@<version>.")?;
+            let (id, version) = public::request(spec)?;
+            if !inventory
+                .libraries
+                .iter()
+                .any(|(name, lib)| name.eq_ignore_ascii_case(id) && lib.daxlib_sha256.is_some())
+            {
+                return Err(format!("Cannot update {id}: not installed from DAX Lib."));
+            }
+            pins.push((id.into(), version.into()));
+        }
         source = snapshot(revision.unwrap_or("main"))?;
         packages = Vec::new();
-        public::resolve(&source, vec![(id.into(), version.into())], &mut packages)?;
+        public::resolve(&source, pins, &mut packages)?;
     } else {
+        for &id in &together {
+            if !inventory.libraries.contains_key(id) {
+                return Err(format!("Cannot update {id}: not installed."));
+            }
+        }
         source = Source::open(location, revision)?;
         packages = source.packages(&together)?;
         let pins = packages
@@ -226,15 +257,25 @@ fn run(
             }
             public::resolve(&snapshot(rev)?, pins, &mut packages)?;
         } else {
-            for (id, version) in pins {
-                if inventory
-                    .libraries
-                    .get(&id)
-                    .is_none_or(|p| p.daxlib_sha256.is_none() || p.version != version)
-                {
-                    return Err(format!(
-                        "Requires DAX Lib {id}@{version}. Install it first or pass --daxlib main or --daxlib <commit>."
-                    ));
+            for package in &mut packages {
+                for (id, version) in std::mem::take(&mut package.manifest.public) {
+                    let Some((name, _)) = inventory.libraries.iter().find(|(name, p)| {
+                        name.eq_ignore_ascii_case(&id)
+                            && p.daxlib_sha256.is_some()
+                            && p.version == version
+                    }) else {
+                        return Err(format!(
+                            "Requires DAX Lib {id}@{version}. Install it first or pass --daxlib main or --daxlib <commit>."
+                        ));
+                    };
+                    if package
+                        .manifest
+                        .public
+                        .insert(name.clone(), version)
+                        .is_some()
+                    {
+                        return Err(format!("Duplicate DAX Lib dependency {name}."));
+                    }
                 }
             }
         }

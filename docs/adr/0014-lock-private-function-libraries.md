@@ -8,6 +8,6 @@ Keep `daxwright.lock.json` in Git at the semantic model root, beside `definition
 
 ## Public releases
 
-Use the [documented publishing tree](https://docs.daxlib.org/contribute/) in `daxlib/daxlib`, not the site's undocumented HTTP endpoints. Read the whole dependency graph at one verified Git commit. The published `dependencies` array pins IDs and versions even though the 1.0.0 manifest schema omits it. Private manifests use a separate `daxlibDependencies` map so a missing bundled library never triggers a public lookup. Only the caller can opt into fetching.
+Use the [documented publishing tree](https://docs.daxlib.org/contribute/) in `daxlib/daxlib`, not the site's undocumented HTTP endpoints. Read the whole dependency graph at one Git commit. Git checks object integrity; a supplied commit must come from a trusted preview or lock because GitHub can serve fork commits too. The published `dependencies` array pins IDs and versions even though the 1.0.0 manifest schema omits it. Private manifests use a separate `daxlibDependencies` map so a missing bundled library never triggers a public lookup. Only the caller can opt into fetching.
 
 The [service license](https://docs.daxlib.org/terms/license) is not evidence of a package's license. Keep its own license file, manifest license or README License section, otherwise `unknown`. Lock a SHA-256 of the manifest, function file and license (each prefixed by its eight-byte big-endian byte length) separately from the installed declarations: deployed lineage tags belong to the model, not the release.

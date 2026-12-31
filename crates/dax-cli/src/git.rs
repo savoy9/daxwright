@@ -40,7 +40,7 @@ fn output(folder: &Path, args: &[&str]) -> Result<String, String> {
             String::from_utf8_lossy(&result.stderr).trim()
         ));
     }
-    String::from_utf8(result.stdout).map_err(|_| "Non-UTF-8 Git path.".into())
+    String::from_utf8(result.stdout).map_err(|_| "Non-UTF-8 Git output.".into())
 }
 
 pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
@@ -124,6 +124,33 @@ pub fn read_files(
     read_paths(folder, revision, &["."], select, visit)
 }
 
+pub fn regular_blobs(
+    folder: &Path,
+    commit: &str,
+) -> Result<std::collections::BTreeMap<String, String>, String> {
+    let tree = output(folder, &["ls-tree", "-rz", commit, "--", "."])?;
+    let mut blobs = std::collections::BTreeMap::new();
+    for entry in tree.split_terminator('\0') {
+        let (path, oid, regular) = tree_entry(entry)?;
+        if regular {
+            blobs.insert(path.to_owned(), oid.to_owned());
+        }
+    }
+    Ok(blobs)
+}
+
+pub fn blob_text(folder: &Path, oid: &str) -> Result<String, String> {
+    output(folder, &["cat-file", "blob", oid])
+}
+
+fn tree_entry(entry: &str) -> Result<(&str, &str, bool), String> {
+    let (header, path) = entry
+        .split_once('\t')
+        .ok_or("Unexpected git ls-tree output.")?;
+    let (mode, oid) = header.rsplit_once(' ').ok_or("Missing blob ID.")?;
+    Ok((path, oid, matches!(mode, "100644 blob" | "100755 blob")))
+}
+
 fn read_paths(
     folder: &Path,
     revision: &str,
@@ -138,11 +165,8 @@ fn read_paths(
     let tree = output(folder, &args)?;
     let mut blobs = Vec::new();
     for entry in tree.split_terminator('\0') {
-        let (header, path) = entry
-            .split_once('\t')
-            .ok_or("Unexpected git ls-tree output.")?;
-        let (mode, oid) = header.rsplit_once(' ').ok_or("Missing blob ID.")?;
-        if select(path, matches!(mode, "100644 blob" | "100755 blob"))? {
+        let (path, oid, regular) = tree_entry(entry)?;
+        if select(path, regular)? {
             // Match read_folder: files before subdirectories at every depth.
             let mut order: Vec<_> = path.split('/').map(|part| (true, part)).collect();
             order.last_mut().unwrap().0 = false;

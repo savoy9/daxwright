@@ -39,6 +39,9 @@ pub struct Inventory {
     /// Newer public versions by package ID. Absent when not checked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updates: Option<BTreeMap<String, String>>,
+    /// Incomplete version checks by public package ID.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub update_errors: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -56,7 +59,7 @@ pub struct Package {
         skip_serializing_if = "Option::is_none"
     )]
     pub daxlib_sha256: Option<String>,
-    /// SHA-256 of each declaration with LF line endings.
+    /// SHA-256 of each function's name, description, expression and metadata except lineageTag.
     pub functions: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub templates: BTreeMap<String, String>,

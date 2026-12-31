@@ -41,6 +41,10 @@ pub(super) struct Source {
 enum Files {
     Folder(PathBuf),
     Git(BTreeMap<String, String>),
+    Registry {
+        repo: tempfile::TempDir,
+        blobs: BTreeMap<String, String>,
+    },
 }
 
 fn valid_id(id: &str) -> bool {
@@ -152,6 +156,10 @@ impl Source {
         match &self.files {
             Files::Folder(root) => read_relative(root, name),
             Files::Git(files) => Ok(files.get(name).cloned()),
+            Files::Registry { repo, blobs } => blobs
+                .get(name)
+                .map(|oid| git::blob_text(repo.path(), oid).map_err(|e| format!("{name}: {e}")))
+                .transpose(),
         }
     }
 

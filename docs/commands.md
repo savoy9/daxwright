@@ -1156,7 +1156,8 @@ The lock records the source as supplied, resolved Git commit, version,
 dependencies, license text (`LICENSE`, `LICENSE.md` or `LICENSE.txt`, otherwise
 `unknown`) and fingerprints for each function and template. Review paths and licensing before
 sharing. `status` reads only local files. `edited` includes changes to
-descriptions, formatting and annotations, ignoring CRLF versus LF; `missing`
+descriptions, DAX and annotations, ignoring line endings, TMDL layout and
+model-owned function lineage tags. Updates preserve those tags. `missing`
 includes deleted or renamed declarations. Reconcile local changes with the
 library or restore them from version control before updating. There is
 no force overwrite. Functions require model compatibility level 1702;
@@ -1176,11 +1177,14 @@ daxwright library update .\a\definition daxlib:DaxLib.Sample@0.1.8 --queries .\a
 Choose an exact version. These previews use the same caller checks and model
 tests as private installs. Review the license, changes and tests before
 `--write`. To repeat a preview or install on another model, pass `--git`
-with the full `commit` from `proposed` or the lock. Git fetches the
+with the full `commit` from a trusted preview or lock. Git fetches the
 [published tree](https://github.com/daxlib/daxlib) without a checkout.
+Git checks object integrity, not whether a supplied commit is on `main`:
+GitHub can serve commits from forks. Don't use an untrusted SHA.
 No public scripts or test files run. Only `status --check-updates` contacts
 DAX Lib for inventory: `updates` maps IDs to newer versions, including
-prereleases. Plain `status` stays offline.
+prereleases. If a check fails, `degraded` preserves the inventory and any
+valid newer versions. See `updateErrors` by ID. Plain `status` stays offline.
 
 `install` can adopt matching declarations in `functions.tmdl` without
 rewriting them. The body, description, metadata and `DAXLIB_PackageId` and
@@ -1189,10 +1193,12 @@ first, then update. Updates retain deployed lineage tags. A changed release
 at the same version fails the lock's `daxlibSha256` check.
 
 To pin a public dependency in a private `manifest.daxlib`, add
-`"daxlibDependencies":{"DaxLib.Sample":"0.1.8"}`. Use the published ID's
-exact case. Install it first to work offline, or pass `--daxlib main` or
+`"daxlibDependencies":{"DaxLib.Sample":"0.1.8"}`. Install it first to work
+offline, or pass `--daxlib main` or
 `--daxlib <full-commit>` on the private install or update. All pins must
 agree, including [transitive public dependencies](adr/0014-lock-private-function-libraries.md).
+To update two public libraries sharing a pin, add `--with daxlib:<id>@<version>`
+for the second installed library on the public update.
 
 ### Share measure templates
 
