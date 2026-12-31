@@ -29,7 +29,18 @@ fn suggests_cases_by_suite_including_filters_and_external_queries() {
             .iter()
             .filter(|t| t.suite == PARTIAL && t.not_analysed.is_some())
             .count(),
-        4
+        6
+    );
+    let partial = tests.iter().find(|t| t.id == "partial").unwrap();
+    assert!(partial.direct);
+    assert_eq!(partial.references[0].target.name, "Total");
+    let broken = run(&[MODEL, "Orders[Amount]", "--suite", PARTIAL], 1);
+    assert!(
+        broken
+            .current
+            .suggested_tests
+            .iter()
+            .any(|t| t.id == "broken-filtered" && t.direct && t.not_analysed.is_some())
     );
     let column = run(&[MODEL, "Orders[Amount]", "--suite", SUITE], 0);
     assert!(
@@ -73,7 +84,7 @@ fn suggestions_keep_old_bindings_and_unanalysable_current_cases() {
             .iter()
             .all(|t| t.not_analysed.is_some())
     );
-    assert_eq!(report.current.suggested_tests.len(), 4);
+    assert_eq!(report.current.suggested_tests.len(), 6);
     let old = report.before.unwrap();
     assert!(
         old.suggested_tests

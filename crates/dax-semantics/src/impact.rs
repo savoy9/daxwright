@@ -222,6 +222,7 @@ impl<'a> ReferenceIndex<'a> {
         id: &str,
         query: Result<&str, String>,
         changed_file: Option<String>,
+        input_error: Option<String>,
     ) {
         let key = object("test", Some(suite), id);
         let not_analysed = match query {
@@ -239,7 +240,7 @@ impl<'a> ReferenceIndex<'a> {
                 id: id.into(),
                 direct: false,
                 references: Vec::new(),
-                not_analysed,
+                not_analysed: not_analysed.or(input_error),
                 changed_file,
             },
         );
@@ -265,6 +266,18 @@ impl<'a> ReferenceIndex<'a> {
                 TextSpan {
                     start: d.span.start as u32,
                     length: d.span.len() as u32,
+                },
+                &d.message,
+            ));
+        }
+        if body.expression.is_none()
+            && bindings.diagnostics.is_empty()
+            && let Some(d) = crate::check::query_error(bindings, text)
+        {
+            self.gaps.push(body.gap(
+                TextSpan {
+                    start: d.span.start,
+                    length: d.span.end - d.span.start,
                 },
                 &d.message,
             ));

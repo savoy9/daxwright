@@ -57,9 +57,9 @@ impl Shape {
         )
     }
 
-    fn alias(&mut self, name: String, id: NodeId) {
+    fn alias_parts(name: String) -> (Option<String>, String) {
         // DAX permits a qualified column name inside a string, e.g. "X[A]".
-        let (table, name) = if name.ends_with(']') {
+        if name.ends_with(']') {
             let tree = parse(&name, ParseOptions::default());
             let qualified = tree.references(&name).next().and_then(|r| {
                 if tree.diagnostics().len() != 0 {
@@ -70,7 +70,11 @@ impl Shape {
             qualified.unwrap_or((None, name))
         } else {
             (None, name)
-        };
+        }
+    }
+
+    fn alias(&mut self, name: String, id: NodeId) {
+        let (table, name) = Self::alias_parts(name);
         self.columns.push(Field {
             name,
             table,
@@ -98,10 +102,9 @@ impl Binder<'_> {
                     // necessarily the casing used at this reference.
                     return match self.projection(source)? {
                         Target::Column { table, name } => Some(format!("{table}[{name}]")),
-                        Target::QueryColumn(id)
-                            if self.string_literal(id) && field.table.is_none() =>
-                        {
-                            Some(format!("[{}]", self.value(id)))
+                        Target::QueryColumn(id) if self.string_literal(id) => {
+                            let (table, name) = Shape::alias_parts(self.value(id));
+                            Some(format!("{}[{name}]", table.as_deref().unwrap_or_default()))
                         }
                         _ => None,
                     };

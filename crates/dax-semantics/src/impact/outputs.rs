@@ -87,3 +87,27 @@ pub fn compare_outputs(
     }
     changes
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dax_model::Model;
+
+    #[test]
+    fn unnamed_projections_keep_qualified_aliases() {
+        let model = Model::default();
+        let mut index = ReferenceIndex::new(&model);
+        let shape = index
+            .add_query_with_outputs("page.dax", r#"EVALUATE SELECTCOLUMNS(ROW("X[A]", 1), [A])"#);
+        assert_eq!(shape.0, [Some(vec!["X[A]".to_owned()])]);
+    }
+
+    #[test]
+    fn bad_argument_count_cannot_establish_a_header() {
+        let model = Model::default();
+        let mut index = ReferenceIndex::new(&model);
+        let shape = index.add_query_with_outputs("page.dax", r#"EVALUATE ROW("New")"#);
+        assert_eq!(shape.0, [None]);
+        assert_eq!(index.gaps.len(), 1);
+    }
+}

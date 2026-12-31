@@ -184,6 +184,7 @@ impl ImpactSuite {
     ) {
         for (id, input) in &self.cases {
             let mut changed_file = None;
+            let mut measure_error = None;
             let query = input.clone().and_then(|s| {
                 let statement = if let Statement::QueryFile(path) = s {
                     let (text, changed) = read(&path)?;
@@ -192,13 +193,16 @@ impl ImpactSuite {
                 } else {
                     s
                 };
-                statement.prepare(load, false)
+                // A removed measure does not invalidate the evidence in its filters.
+                measure_error = statement.validate_measure(load, false).err();
+                statement.query()
             });
             index.add_test(
                 suite,
                 id,
                 query.as_deref().map_err(Clone::clone),
                 changed_file,
+                measure_error,
             );
         }
     }
@@ -280,7 +284,21 @@ fn validate_rows(columns: &[Column], rows: &[Vec<Value>]) -> Result<(), String> 
 }
 
 impl Statement {
-    fn prepare(self, load: &Load, visible_only: bool) -> Result<String, String> {
+    fn validate_measure(&self, load: &Load, visible_only: bool) -> Result<(), String> {
+        if let Self::Measure { name, .. } = self
+            && !matches!(reference(&load.model, name)?, Target::Measure(_))
+        {
+            return Err(if visible_only {
+                "Cannot verify the measure reference. It may be hidden from this caller."
+            } else {
+                "Expected a measure reference."
+            }
+            .into());
+        }
+        Ok(())
+    }
+
+    fn query(self) -> Result<String, String> {
         let query = match self {
             Self::Query(query) => query,
             Self::QueryFile(_) => {
@@ -289,14 +307,6 @@ impl Statement {
                 );
             }
             Self::Measure { name, filters } => {
-                if !matches!(reference(&load.model, &name)?, Target::Measure(_)) {
-                    return Err(if visible_only {
-                        "Cannot verify the measure reference. It may be hidden from this caller."
-                    } else {
-                        "Expected a measure reference."
-                    }
-                    .into());
-                }
                 let mut expr = name;
                 if !filters.is_empty() {
                     expr = format!("CALCULATE({expr}");
@@ -314,6 +324,12 @@ impl Statement {
         if plain.evaluations() != 1 {
             return Err("Each case needs exactly one EVALUATE.".into());
         }
+        Ok(query)
+    }
+
+    fn prepare(self, load: &Load, visible_only: bool) -> Result<String, String> {
+        self.validate_measure(load, visible_only)?;
+        let query = self.query()?;
         let checked = check_with_visibility(load, Input::Query(&query), visible_only);
         if let Some(d) = checked
             .diagnostics
