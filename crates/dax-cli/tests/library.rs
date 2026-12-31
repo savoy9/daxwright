@@ -465,6 +465,31 @@ fn private_dependencies_preserve_metadata_and_track_drift_across_models() {
 }
 
 #[test]
+fn private_updates_keep_lineage_added_on_save_and_ignore_tmdl_layout() {
+    let dir = setup();
+    let root = dir.path();
+    run(root, &["install", "b", "pkg", "--write"], 0);
+    let saved = V1.replace(" = (x)", "\n\texpression =\n\t\t\t(x)").replace(
+        "\n\tannotation DAXLIB_PackageId",
+        "\n\tlineageTag: deployed\n\n\tannotation DAXLIB_PackageId",
+    );
+    write(root, "b/functions.tmdl", &saved);
+    assert_eq!(
+        run(root, &["status", "b"], 0)["models"][0]["edited"],
+        json!([])
+    );
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double' = (x) => x * 3\n",
+    );
+    run(root, &["update", "b", "pkg", "--write"], 0);
+    let text = fs::read_to_string(root.join("b/functions.tmdl")).unwrap();
+    assert!(text.contains("lineageTag: deployed"));
+    assert!(text.contains("x * 3"));
+}
+
+#[test]
 fn required_argument_and_removal_block_the_write_but_a_default_is_safe() {
     let dir = setup();
     let root = dir.path();

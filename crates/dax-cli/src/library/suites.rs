@@ -94,7 +94,7 @@ impl Options {
             self.execute(&db, folder, candidate, catalog, &data)
                 .map(Some)
         };
-        for package in packages {
+        for package in packages.iter().filter(|p| p.release.is_none()) {
             record(
                 format!("library:{}", package.manifest.id),
                 standard(&|path| snapshot(Input::Library(format!("{}{path}", package.prefix)))),

@@ -45,8 +45,8 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [
        daxwright impact <TMDL folder|model.bim|model.vpax> (<object> | --against <older model> | --git <revision>) [--stats <file.vpax>] [--max-growth-bytes <N>] [--reports <folder>]... [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
        daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
        daxwright generate <TMDL folder> --output <stage> [--write | --check]
-       daxwright library status <TMDL folder>...
-       daxwright library install|update <TMDL folder> <source> [--git <revision>] [--with <id>]... [--queries <folder>]... [--suite <suite.json> --fixtures <fixtures.json>]... [--semantics import|directlake] [--max-queries <n>] [--write]
+       daxwright library status <TMDL folder>... [--check-updates]
+       daxwright library install|update <TMDL folder> <source|daxlib:id@version> [--git <revision>] [--daxlib <main|commit>] [--with <id>]... [--queries <folder>]... [--suite <suite.json> --fixtures <fixtures.json>]... [--semantics import|directlake] [--max-queries <n>] [--write]
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--project] [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--clear-cache] [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
@@ -142,7 +142,7 @@ fn help(args: &[String]) -> bool {
             "\nPreview an offline rename of [Measure], Table[Column], table:Name or function:Name. Supply the new name without quotes or brackets. --write applies the checked edits. Suites are searched, not edited."
         ),
         "library" => println!(
-            "\nPreview a private library of functions or measure templates from a folder, a local Git revision or an HTTPS Git URL. Runs tests/suite.json with tests/fixtures.json for each package and model on DuckDB. --write applies checked changes to files only."
+            "\nPreview functions from daxlib:id@version or private functions and measure templates from a folder or Git. --daxlib opts into fetching private libraries' public dependencies. Runs private and model tests/suite.json with tests/fixtures.json on DuckDB. --write applies checked changes to files only."
         ),
         "generate" => println!(
             "\nPreview a standalone definition with measure families. Choose a separate, dedicated output folder. --write stages the files; --check refuses stale output without writing."

@@ -1,4 +1,4 @@
-//! Preview a private library against the candidate model. Only the last step
+//! Preview a library against the candidate model. Only the last step
 //! writes, and no source or target is inferred from the model's lock file.
 mod model;
 mod source;
@@ -16,13 +16,13 @@ use dax_semantics::{
     impact::{ReferenceIndex, changes, select},
 };
 use model::ModelFiles;
-use source::Source;
+use source::{Source, public};
 use std::{collections::HashMap, path::Path, process::ExitCode};
 
-const USAGE: &str = "Expected library status <TMDL folder>... or library install|update <TMDL folder> <source> [--git <revision>] [--with <id>]... [--queries <folder>]... [--suite <suite.json> --fixtures <fixtures.json>]... [--semantics import|directlake] [--max-queries <n>] [--write]";
+const USAGE: &str = "Expected library status <TMDL folder>... [--check-updates] or library install|update <TMDL folder> <source|daxlib:id@version> [--git <revision>] [--daxlib <main|commit>] [--with <id>]... [--queries <folder>]... [--suite <suite.json> --fixtures <fixtures.json>]... [--semantics import|directlake] [--max-queries <n>] [--write]";
 
 pub fn command(args: &[String]) -> ExitCode {
-    match run(args) {
+    match run(args, public::snapshot) {
         Ok(report) => {
             println!("{}", serde_json::to_string(&report).unwrap());
             report.outcome.exit_code().into()
@@ -34,7 +34,10 @@ pub fn command(args: &[String]) -> ExitCode {
     }
 }
 
-fn run(args: &[String]) -> Result<LibraryReport, String> {
+fn run(
+    args: &[String],
+    snapshot: impl Fn(&str) -> Result<Source, String>,
+) -> Result<LibraryReport, String> {
     let [action, rest @ ..] = args else {
         return Err(USAGE.into());
     };
@@ -51,8 +54,17 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
         tests: Default::default(),
         scope: "Local inventory only. Sources were not contacted.".into(),
     };
-    if action == "status" && !rest.is_empty() && rest.iter().all(|a| !a.starts_with("--")) {
-        for folder in rest {
+    if action == "status" {
+        let check = rest.iter().filter(|a| *a == "--check-updates").count();
+        if rest.len() == check
+            || check > 1
+            || rest
+                .iter()
+                .any(|a| a.starts_with("--") && a != "--check-updates")
+        {
+            return Err(USAGE.into());
+        }
+        for folder in rest.iter().filter(|a| *a != "--check-updates") {
             let inventory = ModelFiles::open(Path::new(folder))?.inventory()?;
             if inventory
                 .compatibility_level
@@ -77,6 +89,35 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
             }
             report.models.push(inventory);
         }
+        if check == 1
+            && report
+                .models
+                .iter()
+                .any(|m| m.libraries.values().any(|p| p.daxlib_sha256.is_some()))
+        {
+            let registry = snapshot("main");
+            report.scope =
+                "Local inventory and newer DAX Lib versions (including prereleases).".into();
+            for model in &mut report.models {
+                public::check(registry.as_ref(), model);
+            }
+            if report.models.iter().any(|m| !m.update_errors.is_empty()) {
+                let mut reason =
+                    "Incomplete DAX Lib version checks. See updateErrors for affected libraries."
+                        .to_string();
+                if let Outcome::Degraded {
+                    reason: earlier, ..
+                } = &report.outcome
+                {
+                    reason.push(' ');
+                    reason.push_str(earlier);
+                }
+                report.outcome = Outcome::Degraded {
+                    reason,
+                    engine: None,
+                };
+            }
+        }
         return Ok(report);
     }
     let [folder, location, options @ ..] = rest else {
@@ -90,6 +131,7 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
     }
     let mut args = options;
     let mut revision = None;
+    let mut registry_revision = None;
     let mut write = false;
     let mut queries = Vec::new();
     let mut extra = Vec::new();
@@ -103,6 +145,12 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
             }
             ("--git", [rev, tail @ ..]) if revision.is_none() && !rev.starts_with("--") => {
                 revision = Some(rev.as_str());
+                tail
+            }
+            ("--daxlib", [rev, tail @ ..])
+                if registry_revision.is_none() && !rev.starts_with("--") =>
+            {
+                registry_revision = Some(rev.as_str());
                 tail
             }
             ("--with", [id, tail @ ..]) if action == "update" && !id.starts_with("--") => {
@@ -166,13 +214,72 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
                 .join(", ")
         ));
     }
-    let source = Source::open(location, revision)?;
-    for &id in &together {
-        if !inventory.libraries.contains_key(id) {
-            return Err(format!("Cannot update {id}: not installed."));
+    let source;
+    let mut packages;
+    if let Some(spec) = location.strip_prefix("daxlib:") {
+        if registry_revision.is_some() {
+            return Err("--daxlib is for private sources only.".into());
+        }
+        let (id, version) = public::request(spec)?;
+        let mut pins = vec![(id.into(), version.into())];
+        for peer in together {
+            let spec = peer
+                .strip_prefix("daxlib:")
+                .ok_or("Expected --with daxlib:<id>@<version>.")?;
+            let (id, version) = public::request(spec)?;
+            if !inventory
+                .libraries
+                .iter()
+                .any(|(name, lib)| name.eq_ignore_ascii_case(id) && lib.daxlib_sha256.is_some())
+            {
+                return Err(format!("Cannot update {id}: not installed from DAX Lib."));
+            }
+            pins.push((id.into(), version.into()));
+        }
+        source = snapshot(revision.unwrap_or("main"))?;
+        packages = Vec::new();
+        public::resolve(&source, pins, &mut packages)?;
+    } else {
+        for &id in &together {
+            if !inventory.libraries.contains_key(id) {
+                return Err(format!("Cannot update {id}: not installed."));
+            }
+        }
+        source = Source::open(location, revision)?;
+        packages = source.packages(&together)?;
+        let pins = packages
+            .iter()
+            .flat_map(|p| p.manifest.public.clone())
+            .collect::<Vec<_>>();
+        if let Some(rev) = registry_revision {
+            if pins.is_empty() {
+                return Err("No daxlibDependencies in this private library.".into());
+            }
+            public::resolve(&snapshot(rev)?, pins, &mut packages)?;
+        } else {
+            for package in &mut packages {
+                for (id, version) in std::mem::take(&mut package.manifest.public) {
+                    let Some((name, _)) = inventory.libraries.iter().find(|(name, p)| {
+                        name.eq_ignore_ascii_case(&id)
+                            && p.daxlib_sha256.is_some()
+                            && p.version == version
+                    }) else {
+                        return Err(format!(
+                            "Requires DAX Lib {id}@{version}. Install it first or pass --daxlib main or --daxlib <commit>."
+                        ));
+                    };
+                    if package
+                        .manifest
+                        .public
+                        .insert(name.clone(), version)
+                        .is_some()
+                    {
+                        return Err(format!("Duplicate DAX Lib dependency {name}."));
+                    }
+                }
+            }
         }
     }
-    let packages = source.packages(&together)?;
     if inventory
         .compatibility_level
         .is_none_or(|level| level < 1702)

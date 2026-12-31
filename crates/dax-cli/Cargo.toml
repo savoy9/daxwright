@@ -32,6 +32,7 @@ dax-tmdl = { path = "../dax-tmdl" }
 lsp-server = "0.10"
 percent-encoding = "2"
 schemars = "1"
+semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
 serde_yaml_ng = "0.10"

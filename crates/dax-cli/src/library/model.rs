@@ -1,4 +1,4 @@
-use super::source::{Package, Source, read_relative};
+use super::source::{Package, Source, public, read_relative};
 use crate::{FAMILIES, TEMPLATES, read_folder, replace};
 use dax_contract::library::{FunctionChange, Inventory, Package as Locked};
 use dax_model::{Load, load_tmdl};
@@ -47,6 +47,48 @@ fn read(folder: &Path) -> Result<Files, String> {
 
 fn hash(text: &str) -> String {
     format!("{:x}", Sha256::digest(text.replace("\r\n", "\n")))
+}
+
+// TOM can add lineage and reformat TMDL around the same expression on save.
+// Keep DAX whitespace, descriptions and metadata in the edit check.
+fn function_hash(text: &str) -> String {
+    let tree = dax_tmdl::parse(text);
+    match tree.nodes.as_slice() {
+        [node] if !tree.has_errors() => node_hash(node),
+        _ => hash(text),
+    }
+}
+
+fn node_hash(node: &dax_tmdl::Node<'_>) -> String {
+    let mut expression = node.expression();
+    let mut metadata = Vec::new();
+    for child in &node.children {
+        if node.is("function") {
+            if child.is("lineageTag") {
+                continue;
+            }
+            if child.is("expression")
+                && expression.is_none()
+                && child.children.is_empty()
+                && let Some(body) = child.expression()
+            {
+                expression = Some(body);
+                continue;
+            }
+        }
+        metadata.push(node_hash(child));
+    }
+    metadata.sort();
+    let fields = (
+        node.keyword().to_ascii_lowercase(),
+        node.is_ref(),
+        node.header.name.map(|n| dax_tmdl::split_path(n.text)),
+        node.description(),
+        node.value(),
+        expression.map(|e| e.text().trim().replace("\r\n", "\n")),
+        metadata,
+    );
+    hash(&serde_json::to_string(&fields).unwrap())
 }
 
 pub(super) fn definitions(text: Option<&str>) -> Result<BTreeMap<String, &str>, String> {
@@ -172,7 +214,7 @@ impl<'a> ModelFiles<'a> {
                 }
                 match spans.get(name) {
                     None => missing.push(name.clone()),
-                    Some(range) if hash(&text[range.clone()]) != *digest => {
+                    Some(range) if function_hash(&text[range.clone()]) != *digest => {
                         edited.push(name.clone())
                     }
                     Some(_) => {}
@@ -226,6 +268,8 @@ impl<'a> ModelFiles<'a> {
             missing,
             lock_present: self.lock.is_some(),
             untracked: untracked.into_iter().collect(),
+            updates: None,
+            update_errors: BTreeMap::new(),
         })
     }
 
@@ -296,6 +340,10 @@ impl<'a> ModelFiles<'a> {
         let mut names = BTreeSet::new();
         let text = self.functions.as_deref().unwrap_or_default();
         let current = declarations(text, false)?;
+        let by_name: BTreeMap<_, _> = current
+            .iter()
+            .map(|(name, range)| (name.to_lowercase(), range))
+            .collect();
         let eol = if text.contains("\r\n")
             || (text.is_empty() && self.files.iter().any(|(_, t)| t.contains("\r\n")))
         {
@@ -321,7 +369,9 @@ impl<'a> ModelFiles<'a> {
                 ));
             }
             let mut entry = Locked {
-                source: if package.prefix.is_empty() {
+                source: if package.release.is_some() {
+                    public::URL.into()
+                } else if package.prefix.is_empty() {
                     source.location.clone()
                 } else {
                     format!(
@@ -330,14 +380,31 @@ impl<'a> ModelFiles<'a> {
                         package.prefix.trim_end_matches('/')
                     )
                 },
-                commit: source.commit.clone(),
+                commit: package
+                    .release
+                    .as_ref()
+                    .map(|r| r.commit.clone())
+                    .or_else(|| source.commit.clone()),
+                daxlib_sha256: package.release.as_ref().map(|r| r.digest.clone()),
                 version: package.manifest.version.clone(),
                 dependencies: package.manifest.dependencies.clone(),
                 license: package.license.clone().unwrap_or_else(|| "unknown".into()),
                 functions: BTreeMap::new(),
                 templates: BTreeMap::new(),
             };
+            entry.dependencies.extend(package.manifest.public.clone());
             if let Some(old) = installed.libraries.get(id) {
+                if old.daxlib_sha256.is_some() != entry.daxlib_sha256.is_some() {
+                    return Err(format!(
+                        "Cannot switch {id} between private and DAX Lib sources."
+                    ));
+                }
+                if old.version == entry.version && old.daxlib_sha256 != entry.daxlib_sha256 {
+                    return Err(format!(
+                        "DAX Lib {id}@{} differs from its locked fingerprint. Retry with the locked commit.",
+                        entry.version
+                    ));
+                }
                 for name in old.templates.keys() {
                     templates.remove(name);
                 }
@@ -355,7 +422,38 @@ impl<'a> ModelFiles<'a> {
                 entry.templates.insert(name.clone(), hash(body));
                 templates.insert(name.clone(), body.as_str());
             }
-            for (name, range) in declarations(&package.functions, true)? {
+            let declarations = declarations(&package.functions, true)?;
+            if package.release.is_some() {
+                let incoming_names: BTreeSet<_> = declarations
+                    .keys()
+                    .map(|name| name.to_lowercase())
+                    .collect();
+                for (path, file) in &self.files {
+                    for node in dax_tmdl::parse(file).nodes {
+                        if node.is("function")
+                            && !node.is_ref()
+                            && let Some(name) = node.name()
+                            && !owners.contains_key(&name.to_lowercase())
+                        {
+                            if incoming_names.contains(&name.to_lowercase()) {
+                                if Path::new(path) != self.folder.join(FUNCTIONS) {
+                                    return Err(format!(
+                                        "Cannot adopt {name}: a declaration outside {FUNCTIONS} exists in {path}."
+                                    ));
+                                }
+                            } else if annotation(&node, "DAXLIB_PackageId")
+                                .is_some_and(|s| s.eq_ignore_ascii_case(id))
+                            {
+                                return Err(format!(
+                                    "Untracked {name} claims {id} but is not in version {}. Reconcile the installed package first.",
+                                    entry.version
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            for (name, range) in declarations {
                 let key = name.to_lowercase();
                 if dax_semantics::lookup(&name).is_some() {
                     return Err(format!("{name} would shadow a built-in function."));
@@ -363,9 +461,22 @@ impl<'a> ModelFiles<'a> {
                 if !names.insert(key.clone()) {
                     return Err(format!("Two incoming libraries define {name}."));
                 }
-                match owners.get(&key) {
+                let mut body = package.functions[range]
+                    .replace("\r\n", "\n")
+                    .replace('\n', eol);
+                let owner = owners.get(&key);
+                let existing = if owner.is_some() {
+                    by_name.get(&key).copied()
+                } else {
+                    current.get(&name)
+                }
+                .map(|r| &text[r.clone()]);
+                match owner {
                     Some(owner) if *owner != id => {
                         return Err(format!("{name} belongs to {owner}, not {id}."));
+                    }
+                    None if package.release.is_some() && existing.is_some() => {
+                        managed.insert(name.clone());
                     }
                     None if original
                         .model
@@ -377,17 +488,38 @@ impl<'a> ModelFiles<'a> {
                     }
                     _ => {}
                 }
-                let body = package.functions[range]
-                    .replace("\r\n", "\n")
-                    .replace('\n', eol);
-                entry.functions.insert(name.clone(), hash(&body));
+                let digest = function_hash(&body);
+                let unchanged = existing.is_some_and(|text| function_hash(text) == digest);
+                if package.release.is_some() {
+                    let same = installed
+                        .libraries
+                        .get(id)
+                        .is_some_and(|old| old.version == entry.version);
+                    verify_annotations(&name, id, &entry.version, &body)?;
+                    if existing.is_some() && (owner.is_none() || same) && !unchanged {
+                        return Err(format!(
+                            "Cannot adopt {name}: its declaration or DAX Lib annotations differ from {id}@{}. Reconcile it first.",
+                            entry.version
+                        ));
+                    }
+                }
+                if let Some(existing) = existing {
+                    if unchanged {
+                        body = existing.into();
+                    } else {
+                        body = preserve_lineage(existing, &body, eol)?;
+                    }
+                }
+                entry.functions.insert(name.clone(), digest);
                 incoming.insert(name, body);
             }
             if entry.functions.is_empty() && entry.templates.is_empty() {
                 return Err(format!("No functions or templates in {id}."));
             }
             if let Some(old) = installed.libraries.get(id) {
-                if id != root && !update {
+                if (id != root && !update)
+                    || (package.release.is_some() && old.version == entry.version)
+                {
                     if old.version != entry.version
                         || old.functions != entry.functions
                         || old.templates != entry.templates
@@ -459,7 +591,7 @@ impl<'a> ModelFiles<'a> {
             for (name, digest) in &package.functions {
                 if result
                     .get(name)
-                    .is_none_or(|range| hash(&functions[range.clone()]) != *digest)
+                    .is_none_or(|range| function_hash(&functions[range.clone()]) != *digest)
                 {
                     return Err(format!(
                         "Cannot preserve the declaration of {name} in {FUNCTIONS}."
@@ -527,6 +659,61 @@ impl<'a> ModelFiles<'a> {
         }
         Ok(!changed.is_empty())
     }
+}
+
+fn annotation(node: &dax_tmdl::Node<'_>, key: &str) -> Option<String> {
+    let mut matches = node
+        .children
+        .iter()
+        .filter(|c| c.is("annotation") && c.name().is_some_and(|n| n.eq_ignore_ascii_case(key)));
+    let value = matches.next()?.expression()?;
+    matches
+        .next()
+        .is_none()
+        .then(|| value.text().trim().to_owned())
+}
+
+fn verify_annotations(name: &str, id: &str, version: &str, body: &str) -> Result<(), String> {
+    let tree = dax_tmdl::parse(body);
+    let [published] = tree.nodes.as_slice() else {
+        return Err(format!("Invalid DAX Lib declaration of {name}."));
+    };
+    if !annotation(published, "DAXLIB_PackageId")
+        .is_some_and(|value| value.eq_ignore_ascii_case(id))
+        || annotation(published, "DAXLIB_PackageVersion").as_deref() != Some(version)
+    {
+        return Err(format!(
+            "{name}: expected DAX Lib annotations for {id}@{version}."
+        ));
+    }
+    Ok(())
+}
+
+fn preserve_lineage(existing: &str, body: &str, eol: &str) -> Result<String, String> {
+    let tree = dax_tmdl::parse(body);
+    let local = dax_tmdl::parse(existing);
+    let ([deployed], [published]) = (local.nodes.as_slice(), tree.nodes.as_slice()) else {
+        return Err("Cannot compare installed and incoming function declarations.".into());
+    };
+    let Some(tag) = deployed.child("lineageTag") else {
+        return Ok(body.into());
+    };
+    let mut result = body.to_owned();
+    if let Some(old) = published.child("lineageTag") {
+        result.replace_range(
+            old.line.span.start..old.line.span.end,
+            &format!("{}{}", old.line.indentation(), tag.line.content()),
+        );
+    } else if let Some(child) = published.children.first() {
+        let first = &child.line;
+        result.insert_str(
+            first.span.start,
+            &format!("{}{}{eol}", first.indentation(), tag.line.content()),
+        );
+    } else {
+        result.push_str(&format!("{eol}\t{}", tag.line.content()));
+    }
+    Ok(result)
 }
 
 pub(super) struct Plan {
