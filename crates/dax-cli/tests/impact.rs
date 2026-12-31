@@ -6,6 +6,136 @@ const MODEL: &str = "tests/impact/model";
 const SUITE: &str = "tests/impact/suite.json";
 const PARTIAL: &str = "tests/impact/partial.json";
 
+fn vpax(root: &Path, name: &str, bim: Option<&str>, tables: serde_json::Value) -> String {
+    use std::io::Write;
+    use zip::{ZipWriter, write::SimpleFileOptions};
+    let path = root.join(format!("{name}.vpax"));
+    let mut zip = ZipWriter::new(fs::File::create(&path).unwrap());
+    zip.start_file("DaxModel.json", SimpleFileOptions::default())
+        .unwrap();
+    write!(
+        zip,
+        r#"{{"ExtractionDate":"2026-01-01","Tables":{tables}}}"#
+    )
+    .unwrap();
+    if let Some(bim) = bim {
+        zip.start_file("Model.bim", SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(bim.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+    path.to_str().unwrap().into()
+}
+
+#[test]
+#[ignore = "run python fixtures/fetch.py first"]
+fn public_export_excludes_internal_row_numbers_from_storage() {
+    let path = "../../fixtures/vpax-corpus/Contoso.vpax";
+    let report = run(&[path, "Currency[CurrencyKey]"], 0);
+    let sizes = report.current.sizes.unwrap();
+    assert_eq!(
+        sizes.exported_at.as_deref(),
+        Some("2023-03-28T13:41:48.9489073Z")
+    );
+    assert!(
+        sizes
+            .objects
+            .iter()
+            .any(|s| s.object.name == "CurrencyKey" && s.bytes == Some(1832))
+    );
+    assert!(
+        sizes
+            .objects
+            .iter()
+            .any(|s| s.object.name == "Currency" && s.bytes == Some(38256))
+    );
+    run(&[path, "--against", path, "--max-growth-bytes", "0"], 0);
+}
+
+#[test]
+fn growth_checks_all_objects_even_when_no_definitions_changed() {
+    let root = tempfile::tempdir().unwrap();
+    let bim = r#"{"model":{"tables":[{"name":"Sales","columns":[{"name":"A"},{"name":"B"}]}]}}"#;
+    let export = |name, size: Option<u64>| {
+        vpax(
+            root.path(),
+            name,
+            Some(bim),
+            serde_json::json!([
+                {"TableName":"Sales","Columns":[{"ColumnName":"A","TotalSize":size},{"ColumnName":"B","TotalSize":2}]}
+            ]),
+        )
+    };
+    let old = export("old", Some(0));
+    let new = export("new", Some(12));
+    let args = [new.as_str(), "--against", &old, "--max-growth-bytes", "11"];
+    let report = run(&args, 1);
+    assert!(report.changes.is_empty());
+    let check = report.growth.unwrap();
+    assert!(check.unknown.is_empty());
+    assert_eq!(check.exceeded.len(), 3);
+    for name in ["A", "Sales", "model"] {
+        assert!(
+            check
+                .exceeded
+                .iter()
+                .any(|s| s.object.name == name && s.growth_bytes == 12)
+        );
+    }
+    let summary = output(&[&args[..], &["--format", "summary"]].concat(), 1);
+    assert!(
+        summary.contains("'Sales'[A]")
+            && summary.contains("+12 bytes")
+            && !summary.contains("Incomplete analysis")
+    );
+    run(&[&new, "--against", &old, "--max-growth-bytes", "12"], 0);
+    run(&[&old, "--against", &new, "--max-growth-bytes", "0"], 0);
+    for size in [None, Some(u64::MAX)] {
+        let partial = export("partial", size);
+        let result = run(
+            &[&new, "--against", &partial, "--max-growth-bytes", "12"],
+            1,
+        );
+        let check = result.growth.unwrap();
+        assert_eq!(check.unknown.len(), if size.is_none() { 3 } else { 2 });
+        assert!(check.exceeded.is_empty());
+    }
+    output(&[MODEL, "--against", &old, "--max-growth-bytes", "1"], 2);
+}
+
+#[test]
+fn sidecar_stats_keep_the_tmdl_graph_and_unknown_sizes() {
+    let root = tempfile::tempdir().unwrap();
+    let file = vpax(
+        root.path(),
+        "stats",
+        None,
+        serde_json::json!([
+            {"TableName":"orders","Columns":[{"ColumnName":"AMOUNT","TotalSize":0},
+                {"ColumnName":"Adjusted","TotalSize":32}]}
+        ]),
+    );
+    let args = [MODEL, "Orders[Amount]", "--stats", &file];
+    let report = run(&args, 0);
+    let sizes = report.current.sizes.unwrap();
+    assert_eq!(sizes.exported_at.as_deref(), Some("2026-01-01"));
+    let bytes = |name| {
+        sizes
+            .objects
+            .iter()
+            .find(|s| s.object.name == name)
+            .unwrap()
+            .bytes
+    };
+    assert_eq!(bytes("Amount"), Some(0));
+    assert_eq!(bytes("Adjusted"), Some(32));
+    assert_eq!(bytes("Orders"), None);
+    let summary = output(&[&args[..], &["--format", "summary"]].concat(), 0);
+    for expected in ["2026-01-01", "0 bytes", "32 bytes", "unknown"] {
+        assert!(summary.contains(expected), "{summary}");
+    }
+}
+
 #[test]
 fn bim_relationship_evidence_identifies_the_endpoint_without_file_offsets() {
     let root = tempfile::tempdir().unwrap();

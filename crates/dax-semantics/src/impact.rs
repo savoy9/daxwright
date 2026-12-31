@@ -16,6 +16,8 @@ mod changes;
 pub use changes::changes;
 mod outputs;
 pub use outputs::{QueryShape, compare_outputs};
+mod storage;
+pub use storage::{growth, sizes};
 
 fn object(kind: &str, table: Option<&str>, name: &str) -> Object {
     Object {
@@ -611,10 +613,17 @@ impl<'a> ReferenceIndex<'a> {
                 }
             }
         }
+        let dependents: Vec<_> = found.into_values().collect();
+        let sizes = self
+            .model
+            .vpax
+            .as_ref()
+            .map(|export| sizes(self.model, export, roots, &dependents));
         Analysis {
-            dependents: found.into_values().collect(),
+            dependents,
             not_analysed: self.gaps.clone(),
             suggested_tests,
+            sizes,
         }
     }
 

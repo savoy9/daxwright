@@ -86,6 +86,24 @@ pub(super) fn side(out: &mut String, label: &str, analysis: &Analysis, index: &R
         )
         .unwrap();
     }
+    if let Some(sizes) = &analysis.sizes {
+        let date = code(sizes.exported_at.as_deref().unwrap_or("unknown date"));
+        writeln!(
+            out,
+            "- VPAX column storage ({date}): {}",
+            list(
+                sizes.objects.len(),
+                sizes.objects.iter().map(|item| {
+                    let bytes = item
+                        .bytes
+                        .map_or_else(|| "unknown".into(), |n| format!("{n} bytes"));
+                    format!("{}: {bytes}", object(&item.object))
+                }),
+                LIMIT
+            )
+        )
+        .unwrap();
+    }
     let mut reasons = BTreeMap::new();
     let mut expressions = 0;
     for gaps in index.expression_gaps() {
@@ -171,10 +189,88 @@ pub(super) fn render(report: &ImpactReport, sides: &str) -> String {
         None => format!("model comparison ({} changes)", report.changes.len()),
     };
     let mut out = format!("### Impact: {target}\n");
-    if matches!(report.outcome, Outcome::Degraded { .. }) {
+    if let Some(check) = &report.growth {
+        writeln!(
+            out,
+            "\n**VPAX growth limit: {} bytes** ({} over limit, {} unknown)\n",
+            check.limit_bytes,
+            check.exceeded.len(),
+            check.unknown.len()
+        )
+        .unwrap();
+        for item in check.exceeded.iter().take(LIMIT) {
+            writeln!(
+                out,
+                "- {}: +{} bytes ({} to {})",
+                object(&item.object),
+                item.growth_bytes,
+                item.before_bytes,
+                item.current_bytes
+            )
+            .unwrap();
+        }
+        if check.exceeded.len() > LIMIT {
+            writeln!(out, "- {} more over limit", check.exceeded.len() - LIMIT).unwrap();
+        }
+        if !check.unknown.is_empty() {
+            writeln!(
+                out,
+                "- Incomplete sizes: {}",
+                list(check.unknown.len(), check.unknown.iter().map(object), LIMIT)
+            )
+            .unwrap();
+        }
+    }
+    if super::has_gaps(
+        &report.current,
+        report.before.as_ref(),
+        &report.query_outputs,
+        &report.reports,
+    ) {
         out.push_str("\n**Incomplete analysis. These results are a minimum.**\n");
     }
     out.push_str(sides);
+    for search in &report.reports {
+        writeln!(
+            out,
+            "\n**PBIR {}:** {} files read, {} references, {} gaps\n",
+            code(&search.path),
+            search.files,
+            search.references.len(),
+            search.not_analysed.len()
+        )
+        .unwrap();
+        for hit in search.references.iter().take(LIMIT) {
+            write!(out, "- {}", object(&hit.target)).unwrap();
+            for (label, value) in [
+                ("page", &hit.page),
+                ("visual", &hit.visual),
+                ("report measure", &hit.report_measure),
+            ] {
+                if let Some(value) = value {
+                    write!(out, ", {label} {}", code(value)).unwrap();
+                }
+            }
+            writeln!(out, " in {}", code(&hit.path)).unwrap();
+        }
+        for gap in search.not_analysed.iter().take(LIMIT) {
+            writeln!(
+                out,
+                "- Not fully analysed: {}: {}",
+                code(&gap.path),
+                code(&gap.reason)
+            )
+            .unwrap();
+        }
+        for (label, count) in [
+            ("references", search.references.len()),
+            ("gaps", search.not_analysed.len()),
+        ] {
+            if count > LIMIT {
+                writeln!(out, "- {} more {label}", count - LIMIT).unwrap();
+            }
+        }
+    }
     if report.test_suites > 0 {
         suggested_tests(&mut out, report);
     }
