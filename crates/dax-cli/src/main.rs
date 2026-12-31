@@ -626,6 +626,22 @@ fn load(folder: &Path) -> Result<Load, String> {
 
 const FAMILIES: &str = "measure-families.json";
 
+fn is_definition(folder: &Path) -> bool {
+    folder
+        .file_name()
+        .is_some_and(|name| name.eq_ignore_ascii_case("definition"))
+}
+
+fn model_root(folder: &Path) -> Result<std::path::PathBuf, String> {
+    let mut path = folder
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", folder.display()))?;
+    if is_definition(&path) {
+        path.pop();
+    }
+    Ok(path)
+}
+
 fn execution_model(folder: &Path) -> Result<Load, String> {
     let load = load(folder)?;
     if let Some(d) = load
@@ -656,7 +672,7 @@ fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
     );
-    let path = folder.join(FAMILIES);
+    let path = model_root(folder)?.join(FAMILIES);
     match read_text(&path) {
         Ok(text) => Ok(Some(dax_semantics::families::compose(
             source,

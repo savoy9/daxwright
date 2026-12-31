@@ -556,8 +556,8 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
     };
     git(&["init", "-q"]);
     assert!(dir.join(".git/HEAD").is_file());
-    let folder = dir.join("a model");
-    fs::create_dir(&folder).unwrap();
+    let folder = dir.join("a model/definition");
+    fs::create_dir_all(&folder).unwrap();
     let path = folder.join("orders.tmdl");
     fs::copy("tests/impact/before/Model.tmdl", &path).unwrap();
     let app = dir.join("app");
@@ -569,7 +569,7 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
     let suite = dir.join("suite.json");
     fs::write(&suite, r#"{"cases":[{"id":"page","kind":"dev model","input":{"queryFile":"app/page.dax"},"expect":{"structure":{"minRows":1}}}]}"#).unwrap();
     fs::write(dir.join("other.tmdl"), "table Unrelated").unwrap();
-    let recipe = folder.join("measure-families.json");
+    let recipe = dir.join("a model/measure-families.json");
     fs::write(&recipe, r#"{"families":[{"name":"annual","bases":["Total"],"variants":[{"suffix":"PY","expression":"${base}"}]}]}"#).unwrap();
     git(&["add", "."]);
     git(&[
@@ -583,6 +583,20 @@ fn git_reads_only_the_model_subtree_and_leaves_the_dirty_index_alone() {
         "-qm",
         "model",
     ]);
+    fs::write(
+        &recipe,
+        fs::read_to_string(&recipe)
+            .unwrap()
+            .replace("${base}", "${base} + 1"),
+    )
+    .unwrap();
+    let only_recipe = run(&[folder.to_str().unwrap(), "--git", "HEAD"], 0);
+    assert_eq!(only_recipe.changes.len(), 1);
+    assert_eq!(only_recipe.changes[0].object.name, "Total PY");
+    assert!(matches!(
+        only_recipe.changes[0].change,
+        ChangeKind::Modified
+    ));
     fs::write(&path, "table Staged").unwrap();
     git(&["add", "."]);
     fs::copy("tests/impact/after/Model.tmdl", &path).unwrap();

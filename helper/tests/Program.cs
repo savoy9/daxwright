@@ -144,7 +144,22 @@ try
 {
     string folder = Path.Combine(dir.FullName, "definition");
     TOM.TmdlSerializer.SerializeDatabaseToFolder(Parse(original), folder);
+    string[] sidecars = ["measure-families.json", "daxwright.lock.json"];
+    foreach (var file in sidecars)
+    {
+        File.WriteAllText(Path.Combine(folder, file), "{}");
+        File.WriteAllText(Path.Combine(dir.FullName, file), "{}");
+    }
     var source = TOM.TmdlSerializer.DeserializeDatabaseFromFolder(folder);
+    TOM.TmdlSerializer.SerializeDatabaseToFolder(source, folder);
+    string fresh = Path.Combine(dir.FullName, "fresh");
+    TOM.TmdlSerializer.SerializeDatabaseToFolder(source, fresh);
+    foreach (var file in sidecars)
+    {
+        Check(File.ReadAllText(Path.Combine(folder, file)) == "{}", $"in-place save changed {file}");
+        Check(!File.Exists(Path.Combine(fresh, file)), $"unexpected TOM definition part {file}");
+        Check(File.ReadAllText(Path.Combine(dir.FullName, file)) == "{}", $"lost sibling {file}");
+    }
     var generated = FixtureModel.Generate(source, data, "New", "owner").ToJsonString();
     foreach (var stale in new[] { "Origin", "external", "directLake", "example.invalid", "Do not load" })
         Check(!generated.Contains(stale), $"Surviving source: {stale}");

@@ -32,7 +32,12 @@ measures, functions and all dependent measures with the same
 [safety checks as run](../dax-live/README.md#previewing-edits). Use a complete
 matching folder. Like `equiv`, `--edits` checks for model changes around
 the run. A refresh marker alone, storage mode or the presence of roles
-does not gate `test`. `--model` needs only query access.
+does not gate `test`. `--model` alone normally needs only query access.
+With a [measure family recipe](../../docs/commands.md#generate-measure-families-in-memory),
+even one selecting no bases, dev model tests require full metadata permissions
+and a complete matching model. They compare the deployed definitions as for
+`--edits` and refuse differences, including unrelated structural drift, rather
+than run against stale measures.
 One connection serves all dev cases. Repeat `--role` and/or use `--as-user`
 to [override query identity](../dax-live/README.md#query-identity); otherwise
 the caller's permissions apply.

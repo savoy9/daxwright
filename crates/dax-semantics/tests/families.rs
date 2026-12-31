@@ -118,6 +118,106 @@ fn matches_hand_written_time_and_budget_variants() {
 }
 
 #[test]
+fn multiline_variants_use_keys_independent_of_their_output_names() {
+    let mut annual = recipe("${base}");
+    annual["variants"] = json!([
+        {"suffix":"Growth", "name":"YoY ${base}", "expression":[
+            "VAR priorValue = ${variant:PY}", "RETURN ${base} - priorValue"
+        ]},
+        {"suffix":"PY", "name":"${base} | PY", "expression":"${base}"}
+    ]);
+    let source = SOURCE.replace("[Sales PY]", "[YoY Sales]");
+    let l = load(&source, json!([annual]));
+    let result = check(&l, Input::Model);
+    assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
+    let measures = &l.model.tables[0].measures;
+    assert_eq!(measures[3].name, "YoY Sales");
+    assert_eq!(
+        measures[3].expression.as_ref().unwrap().text(),
+        "VAR priorValue = [Sales | PY]\nRETURN [Sales] - priorValue"
+    );
+    assert_eq!(measures[4].name, "Sales | PY");
+    for (key, value) in [
+        ("expression", json!(["VAR v = 1", "RETURN [Missing]"])),
+        ("expression", json!(["1", 2])),
+        ("name", json!("${base} ${typo}")),
+        ("name", json!("${base} | PY")),
+        ("suffix", json!("PY")),
+    ] {
+        let mut bad = annual.clone();
+        bad["variants"][0][key] = value;
+        let l = load(&source, json!([bad]));
+        assert!(l.has_errors(), "{key}: {:?}", l.diagnostics);
+        let d = &l.diagnostics[0];
+        assert!(
+            d.message.contains("Sales") && d.source.bytes.start > 0,
+            "{d:?}"
+        );
+    }
+}
+
+#[test]
+fn iterator_columns_do_not_capture_base_or_sibling_references() {
+    let mut annual = recipe("SUMX(ROW(\"Sales\", 1), ${base})");
+    annual["variants"].as_array_mut().unwrap().push(json!({
+        "suffix":"Next", "expression":"SUMX(ROW(\"Sales PY\", 1), ${variant:PY})"
+    }));
+    let l = load(&SOURCE.replace("Orders", "'One''s'"), json!([annual]));
+    assert!(!l.has_errors(), "{:?}", l.diagnostics);
+    for (i, name) in [(3, "Sales"), (4, "Sales PY")] {
+        let text = l.model.tables[0].measures[i]
+            .expression
+            .as_ref()
+            .unwrap()
+            .text();
+        assert!(text.contains(&format!("'One''s'[{name}]")), "{text}");
+        let b = dax_semantics::bind(
+            &l.model,
+            text,
+            dax_semantics::SourceKind::Measure,
+            Some("One's"),
+        );
+        assert_eq!(b.measures().next().unwrap().name, name);
+    }
+}
+
+#[test]
+fn checks_evaluated_function_arguments_but_not_reference_parameters() {
+    let source = format!(
+        "{SOURCE}function 'Local.Id' = (x : NUMERIC VAL) => x\nfunction 'Local.Label' = (x : MEASUREREF EXPR) => NAMEOF(x)\n"
+    );
+    let l = load(&source, json!([recipe("Local.Id(${variant:PY})")]));
+    assert!(
+        l.diagnostics
+            .iter()
+            .any(|d| d.message.contains("circular-measure")),
+        "{:?}",
+        l.diagnostics
+    );
+    let l = load(&source, json!([recipe("Local.Label(${variant:PY})")]));
+    assert!(!l.has_errors(), "{:?}", l.diagnostics);
+}
+
+#[test]
+fn parser_limits_refuse_even_a_query_but_catalog_gaps_remain_warnings() {
+    let deep = format!("{}1", "+".repeat(300));
+    let l = load(SOURCE, json!([recipe(&deep)]));
+    let r = check(&l, Input::Expression("[Sales PY]"));
+    assert_eq!(r.outcome.exit_code(), 2);
+    assert!(
+        r.diagnostics[0].message.contains("Parser limit")
+            && r.diagnostics[0].message.contains("[Sales]")
+    );
+    let l = load(SOURCE, json!([recipe("Newest(${base})")]));
+    assert!(!l.has_errors(), "{:?}", l.diagnostics);
+    let r = check(&l, Input::Model);
+    assert_eq!(r.diagnostics[0].severity, dax_contract::Severity::Warning);
+    let strict =
+        dax_semantics::check_with_coverage(&l, Input::Model, dax_semantics::Coverage::Strict);
+    assert_eq!(strict.outcome.exit_code(), 2);
+}
+
+#[test]
 fn selects_only_named_source_measures_and_validates_every_expansion() {
     let mut annual = recipe("${base}");
     annual["bases"] = json!(["Sales", "Budget"]);

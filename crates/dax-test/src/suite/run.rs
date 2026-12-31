@@ -58,6 +58,33 @@ struct Live<'a, 'b> {
     edits: Edits<'b>,
 }
 
+fn comparison_model<'a>(base: &'a Load, edits: Option<&'a Load>) -> Option<&'a Load> {
+    edits.or(base.model.has_measure_families.then_some(base))
+}
+
+#[test]
+fn removing_the_last_base_still_checks_for_stale_deployed_measures() {
+    let source = dax_model::load_tmdl([(
+        "T.tmdl",
+        "table T\n\tmeasure Sales = 1\n\tmeasure Gap = [Sales] - [Sales PY]\n",
+    )]);
+    assert!(comparison_model(&source, None).is_none());
+    let compose = |bases: &str| {
+        dax_semantics::families::compose(
+        source.clone(), "measure-families.json",
+        &r#"{"families":[{"name":"annual","bases":[],"variants":[{"suffix":"PY","expression":"${base}"}]}]}"#.replace("[]", bases),
+    )
+    };
+    let live = LiveModel {
+        model: compose(r#"["Sales"]"#).model,
+        unavailable: vec![],
+    };
+    let empty = compose("[]");
+    assert!(!empty.has_errors());
+    let candidate = comparison_model(&empty, None).unwrap();
+    assert!(Edits::between(&live, candidate).is_err());
+}
+
 #[test]
 fn a_wrong_expected_value_fails_the_run_and_retains_the_case_id() {
     struct One(dax_contract::ResultSet);
@@ -512,13 +539,7 @@ impl Suite {
             let target = target
                 .view_as(request.identity.roles, request.identity.user)
                 .cancellable(request.cancellation);
-            let has_variants = request
-                .base
-                .model
-                .tables
-                .iter()
-                .any(|t| t.measures.iter().any(|m| m.generated.is_some()));
-            status = if let Some(folder) = request.edits.or(has_variants.then_some(request.base)) {
+            status = if let Some(folder) = comparison_model(request.base, request.edits) {
                 runner.with_model(target, true, CHANGED, |runner, sessions, live, _| {
                     let edits = Edits::between(&live, folder)?;
                     if request.edits.is_none() && edits.definition_count() != 0 {

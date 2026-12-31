@@ -45,6 +45,8 @@ pub struct Source {
 pub struct Model {
     /// Original file coordinates, without retaining unrelated source text.
     pub files: alloc::collections::BTreeMap<Arc<str>, Arc<FileIndex>>,
+    /// True even when the recipe no longer selects any bases.
+    pub has_measure_families: bool,
     pub name: String,
     pub source: Option<Source>,
     pub culture: Option<String>,

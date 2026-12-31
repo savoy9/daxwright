@@ -11,9 +11,11 @@ fn model_readers_share_variants_without_editing_sources_or_suggesting_template_f
     let recipe = r#"{"families":[{"name":"annual","bases":["Sales"],"variants":[
     {"suffix":"PY","expression":"IFERROR(${base}, 0)"}
 ]}]}"#;
-    let dir = root.path();
+    let definition = root.path().join("definition");
+    fs::create_dir(&definition).unwrap();
+    let dir = definition.as_path();
     let tmdl = dir.join("T.tmdl");
-    let path = dir.join("measure-families.json");
+    let path = root.path().join("measure-families.json");
     fs::write(&tmdl, source).unwrap();
     fs::write(&path, recipe).unwrap();
     let run = |args: &[&str], code| {
@@ -55,7 +57,7 @@ fn model_readers_share_variants_without_editing_sources_or_suggesting_template_f
     );
     assert_eq!(fs::read_to_string(&tmdl).unwrap(), source);
     assert_eq!(fs::read_to_string(&path).unwrap(), recipe);
-    assert_eq!(fs::read_dir(dir).unwrap().count(), 2);
+    assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
     fs::write(&path, recipe.replace("\"Sales\"", "")).unwrap();
     assert!(
         run(&["check", "."], 2)["diagnostics"][0]["message"]

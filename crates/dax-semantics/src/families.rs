@@ -1,10 +1,14 @@
 //! Compose source measures and local variants before any consumer binds the model.
-use crate::{Coverage, Input, SourceKind, check_with_coverage};
-use dax_core::{parse, quote_bracketed_name};
+use crate::{Input, SourceKind, Target, bind, check};
+use dax_core::{quote_bracketed_name, quote_table_name};
 use dax_model::{Diagnostic, FileIndex, Load, Measure, MeasureOrigin, Model, Severity, Source};
 use serde::Deserialize;
 use serde_json::value::RawValue;
-use std::{collections::HashSet, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::Range,
+    sync::Arc,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -26,12 +30,59 @@ struct Family<'a> {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Variant {
     suffix: String,
+    name: Option<String>,
+    #[serde(deserialize_with = "expression")]
     expression: String,
     description: Option<String>,
     format_string: Option<String>,
     display_folder: Option<String>,
     is_hidden: Option<bool>,
     inherit_perspectives: Option<bool>,
+}
+
+fn expression<'de, D: serde::Deserializer<'de>>(input: D) -> Result<String, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged, expecting = "a DAX string or an array of DAX lines")]
+    enum Expression {
+        Text(String),
+        Lines(Vec<String>),
+    }
+    Ok(match Expression::deserialize(input)? {
+        Expression::Text(text) => text,
+        Expression::Lines(lines) => lines.join("\n"),
+    })
+}
+
+impl Variant {
+    fn validate(&self) -> Result<(), &'static str> {
+        if self.suffix.is_empty()
+            || self.suffix.trim() != self.suffix
+            || self.suffix.chars().any(char::is_control)
+            || self.expression.trim().is_empty()
+        {
+            return Err(
+                "Expected a nonempty suffix without surrounding whitespace and a DAX expression.",
+            );
+        }
+        if let Some(pattern) = &self.name
+            && (!pattern.contains("${base}")
+                || pattern.replace("${base}", "").contains("${")
+                || pattern.trim() != pattern
+                || pattern.chars().any(char::is_control))
+        {
+            return Err(
+                "Use ${base} in name without other placeholders, surrounding whitespace or control characters.",
+            );
+        }
+        Ok(())
+    }
+
+    fn measure_name(&self, base: &str) -> String {
+        match &self.name {
+            Some(pattern) => pattern.replace("${base}", base),
+            None => format!("{base} {}", self.suffix),
+        }
+    }
 }
 
 fn error(source: Source, message: String) -> Diagnostic {
@@ -49,6 +100,7 @@ pub fn compose(mut load: Load, path: &str, text: &str) -> Load {
         return load;
     }
     let file: Arc<str> = path.into();
+    load.model.has_measure_families = true;
     load.model
         .files
         .insert(file.clone(), Arc::new(FileIndex::new(text)));
@@ -56,11 +108,27 @@ pub fn compose(mut load: Load, path: &str, text: &str) -> Load {
         Err(d) => load.diagnostics.push(d),
         Ok(measures) if measures.is_empty() => (),
         Ok(measures) => {
-            for (table, measure) in measures {
-                load.model.tables[table].measures.push(measure);
+            let mut pending = Vec::new();
+            for Expansion {
+                table,
+                measure,
+                slots,
+            } in measures
+            {
+                let target = &mut load.model.tables[table].measures;
+                pending.push((table, target.len(), slots));
+                target.push(measure);
+            }
+            for (table, index, slots) in pending {
+                if let Err(d) = qualify_slots(&mut load.model, table, index, slots) {
+                    load.diagnostics.push(d);
+                }
             }
             // Even readers that only bind a query must not accept a broken recipe.
-            let checked = check_with_coverage(&load, Input::Model, Coverage::Strict);
+            if load.has_errors() {
+                return load;
+            }
+            let checked = check(&load, Input::Model);
             for d in checked.diagnostics {
                 if d.severity == dax_contract::Severity::Error
                     && matches!(&d.span.source, dax_contract::Source::Tmdl { path: p } if p == path)
@@ -79,7 +147,13 @@ pub fn compose(mut load: Load, path: &str, text: &str) -> Load {
     load
 }
 
-fn expand(model: &Model, file: &Arc<str>, text: &str) -> Result<Vec<(usize, Measure)>, Diagnostic> {
+struct Expansion {
+    table: usize,
+    measure: Measure,
+    slots: Vec<Range<usize>>,
+}
+
+fn expand(model: &Model, file: &Arc<str>, text: &str) -> Result<Vec<Expansion>, Diagnostic> {
     // RawValue borrows the exact JSON slice, including escapes and whitespace.
     let source = |part: &str| {
         let start = part.as_ptr() as usize - text.as_ptr() as usize;
@@ -113,17 +187,24 @@ fn expand(model: &Model, file: &Arc<str>, text: &str) -> Result<Vec<(usize, Meas
                 ),
             ));
         }
+        let mut keys = HashSet::new();
         let variants = family
             .variants
             .iter()
             .map(|raw| {
                 let at = source(raw.get());
-                let v: Variant = serde_json::from_str(raw.get()).map_err(|e| {
+                let fail = |reason: String| {
                     error(
                         at.clone(),
-                        format!("{} ({:?}): {e}", family.name, family.bases),
+                        format!("{} ({:?}): {reason}", family.name, family.bases),
                     )
-                })?;
+                };
+                let v: Variant =
+                    serde_json::from_str(raw.get()).map_err(|e| fail(e.to_string()))?;
+                v.validate().map_err(|reason| fail(reason.into()))?;
+                if !keys.insert(v.suffix.clone()) {
+                    return Err(fail(format!("Duplicate variant key '{}'.", v.suffix)));
+                }
                 Ok((at, v))
             })
             .collect::<Result<Vec<_>, Diagnostic>>()?;
@@ -156,15 +237,7 @@ fn expand(model: &Model, file: &Arc<str>, text: &str) -> Result<Vec<(usize, Meas
                         ),
                     )
                 };
-                let suffix = &variant.suffix;
-                if suffix.is_empty()
-                    || suffix.trim() != suffix
-                    || suffix.chars().any(char::is_control)
-                    || variant.expression.trim().is_empty()
-                {
-                    return Err(fail("Expected a nonempty suffix without surrounding whitespace and a DAX expression.".into()));
-                }
-                let name = format!("{} {suffix}", base.name);
+                let name = variant.measure_name(&base.name);
                 if !names.insert(name.to_lowercase())
                     || model.tables[table]
                         .columns
@@ -176,7 +249,7 @@ fn expand(model: &Model, file: &Arc<str>, text: &str) -> Result<Vec<(usize, Meas
                         quote_bracketed_name(&name)
                     )));
                 }
-                let expression =
+                let (expression, slots) =
                     render(&variant.expression, &base.name, &variants).map_err(fail)?;
                 let metadata = |value: &Option<String>, inherited: &Option<String>| {
                     value
@@ -184,9 +257,10 @@ fn expand(model: &Model, file: &Arc<str>, text: &str) -> Result<Vec<(usize, Meas
                         .map(|s| s.replace("${base}", &base.name))
                         .or_else(|| inherited.clone())
                 };
-                result.push((
+                result.push(Expansion {
                     table,
-                    Measure {
+                    slots,
+                    measure: Measure {
                         name,
                         source: Some(at.clone()),
                         generated: Some(MeasureOrigin {
@@ -208,7 +282,7 @@ fn expand(model: &Model, file: &Arc<str>, text: &str) -> Result<Vec<(usize, Meas
                         },
                         ..Measure::default()
                     },
-                ));
+                });
             }
         }
     }
@@ -219,36 +293,80 @@ fn render(
     mut template: &str,
     base: &str,
     variants: &[(Source, Variant)],
-) -> Result<String, String> {
+) -> Result<(String, Vec<Range<usize>>), String> {
     let mut dax = String::new();
-    let mut slots = HashSet::new();
+    let mut slots = Vec::new();
     while let Some((prefix, tail)) = template.split_once("${") {
         dax.push_str(prefix);
         let (key, rest) = tail.split_once('}').ok_or("Unclosed placeholder.")?;
         let name = if key == "base" {
             base.to_owned()
         } else if let Some(suffix) = key.strip_prefix("variant:")
-            && variants.iter().any(|(_, v)| v.suffix == suffix)
+            && let Some((_, variant)) = variants.iter().find(|(_, v)| v.suffix == suffix)
         {
-            format!("{base} {suffix}")
+            variant.measure_name(base)
         } else {
             return Err(format!("Unknown placeholder or variant: ${{{key}}}."));
         };
         let start = dax.len();
         dax.push_str(&quote_bracketed_name(&name));
-        slots.insert(start..dax.len());
+        slots.push(start..dax.len());
         template = rest;
     }
     dax.push_str(template);
-    // Quoting is safe only in a reference position, not inside a string,
-    // comment, or another identifier. Never re-expand text from a name.
-    let tree = parse(&dax, crate::bind::parse_options(SourceKind::Measure));
-    for r in tree.references(&dax) {
-        let span = tree.trimmed_span(r.node);
-        slots.remove(&(span.start as usize..span.end() as usize));
+    Ok((dax, slots))
+}
+
+// Keep ordinary references unqualified, but never let an iterator column
+// capture a placeholder. Insert qualifiers backwards to preserve byte ranges.
+fn qualify_slots(
+    model: &mut Model,
+    table: usize,
+    index: usize,
+    slots: Vec<Range<usize>>,
+) -> Result<(), Diagnostic> {
+    let home = &model.tables[table];
+    let measure = &home.measures[index];
+    let origin = measure.generated.as_ref().unwrap();
+    let fail = |reason: &str| {
+        error(
+            measure.source.clone().unwrap(),
+            format!(
+                "{} / {} for base {}: {reason}",
+                origin.family,
+                quote_bracketed_name(&measure.name),
+                quote_bracketed_name(&origin.base)
+            ),
+        )
+    };
+    let text = measure.expression.as_ref().unwrap().text();
+    let b = bind(model, text, SourceKind::Measure, Some(&home.name));
+    if b.syntax.diagnostics.iter().any(crate::check::parser_limit) {
+        return Err(fail("Parser limit reached; cannot validate generated DAX."));
     }
-    if !slots.is_empty() {
-        return Err("Use each placeholder as a complete, unquoted measure reference.".into());
+    let references: HashMap<_, _> = b
+        .syntax
+        .references(text)
+        .map(|r| {
+            let span = b.syntax.trimmed_span(r.node);
+            (span.start as usize..span.end() as usize, r.node)
+        })
+        .collect();
+    let mut qualified = None;
+    for slot in slots.into_iter().rev() {
+        let Some(&node) = references.get(&slot) else {
+            return Err(fail(
+                "Use each placeholder as a complete, unquoted measure reference.",
+            ));
+        };
+        if !matches!(b.target(node), Some(Target::Measure(m)) if m.table == home.name) {
+            qualified
+                .get_or_insert_with(|| text.to_owned())
+                .insert_str(slot.start, &quote_table_name(&home.name));
+        }
     }
-    Ok(dax)
+    if let Some(dax) = qualified {
+        model.tables[table].measures[index].expression = Some(dax.into());
+    }
+    Ok(())
 }

@@ -59,7 +59,7 @@ fn run(args: &[String]) -> Result<RenameReport, String> {
         }
         options = tail;
     }
-    let recipe = Path::new(folder).join(crate::FAMILIES);
+    let recipe = crate::model_root(Path::new(folder))?.join(crate::FAMILIES);
     if recipe
         .try_exists()
         .map_err(|e| format!("{}: {e}", recipe.display()))?

@@ -2,7 +2,7 @@
 
 1. `lookup` finds tables, columns and measures. Read function signatures and
    calculation group selection rules in TMDL. For generated measures, edit
-   `measure-families.json` in the model folder. `${base}` inserts a bracketed
+   `measure-families.json` beside `definition/` (inside other TMDL folders). `${base}` inserts a measure
    reference; `${variant:PY}` refers to a sibling. Check expands them in memory.
 2. Check all callers after saving: `daxwright check model` or MCP `check` with `{}`.
    Without TMDL, live `check` sees deployed metadata.
