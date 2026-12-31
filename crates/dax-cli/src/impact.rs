@@ -3,7 +3,7 @@ use dax_contract::impact::{
     Analysis, Gap, HeaderChange, ImpactReport, Object, QueryOutput, ReportSearch,
 };
 use dax_contract::{Outcome, Severity, Source};
-use dax_model::Load;
+use dax_model::{Load, vpax::Export};
 use dax_semantics::impact::{ReferenceIndex, changes, compare_outputs, growth, select, sizes};
 use dax_semantics::load_diagnostics;
 use dax_test::suite::ImpactSuite;
@@ -242,11 +242,9 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         }
     }
 
+    let incomplete = current.has_errors() || before.as_ref().is_some_and(Load::has_errors);
     let mut scope = String::from("Static references, not evaluated results.");
-    if report_paths.is_empty()
-        || current.has_errors()
-        || before.as_ref().is_some_and(Load::has_errors)
-    {
+    if report_paths.is_empty() || incomplete {
         scope.push_str(" Power BI reports were not searched.");
     } else {
         scope.push_str(" Only supplied PBIR definitions searched. Field names matched against affected objects in either model; dataset connections not verified.");
@@ -260,7 +258,6 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
     if suites.is_empty() {
         scope.push_str(" Test suites were not searched.");
     }
-    let incomplete = current.has_errors() || before.as_ref().is_some_and(Load::has_errors);
     let selected = if incomplete {
         None
     } else {
@@ -277,64 +274,63 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         .collect();
     let mut diagnostics = Vec::new();
     let compare = before.is_some();
-    let mut analyse =
-        |label: &str, load: &Load, inputs: &Files, stats: Option<&dax_model::vpax::Export>| {
-            let mut shapes = BTreeMap::new();
-            let mut analysis = if incomplete {
-                Analysis::default()
-            } else {
-                let mut index = ReferenceIndex::new(&load.model);
-                for (key, (path, text)) in inputs {
-                    if compare {
-                        shapes.insert(key.clone(), index.add_query_with_outputs(path, text));
-                    } else {
-                        index.add_query(path, text);
-                    }
+    let mut analyse = |label: &str, load: &Load, inputs: &Files, stats: Option<&Export>| {
+        let mut shapes = BTreeMap::new();
+        let mut analysis = if incomplete {
+            Analysis::default()
+        } else {
+            let mut index = ReferenceIndex::new(&load.model);
+            for (key, (path, text)) in inputs {
+                if compare {
+                    shapes.insert(key.clone(), index.add_query_with_outputs(path, text));
+                } else {
+                    index.add_query(path, text);
                 }
-                for (path, suite) in &suites {
-                    suite.index(path, load, &mut index, |name| {
-                        let file = crate::test::query_path(path, name)?;
-                        if !app_paths.is_empty()
-                            && let Some(&key) = app_paths.get(&app_key(&file)?)
-                        {
-                            let (_, text) = inputs
-                                .get(key)
-                                .ok_or_else(|| format!("No {name} in this version."))?;
-                            let previous = old_files.get(key).map(|(_, t)| t.replace("\r\n", "\n"));
-                            let current = files.get(key).map(|(_, t)| t.replace("\r\n", "\n"));
-                            return Ok((text.clone(), previous != current));
-                        }
-                        crate::read_query(&file).map(|text| (text, false))
-                    });
-                }
-                let mut analysis = index.dependents(&roots);
-                if let Some(stats) = stats {
-                    analysis.sizes = Some(sizes(&load.model, stats, &roots, &analysis.dependents));
-                }
-                if let Some(out) = summary.as_deref_mut() {
-                    summary::side(out, label, &analysis, &index);
-                }
-                analysis
-            };
-            for d in load_diagnostics(load) {
-                if let Source::Tmdl { path } = &d.span.source
-                    && d.severity == Severity::Error
-                {
-                    analysis.not_analysed.push(Gap {
-                        object: Object {
-                            kind: "file".into(),
-                            table: None,
-                            name: path.clone(),
-                        },
-                        property: "tmdl".into(),
-                        span: d.span.clone(),
-                        reason: d.message.clone(),
-                    });
-                }
-                diagnostics.push(d);
             }
-            (analysis, shapes)
+            for (path, suite) in &suites {
+                suite.index(path, load, &mut index, |name| {
+                    let file = crate::test::query_path(path, name)?;
+                    if !app_paths.is_empty()
+                        && let Some(&key) = app_paths.get(&app_key(&file)?)
+                    {
+                        let (_, text) = inputs
+                            .get(key)
+                            .ok_or_else(|| format!("No {name} in this version."))?;
+                        let previous = old_files.get(key).map(|(_, t)| t.replace("\r\n", "\n"));
+                        let current = files.get(key).map(|(_, t)| t.replace("\r\n", "\n"));
+                        return Ok((text.clone(), previous != current));
+                    }
+                    crate::read_query(&file).map(|text| (text, false))
+                });
+            }
+            let mut analysis = index.dependents(&roots);
+            if let Some(stats) = stats {
+                analysis.sizes = Some(sizes(&load.model, stats, &roots, &analysis.dependents));
+            }
+            if let Some(out) = summary.as_deref_mut() {
+                summary::side(out, label, &analysis, &index);
+            }
+            analysis
         };
+        for d in load_diagnostics(load) {
+            if let Source::Tmdl { path } = &d.span.source
+                && d.severity == Severity::Error
+            {
+                analysis.not_analysed.push(Gap {
+                    object: Object {
+                        kind: "file".into(),
+                        table: None,
+                        name: path.clone(),
+                    },
+                    property: "tmdl".into(),
+                    span: d.span.clone(),
+                    reason: d.message.clone(),
+                });
+            }
+            diagnostics.push(d);
+        }
+        (analysis, shapes)
+    };
     let (now, shapes) = analyse("Current", &current, &files, stats.as_ref());
     let mut query_outputs = Vec::new();
     let earlier = before.as_ref().map(|load| {

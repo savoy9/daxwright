@@ -3,6 +3,7 @@ use dax_contract::impact::{Analysis, HeaderChange, ImpactReport, Object, QueryOu
 use dax_semantics::impact::ReferenceIndex;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
+use std::path::Path;
 
 const LIMIT: usize = 10;
 
@@ -91,16 +92,20 @@ pub(super) fn side(out: &mut String, label: &str, analysis: &Analysis, index: &R
         writeln!(
             out,
             "- VPAX column storage ({date}): {}",
-            list(
-                sizes.objects.len(),
-                sizes.objects.iter().map(|item| {
-                    let bytes = item
-                        .bytes
-                        .map_or_else(|| "unknown".into(), |n| format!("{n} bytes"));
-                    format!("{}: {bytes}", object(&item.object))
-                }),
-                LIMIT
-            )
+            if sizes.objects.is_empty() {
+                "no affected tables or columns".into()
+            } else {
+                list(
+                    sizes.objects.len(),
+                    sizes.objects.iter().map(|item| {
+                        let bytes = item
+                            .bytes
+                            .map_or_else(|| "unknown".into(), |n| format!("{n} bytes"));
+                        format!("{}: {bytes}", object(&item.object))
+                    }),
+                    LIMIT,
+                )
+            }
         )
         .unwrap();
     }
@@ -231,9 +236,18 @@ pub(super) fn render(report: &ImpactReport, sides: &str) -> String {
     }
     out.push_str(sides);
     for search in &report.reports {
+        let file = |path: &str| {
+            let relative = Path::new(path)
+                .strip_prefix(&search.path)
+                .ok()
+                .and_then(Path::to_str)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(path);
+            code(relative)
+        };
         writeln!(
             out,
-            "\n**PBIR {}:** {} files read, {} references, {} gaps\n",
+            "\n**PBIR {}:** files read: {}, references: {}, gaps: {}\n",
             code(&search.path),
             search.files,
             search.references.len(),
@@ -251,13 +265,13 @@ pub(super) fn render(report: &ImpactReport, sides: &str) -> String {
                     write!(out, ", {label} {}", code(value)).unwrap();
                 }
             }
-            writeln!(out, " in {}", code(&hit.path)).unwrap();
+            writeln!(out, " in {}", file(&hit.path)).unwrap();
         }
         for gap in search.not_analysed.iter().take(LIMIT) {
             writeln!(
                 out,
                 "- Not fully analysed: {}: {}",
-                code(&gap.path),
+                file(&gap.path),
                 code(&gap.reason)
             )
             .unwrap();

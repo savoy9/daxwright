@@ -139,8 +139,8 @@ fn read(
                 id.to_owned(),
                 value["displayName"]
                     .as_str()
-                    .unwrap_or_else(|| id.to_str().unwrap_or_default())
-                    .to_owned(),
+                    .map(String::from)
+                    .unwrap_or_else(|| id.to_string_lossy().into_owned()),
             );
         }
         let visual = relative.parent().and_then(|dir| {
@@ -157,7 +157,11 @@ fn read(
         });
         let mut found = BTreeSet::new();
         if !scan(&value, &Value::Null, &mut found) {
-            gap(report, &file, "Unresolved PBIR field source or property.");
+            gap(
+                report,
+                &file,
+                "Unresolved PBIR field or unsupported native expression.",
+            );
         }
         for field in found {
             if let Some(target) = fields.get(&field) {
@@ -191,14 +195,30 @@ fn scan(value: &Value, sources: &Value, found: &mut BTreeSet<Object>) -> bool {
         }
         Value::Object(map) => {
             for (name, child) in map {
-                if matches!(name.as_str(), "Measure" | "Column") && child.is_object() {
+                if matches!(
+                    name.as_str(),
+                    "NativeColumn" | "NativeMeasure" | "NativeVisualCalculation"
+                ) {
+                    complete = false;
+                }
+                // A visual's role can itself be named Column or Measure.
+                if matches!(
+                    name.as_str(),
+                    "Measure" | "Column" | "PropertyVariationSource"
+                ) && (child.get("Expression").is_some() || child.get("Property").is_some())
+                {
                     let source = &child["Expression"]["SourceRef"];
                     let entity = source["Entity"].as_str().or_else(|| {
                         let alias = source["Source"].as_str()?;
                         sources.as_array()?.iter().find(|s| s["Name"] == alias)?["Entity"].as_str()
                     });
                     if let (Some(table), Some(property)) = (entity, child["Property"].as_str()) {
-                        found.insert(key(&name.to_lowercase(), table, property));
+                        let kind = if name == "Measure" {
+                            "measure"
+                        } else {
+                            "column"
+                        };
+                        found.insert(key(kind, table, property));
                     } else {
                         complete = false;
                     }
@@ -238,14 +258,14 @@ fn extensions(
     model: &Model,
     before: Option<&Model>,
 ) {
-    let mut uses = BTreeMap::<Object, BTreeSet<Object>>::new();
-    let mut unresolved = BTreeSet::new();
-    for entity in &ext.entities {
-        for m in &entity.measures {
-            unresolved.insert(m.name.clone());
-        }
-    }
+    let mut unresolved: BTreeSet<_> = ext
+        .entities
+        .iter()
+        .flat_map(|entity| entity.measures.iter().map(|m| m.name.as_str()))
+        .collect();
+    let mut affected = Fields::new();
     for base in std::iter::once(model).chain(before) {
+        let mut uses = BTreeMap::<Object, BTreeSet<Object>>::new();
         let mut extended = base.clone();
         for entity in &ext.entities {
             if let Some(t) = extended
@@ -272,8 +292,14 @@ fn extensions(
                     SourceKind::Measure,
                     Some(&entity.name),
                 );
-                if b.syntax.diagnostics.is_empty() && b.diagnostics.is_empty() {
-                    unresolved.remove(&m.name);
+                if b.syntax.diagnostics.is_empty()
+                    && b.diagnostics.is_empty()
+                    && extended
+                        .tables
+                        .iter()
+                        .any(|t| t.name.to_lowercase() == entity.name.to_lowercase())
+                {
+                    unresolved.remove(m.name.as_str());
                 }
                 for r in b.syntax.references(&m.expression) {
                     let target = match b.target(r.node) {
@@ -285,29 +311,32 @@ fn extensions(
                 }
             }
         }
+        // Never join edges across model versions.
+        let mut pending: Vec<_> = uses
+            .keys()
+            .filter_map(|key| fields.get(key).map(|o| (key.clone(), o.clone())))
+            .collect();
+        while let Some((field, target)) = pending.pop() {
+            for owner in uses.remove(&field).into_iter().flatten() {
+                report.references.push(ReportReference {
+                    path: path.display().to_string(),
+                    page: None,
+                    visual: None,
+                    report_measure: Some(owner.name.clone()),
+                    target: target.clone(),
+                });
+                let id = key("measure", owner.table.as_ref().unwrap(), &owner.name);
+                affected.insert(id.clone(), owner.clone());
+                pending.push((id, owner));
+            }
+        }
     }
+    fields.extend(affected);
     for name in unresolved {
         gap(
             report,
             path,
             format!("Could not fully bind report measure [{name}]."),
         );
-    }
-    // Extension measures can call other extension measures in the same report.
-    let mut pending: Vec<_> = fields.keys().cloned().collect();
-    while let Some(field) = pending.pop() {
-        for owner in uses.remove(&field).into_iter().flatten() {
-            report.references.push(ReportReference {
-                path: path.display().to_string(),
-                page: None,
-                visual: None,
-                report_measure: Some(owner.name.clone()),
-                target: fields[&field].clone(),
-            });
-            let id = key("measure", owner.table.as_ref().unwrap(), &owner.name);
-            if fields.insert(id.clone(), owner).is_none() {
-                pending.push(id);
-            }
-        }
     }
 }
