@@ -67,6 +67,27 @@ pub struct Counterexample {
 pub struct GeneratedFixture {
     pub tables: Vec<FixtureTable>,
     pub allow_orphans: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub calendars: BTreeMap<String, FixtureCalendar>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FixtureCalendar {
+    pub first_year: u16,
+    pub last_year: u16,
+    pub columns: Vec<CalendarField>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum CalendarField {
+    Day,
+    Year,
+    YearQuarter,
+    YearMonth,
+    Ordinal,
+    Parity,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

@@ -3,13 +3,59 @@ use crate::suite::Fixtures;
 use dax_contract::Semantics;
 use dax_core::{NodeId, NodeKind};
 use dax_model::{CalendarGroup, DataType, Model};
-use dax_semantics::{Bindings, Kind, Target, lookup};
+use dax_semantics::{
+    Bindings, FilterEffect, ImplicitContext, Iteration, Kind, Return, Target, Volatility, lookup,
+};
 use std::collections::{BTreeSet, HashMap, HashSet};
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(super) enum Call {
+    Measure(String),
+    Function(String),
+}
 
 #[derive(Default)]
 pub(super) struct Dependencies {
     pub reason: Option<String>,
-    pub measures: Vec<String>,
+    pub calls: Vec<(Call, bool)>,
+    pub shift: bool,
+}
+
+pub(super) const DISCONTIGUOUS: &str = "Cannot verify a contiguous date selection locally.";
+
+// A complete calendar alone doesn't guarantee a contiguous selection. Follow
+// the call site back through measures, admitting only our single range filter.
+fn contiguous(b: &Bindings, text: &str, node: NodeId, filters: &BTreeSet<String>) -> bool {
+    let tree = &b.syntax;
+    tree.ancestors(node).all(|call| {
+        match tree.nodes[call.index()].kind {
+            // A DEFINE initializer's ancestors do not include its call sites.
+            NodeKind::MeasureDefinition | NodeKind::FunctionDefinition => return false,
+            NodeKind::CallExpression => {}
+            _ => return true,
+        }
+        match b.target(call) {
+            Some(Target::Builtin("ROW")) => true,
+            Some(Target::Builtin("CALCULATE")) => {
+                tree.argument_slots(call).nth(1) == Some(Some(node))
+            }
+            Some(Target::Builtin("CALCULATETABLE")) => {
+                let mut args = tree.argument_slots(call);
+                args.nth(1)
+                    .flatten()
+                    .is_some_and(|id| filters.contains(tree.trimmed_span(id).text(text)))
+                    && args.next().is_none()
+            }
+            Some(Target::Builtin(name)) => lookup(name).is_some_and(|f| {
+                f.returns == Return::Scalar
+                    && f.volatility() == Volatility::Stable
+                    && f.iteration() == Iteration::None
+                    && f.filter_effect() == FilterEffect::Unchanged
+                    && f.implicit_context() == ImplicitContext::None
+            }),
+            _ => false,
+        }
+    })
 }
 
 // A returned classic date table doesn't need the calendar's clearing rules.
@@ -40,6 +86,15 @@ fn physical_dates<'a>(
     table: &str,
     column: &str,
 ) -> Result<BTreeSet<&'a str>, &'static str> {
+    let Some(fixtures) = fixtures else {
+        return Err("requires physical dates");
+    };
+    let dates = fixtures
+        .modern_dates(table, column, false)
+        .ok_or("requires a nonblank physical date column at midnight in 1901-9998")?;
+    if fixtures.complete_calendar(model, table, column, &dates) {
+        return Ok(dates);
+    }
     if possible_blank_row(model, table)
         || model.tables.iter().filter(|t| t.name == table).any(|t| {
             t.columns
@@ -49,9 +104,7 @@ fn physical_dates<'a>(
     {
         return Err("date keys and possible relationship blank rows require Power BI");
     }
-    fixtures
-        .and_then(|f| f.modern_dates(table, column, false))
-        .ok_or("requires a nonblank physical date column at midnight in 1901-9998")
+    Ok(dates)
 }
 
 pub(super) struct Calendar<'a> {
@@ -154,7 +207,8 @@ pub(super) fn inspector<'a>(
     fixtures: Option<&'a Fixtures>,
     semantics: Semantics,
     calendars: Calendars<'a>,
-) -> impl FnMut(&Bindings, &str) -> Dependencies + 'a {
+    filters: BTreeSet<String>,
+) -> impl FnMut(&Bindings, &str, Option<NodeId>) -> Dependencies + 'a {
     let tagged: HashSet<_> = model
         .tables
         .iter()
@@ -179,21 +233,40 @@ pub(super) fn inspector<'a>(
         .map(|t| t.name.as_str())
         .collect();
     let mut dates = HashMap::new();
-    move |b: &Bindings, text: &str| {
+    move |b: &Bindings, text: &str, initializer: Option<NodeId>| {
         let mut deps = Dependencies::default();
         if !b.syntax.diagnostics.is_empty() {
             deps.reason = Some("Cannot verify time intelligence after syntax recovery.".into());
             return deps;
         }
+        // Prepared queries include every model function, even unused ones.
+        let used = initializer
+            .or_else(|| b.syntax.root())
+            .filter(|_| !filters.is_empty())
+            .map(|root| super::checks::reachable(b, root).collect::<HashSet<_>>());
         for r in b.syntax.references(text) {
+            if used.as_ref().is_some_and(|nodes| !nodes.contains(&r.node)) {
+                continue;
+            }
             let name = match b.target(r.node) {
                 Some(Target::Builtin(name)) => *name,
                 Some(Target::Measure(id)) => {
-                    deps.measures.push(id.name.to_lowercase());
+                    deps.calls.push((
+                        Call::Measure(id.name.to_lowercase()),
+                        filters.is_empty() || contiguous(b, text, r.node, &filters),
+                    ));
+                    continue;
+                }
+                Some(Target::Function(name)) if !filters.is_empty() => {
+                    deps.calls.push((
+                        Call::Function(name.clone()),
+                        contiguous(b, text, r.node, &filters),
+                    ));
                     continue;
                 }
                 Some(Target::Unknown | Target::Unresolved | Target::Ambiguous) => {
-                    deps.measures.push(r.name.to_lowercase());
+                    deps.calls
+                        .push((Call::Measure(r.name.to_lowercase()), false));
                     continue;
                 }
                 Some(Target::Calendar { .. }) => {
@@ -241,7 +314,7 @@ pub(super) fn inspector<'a>(
             };
             let required = match name {
                 "FIRSTDATE" | "LASTDATE" | "DATESMTD" | "DATESQTD" | "DATESYTD"
-                | "PREVIOUSMONTH" => 1,
+                | "PREVIOUSMONTH" | "SAMEPERIODLASTYEAR" => 1,
                 "TOTALYTD" | "TOTALQTD" | "TOTALMTD" => 2,
                 "DATEADD" | "DATESBETWEEN" => 3,
                 "DATESINPERIOD" => 4,
@@ -285,9 +358,6 @@ pub(super) fn inspector<'a>(
                 {
                     Some("calendar column filters require Power BI")
                 }
-                _ if name == "DATEADD" && !direct => {
-                    Some("cannot verify a contiguous selection locally")
-                }
                 Some(Target::Column { .. }) if required == 0 => None,
                 Some(Target::Column { .. }) if semantics != Semantics::Import => {
                     Some("only verified for Import fixtures")
@@ -318,6 +388,17 @@ pub(super) fn inspector<'a>(
                     .or_insert_with(|| physical_dates(model, fixtures, table, column))
                 {
                     Err(reason) => Some(*reason),
+                    Ok(values) if !direct && matches!(name, "DATEADD" | "SAMEPERIODLASTYEAR") => {
+                        deps.shift = true;
+                        if fixtures
+                            .is_some_and(|f| f.complete_calendar(model, table, column, values))
+                            && contiguous(b, text, call, &filters)
+                        {
+                            None
+                        } else {
+                            Some(DISCONTIGUOUS)
+                        }
+                    }
                     Ok(values)
                         if name == "DATESINPERIOD"
                             && !period_start(b, text, args[1].unwrap(), target, values) =>

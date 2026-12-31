@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 from copy import deepcopy
+from datetime import date, timedelta
 from pathlib import Path
 
 import hosted
@@ -101,8 +102,8 @@ def time_intelligence(root):
     run(args([*safe, rank, page, *tagged, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
                                                 "01-31", "02-01", "02-29", table="Dates")]))
     periods = search(folder, "TOTALMTD([Days],'Dates Cal')", "[Nested]", "--datasets", "10")
-    assert "prior-year" in periods["message"] and periods["verdict"] == "unconfirmed", periods
-    assert [v["value"] for v in periods["finding"]["duckdb"]] == ["1", "2"], periods
+    assert periods["verdict"] == "unconfirmed" and "2024-03-01" in periods["finding"]["filters"][0], periods
+    assert [v["value"] for v in periods["finding"]["duckdb"]] == ["1", "61"], periods
     # Check the same hand-written caller, period calculation and budget
     # variance against a recipe and independently written TMDL.
     source = folder / "tables" / "Dates.tmdl"
@@ -601,6 +602,128 @@ def search(model, *args, code=1):
     return reply
 
 
+def period_model(root):
+    model = root / "dated"
+    (model / "tables").mkdir(parents=True)
+    (model / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1604\n")
+    (model / "model.tmdl").write_text(
+        "model Model\n\tculture: en-US\n\tdefaultPowerBIDataSourceVersion: powerBI_V3\n\n"
+        "ref table Dates\nref table Sales\n")
+    (model / "relationships.tmdl").write_text(
+        "relationship SalesDates\n\tfromColumn: Sales.Stamp\n\ttoColumn: Dates.Stamp\n")
+    for name in ("Dates", "Sales"):
+        body = f"table {name}\n"
+        if name == "Dates":
+            body += "\tdataCategory: Time\n"
+        body += "\n\tcolumn Stamp\n\t\tdataType: dateTime\n\t\tsourceColumn: Stamp\n"
+        if name == "Dates":
+            body += "\t\tisKey\n"
+            for field in ("Yr", "Mo"):
+                body += f"\n\tcolumn {field}\n\t\tdataType: int64\n\t\tsourceColumn: {field}\n"
+        else:
+            body += """
+	column Qty
+		dataType: int64
+		sourceColumn: Qty
+
+	measure Volume = SUM(Sales[Qty])
+	measure Base = 1
+	measure Wrapper = [Base]
+	measure Prior = CALCULATE([Volume], SAMEPERIODLASTYEAR(Dates[Stamp]))
+	measure Fixed = VAR d = MAX(Dates[Stamp]) - 365 RETURN CALCULATE([Volume], Dates[Stamp] = d)
+	measure Growth = IF(NOT ISBLANK([Prior]), DIVIDE([Volume] - [Prior], [Prior]))
+	measure FixedGrowth = IF(NOT ISBLANK([Fixed]), DIVIDE([Volume] - [Fixed], [Fixed]))
+	measure Running = TOTALYTD([Volume], Dates[Stamp])
+	measure Exclusive = VAR d = MAX(Dates[Stamp]) RETURN CALCULATE([Volume], FILTER(ALL(Dates[Stamp]), Dates[Stamp] < d && YEAR(Dates[Stamp]) = YEAR(d)))
+"""
+        body += f'\n\tpartition {name} = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n'
+        (model / "tables" / f"{name}.tmdl").write_text(body)
+    return model
+
+
+def period_search(root, confirm=False):
+    model = period_model(root)
+    for left, right in [("[Prior]", "[Fixed]"), ("[Running]", "[Exclusive]")]:
+        out = root / left
+        saved = search(model, left, right, "--datasets", "1", "--expect", "left", "--write", out,
+                       *(["--confirm", "local"] if confirm else []))
+        assert saved["written"] and saved["verdict"] == ("confirmed" if confirm else "unconfirmed"), saved
+        hit = saved["finding"]
+        assert "2024-03-01" in hit["filters"][0] and hit["duckdb"][0] != hit["duckdb"][1], hit
+        assert not hit["shrinkIncomplete"] and hit["initialRows"] == 4
+        assert sum(len(t["rows"]) for t in hit["fixtures"]["tables"]) == 1
+        assert hit["fixtures"]["calendars"]["Dates"]["columns"].count("day") == 1
+        failed, = run([out / "suite.json", "--model", model, "--fixtures", out / "fixtures.json"], code=1)
+        assert failed["tests"]["cases"][0]["verdict"] == "failed", failed
+    for left, right in [("[Prior]", "CALCULATE([Volume], DATEADD(Dates[Stamp], -1, YEAR))"),
+                        ("[Growth]", "DIVIDE([Volume] - [Prior], [Prior])"),
+                        ("[Running]", "CALCULATE([Volume], DATESYTD(Dates[Stamp]))"),
+                        ("[Fixed]", "VAR d = MAX(Dates[Stamp]) - 365 RETURN CALCULATE([Volume], FILTER(ALL(Dates[Stamp]), Dates[Stamp] = d))")]:
+        same = search(model, left, right, "--datasets", "4", "--column", "Dates[Stamp]", code=0)
+        assert same["verdict"] == "nothingFound" and same["compared"] == 24, same
+    unsupported = search(model, "[Running]", 'TOTALYTD([Volume], Dates[Stamp], "6/30")', "--datasets", "1")
+    assert unsupported["verdict"] == "inconclusive" and unsupported["refused"], unsupported
+    holes = 'CALCULATE([Prior], Dates[Stamp] <> dt"2024-03-02")'
+    unsafe = search(model, holes, holes, "--datasets", "1")
+    assert unsafe["verdict"] == "inconclusive" and unsafe["refused"] == unsafe["contexts"], unsafe
+    for size in (31, 167):
+        only = f"IF(COUNTROWS(Dates) = {size}, [Running], BLANK())"
+        result = search(model, only, "BLANK()", "--datasets", "1")
+        assert result["verdict"] == "unconfirmed" and "<=" in result["finding"]["filters"][0], result
+    growth = search(model, "[Growth]", "[FixedGrowth]", "--datasets", "1")
+    assert growth["verdict"] == "unconfirmed" and not growth["refused"], growth
+    nullable = search(model, "COALESCE(COUNTBLANK(Sales[Stamp]), 0)", "0", "--datasets", "7")
+    assert nullable["verdict"] == "unconfirmed", nullable
+
+    # Power BI Import on both versions: the relationship clears the March
+    # filter for YTD even without isKey. Each day's quantity is its ordinal.
+    data = {"calendars": {"Dates": {"firstYear": 2023, "lastYear": 2024,
+                                    "columns": ["day", "year", "yearMonth"]}},
+            "tables": [hosted.table("Dates", {"Stamp": "dateTime", "Yr": "integer", "Mo": "integer"}, []),
+                       hosted.table("Sales", {"Stamp": "dateTime", "Qty": "integer"},
+                                    [(f"{date(2023, 1, 1) + timedelta(days=i)}T00:00:00", str(i + 1))
+                                     for i in range(731)])]}
+    cases = [hosted.case(name, f'EVALUATE CALCULATETABLE(ROW("v",[{name}]), Dates[Mo]=202403)', expected)
+             for name, expected in [("Running", 37401), ("Volume", 13671)]]
+    cases.extend([
+        hosted.case("leap-day", """EVALUATE CALCULATETABLE(ROW("v",[Prior]),
+            'Dates'[Stamp] = dt"2024-02-29")""", 59),
+        hosted.case("march-to-february", """EVALUATE CALCULATETABLE(
+            ROW("v", CALCULATE([Volume], DATEADD(Dates[Stamp], -1, MONTH))),
+            'Dates'[Stamp] >= dt"2024-03-01" && 'Dates'[Stamp] <= dt"2024-03-31")""", 11919),
+    ])
+    args = [write(root, "months.json", {"cases": cases}), "--model", model,
+            "--fixtures", write(root, "days.json", data)]
+    run(args)
+    indirect = [hosted.case(label, f"""DEFINE {definition}
+        EVALUATE CALCULATETABLE(ROW("v", {call}), Dates[Stamp] <> dt"2024-03-02")""", 0)
+        for label, definition, call in [
+            ("alias", "MEASURE Sales[Alias] = [Prior]", "[Alias]"),
+            ("function", "FUNCTION Shift = (x : NUMERIC) => [Prior] + x", "Shift(1)"),
+            ("override", "MEASURE Sales[Base] = CALCULATE([Volume], SAMEPERIODLASTYEAR(Dates[Stamp]))", "[Wrapper]"),
+        ]]
+    refused, = run([write(root, "indirect.json", {"cases": indirect}), *args[1:]], code=2)
+    assert all("contiguous" in c["message"] for c in refused["tests"]["cases"]), refused
+    functions = model / "functions.tmdl"
+    functions.write_text("function 'Lab.Shift' = (x : NUMERIC) => [Prior] + x\n"
+                         "function 'Lab.Direct' = (x : NUMERIC) => CALCULATE([Volume], SAMEPERIODLASTYEAR(Dates[Stamp])) + x\n")
+    sales = model / "tables" / "Sales.tmdl"
+    original = sales.read_text()
+    sales.write_text(original + "\n\tmeasure Wrapped = Lab.Shift(1)\n\tmeasure Direct = Lab.Direct(1)\n")
+    wrapped = [hosted.case(name, f"""EVALUATE CALCULATETABLE(ROW("v", [{name}]),
+        Dates[Stamp] <> dt"2024-03-02")""", 0) for name in ("Wrapped", "Direct")]
+    refused, = run([write(root, "wrapped.json", {"cases": wrapped}), *args[1:]], code=2)
+    assert all("contiguous" in c["message"] for c in refused["tests"]["cases"]), refused
+    run(args)
+    sales.write_text(original)
+    functions.write_text("function 'Lab.Left' = (x : NUMERIC) => Lab.Right(x)\n"
+                         "function 'Lab.Right' = (x : NUMERIC) => Lab.Left(x)\n")
+    run(args)
+    dates = model / "tables" / "Dates.tmdl"
+    dates.write_text(dates.read_text().replace("\tdataCategory: Time\n", "").replace("\t\tisKey\n", ""))
+    run(args)
+
+
 def counterexamples(root, confirm=False):
     model = search_model(root)
 
@@ -747,6 +870,7 @@ if __name__ == "__main__":
         date_keys(Path(folder))
         mutations(Path(folder))
         counterexamples(Path(folder), "--confirm-local" in sys.argv)
+        period_search(Path(folder), "--confirm-local" in sys.argv)
         library(Path(folder))
         examples = Path(__file__).resolve().parents[1] / "examples"
         run([examples / "sales-tests.json", "--model", examples / "sales.json"])

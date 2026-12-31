@@ -16,7 +16,7 @@ pub(crate) struct Plan<'a> {
     pub cautions: BTreeSet<String>,
 }
 
-fn qualified(table: &str, name: &str) -> String {
+pub(crate) fn qualified(table: &str, name: &str) -> String {
     format!("{}{}", quote_table_name(table), quote_bracketed_name(name))
 }
 

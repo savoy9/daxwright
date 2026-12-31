@@ -2,7 +2,8 @@
 //! reduced witness on a freshly verified Power BI fixture.
 use super::{
     Config, DuckDb, Fixtures, Location, Mode, Run, Statement, Suite, duckdb,
-    fixtures::generate::Generator, mutate, scalar_type, validate,
+    fixtures::{calendar, generate::Generator},
+    mutate, scalar_type, validate,
 };
 use crate::{Candidate, Request, compare::Tolerance, plan};
 use dax_contract::{
@@ -76,9 +77,16 @@ fn filter(column: &str, value: &Value) -> String {
     format!("KEEPFILTERS(TREATAS({{{literal}}}, {column}))")
 }
 
-fn contexts(data: &Fixtures, columns: &[String]) -> Vec<Vec<String>> {
-    let mut all = vec![vec![]];
+fn contexts(data: &Fixtures, columns: &[String], dates: &[String]) -> Vec<Vec<String>> {
+    let mut all = vec![];
+    for c in dates.iter().filter(|c| columns.contains(c)) {
+        all.extend(calendar::selections(c).map(|f| vec![f]));
+    }
+    all.push(vec![]);
     for c in columns {
+        if dates.contains(c) {
+            continue;
+        }
         all.push(vec![filter(c, &Value::Blank)]);
         for v in data.samples(c).into_iter().take(3) {
             all.push(vec![filter(c, v)]);
@@ -326,7 +334,7 @@ impl Local<'_, '_> {
                 continue;
             }
             let mut trials = vec![];
-            for filters in contexts(&data, columns) {
+            for filters in contexts(&data, columns, &self.generator.dates) {
                 let query = query(body, &filters);
                 let dax = Query::prepare(Dax::Query(&query), &functions)
                     .map_err(|d| d.message)?
@@ -341,7 +349,7 @@ impl Local<'_, '_> {
             self.progress.coverage.datasets += 1;
             if let Some((i, observation)) = self.evaluate(&data, &trials, false) {
                 let mut witness = Witness {
-                    initial_rows: data.rows(),
+                    initial_rows: data.variable_rows(),
                     data,
                     trial: trials.swap_remove(i),
                     observation,
@@ -473,7 +481,7 @@ impl Search<'_> {
             model: model.clone(),
             unavailable: vec![],
         };
-        let columns = plan::checked_contexts(
+        let mut columns = plan::checked_contexts(
             &live,
             &Request {
                 left: self.left,
@@ -488,7 +496,14 @@ impl Search<'_> {
         .columns;
         let mut progress = Progress::default();
         let mut generator = Generator::new(self.base, self.seed)?;
-        let time_intelligence = generator.inspect([self.left, &right])?;
+        generator.inspect([self.left, &right])?;
+        if generator.missing_dates() {
+            progress.skip("Cannot identify a physical date operand.".into());
+            progress.stopped = Some("Time intelligence requires a physical date column.".into());
+        }
+        if self.columns.is_empty() {
+            generator.prioritize_dates(&mut columns);
+        }
         let comparison = Comparison {
             tolerance: Tolerance {
                 absolute: self.tolerance,
@@ -601,9 +616,6 @@ impl Search<'_> {
         };
         if finding.is_some() && additive_over.is_some() {
             message.push_str(" Additivity is a user-selected rule, not a general requirement.");
-        }
-        if time_intelligence {
-            message.push_str(" Four-day windows cannot exercise matching prior-year periods.");
         }
         if let Some(reason) = &progress.stopped {
             message.push_str(&format!(" {reason}"));

@@ -121,6 +121,17 @@
         "cold"
       ]
     },
+    "CalendarField": {
+      "type": "string",
+      "enum": [
+        "day",
+        "year",
+        "yearQuarter",
+        "yearMonth",
+        "ordinal",
+        "parity"
+      ]
+    },
     "CaptureSummary": {
       "type": "object",
       "properties": {
@@ -1401,6 +1412,35 @@
         "replacement"
       ]
     },
+    "FixtureCalendar": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CalendarField"
+          }
+        },
+        "firstYear": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "lastYear": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "firstYear",
+        "lastYear",
+        "columns"
+      ]
+    },
     "FixtureDefaults": {
       "type": "object",
       "properties": {
@@ -1547,6 +1587,12 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "calendars": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/FixtureCalendar"
           }
         },
         "tables": {
