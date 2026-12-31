@@ -60,6 +60,7 @@ pub(super) fn check(
     if changed.is_empty() {
         return;
     }
+    let first = report.diagnostics.len();
     let mut inspect = |bindings: &Bindings,
                        text: &str,
                        expression: Option<&dax_model::Expression>,
@@ -131,4 +132,5 @@ pub(super) fn check(
             Source::DaxFile { path: path.clone() },
         );
     }
+    dax_semantics::locate_model(&candidate.model, &mut report.diagnostics[first..]);
 }

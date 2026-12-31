@@ -1,7 +1,8 @@
 use super::source::{Package, Source, read_relative};
-use crate::{read_folder, replace};
+use crate::{FAMILIES, TEMPLATES, read_folder, replace};
 use dax_contract::library::{FunctionChange, Inventory, Package as Locked};
 use dax_model::{Load, load_tmdl};
+use dax_semantics::families;
 use dax_tmdl::TriviaKind;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -30,6 +31,8 @@ pub(super) struct ModelFiles<'a> {
     root: PathBuf,
     files: Files,
     functions: Option<String>,
+    recipe: Option<String>,
+    templates: Option<String>,
     lock: Option<String>,
 }
 
@@ -44,6 +47,18 @@ fn read(folder: &Path) -> Result<Files, String> {
 
 fn hash(text: &str) -> String {
     format!("{:x}", Sha256::digest(text.replace("\r\n", "\n")))
+}
+
+pub(super) fn definitions(text: Option<&str>) -> Result<BTreeMap<String, &str>, String> {
+    let Some(text) = text else {
+        return Ok(BTreeMap::new());
+    };
+    let templates =
+        families::templates(TEMPLATES, text).map_err(|d| format!("{TEMPLATES}: {}", d.message))?;
+    Ok(templates
+        .into_iter()
+        .map(|(name, def)| (name, &text[def.source.bytes]))
+        .collect())
 }
 
 // Include attached descriptions and all metadata, but not the blank lines
@@ -106,11 +121,15 @@ impl<'a> ModelFiles<'a> {
         }
         let root = crate::model_root(folder)?;
         let lock = read_relative(&root, LOCK)?;
+        let recipe = read_relative(&root, FAMILIES)?;
+        let templates = read_relative(&root, TEMPLATES)?;
         Ok(Self {
             folder,
             root,
             files,
             functions,
+            recipe,
+            templates,
             lock,
         })
     }
@@ -131,7 +150,22 @@ impl<'a> ModelFiles<'a> {
         let mut edited = Vec::new();
         let mut missing = Vec::new();
         let mut owned = BTreeMap::new();
+        let mut templates = definitions(self.templates.as_deref())?;
+        let mut template_names = BTreeSet::new();
         for package in libraries.values() {
+            for (name, digest) in &package.templates {
+                if !template_names.insert(name.to_lowercase()) {
+                    return Err(format!(
+                        "More than one library owns template {name} in {LOCK}."
+                    ));
+                }
+                let label = format!("template:{name}");
+                match templates.remove(name) {
+                    None => missing.push(label),
+                    Some(body) if hash(body) != *digest => edited.push(label),
+                    Some(_) => {}
+                }
+            }
             for (name, digest) in &package.functions {
                 if owned.insert(name.to_lowercase(), name).is_some() {
                     return Err(format!("More than one library owns {name} in {LOCK}."));
@@ -147,6 +181,7 @@ impl<'a> ModelFiles<'a> {
         }
         let mut levels = Vec::new();
         let mut untracked = BTreeSet::new();
+        untracked.extend(templates.keys().map(|name| format!("template:{name}")));
         for (path, text) in &self.files {
             for node in dax_tmdl::parse(text).nodes {
                 if node.is("function")
@@ -194,7 +229,8 @@ impl<'a> ModelFiles<'a> {
         })
     }
 
-    pub fn load(&self, candidate: Option<&str>) -> Load {
+    pub fn load(&self, candidate: Option<&Plan>, incoming: &[&str]) -> Load {
+        let functions = candidate.map(|p| p.functions.as_str());
         let target = self.folder.join(FUNCTIONS);
         let name = target.to_string_lossy();
         let mut files = self
@@ -202,19 +238,33 @@ impl<'a> ModelFiles<'a> {
             .iter()
             .map(|(path, text)| {
                 let data = if Path::new(path) == target {
-                    candidate.unwrap_or(text)
+                    functions.unwrap_or(text)
                 } else {
                     text
                 };
                 (path.as_str(), data)
             })
             .collect::<Vec<_>>();
-        if let Some(text) = candidate
+        if let Some(text) = functions
             && self.functions.is_none()
+            && !text.is_empty()
         {
             files.push((&name, text));
         }
-        load_tmdl(files)
+        let load = load_tmdl(files);
+        let Some(recipe) = self.recipe.as_deref() else {
+            return load;
+        };
+        let templates = candidate.map_or(&self.templates, |plan| &plan.templates);
+        let path = self.root.join(TEMPLATES);
+        let path = path.to_string_lossy();
+        families::expand_for_check(
+            load,
+            &self.root.join(FAMILIES).to_string_lossy(),
+            recipe,
+            templates.as_deref().map(|body| (path.as_ref(), body)),
+            incoming,
+        )
     }
 
     pub fn plan(
@@ -234,7 +284,11 @@ impl<'a> ModelFiles<'a> {
             });
         }
         let mut owners = BTreeMap::new();
+        let mut template_owners = BTreeMap::new();
         for (id, package) in &installed.libraries {
+            for name in package.templates.keys() {
+                template_owners.insert(name.to_lowercase(), id);
+            }
             for name in package.functions.keys() {
                 owners.insert(name.to_lowercase(), id);
             }
@@ -252,6 +306,9 @@ impl<'a> ModelFiles<'a> {
         let mut proposed = BTreeMap::new();
         let mut incoming = BTreeMap::new();
         let mut managed = BTreeSet::new();
+        let current_templates = definitions(self.templates.as_deref())?;
+        let mut templates = current_templates.clone();
+        let mut template_names = BTreeSet::new();
         for package in packages {
             let id = &package.manifest.id;
             if installed
@@ -278,7 +335,26 @@ impl<'a> ModelFiles<'a> {
                 dependencies: package.manifest.dependencies.clone(),
                 license: package.license.clone().unwrap_or_else(|| "unknown".into()),
                 functions: BTreeMap::new(),
+                templates: BTreeMap::new(),
             };
+            if let Some(old) = installed.libraries.get(id) {
+                for name in old.templates.keys() {
+                    templates.remove(name);
+                }
+            }
+            for (name, body) in &package.templates {
+                let key = name.to_lowercase();
+                if !template_names.insert(key.clone()) {
+                    return Err(format!("Two incoming libraries define template {name}."));
+                }
+                if let Some(owner) = template_owners.get(&key)
+                    && *owner != id
+                {
+                    return Err(format!("Template {name} belongs to {owner}, not {id}."));
+                }
+                entry.templates.insert(name.clone(), hash(body));
+                templates.insert(name.clone(), body.as_str());
+            }
             for (name, range) in declarations(&package.functions, true)? {
                 let key = name.to_lowercase();
                 if dax_semantics::lookup(&name).is_some() {
@@ -307,13 +383,14 @@ impl<'a> ModelFiles<'a> {
                 entry.functions.insert(name.clone(), hash(&body));
                 incoming.insert(name, body);
             }
-            if entry.functions.is_empty() {
-                return Err(format!("No functions in {id}."));
+            if entry.functions.is_empty() && entry.templates.is_empty() {
+                return Err(format!("No functions or templates in {id}."));
             }
             if let Some(old) = installed.libraries.get(id) {
                 if id != root && !update {
                     if old.version != entry.version
                         || old.functions != entry.functions
+                        || old.templates != entry.templates
                         || old.dependencies != entry.dependencies
                         || old.license != entry.license
                     {
@@ -390,50 +467,65 @@ impl<'a> ModelFiles<'a> {
                 }
             }
         }
+        // Keep declaration bytes intact, including JSON escapes and source layout.
+        let templates = if templates == current_templates {
+            self.templates.clone()
+        } else {
+            let bodies = templates.into_values().collect::<Vec<_>>().join(",\n");
+            Some(format!("{{\"templates\":[\n{bodies}\n]}}\n"))
+        };
         Ok(Plan {
             proposed,
             changes,
             functions,
+            templates,
             lock,
         })
     }
 
-    pub fn write(&self, functions: &str, lock: &str) -> Result<bool, String> {
+    pub fn write(&self, plan: &Plan) -> Result<bool, String> {
         if crate::model_root(self.folder)? != self.root
             || read(self.folder)? != self.files
             || read_relative(&self.root, LOCK)? != self.lock
+            || read_relative(&self.root, FAMILIES)? != self.recipe
+            || read_relative(&self.root, TEMPLATES)? != self.templates
         {
             return Err("Model changed during analysis.".into());
         }
-        let path = self.folder.join(FUNCTIONS);
-        let changed = self.functions.as_deref() != Some(functions);
-        if changed {
-            save(&path, self.functions.as_deref(), functions)
-                .map_err(|e| format!("{FUNCTIONS}: {e}"))?;
-        }
-        if self.lock.as_deref() == Some(lock) {
-            return Ok(changed);
-        }
-        if let Err(e) = save(&self.root.join(LOCK), self.lock.as_deref(), lock) {
-            let mut reason = format!("{LOCK}: {e}");
-            if changed {
-                let rollback = match &self.functions {
-                    Some(before) => replace(&path, functions, before),
-                    None => crate::read_text(&path).and_then(|now| {
-                        if now == functions {
-                            fs::remove_file(&path)
-                        } else {
-                            Err(io::Error::other("File changed during editing."))
-                        }
-                    }),
-                };
-                if let Err(err) = rollback {
-                    reason.push_str(&format!(" Could not restore {FUNCTIONS}: {err}"));
-                }
+        let writes = [
+            (
+                self.folder.join(FUNCTIONS),
+                self.functions.as_deref(),
+                plan.functions.as_str(),
+            ),
+            (
+                self.root.join(TEMPLATES),
+                self.templates.as_deref(),
+                plan.templates.as_deref().unwrap_or_default(),
+            ),
+            (
+                self.root.join(LOCK),
+                self.lock.as_deref(),
+                plan.lock.as_str(),
+            ),
+        ];
+        let mut changed = Vec::new();
+        for (path, before, after) in &writes {
+            if before.unwrap_or_default() == *after {
+                continue;
             }
-            return Err(reason);
+            if let Err(e) = save(path, *before, after) {
+                let mut reason = format!("{}: {e}", path.display());
+                for (path, before, after) in changed.into_iter().rev() {
+                    if let Err(err) = restore(path, before, after) {
+                        reason.push_str(&format!(" Could not restore {}: {err}", path.display()));
+                    }
+                }
+                return Err(reason);
+            }
+            changed.push((path.as_path(), *before, *after));
         }
-        Ok(true)
+        Ok(!changed.is_empty())
     }
 }
 
@@ -441,7 +533,18 @@ pub(super) struct Plan {
     pub proposed: BTreeMap<String, Locked>,
     pub changes: Vec<FunctionChange>,
     pub functions: String,
+    pub templates: Option<String>,
     pub lock: String,
+}
+
+fn restore(path: &Path, before: Option<&str>, after: &str) -> io::Result<()> {
+    if let Some(before) = before {
+        return replace(path, after, before);
+    }
+    if crate::read_text(path)? != after {
+        return Err(io::Error::other("File changed during editing."));
+    }
+    fs::remove_file(path)
 }
 
 fn save(path: &Path, before: Option<&str>, after: &str) -> io::Result<()> {

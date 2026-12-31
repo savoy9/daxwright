@@ -1,4 +1,4 @@
-use crate::{git, read_text};
+use crate::{TEMPLATES, git, read_text};
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
@@ -17,6 +17,7 @@ pub(super) struct Manifest {
 pub(super) struct Package {
     pub manifest: Manifest,
     pub functions: String,
+    pub templates: BTreeMap<String, String>,
     pub license: Option<String>,
     pub prefix: String,
 }
@@ -109,6 +110,7 @@ impl Source {
                     name,
                     "manifest.daxlib"
                         | "lib/functions.tmdl"
+                        | TEMPLATES
                         | "LICENSE"
                         | "LICENSE.md"
                         | "LICENSE.txt"
@@ -206,9 +208,20 @@ impl Source {
                     break;
                 }
             }
+            let templates = self.read(&format!("{prefix}{TEMPLATES}"))?;
+            let functions = self.read(&format!("{prefix}lib/functions.tmdl"))?;
+            if functions.is_none() && templates.is_none() {
+                return Err(format!(
+                    "{path}: expected lib/functions.tmdl or {TEMPLATES}."
+                ));
+            }
             result.push(Package {
                 manifest,
-                functions: self.required(&format!("{prefix}lib/functions.tmdl"))?,
+                functions: functions.unwrap_or_default(),
+                templates: super::model::definitions(templates.as_deref())?
+                    .into_iter()
+                    .map(|(name, text)| (name, text.to_owned()))
+                    .collect(),
                 license,
                 prefix,
             });

@@ -1,5 +1,8 @@
 //! Private library inventory and proposed file changes.
-use crate::{Diagnostic, Outcome, TestReport, impact::Analysis};
+use crate::{
+    Diagnostic, Outcome, TestReport,
+    impact::{Analysis, Change},
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -14,6 +17,8 @@ pub struct LibraryReport {
     pub models: Vec<Inventory>,
     pub proposed: BTreeMap<String, Package>,
     pub changes: Vec<FunctionChange>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub measure_changes: Vec<Change>,
     pub impact: Analysis,
     pub diagnostics: Vec<Diagnostic>,
     pub existing_diagnostics: Vec<Diagnostic>,
@@ -43,6 +48,8 @@ pub struct Package {
     pub license: String,
     /// SHA-256 of each declaration with LF line endings.
     pub functions: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub templates: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]

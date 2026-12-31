@@ -120,7 +120,8 @@ impl Workspace {
         let mut patterns = vec![
             "**/*.tmdl".into(),
             "**/*.dax".into(),
-            "**/measure-families.json".into(),
+            format!("**/{}", crate::FAMILIES),
+            format!("**/{}", crate::TEMPLATES),
             "**/daxlint.yaml".into(),
         ];
         if matches!(self, Self::Project(_)) {
@@ -169,19 +170,28 @@ impl Workspace {
         let mut load = load_tmdl(source.iter().map(|(p, t)| (p.as_str(), t.as_str())));
         let mut result = Analysis::default();
         result.add_files(source);
-        let recipe = crate::model_root(folder)?.join(crate::FAMILIES);
-        match read(open, &recipe) {
-            Ok(text) => {
-                load = dax_semantics::families::compose_cached(
-                    load,
-                    &recipe.to_string_lossy(),
-                    &text,
-                    cache,
-                );
-                result.files.insert(recipe, Text::new(text));
+        let root = crate::model_root(folder)?;
+        let recipe = root.join(crate::FAMILIES);
+        let optional = |path: &Path| match read(open, path) {
+            Ok(text) => Ok(Some(text)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(format!("Cannot read {}: {e}", path.display())),
+        };
+        if let Some(text) = optional(&recipe)? {
+            let path = root.join(crate::TEMPLATES);
+            let templates = optional(&path)?;
+            let file = path.to_string_lossy();
+            load = dax_semantics::families::compose_cached(
+                load,
+                &recipe.to_string_lossy(),
+                &text,
+                templates.as_deref().map(|body| (file.as_ref(), body)),
+                cache,
+            );
+            result.files.insert(recipe, Text::new(text));
+            if let Some(body) = templates {
+                result.files.insert(path, Text::new(body));
             }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => (),
-            Err(e) => return Err(format!("Cannot read {}: {e}", recipe.display())),
         }
         if load.has_errors() {
             if let Some(d) = load

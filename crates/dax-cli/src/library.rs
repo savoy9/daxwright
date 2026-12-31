@@ -7,12 +7,13 @@ mod types;
 
 use crate::{query_files, refused};
 use dax_contract::{
-    Diagnostic, Outcome, Owner, Semantics, Severity, Source as Location, library::LibraryReport,
+    Diagnostic, Outcome, Owner, Semantics, Severity, Source as Location, impact::ChangeKind,
+    library::LibraryReport,
 };
 use dax_model::Load;
 use dax_semantics::{
     Coverage, Input, check_with_coverage,
-    impact::{ReferenceIndex, select},
+    impact::{ReferenceIndex, changes, select},
 };
 use model::ModelFiles;
 use source::Source;
@@ -43,6 +44,7 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
         models: vec![],
         proposed: Default::default(),
         changes: vec![],
+        measure_changes: vec![],
         impact: Default::default(),
         diagnostics: vec![],
         existing_diagnostics: vec![],
@@ -55,6 +57,11 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
             if inventory
                 .compatibility_level
                 .is_none_or(|level| level < 1702)
+                && (inventory.libraries.is_empty()
+                    || inventory
+                        .libraries
+                        .values()
+                        .any(|p| !p.functions.is_empty()))
             {
                 report.outcome = Outcome::Degraded {
                     reason: "A model lacks a confirmed compatibility level of at least 1702."
@@ -64,7 +71,7 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
             }
             if !inventory.untracked.is_empty() {
                 report.outcome = Outcome::Degraded {
-                    reason: "Package annotations without corresponding lock entries. Restore daxwright.lock.json from Git before relying on this inventory.".into(),
+                    reason: "Package annotations or templates without corresponding lock entries. Restore daxwright.lock.json from Git before relying on this inventory.".into(),
                     engine: None,
                 };
             }
@@ -141,15 +148,11 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
     let files = ModelFiles::open(Path::new(folder))?;
     let inventory = files.inventory()?;
     if inventory
-        .compatibility_level
-        .is_none_or(|level| level < 1702)
+        .untracked
+        .iter()
+        .any(|name| name.starts_with("template:"))
     {
-        let level = inventory
-            .compatibility_level
-            .map_or_else(|| "unknown".into(), |n| n.to_string());
-        return Err(format!(
-            "{folder}: functions require compatibility level 1702 or later; found {level}."
-        ));
+        return Err("Untracked templates. Restore daxwright.lock.json and daxwright.templates.json from Git before changing libraries.".into());
     }
     if !inventory.edited.is_empty() || !inventory.missing.is_empty() {
         return Err(format!(
@@ -163,10 +166,6 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
                 .join(", ")
         ));
     }
-    let original = files.load(None);
-    if original.has_errors() {
-        return Err("Cannot determine function ownership. Run check on the original model.".into());
-    }
     let source = Source::open(location, revision)?;
     for &id in &together {
         if !inventory.libraries.contains_key(id) {
@@ -174,17 +173,44 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
         }
     }
     let packages = source.packages(&together)?;
-    let plan = files.plan(
+    if inventory
+        .compatibility_level
+        .is_none_or(|level| level < 1702)
+        && packages.iter().any(|p| !p.functions.trim().is_empty())
+    {
+        let level = inventory
+            .compatibility_level
+            .map_or_else(|| "unknown".into(), |n| n.to_string());
+        return Err(format!(
+            "{folder}: functions require compatibility level 1702 or later; found {level}."
+        ));
+    }
+    let incoming: Vec<_> = packages
+        .iter()
+        .flat_map(|p| p.templates.keys().map(String::as_str))
+        .collect();
+    let original = files.load(None, &incoming);
+    if let Some(d) = original
+        .diagnostics
+        .iter()
+        .find(|d| d.severity == dax_model::Severity::Error)
+    {
+        return Err(format!(
+            "Cannot compare the original model: {}: {}",
+            d.source.file, d.message
+        ));
+    }
+    let mut plan = files.plan(
         &inventory,
         &original,
         &source,
         &packages,
         action == "update",
     )?;
-    let candidate = files.load(Some(&plan.functions));
+    let candidate = files.load(Some(&plan), &[]);
     report.models.push(inventory);
-    report.changes = plan.changes;
-    report.proposed = plan.proposed;
+    report.changes = std::mem::take(&mut plan.changes);
+    report.proposed = std::mem::take(&mut plan.proposed);
     report.scope = format!(
         "Before: static model callers and {} supplied app queries. No reports or other app code searched. Strict checks compare both models; fixture tests use the proposed model.",
         queries.len()
@@ -211,7 +237,7 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
             }
         }
         suites.verify(&source, files.folder)?;
-        report.written = files.write(&plan.functions, &plan.lock)?;
+        report.written = files.write(&plan)?;
     }
     Ok(report)
 }
@@ -222,12 +248,25 @@ fn check(
     candidate: &Load,
     queries: &[(String, String)],
 ) -> Result<(), String> {
-    let roots = report
+    let mut roots = report
         .changes
         .iter()
         .filter(|c| c.before.is_some())
         .map(|c| select(&original.model, &format!("function:{}", c.name)))
         .collect::<Result<Vec<_>, _>>()?;
+    if original.model.has_measure_families && !candidate.has_errors() {
+        report.measure_changes = changes(&original.model, &candidate.model)?
+            .into_iter()
+            .filter(|c| c.object.kind == "measure")
+            .collect();
+        roots.extend(
+            report
+                .measure_changes
+                .iter()
+                .filter(|c| !matches!(c.change, ChangeKind::Added))
+                .map(|c| c.object.clone()),
+        );
+    }
     let mut index = ReferenceIndex::new(&original.model);
     for (path, text) in queries {
         index.add_query(path, text);
@@ -290,6 +329,10 @@ fn check(
         (d.code.starts_with("unchecked-") || d.severity == Severity::Error)
             && report.impact.dependents.iter().any(|caller| {
                 caller.direct
+                    && caller.references.iter().any(|r| {
+                        r.target.kind == "function"
+                            && report.changes.iter().any(|c| c.name == r.target.name)
+                    })
                     && match &d.span.source {
                         Location::DaxFile { path } => {
                             caller.object.kind == "query" && *path == caller.object.name
