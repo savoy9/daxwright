@@ -167,7 +167,7 @@ impl Rules {
             match (name, s) {
                 ("divide", "possible-zero" | "always")
                 | ("comments", "all" | "todo")
-                | ("userelationship-rls", "endpoints" | "include-home") => Some(s.to_owned()),
+                | ("userelationship-rls", "endpoints" | "include-propagated") => Some(s.to_owned()),
                 _ => return Err(format!("invalid option {s:?}")),
             }
         } else {

@@ -152,6 +152,8 @@ daxwright check $model --format azure
 `summary` prints one line per finding, e.g.
 `T.tmdl:3:14: error [unknown-member] measure T[Y]: Cannot find 'X' in this scope.`
 SARIF 2.1.0 uses file URIs or escaped relative paths and maps `info` to `note`.
+Findings without a file (including inline DAX and stale config entries)
+appear in `invocations[].toolExecutionNotifications`, not as unanchored results.
 Use repository-relative inputs for code scanning. Azure Pipelines gets
 `##vso[task.logissue ...]` for errors and warnings; advice stays ordinary text.
 The formats also report input errors and incomplete checks. Keep the exit code
@@ -553,7 +555,7 @@ are errors. Run `check` separately for validity.
 | `divide` | info | `/` with a potentially zero denominator. `possible-zero` recognizes nonzero numeric literals, simple variable initializers, positive `MAX` bounds and direct `IF` guards. `always` flags every `/` |
 | `inactive-relationship` | info | No `USERELATIONSHIP` activation found in model DAX (not a claim about reports) |
 | `relationship-type` | warning | Both endpoint types are known and differ |
-| `userelationship-rls` | warning | Names the role and filtered endpoint. `include-home` (default) also covers a filter on the expression's home table with an active security path to an endpoint. Use `endpoints` for direct endpoint filters only |
+| `userelationship-rls` | warning | Names the role and filtered endpoint. `include-propagated` (default) also covers filters that reach an endpoint through active security paths, identifying the home table when applicable. Use `endpoints` for direct endpoint filters only |
 | `topn-order-by` | warning | A query returns `TOPN` rows without `ORDER BY` on that `EVALUATE`. Skips internal uses such as `COUNTROWS(TOPN(...))` |
 | `summarize-extension` | info | A query adds named expressions in `SUMMARIZE` rather than just grouping |
 | `format-output` | info | `FORMAT` supplies an output column, turning the value into text. Skips formatting confined to filters or sort keys |
@@ -593,9 +595,11 @@ rules:
 Each `object` entry suppresses all occurrences of that rule on that owner,
 not its children. Identically named query declarations match in every
 selected file. Offset entries still match only that UTF-8 byte offset.
-After a complete file or folder run, `unused-ignore` warns for each entry
-that matched no finding in the selected inputs. Inline DAX and incomplete
-runs don't report stale entries. `diagnostics[].code`
+After a complete model run, `unused-ignore` warns for unmatched model objects
+and TMDL offsets. Query-file runs check selected file offsets, query-wide
+entries and objects declared in those queries. Inline queries honor object
+ignores, but inline DAX and incomplete runs don't report stale entries.
+`diagnostics[].code`
 is the rule name. The [same span and replacement contract](#check-dax)
 applies. Mechanical suggestions are checked by binding the edited DAX again.
 No files are rewritten. For changes that could affect results, compare with

@@ -76,7 +76,7 @@ fn help_is_scoped_to_the_command_before_parsing_required_arguments() {
 #[test]
 fn check_and_lint_formats_point_to_the_same_original_bytes() {
     let root = tempfile::tempdir().unwrap();
-    let file = "Café #1;]%.tmdl";
+    let file = "Café ##1;]%.tmdl";
     let model = "\u{feff}table T\r\n\tmeasure M =\r\n\t\t\t/* 🚲é */ IFERROR([Missing], 0)\r\n";
     std::fs::write(root.path().join(file), model).unwrap();
     let run = |cmd: &str, format: &str, status| {
@@ -103,18 +103,19 @@ fn check_and_lint_formats_point_to_the_same_original_bytes() {
         assert_eq!(summary.lines().count(), 1);
         assert!(
             summary.contains(&format!(
-                "{file}:3:{column}: {level} [{code}] measure T[M]:"
+                "Café #\\#1;]%.tmdl:3:{column}: {level} [{code}] measure T[M]:"
             )),
             "{summary}"
         );
         let azure = run(cmd, "azure", status);
         assert!(azure.starts_with(&format!("##vso[task.logissue type={level};code={code};")));
         assert!(azure.contains(&format!(
-            "Café #1%3B%5D%AZP25.tmdl;linenumber=3;columnnumber={column};"
+            "Café ##1%3B%5D%AZP25.tmdl;linenumber=3;columnnumber={column};"
         )));
         let sarif: serde_json::Value = serde_json::from_str(&run(cmd, "sarif", status)).unwrap();
         let report = &sarif["runs"][0];
         assert_eq!(report["columnKind"], "utf16CodeUnits");
+        assert_eq!(report["invocations"][0]["executionSuccessful"], true);
         let finding = &report["results"][0];
         assert_eq!(finding["level"], level);
         assert_eq!(finding["ruleId"], code);
@@ -127,9 +128,53 @@ fn check_and_lint_formats_point_to_the_same_original_bytes() {
             at["artifactLocation"]["uri"]
                 .as_str()
                 .unwrap()
-                .ends_with("Caf%C3%A9%20%231%3B%5D%25.tmdl")
+                .ends_with("Caf%C3%A9%20%23%231%3B%5D%25.tmdl")
         );
     }
+}
+
+#[test]
+fn sarif_separates_inline_findings_and_coverage_notes_from_load_failures() {
+    let report = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .args(["check", "--format", "sarif"])
+            .args(args)
+            .output()
+            .unwrap();
+        let sarif: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(2), "{sarif}");
+        sarif["runs"][0].clone()
+    };
+    let inline = report(&[SCHEMA, "--query", "EVALUATE {1 + }"]);
+    assert_eq!(inline["results"], serde_json::json!([]));
+    let invocation = &inline["invocations"][0];
+    assert_eq!(invocation["executionSuccessful"], true);
+    let notes = invocation["toolExecutionNotifications"].as_array().unwrap();
+    assert!(
+        notes
+            .iter()
+            .any(|n| n["level"] == "error" && n["descriptor"]["id"].is_string())
+    );
+    assert!(notes.iter().any(|n| {
+        n["message"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Saved schema:")
+    }));
+
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(
+        root.path().join("bad.tmdl"),
+        "table T\n\tcolumn C\n\tcolumn D\n\t\tsortByColumn: 'C\n",
+    )
+    .unwrap();
+    let failed = report(&[root.path().to_str().unwrap()]);
+    assert_eq!(failed["invocations"][0]["executionSuccessful"], false);
+    assert!(
+        failed["invocations"][0]["toolExecutionNotifications"]
+            .to_string()
+            .contains("incomplete model")
+    );
 }
 
 #[test]

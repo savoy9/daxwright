@@ -84,10 +84,54 @@ fn security_warnings_distinguish_direct_and_propagated_roles() {
         let message = &ds[0].message;
         assert!(message.contains("'Direct' filters endpoint 'Dim'"));
         assert_eq!(
-            message.contains("'Indirect' filters only home table 'Home'"),
+            message.contains("'Indirect' filters home table 'Home'"),
             home
         );
     }
+    let query = run(
+        &connected,
+        Input::Query("EVALUATE { CALCULATE(1, USERELATIONSHIP(Dim[K], Facts[K])) }"),
+        "rules: {}",
+    );
+    assert!(query[0].message.contains("'Indirect' filters table 'Home'"));
+    let reverse = connected.replace(
+        "fromColumn: Dim.K\n\ttoColumn: Home.K",
+        "fromColumn: Home.K\n\ttoColumn: Dim.K",
+    );
+    assert!(
+        !run(&reverse, Input::Model, "rules: {}")[0]
+            .message
+            .contains("'Indirect'")
+    );
+}
+
+#[test]
+fn partial_runs_only_warn_for_covered_ignores() {
+    let rules = Rules::parse(
+        "rules:
+  divide:
+    ignore:
+      - object: {kind: measure, table: T, name: M}
+      - {file: a.dax, start: 9}
+      - {file: b.dax, start: 9}
+      - {file: T.tmdl, start: 9}",
+    )
+    .unwrap();
+    let load = load_tmdl([("T.tmdl", "table T\n\tmeasure M = 1/0\n")]);
+    let folder = Path::new("");
+    let inline = rules.lint(
+        &load,
+        Input::Query("DEFINE MEASURE T[M] = 1/0 EVALUATE {[M]}"),
+        folder,
+    );
+    assert_eq!(inline.diagnostics.len(), 1, "{inline:?}");
+    assert_eq!(inline.diagnostics[0].code, "shadowed-measure");
+    let model = rules.lint(&load, Input::Model, folder);
+    assert_eq!(model.diagnostics.len(), 1);
+    assert!(model.diagnostics[0].message.contains("T.tmdl"));
+    let query = rules.lint_files(&load, &[("a.dax".into(), "EVALUATE {1}".into())], folder);
+    assert_eq!(query.diagnostics.len(), 1);
+    assert!(query.diagnostics[0].message.contains("a.dax"));
 }
 
 #[test]

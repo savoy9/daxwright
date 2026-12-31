@@ -13,11 +13,11 @@ pub fn locate_model(model: &Model, diagnostics: &mut [Diagnostic]) {
         };
         let byte = d.span.start as usize;
         let position = file.positions.at(byte);
-        let owner = file.owner(byte).or_else(|| {
-            (d.span.start == d.span.end && byte > 0)
-                .then(|| file.owner(byte - 1))
-                .flatten()
-        });
+        let owner = if d.span.start == d.span.end && position.column > 1 {
+            file.owner(byte - 1).or_else(|| file.owner(byte))
+        } else {
+            file.owner(byte)
+        };
         let object = match owner {
             Some(o) => Owner {
                 kind: o.kind.clone(),
@@ -51,11 +51,7 @@ pub fn query_start() -> Box<Location> {
 }
 
 /// Use the original syntax, including DEFINE declarations and query-local cycles.
-pub fn locate_query(tree: &ParseArena, text: &str, diagnostics: &mut [Diagnostic]) {
-    if diagnostics.is_empty() {
-        return;
-    }
-    let positions = Positions::new(text);
+pub fn locate_query(tree: &ParseArena, text: &str, diagnostics: &mut [Diagnostic]) -> Vec<Owner> {
     let mut objects = Vec::new();
     if let Some(root) = tree.root() {
         for section in tree
@@ -99,6 +95,7 @@ pub fn locate_query(tree: &ParseArena, text: &str, diagnostics: &mut [Diagnostic
             }
         }
     }
+    let positions = std::cell::LazyCell::new(|| Positions::new(text));
     for d in diagnostics {
         if !matches!(d.span.source, Source::Dax | Source::DaxFile { .. }) {
             continue;
@@ -113,4 +110,5 @@ pub fn locate_query(tree: &ParseArena, text: &str, diagnostics: &mut [Diagnostic
         }
         d.location = Some(location);
     }
+    objects.into_iter().map(|(_, owner)| owner).collect()
 }

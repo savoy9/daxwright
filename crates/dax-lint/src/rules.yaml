@@ -62,7 +62,7 @@ rules:
     message: The relationship columns have different data types.
   userelationship-rls:
     severity: warning
-    option: include-home
+    option: include-propagated
     message: USERELATIONSHIP can fail under row-level security.
   topn-order-by:
     severity: warning

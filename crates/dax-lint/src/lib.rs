@@ -52,6 +52,12 @@ impl Body<'_> {
     }
 }
 
+enum Scope<'a> {
+    Model,
+    Queries(HashSet<&'a Path>),
+    Inline,
+}
+
 struct Run<'a> {
     config: &'a Rules,
     model: &'a Model,
@@ -59,6 +65,7 @@ struct Run<'a> {
     diagnostics: Vec<Diagnostic>,
     measures: HashMap<Vec<u8>, String>,
     query_measures: HashMap<(String, Vec<u8>), String>,
+    query_owners: HashSet<dax_contract::Owner>,
     activated: HashSet<usize>,
     incomplete: bool,
     unknown_activation: bool,
@@ -73,6 +80,7 @@ impl Rules {
             diagnostics: Vec::new(),
             measures: HashMap::new(),
             query_measures: HashMap::new(),
+            query_owners: HashSet::new(),
             activated: HashSet::new(),
             incomplete: false,
             unknown_activation: false,
@@ -93,7 +101,11 @@ impl Rules {
                 run.dax(text, SourceKind::Query, Some(path));
             }
         }
-        run.finish(load, true)
+        let selected = files
+            .iter()
+            .filter_map(|(path, _)| Path::new(path).strip_prefix(folder).ok())
+            .collect();
+        run.finish(load, Scope::Queries(selected))
     }
 
     /// `folder` is the prefix of the loader's source paths for model-relative ignores.
@@ -120,7 +132,14 @@ impl Rules {
                 Input::Expression(text) => run.dax(text, SourceKind::Expression, None),
             }
         }
-        run.finish(load, matches!(input, Input::Model))
+        run.finish(
+            load,
+            if matches!(input, Input::Model) {
+                Scope::Model
+            } else {
+                Scope::Inline
+            },
+        )
     }
 }
 
@@ -138,17 +157,21 @@ impl Run<'_> {
             expression: None,
             file,
         });
-        if file.is_some() {
-            dax_semantics::locate_query(&bindings.syntax, text, &mut self.diagnostics[first..]);
+        if kind == SourceKind::Query {
+            self.query_owners.extend(dax_semantics::locate_query(
+                &bindings.syntax,
+                text,
+                &mut self.diagnostics[first..],
+            ));
         }
     }
 
-    fn finish(mut self, load: &Load, files: bool) -> CommandResult {
+    fn finish(mut self, load: &Load, scope: Scope<'_>) -> CommandResult {
         let mut diagnostics = load_diagnostics(load);
         dax_semantics::locate_model(self.model, &mut diagnostics);
-        if files && !load.has_errors() {
+        if !load.has_errors() {
             dax_semantics::locate_model(self.model, &mut self.diagnostics);
-            self.suppress();
+            self.suppress(scope);
         }
         diagnostics.extend(self.diagnostics);
         let outcome = if load.has_errors() {
@@ -176,7 +199,7 @@ impl Run<'_> {
         }
     }
 
-    fn suppress(&mut self) {
+    fn suppress(&mut self, scope: Scope<'_>) {
         let mut matched = HashSet::new();
         self.diagnostics.retain(|d| {
             let (name, rule) = self.config.rules.get_key_value(&d.code).unwrap();
@@ -194,7 +217,22 @@ impl Run<'_> {
         }
         for (name, rule) in &self.config.rules {
             for (i, entry) in rule.ignore.iter().enumerate() {
-                if !matched.contains(&(name, i)) {
+                let in_scope = match (&scope, entry) {
+                    (Scope::Inline, _) => return,
+                    (Scope::Model, config::Ignore::Offset { file, .. }) => file
+                        .extension()
+                        .is_some_and(|s| s.eq_ignore_ascii_case("tmdl")),
+                    (Scope::Queries(selected), config::Ignore::Offset { file, .. }) => {
+                        selected.contains(file.as_path())
+                    }
+                    (Scope::Model, config::Ignore::Object { object }) => {
+                        !matches!(object.kind.as_str(), "query" | "variable")
+                    }
+                    (Scope::Queries(_), config::Ignore::Object { object }) => {
+                        object.kind == "query" || self.query_owners.contains(object)
+                    }
+                };
+                if in_scope && !matched.contains(&(name, i)) {
                     self.diagnostics.push(Diagnostic {
                         code: "unused-ignore".into(),
                         severity: Severity::Warning,

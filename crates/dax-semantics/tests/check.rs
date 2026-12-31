@@ -453,6 +453,22 @@ fn live_spans_distinguish_same_error_in_different_model_properties() {
 }
 
 #[test]
+fn end_of_line_insertions_belong_to_the_measure_not_its_table() {
+    let text = "table T\r\n\tcolumn K\r\n\tmeasure M = SUM(T[K]\r\n\tmeasure N = 1\r\n";
+    let load = load_tmdl([("T.tmdl", text)]);
+    let result = check(&load, Input::Model);
+    let insertion = result
+        .diagnostics
+        .iter()
+        .find(|d| d.span.start == d.span.end)
+        .unwrap();
+    assert_eq!(
+        insertion.location.as_ref().unwrap().object.to_string(),
+        "measure T[M]"
+    );
+}
+
+#[test]
 fn source_positions_and_dependencies_survive_partial_declarations() {
     let a = "\u{feff}table T\r\n\tcolumn N\r\n\t\tdataType: int64\r\n\tcolumn C = T[N]+1\r\n\tmeasure A = [B]\r\n";
     let b = "table T\r\n\tmeasure B =\r\n\t\t\tVAR label = \"caf\u{e9}\"\r\n\t\t\tRETURN [A] + T[N]\r\n";

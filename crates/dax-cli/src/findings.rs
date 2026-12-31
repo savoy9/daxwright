@@ -49,15 +49,13 @@ impl Format {
         let message = match &result.outcome {
             Outcome::Ok { .. } => None,
             Outcome::Degraded { reason, .. } => Some(("warning", reason.as_str())),
-            Outcome::Refused { reason, .. }
-                if !result
-                    .diagnostics
-                    .iter()
-                    .any(|d| d.severity == Severity::Error) =>
-            {
-                Some(("error", reason.as_str()))
-            }
-            Outcome::Refused { .. } => None,
+            Outcome::Refused { reason, .. } => match reason.as_str() {
+                "DAX check found errors." | "Lint found errors." => None,
+                reason => match reason.strip_prefix("DAX check found errors. ") {
+                    Some(note) => Some(("warning", note)),
+                    None => Some(("error", reason)),
+                },
+            },
         };
         match self {
             Self::Json => print_json(result),
@@ -97,7 +95,7 @@ impl Format {
                 write!(
                     properties,
                     "sourcepath={};linenumber={line};columnnumber={column};",
-                    azure(file)
+                    azure_property(file)
                 )
                 .unwrap();
             }
@@ -169,7 +167,25 @@ fn azure(text: &str) -> String {
     escape(text, true)
 }
 
+// In the already-open logging command only property delimiters are special.
+fn azure_property(text: &str) -> String {
+    text.replace('%', "%AZP25")
+        .replace(';', "%3B")
+        .replace(']', "%5D")
+        .replace('\r', "%0D")
+        .replace('\n', "%0A")
+}
+
 fn uri(path: &str) -> String {
+    #[cfg(windows)]
+    let normalized;
+    #[cfg(windows)]
+    let path = if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
+        normalized = format!(r"\\{unc}");
+        normalized.as_str()
+    } else {
+        path.strip_prefix(r"\\?\").unwrap_or(path)
+    };
     let path = Path::new(path);
     let mut uri = if path.is_absolute() {
         if cfg!(windows) && path.to_string_lossy().starts_with(r"\\") {
@@ -197,31 +213,50 @@ fn uri(path: &str) -> String {
 fn sarif(result: &CommandResult, message: Option<(&str, &str)>) -> Value {
     let mut rules = BTreeSet::new();
     let mut results = Vec::new();
+    let mut notifications = Vec::new();
     for d in &result.diagnostics {
-        rules.insert(&d.code);
         let level = match d.severity {
             Severity::Info => "note",
             Severity::Warning => "warning",
             Severity::Error => "error",
         };
-        let mut finding = json!({"ruleId":d.code, "level":level, "message":{"text":detail(d)}});
-        if let Some((file, l)) = path(d).zip(d.location.as_deref()) {
-            finding["locations"] = json!([{"physicalLocation":{
+        let Some((file, l)) = path(d).zip(d.location.as_deref()) else {
+            notifications.push(
+                json!({"level":level,"descriptor":{"id":d.code},"message":{"text":detail(d)}}),
+            );
+            continue;
+        };
+        rules.insert(&d.code);
+        results.push(
+            json!({"ruleId":d.code, "level":level, "message":{"text":detail(d)},
+            "locations":[{"physicalLocation":{
                 "artifactLocation":{"uri":uri(file)},
                 "region":{"startLine":l.line,"startColumn":l.column}
-            }}]);
-        }
-        results.push(finding);
+            }}]}),
+        );
     }
     let rules: Vec<_> = rules.into_iter().map(|id| json!({"id":id})).collect();
     let mut invocation = json!({"executionSuccessful":!matches!(message, Some(("error",_))),
         "exitCode":result.outcome.exit_code()});
     if let Some((level, reason)) = message {
-        invocation["toolExecutionNotifications"] =
-            json!([{"level":level,"message":{"text":reason}}]);
+        notifications.push(json!({"level":level,"message":{"text":reason}}));
     }
+    if !notifications.is_empty() {
+        invocation["toolExecutionNotifications"] = json!(notifications);
+    }
+
     json!({"$schema":"https://json.schemastore.org/sarif-2.1.0.json","version":"2.1.0",
         "runs":[{"tool":{"driver":{"name":"daxwright","rules":rules}},
             "columnKind":"utf16CodeUnits","results":results,"invocations":[invocation],
             "properties":{"truncated":result.truncated}}]})
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn verbatim_paths_are_file_uris_not_question_mark_hosts() {
+    assert_eq!(uri(r"\\?\C:\repo\T.tmdl"), "file:///C:/repo/T.tmdl");
+    assert_eq!(
+        uri(r"\\?\UNC\host\share\T.tmdl"),
+        "file://host/share/T.tmdl"
+    );
 }
