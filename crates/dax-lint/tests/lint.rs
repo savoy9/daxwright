@@ -61,9 +61,11 @@ fn flag_calendar_shortcuts_at_the_expression_without_a_fix() {
         "30 + SELECTEDVALUE(Days[Stamp])",
         "dt\"2025-02-28\" - 365",
         "MOD(YEAR(Days[Stamp]), 4) = 0",
+        "IF(MOD(YEAR(TODAY()), 4) > 0, 365, 366)",
         "MONTH(Days[Stamp]) = 2 && DAY(Days[Stamp]) == 29",
         "AND(28 = DAY(TODAY()), 2 = MONTH(TODAY()))",
         "Days[Stamp] = DATE(YEAR(TODAY()), 2, 28)",
+        "Days[Stamp] = DATE(YEAR(TODAY()) - 1, 2, 29)",
         "VAR x = TODAY() RETURN DATE(YEAR(x)-1, MONTH(x), DAY(x))",
         "DATE(YEAR(Days[Stamp]), MONTH(Days[Stamp])+1, DAY(Days[Stamp]))",
     ] {
@@ -84,6 +86,7 @@ fn leave_calendar_functions_sequences_windows_and_builders_alone() {
         "SAMEPERIODLASTYEAR(Seasons)",
         "CALCULATE([Amount], SAMEPERIODLASTYEAR(Days[Stamp]), Days[Stamp] == dt\"2024-02-29\")",
         "CALCULATE([Amount], Days[Stamp] = DATE(2024, 2, 29))",
+        "CALCULATE([Amount], Days[Stamp] = DATE(2020 + 4, 2, 29))",
         "dt\"2024-01-01\" + 29",
         "CALCULATE([Amount], Days[SeqMonth] = MAX(Days[SeqMonth]) - 12)",
         "MAX(Days[SeqWeek]) - 52",
@@ -114,6 +117,12 @@ fn leave_calendar_functions_sequences_windows_and_builders_alone() {
     }
     let builder = "table Days\n\tpartition Days = calculated\n\t\tsource = ADDCOLUMNS(CALENDAR(TODAY()-365,TODAY()), \"Leap\", MOD(YEAR([Date]),4))\n";
     assert!(run(builder, Input::Model, TIME).is_empty());
+}
+
+#[test]
+fn query_measure_can_supply_a_window_boundary() {
+    let query = "DEFINE MEASURE Days[Cutoff] = TODAY()-30 EVALUATE DATESBETWEEN(Days[Stamp], [Cutoff], TODAY())";
+    assert!(run(DATES, Input::Query(query), TIME).is_empty());
 }
 
 #[test]

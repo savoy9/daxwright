@@ -19,7 +19,7 @@ impl Run<'_> {
             return;
         }
         let tree = &body.bindings.syntax;
-        let ranges = std::cell::LazyCell::new(|| body.range_inputs());
+        let ranges = std::cell::LazyCell::new(|| body.range_inputs(self.model));
         for id in tree.descendant_nodes(tree.root().unwrap(), false) {
             let detail = match tree.nodes[id.index()].kind {
                 N::BinaryExpression
@@ -73,9 +73,23 @@ impl Body<'_> {
         }
     }
 
-    // Range boundaries often mean precisely N days. Follow VARs as well as
-    // inline bounds, including inclusive windows such as end - 30 + 1.
-    fn range_inputs(&self) -> HashSet<NodeId> {
+    // Only a comparison involving dates suggests a window. A numeric test
+    // like MOD(YEAR(x), 4) > 0 is still evidence of manual leap-year logic.
+    fn date_range(&self, model: &Model, id: NodeId) -> bool {
+        let Some((a, "<" | "<=" | ">" | ">=", b)) = self.binary(id) else {
+            return false;
+        };
+        [a, b].into_iter().any(|n| {
+            self.is_date(model, n)
+                || self
+                    .result(n)
+                    .is_some_and(|value| self.shift(value, |date, _| self.is_date(model, date)))
+        })
+    }
+
+    // Range boundaries often mean precisely N days. Follow query-local
+    // declarations and inclusive windows such as end - 30 + 1.
+    fn range_inputs(&self, model: &Model) -> HashSet<NodeId> {
         let tree = &self.bindings.syntax;
         let mut pending = Vec::new();
         for id in tree.descendant_nodes(tree.root().unwrap(), false) {
@@ -92,17 +106,18 @@ impl Body<'_> {
                 {
                     pending.push(id)
                 }
-                _ if matches!(self.binary(id), Some((_, "<" | "<=" | ">" | ">=", _))) => {
-                    pending.push(id)
-                }
+                _ if self.date_range(model, id) => pending.push(id),
                 _ => (),
             }
         }
         let mut seen = HashSet::new();
         while let Some(id) = pending.pop() {
             if seen.insert(id) {
-                if let Some(Target::Variable(decl)) = self.bindings.target(id) {
-                    pending.extend(tree.declaration(*decl).and_then(|d| d.initializer));
+                if matches!(
+                    self.bindings.target(id),
+                    Some(Target::Variable(_) | Target::QueryMeasure(_))
+                ) {
+                    pending.extend(self.result(id));
                 }
                 pending.extend(tree.children(id).iter().filter_map(|c| c.node()));
             }
@@ -218,7 +233,7 @@ impl Body<'_> {
             let slot = tree.declarations(list).position(|d| d == *p)?;
             args.get(slot).copied().flatten()
         };
-        let ranges = std::cell::LazyCell::new(|| fun.range_inputs());
+        let ranges = std::cell::LazyCell::new(|| fun.range_inputs(model));
         tree.descendant_nodes(root, false).any(|n| {
             tree.nodes[n.index()].kind == N::BinaryExpression
                 && fun.shift(n, |date, days| {
@@ -288,9 +303,14 @@ impl Body<'_> {
             return false;
         }
         let mut args = tree.arguments(id);
-        args.next()
-            .and_then(|y| self.result(y))
-            .is_some_and(|y| self.number(y).is_none())
+        let Some(year) = args.next().and_then(|y| self.result(y)) else {
+            return false;
+        };
+        let year = match self.binary(year) {
+            Some((base, "+" | "-", _)) => base,
+            _ => year,
+        };
+        self.component(year, "YEAR").is_some()
             && args.next().and_then(|m| self.number(m)) == Some(2.0)
             && matches!(args.next().and_then(|d| self.number(d)), Some(28.0 | 29.0))
     }
