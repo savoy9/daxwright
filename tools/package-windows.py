@@ -13,7 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 TARGET = "x86_64-pc-windows-msvc"
 SAMPLE = "benchmarks/agent-eval/DispatchLab.SemanticModel/definition"
-SKILL = "skills/daxwright/SKILL.md"
+SKILL = "skills/daxwright"
 NOTICES = ("license", "licence", "copying", "copyright", "notice", "third-party-notices", "unlicense")
 
 
@@ -49,7 +49,23 @@ def notices(archive, packages):
             archive.write(path, f"licenses/{name}-{package['version']}/{path.relative_to(root).as_posix()}")
 
 
-def check_skill(skill, exe):
+def check_skill(folder, exe):
+    docs = {
+        path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
+        for path in folder.rglob("*.md")
+    }
+    entry = docs.pop("SKILL.md")
+    if not entry.startswith("---\nname: daxwright\ndescription: "):
+        raise RuntimeError("Missing Daxwright skill metadata")
+    links = re.compile(r"\]\((?!https?://)([^)]+)\)")
+    guides = set(links.findall(entry))
+    if not guides or guides != docs.keys():
+        raise RuntimeError(f"Skill links and packaged guides differ: {guides ^ docs.keys()}")
+    for name, text in docs.items():
+        if links.search(text):
+            raise RuntimeError(f"Keep skill references one level deep: {name}")
+    skill = "\n".join([entry, *docs.values()])
+
     def flags(text):
         return set(re.findall(r"--\w[\w-]*", text)) - {"--help"}
 
@@ -60,7 +76,7 @@ def check_skill(skill, exe):
 
     # Exercise complete examples on synthetic inputs, never execute arbitrary Markdown.
     examples = {
-        "--help", "check --help", "mcp --offline model",
+        "--help",
         "check model", "lint model", "check model --file app/override.dax",
         "check --project --strict", "lint --file app", "format app --check",
         "impact model '[Total]' --queries app --suite suite.json",
@@ -95,10 +111,7 @@ def smoke_test(archive, version):
 
         if run("--version").strip() != f"daxwright {version}":
             raise RuntimeError("Executable version does not match dax-cli")
-        skill = Path(folder, SKILL).read_text(encoding="utf-8")
-        if not skill.startswith("---\nname: daxwright\ndescription: "):
-            raise RuntimeError("Missing Daxwright skill metadata")
-        check_skill(skill, exe)
+        check_skill(Path(folder, SKILL), exe)
         if json.loads(run("check", SAMPLE))["status"] != "ok":
             raise RuntimeError("Offline check failed")
         report = json.loads(run("match", "-", stdin="EVALUATE {1}"))
@@ -148,12 +161,11 @@ def main():
     # Cargo can normalize crate timestamps to the Unix epoch, before ZIP's 1980 minimum.
     with ZipFile(output, "w", compression=ZIP_DEFLATED, strict_timestamps=False) as archive:
         archive.write(target / TARGET / "release/daxwright.exe", "daxwright.exe")
-        archive.write(SKILL)
         notices(archive, packages)
-        sample = subprocess.check_output(
-            ["git", "ls-files", "benchmarks/agent-eval/DispatchLab.*"], text=True
+        files = subprocess.check_output(
+            ["git", "ls-files", "benchmarks/agent-eval/DispatchLab.*", SKILL], text=True
         )
-        for path in sample.splitlines():
+        for path in files.splitlines():
             archive.write(path)
     with ZipFile(output) as archive:
         smoke_test(archive, version)

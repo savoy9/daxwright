@@ -204,9 +204,11 @@ The [Daxwright skill](skills/daxwright/SKILL.md) tells an agent which tools
 to use in your model or Rayfin app repository. It works with the CLI, the
 [MCP server](#register-the-mcp-server) or both. It doesn't install either.
 
-Copy the **`skills/daxwright` folder** from this checkout (or the next
-Windows ZIP, not 0.3.0) into `.agents/skills/` at the root of your project.
-The resulting path is `.agents/skills/daxwright/SKILL.md`. For personal
+Copy the **whole `skills/daxwright` folder**, including `references/`,
+from this checkout (or the next Windows ZIP, not 0.3.0) into
+`.agents/skills/` at the root of your project.
+The entry point is `.agents/skills/daxwright/SKILL.md`. It links to short
+guides that the agent reads only for the task at hand. For personal
 use across projects, copy it to `~/.agents/skills/daxwright/` instead.
 See the supported locations for [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills)
 and [Codex](https://developers.openai.com/codex/skills/).
