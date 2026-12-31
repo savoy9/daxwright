@@ -299,7 +299,33 @@ fn project_overlay_uses_visible_directory_link_path() {
             request(1, "references", &file, 0, 24),
         ],
     );
-    assert_eq!(response(&replies, 1)[0]["uri"], file);
+    assert_eq!(response(&replies, 1)[0]["uri"], file, "{replies:?}");
+}
+
+#[cfg(windows)]
+#[test]
+fn project_root_spelling_does_not_hide_the_open_buffer() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("app");
+    fs::create_dir(&root).unwrap();
+    fs::copy("../../fixtures/project/stock.json", root.join("stock.json")).unwrap();
+    fs::write(
+        root.join("dax-interact.config.json"),
+        r#"{"version":1,"schema":"stock.json"}"#,
+    )
+    .unwrap();
+    fs::write(root.join("q.dax"), "EVALUATE { 1 }").unwrap();
+    let file = uri(&root.join("q.dax"));
+    let replies = run(
+        &dir.path().join("APP"),
+        &["--project"],
+        "utf-16",
+        vec![
+            open(&file, "EVALUATE VALUES('Item'[RowId])"),
+            request(1, "references", &file, 0, 24),
+        ],
+    );
+    assert_eq!(response(&replies, 1)[0]["uri"], file, "{replies:?}");
 }
 
 #[test]

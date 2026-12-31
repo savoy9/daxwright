@@ -65,6 +65,14 @@ impl Project {
         &self.root
     }
 
+    pub fn editor() -> Result<Self, String> {
+        let mut project = Self::discover()?;
+        // Windows may supply an 8.3 or differently cased working directory.
+        // Normalize the root only: links below it are visible query paths.
+        project.root = project.root.canonicalize().map_err(|e| e.to_string())?;
+        Ok(project)
+    }
+
     pub fn schema_path(&self, name: &str) -> PathBuf {
         absolute(&self.root, Path::new(name))
     }

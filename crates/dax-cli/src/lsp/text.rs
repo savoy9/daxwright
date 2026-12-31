@@ -30,6 +30,8 @@ pub fn path(uri: &str, project: bool) -> Result<PathBuf, String> {
     }
     if project {
         // The project resolver matches visible paths, including directory links.
+        #[cfg(windows)]
+        let path = PathBuf::from(format!(r"\\?\{}", path.display()));
         return Ok(path);
     }
     // A new buffer may not have been saved yet. Canonicalize the existing

@@ -149,7 +149,7 @@ impl Workspace {
         let (folder, queries) = match self {
             Self::Project(state) => {
                 if state.is_none() {
-                    let project = Project::discover()?;
+                    let project = Project::editor()?;
                     let selected = project.selected_with(
                         open.keys()
                             .filter(|p| extension(p, "dax"))
