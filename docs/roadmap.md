@@ -1,8 +1,9 @@
 # Daxwright roadmap
 
-**0.3.0 alpha.** You can check and [lint DAX offline](commands.md#lint-dax), test edits against Power BI, investigate a
+**[0.4.0 alpha](releases/v0.4.0.md).** You can check and [lint DAX offline](commands.md#lint-dax), test edits against Power BI, investigate a
 visual cell, profile a query and match saved queries across models offline.
-You can [format DAX inside TMDL](commands.md#format-dax) offline.
+You can [format DAX inside TMDL](commands.md#format-dax), [rename objects](commands.md#rename-an-object)
+and [stage generated measures](commands.md#stage-measure-families-as-tmdl) offline.
 [Check app queries
 against saved schemas](commands.md#check-app-queries-without-signing-in)
 without a sign-in or local model definitions.
@@ -13,7 +14,9 @@ every test in its phase has passed.
 
 **Still open:** [permission and performance checks](#still-unknown).
 Supply the live target explicitly. There is no general workspace browser,
-storage inventory or live-to-TMDL export in this release.
+live storage inventory or live-to-TMDL export in this release.
+[VPAX statistics](commands.md#trace-change-impact) describe the model
+at export time, not its current storage or query cost.
 The [agent pilot](../benchmarks/agent-eval/pilot.md) tested the grader without
 Daxwright. It doesn't establish gains in agent speed, cost or accuracy.
 
@@ -76,7 +79,7 @@ Two assumptions in the first draft were wrong:
 
 ### How the repos fit together
 
-- `daxwright` pins release tags of `xmla-rs` and of `dax-core` and `dax-analysis` from DaxParse-RS.
+- `daxwright` pins release tags of `xmla-rs` and the DaxParse-RS packages.
 - A driver change lands in `xmla-rs` first, gets a tag, and then `daxwright` updates its pin. For local work, a Cargo path override avoids waiting for a tag.
 
 **Optional .NET helper.** The [helper](../helper/) uses TOM to rewrite complete TMDL for synthetic fixtures and manage Desktop and hosted fixture models. Rust keeps validation, query planning, execution, comparison and reporting. Formatting, offline checks and existing-model tests need no .NET.
@@ -126,12 +129,15 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `schema` | Which names and types can I save for offline query checks, and has that projection changed? |
 | `lint` | Which DAX or relationships merit review under the team's rules? |
 | [`format`](commands.md#format-dax) | Which model expressions or standalone queries need formatting? |
-| `lookup` | Where is this table, column or measure defined in TMDL? |
-| [`impact`](commands.md#trace-change-impact) | Which model objects and `.dax` queries depend on this object or changed between model versions? |
+| `lookup` | Where is this table, column or measure defined in TMDL, BIM or VPAX? |
+| [`lsp`](commands.md#use-the-language-server-in-an-editor) | What diagnostics, definitions and references can the editor show offline? |
+| [`impact`](commands.md#trace-change-impact) | Which model objects, app queries, tests and report fields could a change affect? How much did storage grow between exports? |
 | [`rename`](commands.md#rename-an-object) | Which name edits preserve bindings across TMDL and app queries, and which result names change? |
-| [`library`](commands.md#share-private-functions) | Which private functions does each model have, and would an update break callers or fixture tests? |
+| [`library`](commands.md#share-private-functions) | Which private or DAX Lib packages does each model have, and would an update break callers or fixture tests? |
+| [`generate`](commands.md#stage-measure-families-as-tmdl) | Which TMDL files would change if I staged the current measure families? |
 | `run` | What does this query return? |
 | `test` | Do these measures still give the expected values and meet [performance expectations](commands.md#test-performance)? |
+| [`mutate`](commands.md#find-gaps-in-measure-tests) | Which changes to a measure escape the fixture assertions? |
 | [`counterexample`](commands.md#search-for-a-counterexample) | Which small made-up dataset separates two expressions or violates a chosen additivity rule? |
 | `equiv` | Do two measures or [whole queries](commands.md#compare-whole-queries) agree across the tested cases? |
 | `probe` | What is this subexpression's value in this cell? |
@@ -259,7 +265,8 @@ See [coverage and known gaps](../crates/dax-semantics/#checking).
 - Wrong argument counts and clear type errors
 - Column used without a row context
 - Circular measure dependencies
-- MCP server with `check` and model lookup
+- Offline [language server](commands.md#use-the-language-server-in-an-editor) for model and app projects
+- MCP server with `check`, model lookup and `impact`. The [impact index](commands.md#trace-change-impact) compares model properties, traces callers, suggests test cases and compares query output names. The CLI also searches PBIR report folders, shows VPAX sizes and checks storage growth limits in CI.
 
 **Move on when:** on a set of valid and deliberately broken expressions, `check` agrees with the engine. False errors block the release. Missed errors are recorded as known gaps.
 
@@ -367,15 +374,12 @@ relative timings on the source before choosing a rewrite.
 Kept fixtures on Desktop, incremental refresh and live Direct Lake fixtures.
 Local Direct Lake semantics do not provision a lake or measure its performance.
 
-General workspace and model discovery (`find`), storage statistics (`stats`)
+General workspace and model discovery (`find`), live storage statistics (`stats`)
 and TMDL export from a live model (`export`) are possible future commands.
 Full model-level semantic diff remains open.
-The offline [language server](commands.md#use-the-language-server-in-an-editor)
-supports editors. Comparing agent performance with and without it remains open.
-The offline [impact index](commands.md#trace-change-impact) compares
-binding-model properties, traces references, suggests test cases and compares
-query output names. [Remaining impact work](https://github.com/savoy9/daxwright/issues/81)
-includes VPAX sizes and CI limits and report files.
+Comparing agent performance with and without the language server remains open.
+Which CLI size, growth and report options to expose over
+[MCP `impact`](https://github.com/savoy9/daxwright/issues/169) is still open.
 
 ### Not planned
 
