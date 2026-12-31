@@ -208,7 +208,7 @@ pub(super) fn inspector<'a>(
     semantics: Semantics,
     calendars: Calendars<'a>,
     filters: BTreeSet<String>,
-) -> impl FnMut(&Bindings, &str) -> Dependencies + 'a {
+) -> impl FnMut(&Bindings, &str, Option<NodeId>) -> Dependencies + 'a {
     let tagged: HashSet<_> = model
         .tables
         .iter()
@@ -233,16 +233,15 @@ pub(super) fn inspector<'a>(
         .map(|t| t.name.as_str())
         .collect();
     let mut dates = HashMap::new();
-    move |b: &Bindings, text: &str| {
+    move |b: &Bindings, text: &str, initializer: Option<NodeId>| {
         let mut deps = Dependencies::default();
         if !b.syntax.diagnostics.is_empty() {
             deps.reason = Some("Cannot verify time intelligence after syntax recovery.".into());
             return deps;
         }
         // Prepared queries include every model function, even unused ones.
-        let used = b
-            .syntax
-            .root()
+        let used = initializer
+            .or_else(|| b.syntax.root())
             .filter(|_| !filters.is_empty())
             .map(|root| super::checks::reachable(b, root).collect::<HashSet<_>>());
         for r in b.syntax.references(text) {

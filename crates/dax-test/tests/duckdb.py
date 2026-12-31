@@ -627,6 +627,8 @@ def period_model(root):
 		sourceColumn: Qty
 
 	measure Volume = SUM(Sales[Qty])
+	measure Base = 1
+	measure Wrapper = [Base]
 	measure Prior = CALCULATE([Volume], SAMEPERIODLASTYEAR(Dates[Stamp]))
 	measure Fixed = VAR d = MAX(Dates[Stamp]) - 365 RETURN CALCULATE([Volume], Dates[Stamp] = d)
 	measure Growth = IF(NOT ISBLANK([Prior]), DIVIDE([Volume] - [Prior], [Prior]))
@@ -698,6 +700,7 @@ def period_search(root, confirm=False):
         for label, definition, call in [
             ("alias", "MEASURE Sales[Alias] = [Prior]", "[Alias]"),
             ("function", "FUNCTION Shift = (x : NUMERIC) => [Prior] + x", "Shift(1)"),
+            ("override", "MEASURE Sales[Base] = CALCULATE([Volume], SAMEPERIODLASTYEAR(Dates[Stamp]))", "[Wrapper]"),
         ]]
     refused, = run([write(root, "indirect.json", {"cases": indirect}), *args[1:]], code=2)
     assert all("contiguous" in c["message"] for c in refused["tests"]["cases"]), refused
