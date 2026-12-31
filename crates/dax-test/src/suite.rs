@@ -18,6 +18,8 @@ pub use fixtures::{Config, Fixtures, Location};
 mod helper;
 pub use helper::{cleanup, kept, recipe_schema};
 mod mutate;
+mod search;
+pub use search::{Expected, Search, Subject};
 mod run;
 pub use run::{Mode, Run, Snapshot};
 mod performance;
@@ -132,6 +134,8 @@ struct Options {
     currency: u64,
     #[serde(default, deserialize_with = "parse_number")]
     double: f64,
+    #[serde(default, rename = "absoluteDouble", deserialize_with = "parse_number")]
+    absolute_double: f64,
 }
 
 fn parse_number<'de, D, T>(de: D) -> Result<T, D::Error>
@@ -420,20 +424,28 @@ impl Spec {
             ordered,
             currency,
             double,
+            absolute_double,
         } = self.compare;
         if (!table && (ordered || !keys.is_empty())) || (ordered && !keys.is_empty()) {
             return Err("Choose keys or ordered matching for a table or snapshot only.".into());
         }
-        if !table && !matches!(self.expect, Expect::Value(_)) && (currency != 0 || double != 0.) {
+        if !table
+            && !matches!(self.expect, Expect::Value(_))
+            && (currency != 0 || double != 0. || absolute_double != 0.)
+        {
             return Err("Tolerances only apply to values.".into());
         }
-        if !double.is_finite() || double < 0. {
+        if !double.is_finite()
+            || double < 0.
+            || !absolute_double.is_finite()
+            || absolute_double < 0.
+        {
             return Err("Expected a finite, nonnegative double tolerance.".into());
         }
         let tolerance = Tolerance {
             relative: double,
             currency,
-            ..Default::default()
+            absolute: absolute_double,
         };
         Ok((error, keys, tolerance))
     }

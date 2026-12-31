@@ -130,6 +130,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | [`library`](commands.md#share-private-functions) | Which private functions does each model have, and would an update break callers or fixture tests? |
 | `run` | What does this query return? |
 | `test` | Do these measures still give the expected values and meet [performance expectations](commands.md#test-performance)? |
+| [`counterexample`](commands.md#search-for-a-counterexample) | Which small made-up dataset separates two expressions or violates a chosen additivity rule? |
 | `equiv` | Do two measures or [whole queries](commands.md#compare-whole-queries) agree across the tested cases? |
 | `probe` | What is this subexpression's value in this cell? |
 | `explain` | What is the value at each step of this measure? |
@@ -273,6 +274,7 @@ See [coverage and known gaps](../crates/dax-semantics/#checking).
 - [Local fixtures](../crates/dax-test/#local-fixtures) use the same generator and readback in a disposable Windows Desktop project. Open without refresh, verify ownership before close or optional Bridge reload, and recover abandoned windows and projects with `cleanup --fixture`. No dev-model fallback.
 - [Private snapshots](../crates/dax-test/#snapshots-and-reports): record selected values outside Git before a change and compare after
 - `equiv`: compare two versions over a generated set of contexts, always including totals, blanks and single-value filters
+- [Counterexamples](commands.md#search-for-a-counterexample): search seeded physical rows on DuckDB, shrink the first difference, confirm it in a temporary Power BI model and save a normal fixture test. This tests small examples, not realistic data volumes or proofs.
 - Value-free summaries and JUnit, with [GitHub Actions](../crates/dax-test/examples/github.yml) and [Azure Pipelines](../crates/dax-test/examples/azure-pipelines.yml) examples for existing hosted models
 
 `equiv` can only report "no difference found in N contexts". That is strong evidence, not proof, and the output must say so.

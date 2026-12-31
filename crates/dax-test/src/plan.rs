@@ -42,7 +42,20 @@ struct Dependencies {
 }
 
 pub(crate) fn stable_query(model: &Model, text: &str) -> Result<(), String> {
-    Dependencies::default().inspect(model, &[(text, SourceKind::Query)], None)
+    Dependencies::default().inspect(model, &[(text, SourceKind::Query)], None, |_, _| {})
+}
+
+pub(crate) fn visit_expressions(
+    model: &Model,
+    expressions: [&str; 2],
+    visit: impl FnMut(&dax_semantics::Bindings, &str),
+) -> Result<(), String> {
+    Dependencies::default().inspect(
+        model,
+        &expressions.map(|s| (s, SourceKind::Expression)),
+        None,
+        visit,
+    )
 }
 
 impl Dependencies {
@@ -51,6 +64,7 @@ impl Dependencies {
         model: &Model,
         roots: &[(&str, SourceKind)],
         excluded: Option<&Edits<'_>>,
+        mut visit: impl FnMut(&dax_semantics::Bindings, &str),
     ) -> Result<(), String> {
         let mut pending: Vec<_> = roots
             .iter()
@@ -62,6 +76,7 @@ impl Dependencies {
             if !b.syntax.diagnostics.is_empty() {
                 return Err("Cannot establish dependencies after DAX syntax recovery.".into());
             }
+            visit(&b, text);
             for r in b.syntax.references(text) {
                 match b.target(r.node) {
                     Some(target) if excluded.is_some_and(|edits| edits.overrides(target)) => {
@@ -288,7 +303,7 @@ fn contexts<'a>(
                 )
             })
             .collect();
-        deps.inspect(side, &roots, None)?;
+        deps.inspect(side, &roots, None, |_, _| {})?;
         let mut context: Vec<_> = request
             .filters
             .iter()
@@ -299,7 +314,7 @@ fn contexts<'a>(
             custom = substitute(template, "1")?;
             context.push((&custom, SourceKind::Query));
         }
-        deps.inspect(side, &context, Some(&edits))?;
+        deps.inspect(side, &context, Some(&edits), |_, _| {})?;
     }
     let columns = if request.columns.is_empty() {
         let mut found = deps.choose(model);

@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 mod edits;
 
-fn checked(load: &Load) -> Result<(), String> {
+pub(super) fn checked(load: &Load) -> Result<(), String> {
     if let Some(d) = check(load, Input::Model)
         .diagnostics
         .into_iter()

@@ -1,11 +1,13 @@
 use super::{ScalarType, Value, scalar_type, validate};
 use crate::compare;
-use dax_contract::FixtureDefaults;
+use dax_contract::{FixtureDefaults, FixtureHeader as Header, FixtureTable as Table};
 use dax_live::{Dax, Edits, Runner, Sessions, TypedResult};
 use dax_model::{Cardinality, ColumnRef, DataType, Load, PartitionKind};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU16;
+
+pub(super) mod generate;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -55,7 +57,7 @@ impl Config {
 }
 
 /// Providers receive a complete set of synthetic input tables, even for partial fixtures.
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Fixtures {
     tables: Vec<Table>,
@@ -65,22 +67,6 @@ pub struct Fixtures {
     partial: bool,
     #[serde(skip)]
     defaults: FixtureDefaults,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct Table {
-    name: String,
-    columns: Vec<Header>,
-    rows: Vec<Vec<Value>>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct Header {
-    name: String,
-    #[serde(rename = "type")]
-    ty: ScalarType,
 }
 
 fn fixture_type(ty: DataType) -> Option<ScalarType> {

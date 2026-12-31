@@ -419,7 +419,7 @@ impl DuckDb {
         Ok(answers)
     }
 
-    fn batch(
+    pub(super) fn batch(
         &self,
         runner: &Runner,
         run: &Run<'_>,

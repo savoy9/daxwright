@@ -100,6 +100,9 @@ def time_intelligence(root):
                                  "rows": tables[1]["rows"][1:3]}}}
     run(args([*safe, rank, page, *tagged, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
                                                 "01-31", "02-01", "02-29", table="Dates")]))
+    periods = search(folder, "TOTALMTD([Days],'Dates Cal')", "[Nested]", "--datasets", "10")
+    assert "prior-year" in periods["message"] and periods["verdict"] == "unconfirmed", periods
+    assert [v["value"] for v in periods["finding"]["duckdb"]] == ["1", "2"], periods
     # Check the same hand-written caller, period calculation and budget
     # variance against a recipe and independently written TMDL.
     source = folder / "tables" / "Dates.tmdl"
@@ -555,6 +558,155 @@ for await (const line of createInterface({input: process.stdin})) {
     assert all(m["verdict"] == "notRun" for m in failed["mutations"])
 
 
+def search_model(root):
+    model = root / "orders"
+    (model / "tables").mkdir(parents=True)
+    (model / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1604\n")
+    (model / "model.tmdl").write_text(
+        "model Model\n\tculture: en-US\n\tdefaultPowerBIDataSourceVersion: powerBI_V3\n\n"
+        "ref table Stores\nref table Sales\n")
+    (model / "relationships.tmdl").write_text(
+        "relationship StoreSales\n\tfromColumn: Sales.StoreKey\n\ttoColumn: Stores.StoreKey\n")
+    for name, fields in [("Stores", ["StoreKey"]), ("Sales", ["Ticket", "StoreKey", "Qty", "Cost"])]:
+        body = f"table {name}\n"
+        if name == "Sales":
+            body += """
+	measure Volume = SUM(Sales[Qty])
+	measure Net = [Volume] + 0
+	measure Merged = SUMX(VALUES(Sales[Qty]), Sales[Qty])
+	measure MeanQty = AVERAGE(Sales[Qty])
+	measure UnitPrice = DIVIDE(SUM(Sales[Cost]), [Volume])
+	measure RawPrice = SUM(Sales[Cost]) / [Volume]
+	measure Places = COUNTROWS(VALUES(Stores[StoreKey]))
+	measure Stored = COUNTROWS(DISTINCT(Stores[StoreKey]))
+	measure DenseRank = IF(HASONEVALUE(Sales[StoreKey]), RANKX(ALL(Sales[StoreKey]), [Volume],, DESC, DENSE))
+	measure SkipRank = IF(HASONEVALUE(Sales[StoreKey]), RANKX(ALL(Sales[StoreKey]), [Volume],, DESC, SKIP))
+"""
+        for field in fields:
+            body += f"\n\tcolumn {field}\n\t\tdataType: int64\n\t\tsourceColumn: {field}\n"
+            if field == fields[0]:
+                body += "\t\tisKey\n"
+            elif field == "StoreKey":
+                body += "\t\tisNullable: false\n"
+        body += f'\n\tpartition {name} = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n'
+        (model / "tables" / f"{name}.tmdl").write_text(body)
+    return model
+
+
+def search(model, *args, code=1):
+    p = subprocess.run([sys.argv[1], "counterexample", model, *args, "--seed", "88"],
+                       capture_output=True, timeout=180)
+    reply = json.loads(p.stdout)
+    assert p.returncode == code, (reply, p.stderr)
+    return reply
+
+
+def counterexamples(root, confirm=False):
+    model = search_model(root)
+
+    def check(*args, code=1):
+        return search(model, *args, code=code)
+
+    versions = ["[Volume]", "[Merged]"]
+    preview = check(*versions)
+    hit = preview["finding"]
+    assert preview["seed"] == 88 and preview["verdict"] == "unconfirmed", preview
+    assert not preview["written"] and hit["suite"] is None
+    assert hit["duckdb"] == [hosted.cell("integer", "4"), hosted.cell("integer", "2")], hit
+    assert sum(len(t["rows"]) for t in hit["fixtures"]["tables"]) == 2 < hit["initialRows"]
+    assert not hit["shrinkIncomplete"] and hit["shrinkAttempts"] > 0
+    mixed = ["[Volume]", "IF(MAX(Sales[Qty]) > 5+4, 1, [Volume])", "--datasets", "32"]
+    later = check(*mixed)
+    assert later["patterns"]["mixed"] and later["finding"] == check(*mixed)["finding"]
+    out = root / "regression"
+    check(*versions, "--write", out, code=2)
+    missing = check(*versions, "--write", out / "missing", "--expect", "left", code=2)
+    assert "existing directory" in missing["reason"], missing
+    assert not out.exists()
+    save = [*versions, "--write", out, "--expect", "left"]
+    saved = check(*save, *(["--confirm", "local"] if confirm else []))
+    assert saved["written"] and saved["finding"]["fixtures"] == hit["fixtures"], saved
+    if confirm:
+        assert saved["verdict"] == "confirmed" and saved["finding"]["powerBi"] == hit["duckdb"], saved
+    check(*save, code=2)
+    failed, = run([out / "suite.json", "--model", model, "--fixtures", out / "fixtures.json"], code=1)
+    assert failed["tests"]["cases"][0]["verdict"] == "failed"
+    rule = check("[MeanQty]", "--additive-over", "Sales[Ticket]")
+    assert rule["verdict"] == "unconfirmed" and rule["finding"]["suite"], rule
+    for left, right in [("[UnitPrice]", "[RawPrice]"), ("[Places]", "[Stored]"),
+                        ("[DenseRank]", "[SkipRank]")]:
+        result = check(left, right, "--datasets", "8")
+        assert result["verdict"] == "unconfirmed", result
+        a, b = result["finding"]["duckdb"]
+        assert a != b and not result["finding"]["shrinkIncomplete"], result
+        if left == "[DenseRank]":
+            assert result["finding"]["filters"] and [a["value"], b["value"]] == ["2", "3"], result
+        if left == "[Places]":
+            assert result["finding"]["dataset"] == 7, result
+    for expression, counter in [('ERROR("no result")', "failed"), ("USERNAME()", "refused"),
+                                ("1.0", "refused")]:
+        skipped = check("1", expression, "--datasets", "1")
+        assert skipped["verdict"] == "inconclusive" and skipped["compared"] == 0, skipped
+        assert skipped[counter] == skipped["contexts"] > 0
+    timeout = check(*versions, "--timeout-ms", "1")
+    assert timeout["verdict"] == "inconclusive" and timeout["timedOut"] and timeout["truncated"], timeout
+    for flag in ("--max-queries", "--max-rows"):
+        cut = check(*versions, flag, "1")
+        assert cut["verdict"] == "inconclusive" and cut["truncated"] and not cut["finding"], cut
+    cut = check(*versions, "--max-queries", str(preview["contexts"]))
+    assert cut["finding"]["shrinkIncomplete"] and cut["truncated"], cut
+    unverified = root / "unverified"
+    cut = check(*versions, "--max-queries", str(preview["contexts"]), "--confirm", "local",
+                 "--expect", "right", "--write", unverified)
+    assert cut["verdict"] == "unconfirmed" and cut["failed"] and not unverified.exists(), cut
+    same = check("[Volume]", "SUMX(Sales, Sales[Qty])", "--datasets", "12", code=0)
+    assert same["verdict"] == "nothingFound" and same["datasets"] == 12, same
+    assert same["compared"] == same["contexts"] > 12 and "Not proof" in same["message"]
+    assert check("[Net]", "--additive-over", "Sales[Ticket]", "--datasets", "8",
+                 code=0)["verdict"] == "nothingFound"
+    assert check("[Volume]", "[Net]")["finding"]["dataset"] == 1
+    noise = ["1.0", "1.0000000001", "--datasets", "1"]
+    assert check(*noise, code=0)["verdict"] == "nothingFound"
+    exact = root / "exact"
+    check(*noise, "--tolerance", "0", "--write", exact, "--expect", "left")
+    case = json.loads((exact / "suite.json").read_text())["cases"][0]
+    assert case["compare"]["absoluteDouble"] == "0"
+    args = ["--model", model, "--fixtures", exact / "fixtures.json"]
+    run([exact / "suite.json", *args], code=1)
+    case["compare"]["absoluteDouble"] = "1e-9"
+    run([write(root, "tolerant.json", {"cases": [case]}), *args])
+
+    sales = model / "tables" / "Sales.tmdl"
+    sales.write_text(sales.read_text() + """
+	column Status
+		dataType: string
+		sourceColumn: Status
+	column Price
+		dataType: decimal
+		sourceColumn: Price
+	column Weight
+		dataType: double
+		sourceColumn: Weight
+	measure Closed = CALCULATE([Volume], Sales[Status] = "Closed")
+""")
+    closed = check("[Closed]", "BLANK()", "--datasets", "16")
+    assert closed["patterns"]["literal"] and "Closed" in json.dumps(closed["finding"]["fixtures"])
+    large = check("[Volume]", "IF(MAX(Sales[Qty]) > 100, 1, [Volume])", "--datasets", "16")
+    assert large["finding"]["duckdb"][0] == hosted.cell("integer", "101"), large
+    for field in ("Sales[Price]", "Sales[Weight]"):
+        fractional = f"IF(HASONEVALUE({field}), MAX({field}) <> INT(MAX({field})), FALSE())"
+        result = check(fractional, "FALSE()", "--column", field, "--datasets", "11")
+        assert result["patterns"]["fraction"] and result["finding"]["filters"], result
+    rel = model / "relationships.tmdl"
+    rel.write_text(rel.read_text() + "\trelyOnReferentialIntegrity\n")
+    strict = check("[Volume]", "SUMX(Sales, Sales[Qty])", "--datasets", "12", code=0)
+    assert strict["datasets"] < 12 and not strict["skipped"] and strict["patterns"]["unmatched"], strict
+    for table in (model / "tables").glob("*.tmdl"):
+        table.write_text(table.read_text().replace("mode: import", "mode: directLake"))
+    lake = check(*versions, "--confirm", "local")
+    assert lake["verdict"] == "unconfirmed" and lake["refused"] == 1 and not lake["finding"]["powerBi"], lake
+
+
 def cold(root):
     lab = Path(__file__).resolve().parents[3] / "benchmarks/agent-eval/DispatchLab.SemanticModel/definition"
     data = write(root, "no-physical-inputs.json", {"tables": []})
@@ -594,6 +746,7 @@ if __name__ == "__main__":
         time_intelligence(Path(folder))
         date_keys(Path(folder))
         mutations(Path(folder))
+        counterexamples(Path(folder), "--confirm-local" in sys.argv)
         library(Path(folder))
         examples = Path(__file__).resolve().parents[1] / "examples"
         run([examples / "sales-tests.json", "--model", examples / "sales.json"])

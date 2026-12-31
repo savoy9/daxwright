@@ -3,6 +3,9 @@
   "title": "Daxwright",
   "anyOf": [
     {
+      "$ref": "#/$defs/SearchReport"
+    },
+    {
       "$ref": "#/$defs/MutationReport"
     },
     {
@@ -871,6 +874,77 @@
         "pairs"
       ]
     },
+    "Counterexample": {
+      "type": "object",
+      "properties": {
+        "dataset": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "duckdb": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Value"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fixtures": {
+          "$ref": "#/$defs/GeneratedFixture"
+        },
+        "initialRows": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "powerBi": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Value"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "shrinkAttempts": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "shrinkIncomplete": {
+          "type": "boolean"
+        },
+        "suite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegressionSuite"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "dataset",
+        "filters",
+        "duckdb",
+        "initialRows",
+        "shrinkAttempts",
+        "shrinkIncomplete",
+        "fixtures"
+      ]
+    },
     "Coverage": {
       "type": "object",
       "properties": {
@@ -1353,6 +1427,22 @@
         "referencedBy"
       ]
     },
+    "FixtureHeader": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ScalarType"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type"
+      ]
+    },
     "FixtureState": {
       "type": "string",
       "enum": [
@@ -1361,6 +1451,35 @@
         "kept",
         "incomplete",
         "removed"
+      ]
+    },
+    "FixtureTable": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FixtureHeader"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Value"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "columns",
+        "rows"
       ]
     },
     "FunctionChange": {
@@ -1409,6 +1528,28 @@
         "property",
         "span",
         "reason"
+      ]
+    },
+    "GeneratedFixture": {
+      "type": "object",
+      "properties": {
+        "allowOrphans": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FixtureTable"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "tables",
+        "allowOrphans"
       ]
     },
     "GenerationReport": {
@@ -3159,6 +3300,82 @@
         "via"
       ]
     },
+    "RegressionCase": {
+      "type": "object",
+      "properties": {
+        "compare": {
+          "$ref": "#/$defs/RegressionComparison"
+        },
+        "expect": {
+          "$ref": "#/$defs/RegressionValue"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input": {
+          "$ref": "#/$defs/RegressionQuery"
+        },
+        "kind": {
+          "$ref": "#/$defs/TestKind"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "input",
+        "expect",
+        "compare"
+      ]
+    },
+    "RegressionComparison": {
+      "type": "object",
+      "properties": {
+        "absoluteDouble": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "absoluteDouble"
+      ]
+    },
+    "RegressionQuery": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "RegressionSuite": {
+      "type": "object",
+      "properties": {
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RegressionCase"
+          },
+          "maxItems": 1,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "cases"
+      ]
+    },
+    "RegressionValue": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Value"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
     "RenameEdit": {
       "description": "Half-open UTF-8 byte offsets in the original file, including any BOM.",
       "type": "object",
@@ -3571,6 +3788,275 @@
         "columns",
         "moreColumns",
         "callback"
+      ]
+    },
+    "SearchReport": {
+      "description": "One command invocation. Truncation is independent of a fallback.",
+      "type": "object",
+      "properties": {
+        "additiveOver": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bothBlank": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "compared": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "confirmation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contexts": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "coverage": {
+          "description": "DAX bodies by kind, only for check. An absent kind has zero bodies.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CheckCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "datasets": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "expressions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "failed": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "finding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Counterexample"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "objects": {
+          "description": "Present only for a successful model lookup, including an empty page.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ModelObject"
+          }
+        },
+        "patterns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "refused": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "searchMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "semantics": {
+          "$ref": "#/$defs/Semantics"
+        },
+        "skipped": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timedOut": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "tolerance": {
+          "type": "number",
+          "format": "double"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "verdict": {
+          "$ref": "#/$defs/SearchVerdict"
+        },
+        "written": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "diagnostics",
+        "truncated",
+        "verdict",
+        "message",
+        "seed",
+        "tolerance",
+        "semantics",
+        "expressions",
+        "columns",
+        "patterns",
+        "datasets",
+        "contexts",
+        "compared",
+        "bothBlank",
+        "refused",
+        "failed",
+        "timedOut",
+        "skipped",
+        "searchMs",
+        "written"
+      ],
+      "unevaluatedProperties": false
+    },
+    "SearchVerdict": {
+      "type": "string",
+      "enum": [
+        "nothingFound",
+        "inconclusive",
+        "unconfirmed",
+        "confirmed",
+        "engineDisagreement"
       ]
     },
     "Semantics": {

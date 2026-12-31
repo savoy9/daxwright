@@ -1511,6 +1511,87 @@ counterexample alone doesn't fail CI. Defaults: `--max-mutations 32`
 (maximum 100), `--timeout-ms 120000`, `--max-queries 1024`, `--max-rows 10000`.
 `omitted` counts later edits beyond the cap. Keep the JSON private.
 
+## Search for a counterexample
+
+`equiv` changes the filter context on existing data. `counterexample` changes
+the data too. Give it a TMDL folder and two scalar expressions, or choose a
+rule for one measure:
+
+```sh
+daxwright counterexample definition '[Volume]' '[Merged]' --seed 88
+daxwright counterexample definition '[Volume]' --additive-over 'Sales[Ticket]' --seed 88
+```
+
+The rule compares `[Volume]` with `SUMX(VALUES(Sales[Ticket]), [Volume])`
+in each context. Choose it only when the measure should add up at that grain.
+An average or distinct count can legitimately violate it. Only this rule
+treats a blank sum and zero as equal. Rewrites distinguish blank from zero.
+As in `equiv`, `--tolerance` is an absolute difference for doubles (default
+`1e-9`, `0` for exact). It applies to search, shrinking, confirmation and
+the exported test. A difference alone doesn't say which answer is right.
+
+Search runs on [DuckDB](#run-a-synthetic-fixture) without sign-in. Use
+`--confirm local` to replay just the reduced example in a disposable Desktop
+model, or `--confirm hosted --workspace <URL>` to **create and delete a
+temporary model** in a dedicated workspace. Both use the fixture helper and
+verify the loaded rows. They create Import models, so Direct Lake findings
+stay unconfirmed. Keep the output private.
+
+- `unconfirmed`: DuckDB found a difference. Power BI wasn't requested or
+  couldn't verify it. Check `skipped` and `message` before retrying.
+- `confirmed`: Power BI reproduced both typed values within tolerance and
+  still saw the difference. Otherwise a successful replay reports
+  `engineDisagreement`.
+- `nothingFound`: no difference in the reported `datasets` and `contexts`,
+  **not proof**. `inconclusive` means incomplete coverage or only blank pairs.
+  Check `compared`, `bothBlank`, `refused`, `failed` and `timedOut`. A skipped
+  comparison never counts as a match. Use the same numeric type on both
+  sides: fixture replay can coerce a number to the expectation's type, so
+  mixed numeric pairs are skipped. Exit 0 only for `nothingFound`, 1 for
+  differences or incomplete evidence, 2 for invalid input or a refusal.
+
+Inspect `finding.fixtures`, `finding.filters` (empty for the total) and
+`finding.duckdb` in left/right order. `engine.queries` retains the finding's
+replay, not the full search history. With up to 12 starting rows, shrinking
+tries valid subsets smallest first with the same filter. Larger examples
+try single deletions. `shrinkIncomplete` means a limit, failed comparison
+or the larger search space prevented establishing minimum size for that
+dataset and context.
+
+Preview only by default. For a rewrite, choose the correct side with
+`--expect left` or `--expect right` to preview a test of the **other** side.
+The rule uses the sum of the rows as the expected total. `--write` creates a
+new folder only, never replaces one. If confirmation was requested, only a
+confirmed example is written. Check `written`. The test should fail until
+you fix the measure.
+
+```sh
+daxwright counterexample definition '[Volume]' '[Merged]' --seed 88 --confirm local --expect left --write regression
+daxwright test regression/suite.json --model definition --fixtures regression/fixtures.json --target duckdb
+```
+
+The same version, inputs and `--seed` (default 1) repeat the sequence.
+`patterns` counts attempts, including inputs excluded by model constraints
+before evaluation. Search tries empty, one-row, blank, zero, duplicate, tied,
+unmatched key, out-of-calendar and fractional inputs. It crosses month,
+quarter and year ends, but four rows per table cannot exercise matching
+prior-year periods. Before seeded mixtures it samples up to 16 short string
+literals and 48 numbers (including neighbors) from the expressions and
+referenced measures and functions, across compatible columns. The search
+checks types, nullability, uniqueness, sort mappings, relationships and
+contiguous date keys on every subset. Use up to
+32 physical tables and 512 columns, regular many-to-one relationships with
+matching types and unambiguous Import or Direct Lake semantics. Calculated
+tables and columns, calculation groups and complex calendar tags are out.
+
+The total, blank filters and up to three distinct nonblank samples for
+each of `equiv`'s top three columns are tried separately. Repeat `--column`
+up to four times to replace that selection. Defaults: `--datasets 256`
+(maximum 10000), `--max-queries 4096`, `--max-rows 10000` result rows,
+`--timeout-ms 120000`. The budgets include shrinking and confirmation;
+cleanup can take longer. `searchMs` excludes Power BI. `contexts` and
+`compared` exclude shrink attempts, reported separately.
+
 ## Test as a role or user
 
 `run`, `test`, `equiv` and the debugger commands use your own access by default. To
