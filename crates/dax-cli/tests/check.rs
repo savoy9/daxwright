@@ -4,6 +4,45 @@ use std::process::Command;
 const LAB: &str = "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition";
 
 #[test]
+#[ignore = "run python fixtures/fetch.py first"]
+fn lint_uses_public_vpax_counts_without_replacing_the_tmdl_definition() {
+    let root = tempfile::tempdir().unwrap();
+    let model = root.path().to_str().unwrap();
+    let vpax = "../../fixtures/vpax-corpus/Contoso.vpax";
+    let config = root.path().join("daxlint.yaml");
+    let source = "table Customer\n\tcolumn CustomerKey\n\tmeasure Local = SUMX(Customer, Customer[CustomerKey]) + SUMX(VALUES(Customer[CustomerKey]), 2)\n";
+    std::fs::write(root.path().join("model.tmdl"), source).unwrap();
+    let defaults = command("lint", &[model, "--stats", vpax]);
+    assert_eq!(defaults.outcome.exit_code(), 0);
+    assert!(defaults.diagnostics.is_empty());
+    std::fs::write(
+        &config,
+        "rules: {large-table-iterator: 18868, high-cardinality-iterator: 18868}",
+    )
+    .unwrap();
+    let result = command("lint", &[model, "--stats", vpax]);
+    assert_eq!(result.outcome.exit_code(), 0, "{result:?}");
+    assert_eq!(result.diagnostics.len(), 2);
+    for d in result.diagnostics {
+        assert_eq!(d.location.unwrap().object.name, "Local");
+        assert!(d.message.contains("18869") && d.message.contains("2023-03-28"));
+        assert!(matches!(d.span.source, Source::Tmdl { .. }));
+    }
+    let direct = command(
+        "lint",
+        &[
+            vpax,
+            "--config",
+            config.to_str().unwrap(),
+            "--expression",
+            "SUMX(Customer, 1)",
+        ],
+    );
+    assert_eq!(direct.diagnostics.len(), 1, "{direct:?}");
+    assert!(direct.diagnostics[0].message.contains("18869 rows"));
+}
+
+#[test]
 fn single_file_models_use_expression_offsets_and_remain_read_only() {
     use std::{fs, io::Write};
     use zip::{ZipWriter, write::SimpleFileOptions};
@@ -99,11 +138,37 @@ fn single_file_models_use_expression_offsets_and_remain_read_only() {
         1,
     );
     run(&["impact", "partial.vpax", "[Revenue]"], 2);
+    for args in [
+        &["lint", "one.vpax", "--stats", "partial.vpax"][..],
+        &["lint", ".", "--init", "--stats", "one.vpax"],
+        &["lint", ".", "--stats", "one.vpax"],
+    ] {
+        run(args, 2);
+    }
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 3);
     assert_eq!(
         fs::read_to_string(root.path().join("one.BIM")).unwrap(),
         bim
     );
+    fs::write(
+        root.path().join("model.tmdl"),
+        "table Sale\n\tmeasure Local = SUMX(Sale, 1)\n",
+    )
+    .unwrap();
+    fs::write(
+        root.path().join("daxlint.yaml"),
+        "rules: {large-table-iterator: 1}",
+    )
+    .unwrap();
+    run(&["lint", ".", "--stats", "one.BIM"], 2);
+    let result = run(&["lint", ".", "--stats", "partial.vpax"], 1);
+    assert!(
+        result["reason"]
+            .as_str()
+            .unwrap()
+            .contains("large-table-iterator was not evaluated")
+    );
+    assert!(!result["reason"].as_str().unwrap().contains("Model.bim"));
 }
 
 #[test]

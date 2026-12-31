@@ -13,11 +13,37 @@ pub struct Fact<T> {
 
 #[derive(Clone, Debug, Default)]
 pub struct Export {
+    /// A full definition is available from Model.bim or the receiving model.
     pub has_definition: bool,
     /// Extractor setting, not a guarantee that every relationship was scanned.
     pub statistics_enabled: Option<Fact<bool>>,
     pub tables: BTreeMap<String, TableStats>,
     pub relationships: Vec<RelationshipStats>,
+}
+
+impl Model {
+    /// Keep the current definition and only matching table/column facts.
+    /// Relationship endpoints may have changed even when names still match.
+    pub fn attach_stats(&mut self, mut export: Export) {
+        let mut tables = BTreeMap::new();
+        for table in &self.tables {
+            if let Some(mut stats) = export.tables.remove(&table.name) {
+                let mut columns = BTreeMap::new();
+                for column in &table.columns {
+                    if let Some(facts) = stats.columns.remove(&column.name) {
+                        columns.insert(column.name.clone(), facts);
+                    }
+                }
+                stats.columns = columns;
+                tables.insert(table.name.clone(), stats);
+            }
+        }
+        self.vpax = Some(Export {
+            has_definition: self.partial_reason().is_none(),
+            tables,
+            ..Default::default()
+        });
+    }
 }
 
 #[derive(Clone, Debug, Default)]

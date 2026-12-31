@@ -727,6 +727,33 @@ are errors. Run `check` separately for validity.
 | `repeated-query-measure` | info | A later file defines the same measure name and normalized expression. The finding names the first file; check local dependencies before moving it |
 | `multiple-evaluate` | off | A second `EVALUATE` in a query. Set to `warning` or `error` for clients expecting one result set |
 | `comments` | off | Set `all` or `todo` to warn on every DAX comment or only those containing `TODO` (case insensitive) |
+| `keepfilters` | off | `always` asks for `KEEPFILTERS` on column predicates in `CALCULATE` and `CALCULATETABLE`, not table arguments or modifiers. `only-needed` also skips bare Boolean columns and single-column equality to a scalar. This is a convention, not proof that intersection is intended |
+| `add-zero`, `coalesce-zero` | off | `$value + 0` or `COALESCE($value, 0)` can turn blanks into zero |
+| `format-measure` | off | `FORMAT` inside a model or query measure, not in a standalone expression |
+| `variable-prefix`, `return-result` | off | Require a case-sensitive `prefix` (default `_`) on `VAR` names, or `RETURN Result` bound in the same block. With both enabled, the returned `Result` is exempt from the prefix |
+| `nested-if` | off | An `IF` directly in another `IF`'s else branch. Consider `SWITCH(TRUE(), ...)` |
+| `calculate-depth`, `measure-length` | off | First call beyond 2 nested `CALCULATE`/`CALCULATETABLE` calls per path, or more than 50 lines from first to last token of a model or query measure |
+| `large-table-iterator`, `high-cardinality-iterator` | off | A row iterator such as `SUMX` takes a table with over 10 million rows or `VALUES(column)`/`DISTINCT(column)` with over 100,000 distinct values |
+
+Set a limit, prefix or policy to enable a warning, or give an explicit severity:
+
+```yaml
+rules:
+  keepfilters: only-needed
+  variable-prefix: {prefix: v_}
+  measure-length: {limit: 30, severity: error}
+  large-table-iterator: 5000000
+  high-cardinality-iterator: 50000
+```
+
+Run `daxwright lint model.vpax`, or `daxwright lint $model --stats deployed.vpax`
+to keep the TMDL definitions and locations. The latter matches table and column
+names exactly, including case, ignores extra objects and never guesses renames.
+Size findings follow ordinary findings, largest count first. They show the
+exported number and extraction date (or `date unknown`), not the rows scanned
+in a particular filter context. Missing counts aren't zero: lint says which
+enabled rule was not evaluated, keeps other findings and exits 1 unless
+errors take precedence. Limits are nonnegative integers; equality passes.
 
 `manual-time-intelligence` can't tell whether every offset means a calendar
 period. It skips range bounds, whole weeks, calculated tables and arithmetic
@@ -787,7 +814,10 @@ No files are rewritten. For changes that could affect results, compare with
 
 ### Write a pattern
 
-`iferror`, `lookupvalue-iferror`, `iserror` and `evaluateandlog` are editable patterns. The other
+`iferror`, `lookupvalue-iferror`, `iserror`, `evaluateandlog`, `sumx-values`,
+`add-zero`, `coalesce-zero`, `format-measure` and `nested-if` are editable
+patterns. Use `scope: measure` to restrict a pattern to measure bodies
+(`scope: all` otherwise). The other
 built-ins use code and accept only severity, `ignore` and the listed options.
 New rules need a lowercase name (letters, digits and hyphens), `severity`,
 `message`, `pattern`, `bad` and `good`. Each example is a DAX expression:

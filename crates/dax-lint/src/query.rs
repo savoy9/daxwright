@@ -169,6 +169,11 @@ impl Run<'_> {
         let Some(decl) = tree.declaration(id) else {
             return;
         };
+        if self.enabled("measure-length")
+            && let Some(expr) = decl.initializer
+        {
+            self.measure_length(body, tree.trimmed_span(expr));
+        }
         let Some(name) = decl.name.node() else { return };
         let member = tree.qualified_name(name).map_or(name, |(_, m)| m);
         let Some(token) = tree.children(member).first().and_then(|c| c.token()) else {

@@ -21,6 +21,19 @@ pub fn require_folder(path: &Path) -> Result<(), String> {
             path.display()
         ));
     }
+
+    Ok(())
+}
+
+pub fn attach_stats(model: &mut dax_model::Model, path: &Path) -> Result<(), String> {
+    if !path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("vpax"))
+    {
+        return Err("--stats requires a .vpax file.".into());
+    }
+    let stats = load(path)?.model.vpax.ok_or("Expected VPAX statistics.")?;
+    model.attach_stats(stats);
     Ok(())
 }
 

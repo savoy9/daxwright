@@ -74,6 +74,9 @@ impl Run<'_> {
         if body.kind == SourceKind::Measure && self.enabled("duplicate-measure") {
             self.duplicate(body);
         }
+        if body.kind == SourceKind::Measure && self.enabled("measure-length") {
+            self.measure_length(body, tree.trimmed_span(tree.root().unwrap()));
+        }
         if body.kind == SourceKind::Query {
             self.query(body);
         }
@@ -137,15 +140,27 @@ impl Run<'_> {
             }
         }
         for id in tree.descendant_nodes(tree.root().unwrap(), false) {
+            if self.stats.enabled && tree.nodes[id.index()].kind == N::CallExpression {
+                self.iterator_size(body, id);
+            }
             for (name, pattern) in &self.config.patterns {
-                if pattern.matches(tree, body.text, id) {
+                if pattern.matches(tree, body.text, id)
+                    && (!self.config.rules[name].measure_only || body.in_measure(id))
+                {
                     self.emit(name, body.span(tree.trimmed_span(id)), "", None);
                 }
             }
             match tree.nodes[id.index()].kind {
-                N::VariableDeclaration | N::QueryVariableDefinition
-                    if !used.contains(&id) && self.enabled("unused-variable") =>
-                {
+                N::VariableExpression if self.enabled("return-result") => {
+                    self.return_result(body, id)
+                }
+                N::VariableDeclaration | N::QueryVariableDefinition => {
+                    if self.enabled("variable-prefix") {
+                        self.variable_prefix(body, id);
+                    }
+                    if used.contains(&id) || !self.enabled("unused-variable") {
+                        continue;
+                    }
                     let span = unused_span(tree, id).filter(|s| !has_comment(tree, *s));
                     let fix = span.and_then(|s| body.verified(self.model, s, String::new()));
                     self.emit(
@@ -167,6 +182,9 @@ impl Run<'_> {
                 }
                 N::CallExpression => match b.target(id) {
                     Some(Target::Builtin("CALCULATE" | "CALCULATETABLE")) => {
+                        if self.enabled("calculate-depth") {
+                            self.calculate_depth(body, id);
+                        }
                         let mut slots = tree.argument_slots(id);
                         let Some(Some(first)) = slots.next() else {
                             continue;
@@ -182,6 +200,9 @@ impl Run<'_> {
                             );
                         }
                         for filter in slots.flatten() {
+                            if self.enabled("keepfilters") {
+                                self.keepfilters(body, filter);
+                            }
                             if let Some(at) = body.table_filter(first, filter) {
                                 self.emit("filter-table", body.span(at), "", None);
                             }

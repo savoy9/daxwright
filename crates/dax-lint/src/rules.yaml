@@ -98,3 +98,55 @@ rules:
     severity: off
     option: all
     message: Review this DAX comment.
+  keepfilters:
+    severity: off
+    option: only-needed
+    message: Consider KEEPFILTERS to intersect rather than replace existing filters. Compare with equiv.
+  add-zero:
+    severity: off
+    message: Adding zero can turn BLANK into zero and bring back empty rows. Check intent with equiv.
+    pattern: $value + 0
+    bad: '[Amount] + 0'
+    good: '[Amount]'
+  coalesce-zero:
+    severity: off
+    message: Replacing BLANK with zero can bring back empty rows. Check intent with equiv.
+    pattern: COALESCE($value, 0)
+    bad: COALESCE([Amount], 0)
+    good: '[Amount]'
+  format-measure:
+    severity: off
+    scope: measure
+    message: FORMAT returns text. Consider a measure format string to preserve the value type.
+    pattern: FORMAT($...)
+    bad: FORMAT([Amount], "0.00")
+    good: '[Amount]'
+  variable-prefix:
+    severity: off
+    prefix: _
+    message: Use the team's variable prefix.
+  return-result:
+    severity: off
+    message: Return a local variable named Result from this VAR block.
+  nested-if:
+    severity: off
+    message: Consider SWITCH(TRUE(), ...) for an IF chain. Compare with equiv.
+    pattern: IF($test, $yes, IF($...))
+    bad: IF([Amount] > 0, 1, IF([Amount] < 0, -1, 0))
+    good: SWITCH(TRUE(), [Amount] > 0, 1, [Amount] < 0, -1, 0)
+  calculate-depth:
+    severity: off
+    limit: 2
+    message: Review nested CALCULATE or CALCULATETABLE calls.
+  measure-length:
+    severity: off
+    limit: 50
+    message: Consider splitting this measure into smaller expressions.
+  large-table-iterator:
+    severity: off
+    limit: 10000000
+    message: This iterator takes a large table. Profile it under representative filters.
+  high-cardinality-iterator:
+    severity: off
+    limit: 100000
+    message: This iterator takes values of a high-cardinality column. Profile it under representative filters.

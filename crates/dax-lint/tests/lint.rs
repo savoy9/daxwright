@@ -27,6 +27,101 @@ fn codes(dax: &str) -> Vec<String> {
 }
 
 #[test]
+fn size_rules_rank_dated_evidence_and_never_guess_missing_counts() {
+    let mut load = load_tmdl([("model.tmdl", MODEL)]);
+    let rules =
+        Rules::parse("rules: {large-table-iterator: 0, high-cardinality-iterator: 10}").unwrap();
+    let dax = "SUMX(VALUES(Sales[K]), [Revenue]) + SUMX(Sales, Sales[Amount]) + SUMX('Año', 1) + SUMX(DISTINCT(Sales[Amount]), [Revenue])";
+    let lint = |load: &dax_model::Load| rules.lint(load, Input::Expression(dax), Path::new(""));
+    let no_stats = lint(&load);
+    assert!(matches!(no_stats.outcome, Outcome::Degraded { reason, .. }
+        if reason.contains("large-table-iterator was not evaluated") && reason.contains("high-cardinality-iterator was not evaluated")));
+    assert!(no_stats.diagnostics.is_empty());
+    let metadata = r#"{"ExtractionDate":"2026-01-02","Tables":[
+        {"TableName":"Sales","RowsCount":100,"Columns":[
+          {"ColumnName":"K","ColumnCardinality":11},{"ColumnName":"Amount","ColumnCardinality":10}]},
+        {"TableName":"Año","RowsCount":0}]}"#;
+    let export = |json| {
+        dax_model::vpax::load(None, Some(json))
+            .unwrap()
+            .model
+            .vpax
+            .unwrap()
+    };
+    load.model.attach_stats(export(metadata));
+    let known = lint(&load);
+    assert_eq!(known.outcome.exit_code(), 0, "{known:?}");
+    let [large, distinct] = known.diagnostics.as_slice() else {
+        panic!("{known:?}")
+    };
+    assert_eq!(large.code, "large-table-iterator");
+    assert!(large.message.contains("100 rows"));
+    assert_eq!(distinct.code, "high-cardinality-iterator");
+    assert!(distinct.message.contains("11 distinct values"));
+    assert!(
+        known
+            .diagnostics
+            .iter()
+            .all(|d| d.message.contains("2026-01-02") && d.fix.is_none())
+    );
+
+    let changed = metadata
+        .replace("Año", "Other")
+        .replace("Amount", "Renamed");
+    load.model.attach_stats(export(&changed));
+    let partial = lint(&load);
+    assert_eq!(partial.diagnostics.len(), 2);
+    assert!(matches!(partial.outcome, Outcome::Degraded { reason, .. }
+        if reason.contains("Año") && reason.contains("Sales[Amount]")));
+    assert!(
+        !load
+            .model
+            .vpax
+            .as_ref()
+            .unwrap()
+            .tables
+            .contains_key("Other")
+    );
+    assert!(
+        !load.model.vpax.as_ref().unwrap().tables["Sales"]
+            .columns
+            .contains_key("Renamed")
+    );
+    let ds = rules.lint(
+        &load,
+        Input::Expression("SUMX(CALCULATETABLE(Sales, Sales[K] = 2), 1)"),
+        Path::new(""),
+    );
+    assert!(ds.diagnostics.is_empty(), "{ds:?}");
+}
+
+#[test]
+fn undated_stats_do_not_hide_an_error_or_mark_an_unchecked_ignore_unused() {
+    let mut load = load_tmdl([("model.tmdl", MODEL)]);
+    let config = "rules:\n  large-table-iterator: {severity: error, limit: 2}\n  high-cardinality-iterator:\n    limit: 0\n    ignore:\n      - object: {kind: measure, table: Sales, name: Revenue}";
+    let rules = Rules::parse(config).unwrap();
+    let stats = dax_model::vpax::load(
+        None,
+        Some(r#"{"Tables":[{"TableName":"Sales","RowsCount":3}]}"#),
+    )
+    .unwrap();
+    load.model.attach_stats(stats.model.vpax.unwrap());
+    let result = rules.lint(
+        &load,
+        Input::Query("EVALUATE TOPN(1, Sales, Sales[K]) ORDER BY Sales[K]"),
+        Path::new(""),
+    );
+    assert!(
+        matches!(result.outcome, Outcome::Refused { reason, .. } if reason.contains("high-cardinality-iterator was not evaluated"))
+    );
+    assert_eq!(result.diagnostics.len(), 1);
+    assert!(result.diagnostics[0].message.contains("date unknown"));
+    let result = rules.lint(&load, Input::Model, Path::new(""));
+    assert_eq!(result.outcome.exit_code(), 1);
+    assert!(result.diagnostics.is_empty());
+}
+
+#[test]
 fn count_the_rows_of_values_without_dropping_the_unknown_member() {
     let model =
         "table Items\n\tcolumn Color\n\tmeasure Colors = sumx ( VALUES( Items[Color] ), 1 )\n";
@@ -778,6 +873,17 @@ fn sparse_settings_and_custom_patterns_test_the_merged_rule() {
 #[test]
 fn reject_invalid_settings_even_for_disabled_rules() {
     for (change, problem) in [
+        ("measure-length: -1", "integer limit"),
+        (
+            "calculate-depth: {limit: 2.5, severity: off}",
+            "integer limit",
+        ),
+        ("keepfilters: maybe", "invalid option"),
+        (
+            "variable-prefix: {prefix: 'bad prefix'}",
+            "invalid variable prefix",
+        ),
+        ("format-measure: {scope: table}", "scope"),
         ("iferr: off", "unknown rule"),
         ("unused-variable: {pattern: x}", "unsupported"),
         ("divide: sometimes", "invalid option"),
@@ -794,4 +900,88 @@ fn reject_invalid_settings_even_for_disabled_rules() {
         let err = Rules::parse(&format!("rules:\n  {change}")).err().unwrap();
         assert!(err.contains(problem), "{change}: {err}");
     }
+}
+
+#[test]
+fn team_patterns_are_opt_in_and_measure_scope_excludes_other_expressions() {
+    let model = "table T\n\tcolumn C = FORMAT(1, \"0\")\n\tmeasure M = FORMAT(IF(1, 1, IF(2, 2, COALESCE([X], 0))) + 0, \"0\")\n";
+    assert!(run(model, Input::Model, "rules: {}").is_empty());
+    let config = "rules: {format-measure: warning, nested-if: info, add-zero: error, coalesce-zero: warning}";
+    let ds = run(model, Input::Model, config);
+    assert_eq!(
+        ds.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(),
+        ["format-measure", "add-zero", "nested-if", "coalesce-zero"]
+    );
+    assert!(ds.iter().all(|d| d.fix.is_none()));
+    let query = r#"DEFINE MEASURE T[N] = FORMAT(1, "0") EVALUATE {FORMAT(2, "0")}"#;
+    let ds = run(model, Input::Query(query), config);
+    assert_eq!(ds.iter().filter(|d| d.code == "format-measure").count(), 1);
+    let config =
+        "rules:\n  add-zero:\n    severity: info\n    pattern: 0 + $value\n    bad: 0 + [X]\n";
+    let ds = run(MODEL, Input::Expression("0 + [Revenue] + 0"), config);
+    assert_eq!(ds.len(), 1);
+    assert_eq!(ds[0].span.end, 13);
+}
+
+#[test]
+fn prefix_and_return_conventions_work_together_and_check_the_local_binding() {
+    let config = "rules: {variable-prefix: {prefix: v_}, return-result: warning}";
+    let dax = "VAR v_sales = [Revenue] VAR Result = v_sales + 1 RETURN (result)";
+    assert!(run(MODEL, Input::Expression(dax), config).is_empty());
+    let ds = run(
+        MODEL,
+        Input::Expression("VAR amount = [Revenue] RETURN amount"),
+        config,
+    );
+    assert_eq!(
+        ds.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(),
+        ["return-result", "variable-prefix"]
+    );
+    let dax = "VAR Result = 1 RETURN (VAR v_k = Result RETURN Result)";
+    let ds = run(MODEL, Input::Expression(dax), config);
+    assert_eq!(ds.iter().filter(|d| d.code == "return-result").count(), 2);
+}
+
+#[test]
+fn keepfilters_skips_modifiers_and_distinguishes_single_value_predicates() {
+    let dax = "CALCULATE([Revenue], Sales[K] = 2, Sales[Amount] > 3, KEEPFILTERS(Sales[K] < 10), REMOVEFILTERS(Sales), Sales[K] IN {1,2})";
+    assert!(codes(dax).is_empty());
+    for (policy, count) in [("always", 3), ("only-needed", 2)] {
+        let ds = run(
+            MODEL,
+            Input::Expression(dax),
+            &format!("rules: {{keepfilters: {policy}}}"),
+        );
+        assert_eq!(ds.len(), count, "{ds:?}");
+        assert!(
+            ds.iter()
+                .all(|d| d.code == "keepfilters" && d.fix.is_none())
+        );
+    }
+}
+
+#[test]
+fn limits_count_measure_lines_and_calculations_on_one_path_not_siblings() {
+    let query = "DEFINE MEASURE Sales[M] =\n CALCULATE(1) +\n CALCULATE(COUNTROWS(CALCULATETABLE(Sales)))\nEVALUATE { [M] }";
+    assert!(
+        run(
+            MODEL,
+            Input::Query(query),
+            "rules: {calculate-depth: 2, measure-length: 2}"
+        )
+        .is_empty()
+    );
+    let ds = run(
+        MODEL,
+        Input::Query(query),
+        "rules: {calculate-depth: 1, measure-length: {severity: error, limit: 1}}",
+    );
+    assert_eq!(ds.len(), 2, "{ds:?}");
+    assert_eq!(ds[0].code, "measure-length");
+    assert_eq!(ds[0].severity, Severity::Error);
+    assert_eq!(ds[1].code, "calculate-depth");
+    assert_eq!(
+        &query[ds[1].span.start as usize..ds[1].span.end as usize],
+        "CALCULATETABLE(Sales)"
+    );
 }

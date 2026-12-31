@@ -59,6 +59,9 @@ pub(crate) struct Rule {
     pub severity: Option<Severity>,
     pub message: String,
     pub option: Option<String>,
+    pub limit: Option<u64>,
+    pub prefix: Option<String>,
+    pub measure_only: bool,
     pub ignore: Vec<Ignore>,
     definition: Mapping,
 }
@@ -107,7 +110,7 @@ fn level(value: &str) -> Result<Option<Severity>, String> {
     }
 }
 
-fn merge(name: &str, base: Option<&Value>, change: Value) -> Result<Mapping, String> {
+fn merge(base: Option<&Value>, change: Value) -> Result<Mapping, String> {
     let mut map = base
         .and_then(Value::as_mapping)
         .cloned()
@@ -125,17 +128,25 @@ fn merge(name: &str, base: Option<&Value>, change: Value) -> Result<Mapping, Str
             };
             Mapping::from_iter([(Value::from(key), Value::String(s))])
         }
+        Value::Number(n) if map.contains_key("limit") => {
+            Mapping::from_iter([("limit".into(), Value::Number(n))])
+        }
         Value::Mapping(m) if !m.is_empty() => m,
         _ => return Err("expected a severity, option or nonempty settings map".into()),
     };
-    if name == "comments" && changes.contains_key("option") && !changes.contains_key("severity") {
+    if map.get("severity").and_then(Value::as_str) == Some("off")
+        && ["option", "prefix", "limit"]
+            .iter()
+            .any(|k| changes.contains_key(*k))
+        && !changes.contains_key("severity")
+    {
         map.insert("severity".into(), "warning".into());
     }
     for (key, value) in changes {
         match key.as_str() {
             Some("severity" | "ignore") => (),
-            Some("option") if map.contains_key("option") => (),
-            Some("message" | "pattern" | "bad" | "good") if pattern => (),
+            Some(k @ ("option" | "limit" | "prefix")) if map.contains_key(k) => (),
+            Some("message" | "pattern" | "bad" | "good" | "scope") if pattern => (),
             _ => return Err(format!("unsupported setting {key:?}")),
         }
         map.insert(key, value);
@@ -157,7 +168,7 @@ impl Rules {
                     "invalid rule name {name:?}; use lowercase letters, digits and hyphens"
                 ));
             }
-            let map = merge(name, all.get(&key), value).map_err(|e| format!("{name}: {e}"))?;
+            let map = merge(all.get(&key), value).map_err(|e| format!("{name}: {e}"))?;
             all.insert(key, Value::Mapping(map));
         }
         let mut result = Rules {
@@ -181,12 +192,31 @@ impl Rules {
             let s = field(&map, "option")?;
             match (name, s) {
                 ("divide", "possible-zero" | "always")
+                | ("keepfilters", "only-needed" | "always")
                 | ("comments", "all" | "todo")
                 | ("userelationship-rls", "endpoints" | "include-propagated") => Some(s.to_owned()),
                 _ => return Err(format!("invalid option {s:?}")),
             }
         } else {
             None
+        };
+        let limit = map
+            .get("limit")
+            .map(|v| v.as_u64().ok_or("expected a nonnegative integer limit"))
+            .transpose()?;
+        let prefix = if map.contains_key("prefix") {
+            let prefix = field(&map, "prefix")?;
+            if !dax_core::is_valid_bare_identifier(&format!("{prefix}Value")) {
+                return Err("invalid variable prefix".into());
+            }
+            Some(prefix.to_owned())
+        } else {
+            None
+        };
+        let measure_only = match map.get("scope").map(Value::as_str) {
+            None | Some(Some("all")) => false,
+            Some(Some("measure")) => true,
+            _ => return Err("expected scope: measure or all".into()),
         };
         let ignore: Vec<Ignore> = match map.get("ignore") {
             Some(v) => from_value(v.clone()).map_err(|e| format!("ignore: {e}"))?,
@@ -230,6 +260,9 @@ impl Rules {
                 severity,
                 message,
                 option,
+                limit,
+                prefix,
+                measure_only,
                 ignore,
                 definition: map,
             },

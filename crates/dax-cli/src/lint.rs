@@ -29,6 +29,7 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
         _ => (None, None, args),
     };
     let mut bindings = None;
+    let mut stats = None;
     let (mut config, mut dax, mut rule, mut init) = (None, None, None, false);
     while let [flag, rest @ ..] = args {
         if flag == "--init" && !init {
@@ -44,6 +45,7 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
         }
         match flag.as_str() {
             "--config" if config.is_none() => config = Some(Path::new(value)),
+            "--stats" if stats.is_none() => stats = Some(Path::new(value)),
             "--file" if file.is_none() => file = Some(Path::new(value)),
             "--parameters" if bindings.is_none() => bindings = Some(parameters(value)?),
             "--rule" if rule.is_none() => rule = Some(value.as_str()),
@@ -63,6 +65,9 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
         return Err(USAGE.into());
     }
     let config_root = input_folder(folder.or(file).ok_or(USAGE)?);
+    if stats.is_some() && (init || rule.is_some() || !folder.is_some_and(Path::is_dir)) {
+        return Err("--stats requires linting a TMDL folder.".into());
+    }
     if init {
         if let Some(path) = folder {
             crate::model_file::require_folder(path)?;
@@ -86,11 +91,14 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
         print!("{}", rules.definition(name)?);
         return Ok(None);
     }
-    let model = match folder {
-        Some(dir) if file.is_some() || dax.is_some() => Some(load(dir)?),
+    let mut model = match folder {
+        Some(dir) if file.is_some() || dax.is_some() || stats.is_some() => Some(load(dir)?),
         Some(dir) => optional_model(dir)?,
         None => None,
     };
+    if let (Some(load), Some(path)) = (&mut model, stats) {
+        crate::model_file::attach_stats(&mut load.model, path)?;
+    }
     if let (Some(model), Some(dir), None) = (&model, folder, file) {
         if bindings.is_some() {
             return Err("Lint parameters require query files.".into());
