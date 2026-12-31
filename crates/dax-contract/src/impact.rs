@@ -47,9 +47,60 @@ pub struct ImpactReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selected: Option<Object>,
     pub changes: Vec<Change>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub growth: Option<Growth>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reports: Vec<ReportSearch>,
     pub current: Analysis,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub before: Option<Analysis>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReportSearch {
+    pub path: String,
+    pub files: usize,
+    pub references: Vec<ReportReference>,
+    pub not_analysed: Vec<ReportGap>,
+}
+
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReportReference {
+    pub path: String,
+    pub page: Option<String>,
+    pub visual: Option<String>,
+    pub report_measure: Option<String>,
+    pub target: Object,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub affected_by: Option<Object>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReportGap {
+    pub path: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Growth {
+    pub limit_bytes: u64,
+    pub exceeded: Vec<Increase>,
+    pub unknown: Vec<Object>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Increase {
+    pub object: Object,
+    pub before_bytes: u64,
+    pub current_bytes: u64,
+    pub growth_bytes: u64,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -106,6 +157,22 @@ pub struct Analysis {
     pub dependents: Vec<Dependent>,
     pub not_analysed: Vec<Gap>,
     pub suggested_tests: Vec<SuggestedTest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sizes: Option<Sizes>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Sizes {
+    pub exported_at: Option<String>,
+    pub objects: Vec<ObjectSize>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObjectSize {
+    pub object: Object,
+    pub bytes: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

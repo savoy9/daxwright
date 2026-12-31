@@ -7,6 +7,436 @@ const SUITE: &str = "tests/impact/suite.json";
 const PARTIAL: &str = "tests/impact/partial.json";
 
 #[test]
+fn pbir_traces_hierarchy_levels_table_fields_and_calculation_items() {
+    let root = tempfile::tempdir().unwrap();
+    let old = root.path().join("old");
+    let new = root.path().join("new");
+    let report = root.path().join("definition");
+    for folder in [&old, &new, &report] {
+        fs::create_dir(folder).unwrap();
+    }
+    let model = "table Sales\n\tcolumn K\n\t\tdataType: int64\n\tcolumn Other\n\t\tdataType: int64\n\thierarchy H\n\t\tlevel L\n\t\t\tcolumn: K\n\thierarchy Unused\n\t\tlevel L\n\t\t\tcolumn: Other\n\
+        table Param\n\tcolumn Label\n\t\tsourceColumn: [Value1]\n\tmeasure Unrelated = 1\n\tpartition Param = calculated\n\t\tsource = { (\"Label\", NAMEOF(Sales[K]), 0) }\n\
+        table Choices\n\tcalculationGroup\n\t\tprecedence: 1\n\t\tcalculationItem Double = SELECTEDMEASURE() * 2\n\tcolumn Mode\n\t\tdataType: string\n\t\tsourceColumn: Name\n";
+    fs::write(old.join("model.tmdl"), model).unwrap();
+    fs::write(
+        new.join("model.tmdl"),
+        model
+            .replace("\thierarchy H\n\t\tlevel L\n\t\t\tcolumn: K\n", "")
+            .replace("* 2", "* 3")
+            .replace("\"Label\"", "\"Title\""),
+    )
+    .unwrap();
+    let file = report.join("report.json");
+    fs::write(&file, r#"{"fields":[
+        {"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Hierarchy":"H"}},"Level":"L"}},
+        {"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Hierarchy":"Unused"}},"Level":"L"}},
+        {"Column":{"Expression":{"SourceRef":{"Entity":"Param"}},"Property":"Label"}},
+        {"Measure":{"Expression":{"SourceRef":{"Entity":"Param"}},"Property":"Unrelated"}},
+        {"Column":{"Expression":{"SourceRef":{"Entity":"Choices"}},"Property":"Mode"}}
+    ]}"#).unwrap();
+    let report = report.to_str().unwrap();
+    let old = old.to_str().unwrap();
+    let selected = run(&[old, "Sales[K]", "--reports", report], 0);
+    let hits = &selected.reports[0].references;
+    assert_eq!(hits.len(), 2, "{hits:?}");
+    for (field, cause) in [("H", "K"), ("Label", "Param")] {
+        assert!(
+            hits.iter().any(|h| h.target.name == field
+                && h.affected_by.as_ref().is_some_and(|o| o.name == cause))
+        );
+    }
+    let args = [new.to_str().unwrap(), "--against", old, "--reports", report];
+    let changed = run(&args, 0);
+    let hits = &changed.reports[0].references;
+    assert_eq!(hits.len(), 3, "{hits:?}");
+    for name in ["H", "Label", "Mode"] {
+        assert!(hits.iter().any(|h| h.target.name == name));
+    }
+    let summary = output(&[&args[..], &["--format", "summary"]].concat(), 0);
+    for name in [
+        "level `L`",
+        "table `Param`",
+        "calculationItem `'Choices'[Double]`",
+    ] {
+        assert!(summary.contains(name), "{summary}");
+    }
+    fs::write(&file, r#"{"HierarchyLevel":{"Expression":{"Hierarchy":{"Hierarchy":"Date","Expression":{"PropertyVariationSource":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Property":"K","Name":"Variation"}}}},"Level":"Year"}}"#).unwrap();
+    assert_eq!(
+        run(&[old, "Sales[K]", "--reports", report], 0).reports[0].references[0]
+            .target
+            .name,
+        "K"
+    );
+    fs::write(&file, r#"{"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Hierarchy":"H"}},"Level":"Missing"}}"#).unwrap();
+    assert!(
+        !run(&[old, "Sales[K]", "--reports", report], 1).reports[0]
+            .not_analysed
+            .is_empty()
+    );
+}
+
+#[test]
+fn pbir_traces_filter_paths_and_unqualified_measures_of_a_selected_table() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("definition");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("report.json"), r#"{"fields":[
+        {"Aggregation":{"Expression":{"Column":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Amount"}},"Function":0}},
+        {"Column":{"Expression":{"SourceRef":{"Entity":"Products"}},"Property":"Amount"}},
+        {"Measure":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Local"}}
+    ]}"#).unwrap();
+    fs::write(
+        folder.join("reportExtensions.json"),
+        r#"{"entities":[{"name":"Orders","measures":[{"name":"Local","expression":"[Decoy]"}]}]}"#,
+    )
+    .unwrap();
+    let report = folder.to_str().unwrap();
+    let impact = run(&[MODEL, "relationship:ProductKey", "--reports", report], 0);
+    let hits = &impact.reports[0].references;
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].target.table.as_deref(), Some("Orders"));
+    assert_eq!(hits[0].affected_by, impact.selected);
+    let impact = run(&[MODEL, "table:Orders", "--reports", report], 0);
+    let hits = &impact.reports[0].references;
+    assert!(hits.iter().any(|h| h.target.name == "Local"));
+    assert!(
+        hits.iter()
+            .any(|h| h.report_measure.as_deref() == Some("Local") && h.target.name == "Decoy")
+    );
+}
+
+#[test]
+fn report_measure_needs_its_home_table_even_without_a_dax_reference() {
+    let root = tempfile::tempdir().unwrap();
+    let old = root.path().join("old");
+    let new = root.path().join("new");
+    let report = root.path().join("definition");
+    for folder in [&old, &new, &report] {
+        fs::create_dir(folder).unwrap();
+    }
+    fs::write(old.join("model.tmdl"), "table Home\n\ntable Other\n").unwrap();
+    fs::write(new.join("model.tmdl"), "table Other\n").unwrap();
+    fs::write(
+        report.join("reportExtensions.json"),
+        r#"{"entities":[
+        {"name":"Home","measures":[{"name":"Constant","expression":"1"}]},
+        {"name":"Other","measures":[{"name":"Display","expression":"[Constant]"}]}
+    ]}"#,
+    )
+    .unwrap();
+    fs::write(
+        report.join("report.json"),
+        r#"{"fields":[
+        {"Measure":{"Expression":{"SourceRef":{"Entity":"Home"}},"Property":"Constant"}},
+        {"Measure":{"Expression":{"SourceRef":{"Entity":"Other"}},"Property":"Display"}}
+    ]}"#,
+    )
+    .unwrap();
+    let old = old.to_str().unwrap();
+    let report = report.to_str().unwrap();
+    for result in [
+        run(&[old, "table:Home", "--reports", report], 0),
+        run(
+            &[new.to_str().unwrap(), "--against", old, "--reports", report],
+            0,
+        ),
+    ] {
+        let hits = &result.reports[0].references;
+        assert!(
+            hits.iter().any(|h| h.target.name == "Constant"
+                && h.affected_by.as_ref().is_some_and(|o| o.name == "Home")),
+            "{hits:?}"
+        );
+        assert!(hits.iter().any(|h| h.target.name == "Display"));
+    }
+}
+
+#[test]
+fn report_measures_follow_table_function_and_generated_kpi_bindings() {
+    let root = tempfile::tempdir().unwrap();
+    let definition = root.path().join("definition");
+    fs::create_dir(&definition).unwrap();
+    fs::write(
+        definition.join("report.json"),
+        r#"{"Measure":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Combined"}}"#,
+    )
+    .unwrap();
+    fs::write(definition.join("reportExtensions.json"),r#"{"entities":[{"name":"Orders","measures":[{"name":"Combined","expression":"COUNTROWS(Products) + Pricing.Add(1) + [_Display Goal]"}]}]}"#).unwrap();
+    for object in ["table:Products", "function:Pricing.Add", "[Display]"] {
+        let result = run(
+            &[MODEL, object, "--reports", definition.to_str().unwrap()],
+            0,
+        );
+        let hits = &result.reports[0].references;
+        assert!(
+            hits.iter().any(|h| h.target.name == "Combined"),
+            "{object}: {hits:?}"
+        );
+        assert!(
+            hits.iter()
+                .any(|h| h.report_measure.is_some()
+                    && h.target == *result.selected.as_ref().unwrap())
+        );
+    }
+}
+
+#[test]
+fn pbir_finds_removed_fields_and_report_measures_but_not_caption_text() {
+    let root = tempfile::tempdir().unwrap();
+    let old = root.path().join("old");
+    let new = root.path().join("new");
+    let report = root.path().join("Review.Report");
+    let definition = report.join("definition");
+    let page = definition.join("pages").join("pg");
+    let visual = page.join("visuals").join("v");
+    for folder in [&old, &new, &visual] {
+        fs::create_dir_all(folder).unwrap();
+    }
+    fs::write(
+        old.join("model.tmdl"),
+        "table Orders\n\tcolumn Units\n\t\tdataType: int64\n\tmeasure Old = SUM(Orders[Units])\n\ntable Other\n\tcolumn Units\n\t\tdataType: int64\n",
+    )
+    .unwrap();
+    fs::write(
+        new.join("model.tmdl"),
+        "table Orders\n\tmeasure New = 1\n\ntable Other\n\tcolumn Units\n\t\tdataType: int64\n",
+    )
+    .unwrap();
+    fs::write(definition.join("report.json"), r#"{"filterConfig":{"filters":[{"field":{"Measure":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Old"}}}]}}"#).unwrap();
+    fs::write(
+        definition.join("reportExtensions.json"),
+        r#"{"name":"extension","entities":[{"name":"Orders","measures":[
+        {"name":"Local","expression":"[Old] + 1","dataType":"Double"},
+        {"name":"Next","expression":"[Local] * 2","dataType":"Double"},
+        {"name":"Label","expression":"\"[Old]\"","dataType":"Text"}]}]}"#,
+    )
+    .unwrap();
+    fs::write(page.join("page.json"), r#"{"name":"p","displayName":"Detail","filterConfig":{"filters":[{"filter":{"From":[{"Name":"o","Entity":"orders"}],"Where":[{"Column":{"Expression":{"SourceRef":{"Source":"o"}},"Property":"UNITS"}}]}}]}}"#).unwrap();
+    fs::write(visual.join("visual.json"), r#"{"name":"Card","visual":{"query":{"queryState":{"Values":{"projections":[
+        {"field":{"Measure":{"Expression":{"SourceRef":{"Schema":"extension","Entity":"Orders"}},"Property":"Next"}}},
+        {"field":{"Column":{"Expression":{"SourceRef":{"Entity":"Other"}},"Property":"Units"}},"queryRef":"Orders.Units"}
+    ]}}}}}"#).unwrap();
+    let args = [
+        new.to_str().unwrap(),
+        "--against",
+        old.to_str().unwrap(),
+        "--reports",
+        report.to_str().unwrap(),
+    ];
+    let result = run(&args, 0);
+    assert!(result.scope.contains("Only supplied PBIR"));
+    let search = &result.reports[0];
+    assert_eq!(search.files, 4);
+    assert_eq!(search.references.len(), 5, "{search:?}");
+    assert!(
+        search
+            .references
+            .iter()
+            .any(|r| r.page.as_deref() == Some("Detail")
+                && r.visual.as_deref() == Some("Card")
+                && r.target.name == "Next")
+    );
+    assert!(
+        search
+            .references
+            .iter()
+            .any(|r| r.page.as_deref() == Some("Detail") && r.target.name == "Units")
+    );
+    assert!(
+        search
+            .references
+            .iter()
+            .any(|r| r.report_measure.as_deref() == Some("Local") && r.target.name == "Old")
+    );
+    fs::write(visual.join("mobile.json"), "{").unwrap();
+    let partial = run(&args, 1);
+    assert_eq!(partial.reports[0].references, search.references);
+    assert!(
+        partial.reports[0].not_analysed[0]
+            .path
+            .ends_with("mobile.json")
+    );
+    let summary = output(&[&args[..], &["--format", "summary"]].concat(), 1);
+    for expected in [
+        "Detail",
+        "Card",
+        "report measure `Local`",
+        "Not fully analysed",
+        "mobile.json",
+    ] {
+        assert!(summary.contains(expected), "{summary}");
+    }
+}
+
+#[test]
+fn pbir_distinguishes_no_hit_from_unreadable_or_unresolved_input() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("definition");
+    fs::create_dir(&folder).unwrap();
+    let file = folder.join("report.json");
+    fs::write(
+        &file,
+        r#"{"caption":"[Total]","queryState":{"Measure":{"projections":[]}}}"#,
+    )
+    .unwrap();
+    let args = [MODEL, "[Total]", "--reports", folder.to_str().unwrap()];
+    let clean = run(&args, 0);
+    assert!(clean.reports[0].references.is_empty());
+    fs::write(
+        &file,
+        r#"{"Measure":{"Expression":{"SourceRef":{"Source":"unknown"}},"Property":"Total"}}"#,
+    )
+    .unwrap();
+    let partial = run(&[&args[..], &["--reports", "missing.Report"]].concat(), 1);
+    assert_eq!(partial.reports.len(), 2);
+    assert!(
+        partial
+            .reports
+            .iter()
+            .all(|r| r.references.is_empty() && !r.not_analysed.is_empty())
+    );
+}
+
+fn vpax(root: &Path, name: &str, bim: Option<&str>, tables: serde_json::Value) -> String {
+    use std::io::Write;
+    use zip::{ZipWriter, write::SimpleFileOptions};
+    let path = root.join(format!("{name}.vpax"));
+    let mut zip = ZipWriter::new(fs::File::create(&path).unwrap());
+    zip.start_file("DaxModel.json", SimpleFileOptions::default())
+        .unwrap();
+    write!(
+        zip,
+        r#"{{"ExtractionDate":"2026-01-01","Tables":{tables}}}"#
+    )
+    .unwrap();
+    if let Some(bim) = bim {
+        zip.start_file("Model.bim", SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(bim.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+    path.to_str().unwrap().into()
+}
+
+#[test]
+#[ignore = "run python fixtures/fetch.py first"]
+fn public_export_excludes_internal_row_numbers_from_storage() {
+    let path = "../../fixtures/vpax-corpus/Contoso.vpax";
+    let report = run(&[path, "Currency[CurrencyKey]"], 0);
+    let sizes = report.current.sizes.unwrap();
+    assert_eq!(
+        sizes.exported_at.as_deref(),
+        Some("2023-03-28T13:41:48.9489073Z")
+    );
+    assert!(
+        sizes
+            .objects
+            .iter()
+            .any(|s| s.object.name == "CurrencyKey" && s.bytes == Some(1832))
+    );
+    assert!(
+        sizes
+            .objects
+            .iter()
+            .any(|s| s.object.name == "Currency" && s.bytes == Some(38256))
+    );
+    run(&[path, "--against", path, "--max-growth-bytes", "0"], 0);
+}
+
+#[test]
+fn growth_checks_all_objects_even_when_no_definitions_changed() {
+    let root = tempfile::tempdir().unwrap();
+    let bim = r#"{"model":{"tables":[{"name":"Sales","columns":[{"name":"A"},{"name":"B"}]}]}}"#;
+    let export = |name, size: Option<u64>| {
+        vpax(
+            root.path(),
+            name,
+            Some(bim),
+            serde_json::json!([
+                {"TableName":"Sales","Columns":[{"ColumnName":"A","TotalSize":size},{"ColumnName":"B","TotalSize":2}]}
+            ]),
+        )
+    };
+    let old = export("old", Some(0));
+    let empty = vpax(
+        root.path(),
+        "empty",
+        Some(r#"{"model":{"tables":[]}}"#),
+        serde_json::json!([]),
+    );
+    run(&[&empty, "--against", &old, "--max-growth-bytes", "0"], 0);
+    run(&[&empty, "--against", &empty, "--max-growth-bytes", "0"], 0);
+    let new = export("new", Some(12));
+    let args = [new.as_str(), "--against", &old, "--max-growth-bytes", "11"];
+    let report = run(&args, 1);
+    assert!(report.changes.is_empty());
+    let check = report.growth.unwrap();
+    assert!(check.unknown.is_empty());
+    assert_eq!(check.exceeded.len(), 3);
+    for name in ["A", "Sales", "model"] {
+        assert!(
+            check
+                .exceeded
+                .iter()
+                .any(|s| s.object.name == name && s.growth_bytes == 12)
+        );
+    }
+    let summary = output(&[&args[..], &["--format", "summary"]].concat(), 1);
+    assert!(
+        summary.contains("'Sales'[A]")
+            && summary.contains("+12 bytes")
+            && !summary.contains("Incomplete analysis")
+    );
+    run(&[&new, "--against", &old, "--max-growth-bytes", "12"], 0);
+    run(&[&old, "--against", &new, "--max-growth-bytes", "0"], 0);
+    for size in [None, Some(u64::MAX)] {
+        let partial = export("partial", size);
+        let result = run(
+            &[&new, "--against", &partial, "--max-growth-bytes", "12"],
+            1,
+        );
+        let check = result.growth.unwrap();
+        assert_eq!(check.unknown.len(), if size.is_none() { 3 } else { 2 });
+        assert!(check.exceeded.is_empty());
+    }
+    output(&[MODEL, "--against", &old, "--max-growth-bytes", "1"], 2);
+}
+
+#[test]
+fn sidecar_stats_keep_the_tmdl_graph_and_unknown_sizes() {
+    let root = tempfile::tempdir().unwrap();
+    let file = vpax(
+        root.path(),
+        "stats",
+        None,
+        serde_json::json!([
+            {"TableName":"orders","Columns":[{"ColumnName":"AMOUNT","TotalSize":0},
+                {"ColumnName":"Adjusted","TotalSize":32}]}
+        ]),
+    );
+    let args = [MODEL, "Orders[Amount]", "--stats", &file];
+    let report = run(&args, 0);
+    let sizes = report.current.sizes.unwrap();
+    assert_eq!(sizes.exported_at.as_deref(), Some("2026-01-01"));
+    let bytes = |name| {
+        sizes
+            .objects
+            .iter()
+            .find(|s| s.object.name == name)
+            .unwrap()
+            .bytes
+    };
+    assert_eq!(bytes("Amount"), Some(0));
+    assert_eq!(bytes("Adjusted"), Some(32));
+    assert_eq!(bytes("Orders"), None);
+    let summary = output(&[&args[..], &["--format", "summary"]].concat(), 0);
+    for expected in ["2026-01-01", "0 bytes", "32 bytes", "unknown"] {
+        assert!(summary.contains(expected), "{summary}");
+    }
+}
+
+#[test]
 fn bim_relationship_evidence_identifies_the_endpoint_without_file_offsets() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("example.bim");

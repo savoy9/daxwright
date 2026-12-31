@@ -42,7 +42,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [
        daxwright format <query.dax|file.tmdl|folder> [--git <revision> | --against <folder>] [--check] [--config <file>]
        daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
        daxwright lookup <TMDL folder|model.bim|model.vpax> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
-       daxwright impact <TMDL folder|model.bim|model.vpax> (<object> | --against <older model> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
+       daxwright impact <TMDL folder|model.bim|model.vpax> (<object> | --against <older model> | --git <revision>) [--stats <file.vpax>] [--max-growth-bytes <N>] [--reports <folder>]... [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
        daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
        daxwright generate <TMDL folder> --output <stage> [--write | --check]
        daxwright library status <TMDL folder>...

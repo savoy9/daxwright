@@ -1,8 +1,10 @@
 use crate::{git, load, read_folder, refused};
-use dax_contract::impact::{Analysis, Gap, HeaderChange, ImpactReport, Object};
+use dax_contract::impact::{
+    Analysis, Gap, HeaderChange, ImpactReport, Object, QueryOutput, ReportSearch,
+};
 use dax_contract::{Outcome, Severity, Source};
-use dax_model::Load;
-use dax_semantics::impact::{ReferenceIndex, changes, compare_outputs, select};
+use dax_model::{Load, vpax::Export};
+use dax_semantics::impact::{ReferenceIndex, changes, compare_outputs, growth, select, sizes};
 use dax_semantics::load_diagnostics;
 use dax_test::suite::ImpactSuite;
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,9 +13,10 @@ use std::{
     process::ExitCode,
 };
 
+mod reports;
 mod summary;
 
-const USAGE: &str = "Expected impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]";
+const USAGE: &str = "Expected impact <model> (<object> | --against <older model> | --git <revision>) [--stats <file.vpax>] [--max-growth-bytes <N>] [--reports <folder>]... [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]";
 
 // Key both versions by the current path, keeping the actual source for spans.
 type Files = BTreeMap<PathBuf, (String, String)>;
@@ -100,6 +103,21 @@ pub fn command(args: &[String]) -> ExitCode {
     }
 }
 
+fn has_gaps(
+    current: &Analysis,
+    before: Option<&Analysis>,
+    outputs: &[QueryOutput],
+    reports: &[ReportSearch],
+) -> bool {
+    reports.iter().any(|r| !r.not_analysed.is_empty())
+        || outputs
+            .iter()
+            .any(|q| matches!(q.change, HeaderChange::Unknown { .. }))
+        || std::iter::once(current).chain(before).any(|a| {
+            !a.not_analysed.is_empty() || a.suggested_tests.iter().any(|t| t.not_analysed.is_some())
+        })
+}
+
 fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport, String> {
     let [folder, action, rest @ ..] = args else {
         return Err(USAGE.into());
@@ -131,6 +149,9 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
     let mut files = Files::new();
     let mut old_files = Files::new();
     let mut suites = BTreeMap::new();
+    let mut stats = None;
+    let mut growth_check = None;
+    let mut report_paths = BTreeSet::new();
     let mut searched_queries = false;
     let mut format_seen = false;
     let mut pairs = options.chunks(2).peekable();
@@ -140,6 +161,38 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         };
         if path.starts_with("--") {
             return Err(USAGE.into());
+        }
+        if flag == "--reports" {
+            report_paths.insert(Path::new(path));
+            continue;
+        }
+        if flag == "--max-growth-bytes" {
+            let Some(older) = &before else {
+                return Err(USAGE.into());
+            };
+            if growth_check.is_some() {
+                return Err(USAGE.into());
+            }
+            let limit = path
+                .parse()
+                .map_err(|_| "Expected a non-negative integer for --max-growth-bytes.")?;
+            growth_check = Some(growth(&older.model, &current.model, limit)?);
+            continue;
+        }
+        if flag == "--stats" {
+            if stats.is_some()
+                || current.model.vpax.is_some()
+                || !path.to_lowercase().ends_with(".vpax")
+            {
+                return Err("Use --stats once with a TMDL or BIM model and a .vpax file.".into());
+            }
+            let export = crate::model_file::load(Path::new(path))?
+                .model
+                .vpax
+                .filter(|e| !e.tables.is_empty())
+                .ok_or("No VPAX table statistics in --stats.")?;
+            stats = Some(export);
+            continue;
         }
         if flag == "--format" {
             if format_seen || !matches!(path.as_str(), "json" | "summary") {
@@ -189,9 +242,13 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         }
     }
 
-    let mut scope = String::from(
-        "Static references, not evaluated results. Power BI reports were not searched.",
-    );
+    let incomplete = current.has_errors() || before.as_ref().is_some_and(Load::has_errors);
+    let mut scope = String::from("Static references, not evaluated results.");
+    if report_paths.is_empty() || incomplete {
+        scope.push_str(" Power BI reports were not searched.");
+    } else {
+        scope.push_str(" Only supplied PBIR definitions searched. Field names matched against affected objects in either model; relationship and role effects are possible filters, not bindings. Dataset connections not verified.");
+    }
     if paths.is_empty() {
         scope.push_str(" App queries were not searched.");
         if searched_queries {
@@ -201,7 +258,6 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
     if suites.is_empty() {
         scope.push_str(" Test suites were not searched.");
     }
-    let incomplete = current.has_errors() || before.as_ref().is_some_and(Load::has_errors);
     let selected = if incomplete {
         None
     } else {
@@ -218,7 +274,7 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         .collect();
     let mut diagnostics = Vec::new();
     let compare = before.is_some();
-    let mut analyse = |label: &str, load: &Load, inputs: &Files| {
+    let mut analyse = |label: &str, load: &Load, inputs: &Files, stats: Option<&Export>| {
         let mut shapes = BTreeMap::new();
         let mut analysis = if incomplete {
             Analysis::default()
@@ -247,7 +303,10 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
                     crate::read_query(&file).map(|text| (text, false))
                 });
             }
-            let analysis = index.dependents(&roots);
+            let mut analysis = index.dependents(&roots);
+            if let Some(stats) = stats {
+                analysis.sizes = Some(sizes(&load.model, stats, &roots, &analysis.dependents));
+            }
             if let Some(out) = summary.as_deref_mut() {
                 summary::side(out, label, &analysis, &index);
             }
@@ -272,10 +331,10 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         }
         (analysis, shapes)
     };
-    let (current, shapes) = analyse("Current", &current, &files);
+    let (now, shapes) = analyse("Current", &current, &files, stats.as_ref());
     let mut query_outputs = Vec::new();
-    let before = before.as_ref().map(|load| {
-        let (analysis, old_shapes) = analyse("Before", load, &old_files);
+    let earlier = before.as_ref().map(|load| {
+        let (analysis, old_shapes) = analyse("Before", load, &old_files, None);
         for path in &paths {
             query_outputs.extend(compare_outputs(
                 &path.display().to_string(),
@@ -285,19 +344,31 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         }
         analysis
     });
+    let reports = if incomplete || report_paths.is_empty() {
+        Vec::new()
+    } else {
+        let versions = std::iter::once((&current.model, &now))
+            .chain(before.iter().map(|l| &l.model).zip(&earlier));
+        reports::search(report_paths, &roots, selected.as_ref(), versions)
+    };
     let outcome = if incomplete {
         Outcome::Refused {
             engine: None,
             reason: "Incomplete TMDL. The models and queries were not analysed.".into(),
         }
-    } else if query_outputs
-        .iter()
-        .any(|q| matches!(q.change, HeaderChange::Unknown { .. }))
-        || std::iter::once(&current).chain(&before).any(|a| {
-            !a.not_analysed.is_empty() || a.suggested_tests.iter().any(|t| t.not_analysed.is_some())
-        })
+    } else if has_gaps(&now, earlier.as_ref(), &query_outputs, &reports) {
+        Outcome::Degraded { engine: None, reason: "Some expressions, tests, reports or output columns were not analysed completely. Missing results do not establish no impact.".into() }
+    } else if let Some(check) = &growth_check
+        && (!check.exceeded.is_empty() || !check.unknown.is_empty())
     {
-        Outcome::Degraded { engine: None, reason: "Some expressions, tests or output columns were not analysed completely. Missing results do not establish no impact.".into() }
+        Outcome::Degraded {
+            engine: None,
+            reason: format!(
+                "VPAX growth check: {} over limit, {} unknown.",
+                check.exceeded.len(),
+                check.unknown.len()
+            ),
+        }
     } else {
         Outcome::Ok { engine: None }
     };
@@ -311,7 +382,9 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         test_suites: suites.len(),
         selected,
         changes,
-        current,
-        before,
+        growth: growth_check,
+        reports,
+        current: now,
+        before: earlier,
     })
 }

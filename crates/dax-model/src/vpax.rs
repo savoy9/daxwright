@@ -14,6 +14,8 @@ pub struct Fact<T> {
 #[derive(Clone, Debug, Default)]
 pub struct Export {
     pub has_definition: bool,
+    pub has_table_list: bool,
+    pub exported_at: Option<Arc<str>>,
     /// Extractor setting, not a guarantee that every relationship was scanned.
     pub statistics_enabled: Option<Fact<bool>>,
     pub tables: BTreeMap<String, TableStats>,
@@ -80,7 +82,9 @@ pub fn load(bim: Option<&str>, metadata: Option<&str>) -> Result<Load> {
         if !root.is_object() {
             return Err("Expected a DaxModel.json object.".into());
         }
-        let date = string(&root, "ExtractionDate")?.map(Arc::from);
+        export.exported_at = string(&root, "ExtractionDate")?.map(Arc::from);
+        export.has_table_list = root.get("Tables").is_some();
+        let date = &export.exported_at;
         let settings = &root["ExtractorProperties"];
         if let Some(enabled) = settings.get("StatisticsEnabled").filter(|v| !v.is_null()) {
             export.statistics_enabled = Some(Fact {
