@@ -74,7 +74,7 @@ pub struct Fixtures {
     defaults: FixtureDefaults,
 }
 
-fn fixture_type(ty: DataType) -> Option<ScalarType> {
+pub(super) fn fixture_type(ty: DataType) -> Option<ScalarType> {
     match ty {
         DataType::String => Some(ScalarType::String),
         DataType::Int64 => Some(ScalarType::Integer),

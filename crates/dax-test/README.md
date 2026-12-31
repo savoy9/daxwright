@@ -583,6 +583,35 @@ existing price filters still apply. Equivalence covers only tested contexts.
 For cold timings append `--clear-cache` to `profile` **only on an isolated
 model**: it clears cached results for all users of that model.
 
+#### Shape recipes
+
+[`fixture generate`](../../docs/commands.md#make-a-shape-recipe) produces
+`shape: 1` recipes for the kept Import helper, not DuckDB. `--scale` defaults
+to 1 (at most six decimal places, greater than zero through 1). Rows and
+distinct unmatched keys round up. Other distinct counts stay as high as
+the remaining rows and matching keys allow. The default seed is 1.
+
+Supply 1–32 nonempty tables, each with 1–100,000,000 rows and 1–64 columns.
+`distinct` is a positive count up to `rows`. No auxiliary `RowId` is added.
+The generator uses consecutive integers starting at 1, text labels `V1` and
+up, `double` eighths, `currency` ten-thousandths or `boolean` (at most
+two values). `dateTime` uses consecutive days from 2000-01-01. If a range
+including unmatched keys would exceed 9999-12-31, that column and all
+columns linked to it use consecutive seconds instead. No blanks or measures.
+
+For correlation give columns with the same distinct count the same `stream`
+(1–64) and `hotEvery`. They'll visit corresponding values together. Different
+streams aren't independent random draws. `hotEvery: null` cycles through
+a permutation; a positive interval selects the first value every Nth row
+**after** the first complete cycle, so no values disappear.
+
+Use many-to-one, same-type, full-value relationships. `active` and
+`bothDirections` control filtering. The target key must be unique. To
+generate `unmatchedKeys`, the helper shifts the foreign range so that many
+distinct values fall beyond the target. Shared columns need compatible
+ranges. Refresh checks every row count, distinct count and unmatched key
+count, not frequencies or timings.
+
 #### Recipe format
 
 ```json

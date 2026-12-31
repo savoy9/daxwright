@@ -18,6 +18,11 @@ CLI only: `test` supports snapshots and Power BI fixtures (hosted writes a
 temporary model). Use `fixture` for kept synthetic models and `cleanup` for
 interrupted temporary fixtures.
 
+For scale, preview `daxwright fixture generate model.vpax --scale 0.1`.
+`--write recipe.json` creates a new kept Import recipe. Fill missing facts,
+choose `stream` and `hotEvery`, and compare profiles on both models.
+Never infer timings from counts or share the VPAX.
+
 To find missing cases, use CLI `mutate` with `--measure`, `--suite`, `--fixtures`
 and `--target duckdb`. Check `tests.cases` for skipped assertions first.
 Use `survivedDifferent` to design a case from the reported context and values.

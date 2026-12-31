@@ -80,6 +80,71 @@ Refuses(() => new Import("""{"tables":[{"name":"T","columns":[],"rows":[]}],"par
 try { _ = new Import(recipe.Replace("\"seed\":12", "\"source\":\"Web.Contents\",\"seed\":12")); throw new Exception("unknown source"); }
 catch (JsonException) { }
 
+const string shape = """
+{"shape":1,"name":"shape","seed":17,"tables":[
+  {"name":"Parent","rows":4,"columns":[{"name":"Key","type":"string","distinct":4,"stream":1}]},
+  {"name":"Child","rows":1000000,"columns":[
+    {"name":"Ref","type":"string","distinct":3,"stream":1,"hotEvery":2},
+    {"name":"Rate","type":"double","distinct":3,"stream":1,"hotEvery":2},
+    {"name":"Flag","type":"boolean","distinct":2,"stream":3}]}],
+ "relationships":[{"fromTable":"Child","fromColumn":"Ref","toTable":"Parent","toColumn":"Key",
+                   "active":false,"bothDirections":true,"unmatchedKeys":1}]}
+""";
+var shaped = new Import(shape);
+var shapeModel = shaped.Bind().Model;
+var relation = (TOM.SingleColumnRelationship)shapeModel.Relationships.Single();
+Check(!relation.IsActive && relation.CrossFilteringBehavior == TOM.CrossFilteringBehavior.BothDirections &&
+      relation.ToColumn.Name == "Key" && shapeModel.Tables["Child"].Columns.Count == 3 &&
+      shaped.Matches(shapeModel, ready: false), "keep shape without auxiliary columns");
+relation.IsActive = true;
+Check(!shaped.Matches(shapeModel, ready: false), "reject relationship drift");
+var readback = shaped.Checks[1];
+Check(readback.Dax.Contains("EXCEPT(DISTINCT('Child'[Ref]),DISTINCT('Parent'[Key]))") &&
+      JsonSerializer.Serialize(readback.Expected.Last()).Contains("\"value\":\"1\""), "verify distinct orphans");
+Refuses(() => new Import(shape.Replace("\"unmatchedKeys\":1", "\"unmatchedKeys\":null")), "unmatchedKeys");
+Refuses(() => new Import(shape.Replace("\"unmatchedKeys\":1", "\"unmatchedKeys\":4")), "unmatchedKeys");
+Refuses(() => new Import(shape.Replace("\"distinct\":4", "\"distinct\":3")), "unique target");
+Refuses(() => new Import(shape.Replace("\"distinct\":3", "\"distinct\":null")), "distinct");
+Refuses(() => new Import(shape.Replace("\"rows\":4", "\"rows\":null")), "rows");
+Refuses(() => new Import(shape.Replace("\"type\":\"boolean\"", "\"type\":null")), "type");
+Refuses(() => new Import(shape.Replace("\"stream\":1", "\"stream\":0")), "stream");
+
+static string Shared(int secondRows, int secondMissing, bool reverse)
+{
+    string Link(string name, int missing) => $$"""
+        {"fromTable":"Child","fromColumn":"Ref","toTable":"{{name}}","toColumn":"Key",
+         "active":false,"bothDirections":false,"unmatchedKeys":{{missing}}}
+        """;
+    string[] links = [Link("Small", 1), Link("Large", secondMissing)];
+    if (reverse) Array.Reverse(links);
+    return $$"""
+        {"shape":1,"name":"shared","seed":7,"tables":[
+         {"name":"Small","rows":10,"columns":[{"name":"Key","type":"integer","distinct":10,"stream":1}]},
+         {"name":"Large","rows":{{secondRows}},"columns":[{"name":"Key","type":"integer","distinct":{{secondRows}},"stream":1}]},
+         {"name":"Child","rows":50,"columns":[{"name":"Ref","type":"integer","distinct":5,"stream":1}]}],
+         "relationships":[{{string.Join(",",links)}}]}
+        """;
+}
+static string Source(Import recipe, string table) =>
+    ((TOM.MPartitionSource)recipe.Bind().Model.Tables[table].Partitions.Single().Source).Expression;
+foreach (bool reverse in new[] { false, true })
+{
+    Check(Source(new Import(Shared(20, 0, reverse)), "Child").Contains("(7+Number.Mod"), "shared range 7 through 11");
+    Check(Source(new Import(Shared(4, 5, reverse)), "Child").Contains("(7+Number.Mod"), "fully unmatched lower bound");
+    Refuses(() => new Import(Shared(10, 0, reverse)), "conflicting key ranges");
+    var dates = new Import(Shared(3650, 0, reverse).Replace("integer", "dateTime"));
+    Check(Source(dates, "Child").Contains("Date.AddDays(#datetime(2000,1,1,0,0,0),(7+Number.Mod") &&
+        Source(dates, "Small").Contains("Date.AddDays") && Source(dates, "Large").Contains("Date.AddDays"),
+        "date keys use whole days, with one unmatched day against Small");
+    var wide = new Import(Shared(3_000_000, 0, reverse).Replace("integer", "dateTime"));
+    Check(new[] { "Small", "Child", "Large" }.All(name => Source(wide, name).Contains("#duration(0,0,0,")),
+        "seconds propagate across a shared date key");
+}
+var overflow = new Import(shape.Replace("\"string\"", "\"dateTime\"")
+    .Replace("\"rows\":4", "\"rows\":2921940").Replace("\"distinct\":4", "\"distinct\":2921940"));
+Check(Source(overflow, "Parent").Contains("#duration(0,0,0,") && Source(overflow, "Child").Contains("#duration(0,0,0,"),
+    "one shifted orphan beyond 9999-12-31 switches both columns to seconds");
+
 const string original = """
 {"name":"Original","compatibilityLevel":1604,"model":{
   "defaultMode":"directLake","directLakeBehavior":"directLakeOnly",
