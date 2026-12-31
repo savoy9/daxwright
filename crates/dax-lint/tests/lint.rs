@@ -27,6 +27,128 @@ fn codes(dax: &str) -> Vec<String> {
 }
 
 #[test]
+fn count_the_rows_of_values_without_dropping_the_unknown_member() {
+    let model =
+        "table Items\n\tcolumn Color\n\tmeasure Colors = sumx ( VALUES( Items[Color] ), 1 )\n";
+    let ds = run(model, Input::Model, "rules: {}");
+    assert_eq!(ds.len(), 1);
+    assert_eq!(ds[0].code, "sumx-values");
+    assert!(ds[0].message.contains("COUNTROWS(VALUES("));
+    assert!(ds[0].message.contains("unmatched keys"));
+    assert!(ds[0].fix.is_none());
+    assert!(run(model, Input::Model, "rules: {sumx-values: off}").is_empty());
+    for dax in [
+        "SUMX(VALUES(Sales[K]), [Revenue])",
+        "SUMX(DISTINCT(Sales[K]), 1)",
+        "COUNTROWS(VALUES(Sales[K]))",
+    ] {
+        assert!(!codes(dax).iter().any(|c| c == "sumx-values"), "{dax}");
+    }
+}
+
+const DATES: &str = "table Days\n\tcolumn Stamp\n\t\tdataType: dateTime\n\
+    \tcolumn SeqMonth\n\t\tdataType: int64\n\tcolumn SeqWeek\n\t\tdataType: int64\n\
+    \tcolumn SeqDay\n\t\tdataType: int64\n\tmeasure Amount = SUM(Days[SeqDay])\n\
+    \tcalendar Seasons\n\t\tcalendarColumnGroup = date\n\t\t\tprimaryColumn: Stamp\n";
+const TIME: &str = "rules: {manual-time-intelligence: error}";
+
+#[test]
+fn flag_calendar_shortcuts_at_the_expression_without_a_fix() {
+    for dax in [
+        "Days[Stamp] - 365",
+        "VAR lastStamp = MAX(Days[Stamp]) RETURN lastStamp + 366",
+        "TODAY() - 90",
+        "30 + SELECTEDVALUE(Days[Stamp])",
+        "dt\"2025-02-28\" - 365",
+        "MOD(YEAR(Days[Stamp]), 4) = 0",
+        "MONTH(Days[Stamp]) = 2 && DAY(Days[Stamp]) == 29",
+        "AND(28 = DAY(TODAY()), 2 = MONTH(TODAY()))",
+        "Days[Stamp] = DATE(YEAR(TODAY()), 2, 28)",
+        "VAR x = TODAY() RETURN DATE(YEAR(x)-1, MONTH(x), DAY(x))",
+        "DATE(YEAR(Days[Stamp]), MONTH(Days[Stamp])+1, DAY(Days[Stamp]))",
+    ] {
+        let ds = run(DATES, Input::Expression(dax), TIME);
+        assert_eq!(ds.len(), 1, "{dax}: {ds:?}");
+        assert_eq!(ds[0].code, "manual-time-intelligence", "{dax}");
+        assert_eq!(ds[0].severity, Severity::Error);
+        assert!(ds[0].fix.is_none());
+    }
+}
+
+#[test]
+fn leave_calendar_functions_sequences_windows_and_builders_alone() {
+    for dax in [
+        "[Amount] - 365",
+        "EDATE(TODAY(), -12)",
+        "DATEADD(Days[Stamp], -1, YEAR)",
+        "SAMEPERIODLASTYEAR(Seasons)",
+        "CALCULATE([Amount], SAMEPERIODLASTYEAR(Days[Stamp]), Days[Stamp] == dt\"2024-02-29\")",
+        "CALCULATE([Amount], Days[Stamp] = DATE(2024, 2, 29))",
+        "dt\"2024-01-01\" + 29",
+        "CALCULATE([Amount], Days[SeqMonth] = MAX(Days[SeqMonth]) - 12)",
+        "MAX(Days[SeqWeek]) - 52",
+        "MAX(Days[SeqDay]) - 365",
+        "TODAY() - 7",
+        "TODAY() + 28",
+        "TODAY() - 91",
+        "TODAY() - 364",
+        "DATESINPERIOD(Days[Stamp], TODAY(), -90, DAY)",
+        "VAR cutoff = TODAY() - 30 RETURN DATESBETWEEN(Days[Stamp], cutoff + 1, TODAY())",
+        "FILTER(ALL(Days[Stamp]), Days[Stamp] >= TODAY()-90)",
+        "CALENDAR(TODAY()-365, TODAY())",
+        "ADDCOLUMNS(CALENDARAUTO(), \"Leap\", MOD(YEAR([Date]), 4))",
+        "MOD(Days[SeqDay], 4)",
+        "MOD(YEAR(TODAY()), 10)",
+        "MONTH(TODAY()) = 2 && DAY(Days[Stamp]) = 29",
+        "DAY(TODAY()) = 28",
+        "DATE(YEAR(TODAY()), MONTH(TODAY()), DAY(TODAY()))",
+        "DATE(YEAR(TODAY())-1, MONTH(TODAY()), 1)",
+        "DATE(YEAR(TODAY())-1, MONTH(TODAY()), DAY(Days[Stamp]))",
+    ] {
+        assert!(
+            !run(DATES, Input::Expression(dax), TIME)
+                .iter()
+                .any(|d| d.code == "manual-time-intelligence"),
+            "{dax}"
+        );
+    }
+    let builder = "table Days\n\tpartition Days = calculated\n\t\tsource = ADDCOLUMNS(CALENDAR(TODAY()-365,TODAY()), \"Leap\", MOD(YEAR([Date]),4))\n";
+    assert!(run(builder, Input::Model, TIME).is_empty());
+}
+
+#[test]
+fn follow_only_the_day_argument_of_a_model_function() {
+    let model = format!(
+        "{DATES}function 'Local.Shift' = (n, stamp, unused) => VAR delta = n RETURN stamp + delta\n\
+        function 'Local.Back' = (n) => MAX(Days[Stamp]) - n\n\
+        function 'Local.Window' = (n) => DATESBETWEEN(Days[Stamp], TODAY()-n, TODAY())\n"
+    );
+    for (dax, hit) in [
+        ("Local.Shift(-365, TODAY(), 0)", true),
+        ("Local.Shift(7, TODAY(), 365)", false),
+        ("Local.Shift(365, [Amount], 0)", false),
+        ("Local.Back(90)", true),
+        ("Local.Window(30)", false),
+        ("VAR n = 365 RETURN Local.Back(n)", true),
+        ("DATESBETWEEN(Days[Stamp], Local.Back(30), TODAY())", false),
+    ] {
+        let ds = run(&model, Input::Expression(dax), TIME);
+        assert_eq!(ds.len(), usize::from(hit), "{dax}: {ds:?}");
+        if hit {
+            let span = &ds[0].span;
+            assert!(dax[span.start as usize..span.end as usize].starts_with("Local."));
+        }
+    }
+    let text = format!("{model}table Home\n\tmeasure Prior = Local.Back(365)\n");
+    for config in [
+        "rules: {manual-time-intelligence: off}",
+        "rules: {manual-time-intelligence: {severity: warning, ignore: [{object: {kind: measure, table: Home, name: Prior}}]}}",
+    ] {
+        assert!(run(&text, Input::Model, config).is_empty());
+    }
+}
+
+#[test]
 fn ignore_matches_the_reported_object_per_rule_even_after_edits() {
     let settings = "rules:
   divide:
