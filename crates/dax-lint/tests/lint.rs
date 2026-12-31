@@ -1037,6 +1037,8 @@ fn keepfilters_distinguishes_iterator_rows_from_the_predicate_row() {
         "MAXX(TOPN(1, Sales, Sales[K]), Sales[Amount])",
         "MAXX(Sales, SUMX('Año', Sales[Amount]))",
         "MAXX(UNION(Sales, Sales), Sales[Amount])",
+        "MAXX(Sales, SUMX(Sales, EARLIER(Sales[K])))",
+        "MAXX(Sales, EARLIER(Sales[K], 2))",
     ] {
         let dax = format!("CALCULATE([Revenue], Sales[K] = {rhs})");
         assert!(
@@ -1048,12 +1050,17 @@ fn keepfilters_distinguishes_iterator_rows_from_the_predicate_row() {
         "MAXX('Año', Sales[Amount])",
         "MAXX(VALUES(Sales[K]), Sales[Amount])",
         "MAXX(Sales, Sales[K]) + Sales[Amount]",
+        "MAXX(Sales, EARLIER(Sales[K]))",
+        "MAXX(Sales, SUMX(Sales, EARLIER(Sales[K], 2)))",
+        "MAXX(Sales, SUMX(Sales, EARLIEST(Sales[K])))",
     ] {
         let dax = format!("CALCULATE([Revenue], Sales[K] = {rhs})");
         let ds = run(MODEL, Input::Expression(&dax), config);
         assert_eq!(ds.len(), 1, "{rhs}");
         assert_eq!(ds[0].code, "keepfilters");
     }
+    let dax = "SUMX(Sales, CALCULATE([Revenue], Sales[K] = MAXX(Sales, EARLIEST(Sales[K]))))";
+    assert!(run(MODEL, Input::Expression(dax), config).is_empty());
 }
 
 #[test]

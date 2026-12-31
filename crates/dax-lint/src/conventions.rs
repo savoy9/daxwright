@@ -25,6 +25,25 @@ impl Body<'_> {
                 let args: Vec<_> = tree.argument_slots(n).collect();
                 for (i, &arg) in args.iter().enumerate() {
                     let Some(arg) = arg else { continue };
+                    if i == 0 && !rows.is_empty() && matches!(*name, "EARLIER" | "EARLIEST") {
+                        let reaches = if *name == "EARLIEST" {
+                            self.predicate_is_outermost(id)
+                        } else {
+                            let depth = args.get(1).copied().flatten().map_or(Some(1), |level| {
+                                tree.trimmed_span(unwrap(tree, level))
+                                    .text(self.text)
+                                    .parse()
+                                    .ok()
+                            });
+                            depth == Some(rows.len())
+                        };
+                        if reaches
+                            && matches!(b.target(unwrap(tree, arg)), Some(Target::Column { .. }))
+                        {
+                            return true;
+                        }
+                        continue;
+                    }
                     match function.argument(i, args.len()).map(|a| a.kind) {
                         Some(Kind::Column | Kind::TableOrColumnRef) => continue,
                         Some(Kind::ColumnOrScalar) if args.len() == 1 => continue,
@@ -52,6 +71,35 @@ impl Body<'_> {
             }
         }
         false
+    }
+
+    fn predicate_is_outermost(&self, id: NodeId) -> bool {
+        if matches!(
+            self.kind,
+            SourceKind::CalculatedColumn | SourceKind::RowLevelSecurity
+        ) {
+            return false;
+        }
+        let tree = &self.bindings.syntax;
+        for arg in tree
+            .ancestors(id)
+            .filter(|n| tree.nodes[n.index()].kind == N::Argument)
+        {
+            let Some(call) = tree.ancestors(arg).nth(1) else {
+                continue;
+            };
+            let Some(Target::Builtin(name)) = self.bindings.target(call) else {
+                continue;
+            };
+            let args: Vec<_> = tree.argument_slots(call).collect();
+            if let Some(f) = lookup(name)
+                && let Some(i) = args.iter().position(|a| *a == tree.expression(arg))
+                && row_input(f, &args, i).is_some()
+            {
+                return false;
+            }
+        }
+        true
     }
 
     fn row_may_supply(&self, mut input: NodeId, column: &Target) -> bool {
