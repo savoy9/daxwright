@@ -14,7 +14,7 @@ use shape::{FunctionShapes, SHAPE_BUDGET, Shape};
 
 pub use dax_core::{NodeId, ParseArena, SourceKind};
 pub use dax_model::Severity;
-pub use model::{BoundExpression, ModelExpression, bind_model, model_expressions};
+pub use model::{BindingCache, BoundExpression, ModelExpression, bind_model, model_expressions};
 
 /// Canonical model spelling. A query override has a separate declaration ID.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

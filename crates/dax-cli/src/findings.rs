@@ -176,7 +176,7 @@ fn azure_property(text: &str) -> String {
         .replace('\n', "%0A")
 }
 
-fn uri(path: &str) -> String {
+pub(crate) fn uri(path: &str) -> String {
     #[cfg(windows)]
     let normalized;
     #[cfg(windows)]

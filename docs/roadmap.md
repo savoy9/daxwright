@@ -322,7 +322,9 @@ Local Direct Lake semantics do not provision a lake or measure its performance.
 
 General workspace and model discovery (`find`), storage statistics (`stats`)
 and TMDL export from a live model (`export`) are possible future commands.
-Other work: language server, applying mechanical lint fixes and full model-level semantic diff.
+Other work: applying mechanical lint fixes and full model-level semantic diff.
+The offline [language server](commands.md#use-the-language-server-in-an-editor)
+supports editors. Comparing agent performance with and without it remains open.
 The offline [impact index](commands.md#trace-change-impact) compares
 binding-model properties, traces references, suggests test cases and compares
 query output names. [Remaining impact work](https://github.com/savoy9/daxwright/issues/81)

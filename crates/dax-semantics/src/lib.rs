@@ -20,7 +20,8 @@ pub mod rename;
 
 pub use bind::*;
 pub use check::{
-    Coverage, Input, check, check_with_coverage, check_with_visibility, file_span, load_diagnostics,
+    Coverage, Input, check, check_bound, check_with_coverage, check_with_visibility, file_span,
+    load_diagnostics,
 };
 pub use location::{locate_model, locate_query, query_start};
 pub use model_lookup::lookup_model;

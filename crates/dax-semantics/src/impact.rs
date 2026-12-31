@@ -157,6 +157,13 @@ pub struct ReferenceIndex<'a> {
 
 impl<'a> ReferenceIndex<'a> {
     pub fn new(model: &'a Model) -> Self {
+        Self::from_bodies(model, bind_model(model))
+    }
+
+    pub fn from_bodies<B: std::borrow::Borrow<Bindings> + 'a>(
+        model: &'a Model,
+        bodies: impl IntoIterator<Item = crate::BoundExpression<'a, B>>,
+    ) -> Self {
         let mut index = Self {
             model,
             uses: BTreeMap::new(),
@@ -164,7 +171,7 @@ impl<'a> ReferenceIndex<'a> {
             expression_gaps: Vec::new(),
             tests: BTreeMap::new(),
         };
-        for b in bind_model(model) {
+        for b in bodies {
             let kind = b.property.split_once('.').unwrap().0;
             let owner = match kind {
                 "table" | "partition" | "calculationGroup" => table(b.table.unwrap()),
@@ -175,7 +182,7 @@ impl<'a> ReferenceIndex<'a> {
                 property: b.property,
                 expression: Some(b.expression),
             };
-            index.bind(body, b.expression.text(), &b.bindings);
+            index.bind(body, b.expression.text(), b.bindings.borrow());
         }
         for r in &model.relationships {
             let owner = object("relationship", None, &r.name);
@@ -212,8 +219,22 @@ impl<'a> ReferenceIndex<'a> {
         index
     }
 
-    pub fn add_query(&mut self, path: &str, text: &str) {
-        self.add_statement(object("query", None, path), text);
+    pub fn add_query(&mut self, path: &str, text: &str) -> Bindings {
+        self.add_statement(object("query", None, path), text)
+    }
+
+    pub fn has_gaps(&self) -> bool {
+        !self.gaps.is_empty()
+    }
+
+    /// Direct occurrences only, without transitive or possible filter paths.
+    pub fn occurrences(&self) -> impl Iterator<Item = (&Object, &SourceSpan, Evidence)> {
+        self.uses.iter().flat_map(|(target, sites)| {
+            sites
+                .iter()
+                .filter(|s| s.via != Evidence::PossibleFilter)
+                .map(move |s| (target, &s.span, s.via))
+        })
     }
 
     /// Follow bound reads forward from each query. A measure's home table
@@ -308,13 +329,15 @@ impl<'a> ReferenceIndex<'a> {
         );
     }
 
-    fn add_statement(&mut self, owner: Object, text: &str) {
+    fn add_statement(&mut self, owner: Object, text: &str) -> Bindings {
         let body = Body {
             owner,
             property: "query",
             expression: None,
         };
-        self.bind(body, text, &bind_query(self.model, text));
+        let bindings = bind_query(self.model, text);
+        self.bind(body, text, &bindings);
+        bindings
     }
 
     /// One group per incomplete model expression or app query. A single body
@@ -382,6 +405,17 @@ impl<'a> ReferenceIndex<'a> {
         for r in tree.references(text) {
             let at = tree.trimmed_span(r.node);
             let target = match bindings.target(r.node) {
+                Some(Target::QueryMeasure(_) | Target::QueryColumn(_)) => {
+                    if let Some((q, _)) = tree.qualified_name(r.node)
+                        && let Some(Target::Table(home)) = bindings.target(q)
+                    {
+                        self.uses
+                            .entry(table(home))
+                            .or_default()
+                            .push(body.qualifier(tree.trimmed_span(q)));
+                    }
+                    continue;
+                }
                 Some(Target::Column { table: home, name }) => {
                     let qualifier = tree
                         .qualified_name(r.node)

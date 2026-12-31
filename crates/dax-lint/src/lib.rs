@@ -111,14 +111,37 @@ impl Rules {
 
     /// `folder` is the prefix of the loader's source paths for model-relative ignores.
     pub fn lint(&self, load: &Load, input: Input<'_>, folder: &Path) -> CommandResult {
+        self.lint_bodies(load, input, folder, || bind_model(&load.model))
+    }
+
+    pub fn lint_bound<'a>(
+        &self,
+        load: &Load,
+        folder: &Path,
+        bodies: &'a [dax_semantics::BoundExpression<'a, &'a Bindings>],
+    ) -> CommandResult {
+        self.lint_bodies(load, Input::Model, folder, || bodies.iter().cloned())
+    }
+
+    fn lint_bodies<
+        'a,
+        B: std::borrow::Borrow<Bindings> + 'a,
+        I: Iterator<Item = dax_semantics::BoundExpression<'a, B>>,
+    >(
+        &self,
+        load: &Load,
+        input: Input<'_>,
+        folder: &Path,
+        bodies: impl FnOnce() -> I,
+    ) -> CommandResult {
         let mut run = self.start(load, folder);
         if !load.has_errors() {
             match input {
                 Input::Model => {
-                    for bound in bind_model(&load.model) {
+                    for bound in bodies() {
                         run.body(&Body {
                             text: bound.expression.text(),
-                            bindings: &bound.bindings,
+                            bindings: bound.bindings.borrow(),
                             kind: bound.kind,
                             table: bound.table,
                             object: bound.object,

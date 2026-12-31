@@ -3,3 +3,8 @@ https://github.com/savoy9/dax-interact/tree/bf51c4589d046e4b22a952eab0ec92b4cee1
 
 The upstream MIT copyright and permission notice is identical to the
 repository's LICENSE, which applies to this dependency as well.
+
+Language server dependencies (MIT OR Apache-2.0):
+lsp-server (rust-analyzer) https://github.com/rust-lang/rust-analyzer/tree/master/lib/lsp-server
+crossbeam-channel and crossbeam-utils https://github.com/crossbeam-rs/crossbeam
+percent-encoding https://github.com/servo/rust-url

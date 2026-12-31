@@ -14,7 +14,7 @@ fn kpi_parts(name: &str) -> Option<(&str, &str)> {
         .then_some((base, suffix))
 }
 
-fn inferred_columns(t: &dax_model::Table) -> bool {
+pub(super) fn inferred_columns(t: &dax_model::Table) -> bool {
     t.columns.is_empty()
         && t.partitions
             .iter()

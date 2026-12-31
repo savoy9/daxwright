@@ -29,6 +29,8 @@ dax-model = { path = "../dax-model" }
 dax-profile = { path = "../dax-profile" }
 dax-semantics = { path = "../dax-semantics" }
 dax-tmdl = { path = "../dax-tmdl" }
+lsp-server = "0.10"
+percent-encoding = "2"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
