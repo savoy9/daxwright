@@ -138,7 +138,11 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         let mut report = result;
         while !plan.edits.is_empty() {
             let candidate = compose_model(dir, &updated(&tmdl, &plan))?;
-            if let Some(d) = candidate.diagnostics.first() {
+            if let Some(d) = candidate
+                .diagnostics
+                .iter()
+                .find(|d| d.severity == dax_model::Severity::Error)
+            {
                 return Err(format!("Cannot reload {}: {}", d.source.file, d.message));
             }
             if !plan.verify_model(&tmdl, &model.model, &candidate.model)? {

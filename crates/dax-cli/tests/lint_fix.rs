@@ -172,6 +172,28 @@ fn unrelated_errors_do_not_prevent_safe_fixes_in_the_same_model_or_query_folder(
 }
 
 #[test]
+fn reload_keeps_nonfatal_tmdl_warnings_without_blocking_edits() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let path = root.join("model.tmdl");
+    let text = "table T\n\tmeasure M = VAR unused = 1 RETURN 2\n\tmeasure Empty =\n";
+    fs::write(&path, text).unwrap();
+    let preview = run(root, &[".", "--fix"], 1);
+    let report = run(root, &[".", "--fix", "--write"], 1);
+    assert_eq!(report["edits"], preview["edits"]);
+    assert_eq!(report["status"], "degraded");
+    assert_eq!(report["written"], true);
+    assert_eq!(
+        report["diagnostics"][0]["code"], "empty-expression-at-end",
+        "{report}"
+    );
+    assert_eq!(
+        fs::read_to_string(path).unwrap(),
+        text.replace("VAR unused = 1 RETURN ", "")
+    );
+}
+
+#[test]
 fn edit_protection_keeps_error_level_findings() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();

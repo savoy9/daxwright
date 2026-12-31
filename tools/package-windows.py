@@ -77,7 +77,7 @@ def check_skill(folder, exe):
     # Exercise complete examples on synthetic inputs, never execute arbitrary Markdown.
     examples = {
         "--help",
-        "check model", "lint model", "check model --file app/override.dax",
+        "check model", "lint model", "lint model --fix", "check model --file app/override.dax",
         "check --project --strict", "lint --file app", "format app --check",
         "impact model '[Total]' --queries app --suite suite.json",
         "impact model --git HEAD --queries app",
