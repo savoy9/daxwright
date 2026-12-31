@@ -394,6 +394,25 @@ fn lookup_search_and_values_use_their_own_tables_in_every_context() {
 }
 
 #[test]
+fn batch_verification_rejects_an_equally_valid_reference_to_another_column() {
+    let text = "table A\n\tcolumn Qty\n\tcolumn Calc = [Qty]\ntable B\n\tcolumn Qty\n";
+    let files = [("model.tmdl".into(), text.into())];
+    let findings = run(text, Input::Model, "rules: {}");
+    let mut plan = dax_lint::fix::Plan::new(&files, &findings, None).unwrap();
+    let before = load_tmdl([("model.tmdl", text)]);
+    let wrong = plan.changed["model.tmdl"].replace("A[Qty]", "B[Qty]");
+    let after = load_tmdl([("model.tmdl", wrong.as_str())]);
+    assert!(!after.has_errors());
+    assert!(
+        !plan
+            .verify_model(&files, &before.model, &after.model)
+            .unwrap()
+    );
+    assert_eq!(plan.skipped.len(), 1);
+    assert!(plan.changed.is_empty());
+}
+
+#[test]
 fn lookup_relationships_require_the_right_direction_and_row() {
     let model = "table Items\n\tcolumn K\n\tcolumn Label\n\tpartition Items = m\n\t\tmode: import\n\
         table Sales\n\tcolumn K\n\tcolumn Other\n\tpartition Sales = m\n\t\tmode: import\n\

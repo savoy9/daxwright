@@ -144,11 +144,6 @@ fn run(args: &[String]) -> Result<RenameReport, String> {
     let written = write && !matches!(outcome, Outcome::Refused { .. });
     if written {
         let inputs = model.iter().chain(&files).collect::<Vec<_>>();
-        for (path, original) in &inputs {
-            if read_text(Path::new(path)).map_err(|e| format!("{path}: {e}"))? != *original {
-                return Err(format!("{path}: file changed during analysis."));
-            }
-        }
         apply(&inputs, &plan.changed)?;
     }
     Ok(RenameReport {
@@ -165,7 +160,15 @@ fn run(args: &[String]) -> Result<RenameReport, String> {
     })
 }
 
-fn apply(inputs: &[&(String, String)], changed: &BTreeMap<String, String>) -> Result<(), String> {
+pub(crate) fn apply(
+    inputs: &[&(String, String)],
+    changed: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    for (path, original) in inputs {
+        if read_text(Path::new(path)).map_err(|e| format!("{path}: {e}"))? != *original {
+            return Err(format!("{path}: file changed during analysis."));
+        }
+    }
     let mut written = Vec::new();
     for (path, original) in inputs {
         let Some(output) = changed.get(path) else {
