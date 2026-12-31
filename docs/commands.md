@@ -19,6 +19,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Lint DAX and relationships offline](#lint-dax) | `lint` | Folder `check` with `lint: true` |
 | [Format model DAX, queries and expressions offline](#format-dax) | `format` | No |
 | [Find definitions](#find-definitions) | `lookup` | Yes |
+| [Use the language server in an editor](#use-the-language-server-in-an-editor) | `lsp` | No |
 | [Trace change impact](#trace-change-impact) | `impact` | No |
 | [Rename an object](#rename-an-object) | `rename` | No |
 | [Share private functions](#share-private-functions) | `library` | No |
@@ -730,6 +731,74 @@ argument slots, once per list. `FORMAT($value, $format)` won't match a
 third argument; `FORMAT($value, $format, $...)` will. Dollars in strings
 and comments are literal. Quote YAML scalars starting with `[` or use `|-`
 for multiline DAX.
+
+## Use the language server in an editor
+
+[Build from source](../README.md#build-from-source) and put `daxwright` on
+`PATH`. Have the editor start one process per model or app over standard
+input and output. The server never signs in, connects to Power BI or
+executes DAX.
+
+```sh
+daxwright lsp model/definition --queries app/queries
+daxwright lsp --project
+```
+
+Use the first form for a TMDL folder and any open `.dax` queries. Add
+`--queries` to include unopened `.dax` files under that folder too.
+Use the second form for `.dax` files in an app: start the process in
+the project or a subfolder. It uses [the same config as `check --project`](#check-a-dax-interact-project),
+including file selection, saved schemas, parameter defaults and strictness.
+Names from different schemas stay separate. A saved schema doesn't
+provide model source locations or measure bodies.
+
+For example, set `DAX_MODEL` to the absolute path of the model folder
+before starting Neovim. This [built-in LSP configuration](https://neovim.io/doc/user/lsp.html#vim.lsp.config())
+was tested with Neovim 0.13.0 on Windows:
+
+```lua
+vim.filetype.add({ extension = { tmdl = 'tmdl', dax = 'dax' } })
+vim.lsp.config['daxwright'] = {
+  cmd = { 'daxwright', 'lsp', vim.env.DAX_MODEL },
+  filetypes = { 'tmdl', 'dax' },
+  root_dir = vim.env.DAX_MODEL,
+}
+vim.lsp.enable('daxwright')
+```
+
+Hover over `[Total]` to see, for example, `[Total] = SUM(Orders[Amount])`.
+Go to definition opens the declaration. For a [generated measure](#generate-measure-families-in-memory)
+it opens the template in `measure-families.json`; hover shows expanded
+DAX. Function hover shows a signature. Installed functions have ordinary
+definitions in `functions.tmdl`.
+
+Open buffers override disk text until closed. The server publishes `check`
+and `lint` diagnostics for open files, honoring `daxlint.yaml` and object
+ignores. It negotiates UTF-8 or UTF-16 positions (default UTF-16), including
+inside multiline TMDL expressions. If the model cannot load, a workspace
+warning replaces DAX analysis. TMDL syntax errors belong to the TMDL editor.
+There is no LSP rename, completion, formatting or quick fix.
+
+**Find references returns direct uses in the indexed files**, not transitive
+dependents or possible filter paths. If binding has gaps, a recipe stands
+for multiple uses, or only saved names are available, the server sends
+a `window/showMessage` warning before the result. LSP has no incomplete
+flag for references. Don't treat an empty list as proof of no uses if
+the client hides warnings. Use [`impact`](#trace-change-impact) for the
+full impact report and its analysis gaps.
+
+On a synthetic Windows release run with 5,000 measures in 50 files,
+the median time from opening a document to diagnostics was 232 ms
+(three initialized processes). Changing one digit in a base measure took
+71 ms median, 92 ms p95 over 60 edits. Unchanged model bodies reuse
+bindings. Changes to names or function bodies invalidate them. Each
+update still reloads TMDL, checks queries and rebuilds diagnostics and
+the reference index.
+
+The [protocol comparison](../crates/dax-cli/tests/lsp.rs) found the same
+direct uses as `impact` for `[Total]` (10), `[Twice]` (1) and
+`Orders[Amount]` (2). All 13 definitions matched `lookup`. This checks
+locations, not whether agents perform better with the server.
 
 ## Find definitions
 

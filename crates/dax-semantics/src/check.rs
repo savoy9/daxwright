@@ -1,6 +1,6 @@
 use crate::{
-    Bindings, Function, ImplicitContext, Iteration, Kind, MeasureId, NodeId, SourceKind, Target,
-    bind, bind_model, lookup,
+    Bindings, BoundExpression, Function, ImplicitContext, Iteration, Kind, MeasureId, NodeId,
+    SourceKind, Target, bind, bind_model, lookup,
 };
 use dax_contract::{
     CheckCoverage, CommandResult, Diagnostic, Fix, Outcome, Severity, Source, SourceSpan,
@@ -97,6 +97,28 @@ impl Coverage {
 }
 
 pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) -> CommandResult {
+    check_bodies(load, input, coverage, || bind_model(&load.model))
+}
+
+pub fn check_bound<'a>(
+    load: &Load,
+    bodies: &'a [BoundExpression<'a, &'a Bindings>],
+) -> CommandResult {
+    check_bodies(load, Input::Model, Coverage::Full, || {
+        bodies.iter().cloned()
+    })
+}
+
+fn check_bodies<
+    'a,
+    B: std::borrow::Borrow<Bindings> + 'a,
+    I: Iterator<Item = BoundExpression<'a, B>>,
+>(
+    load: &Load,
+    input: Input<'_>,
+    coverage: Coverage,
+    bodies: impl FnOnce() -> I,
+) -> CommandResult {
     let mut report = Report {
         diagnostics: load_diagnostics(load),
         coverage,
@@ -105,10 +127,10 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
     if !load.has_errors() {
         match input {
             Input::Model => {
-                for body in bind_model(&load.model) {
+                for body in bodies() {
                     report.body(
                         &load.model,
-                        &body.bindings,
+                        body.bindings.borrow(),
                         body.expression.text(),
                         Some(&body),
                         body.kind,
@@ -123,7 +145,7 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
                     SourceKind::Expression
                 };
                 let b = bind(&load.model, text, kind, None);
-                report.body(&load.model, &b, text, None, kind);
+                report.body::<Bindings>(&load.model, &b, text, None, kind);
                 report.cycles();
                 if kind == SourceKind::Query {
                     crate::locate_query(&b.syntax, text, &mut report.diagnostics);
@@ -192,7 +214,7 @@ pub fn check_with_coverage(load: &Load, input: Input<'_>, coverage: Coverage) ->
 /// Check an already bound query without reparsing it or losing its references.
 pub(crate) fn query_error(model: &Model, bindings: &Bindings, text: &str) -> Option<Diagnostic> {
     let mut report = Report::default();
-    report.body(model, bindings, text, None, SourceKind::Query);
+    report.body::<Bindings>(model, bindings, text, None, SourceKind::Query);
     report.cycles();
     report
         .diagnostics
@@ -244,12 +266,12 @@ impl Report {
         *counts.entry(key.into()).or_default() += 1;
     }
 
-    fn body(
+    fn body<B>(
         &mut self,
         model: &Model,
         b: &Bindings,
         text: &str,
-        body: Option<&crate::BoundExpression<'_>>,
+        body: Option<&BoundExpression<'_, B>>,
         kind: SourceKind,
     ) {
         let owner = body.and_then(|b| b.measure.as_ref());

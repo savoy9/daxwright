@@ -1,7 +1,8 @@
 use super::*;
 use dax_model::{Expression, PartitionKind};
 
-pub struct BoundExpression<'a> {
+#[derive(Clone)]
+pub struct BoundExpression<'a, B = Bindings> {
     pub expression: &'a Expression,
     pub kind: SourceKind,
     pub table: Option<&'a str>,
@@ -9,7 +10,7 @@ pub struct BoundExpression<'a> {
     pub property: &'static str,
     /// Present only for a measure's value expression, not its KPI, format or detail rows.
     pub measure: Option<MeasureId>,
-    pub bindings: Bindings,
+    pub bindings: B,
 }
 
 /// A model DAX body and its owner, before parsing or binding.
@@ -26,13 +27,27 @@ pub struct ModelExpression<'a> {
 pub fn bind_model<'a>(model: &'a Model) -> impl Iterator<Item = BoundExpression<'a>> {
     let functions = FunctionShapes::default();
     model_expressions(model).map(move |body| {
+        let bindings = bind_cached(
+            model,
+            body.expression.text(),
+            body.kind,
+            body.table,
+            None,
+            &functions,
+        );
+        body.bound(bindings)
+    })
+}
+
+impl<'a> ModelExpression<'a> {
+    fn bound<B>(self, bindings: B) -> BoundExpression<'a, B> {
         let ModelExpression {
             expression,
             kind,
             table,
             object,
             property,
-        } = body;
+        } = self;
         let measure = table
             .filter(|_| kind == SourceKind::Measure)
             .map(|table| MeasureId {
@@ -46,9 +61,124 @@ pub fn bind_model<'a>(model: &'a Model) -> impl Iterator<Item = BoundExpression<
             object,
             property,
             measure,
-            bindings: bind_cached(model, expression.text(), kind, table, None, &functions),
+            bindings,
         }
-    })
+    }
+}
+
+// These are the model inputs read by the binder. Preserve order and spelling
+// (including for suggestions). Function bodies can change a caller's row shape;
+// a measure's value cannot. Checks, cycles and file spans are always rebuilt.
+#[derive(PartialEq)]
+enum Name {
+    Table(String, bool),
+    Column(String),
+    Calendar(String),
+    Measure(String, [bool; 3]),
+    Function(String, Option<String>),
+}
+
+struct Cached {
+    table: Option<String>,
+    kind: SourceKind,
+    text: String,
+    bindings: Bindings,
+}
+
+/// One editor model revision. A changed namespace invalidates every slot.
+#[derive(Default)]
+pub struct BindingCache {
+    names: Vec<Name>,
+    slots: Vec<Cached>,
+    functions: FunctionShapes,
+    #[cfg(test)]
+    rebound: usize,
+}
+
+impl BindingCache {
+    pub fn bind<'a>(&'a mut self, model: &'a Model) -> Vec<BoundExpression<'a, &'a Bindings>> {
+        let mut names = Vec::new();
+        for t in &model.tables {
+            names.push(Name::Table(t.name.clone(), shape::inferred_columns(t)));
+            names.extend(t.columns.iter().map(|c| Name::Column(c.name.clone())));
+            names.extend(t.calendars.iter().map(|c| Name::Calendar(c.name.clone())));
+            names.extend(t.measures.iter().map(|m| {
+                Name::Measure(
+                    m.name.clone(),
+                    [
+                        m.kpi_target.is_some(),
+                        m.kpi_status.is_some(),
+                        m.kpi_trend.is_some(),
+                    ],
+                )
+            }));
+        }
+        names.extend(model.functions.iter().map(|f| {
+            Name::Function(
+                f.name.clone(),
+                f.expression.as_ref().map(|e| e.text().into()),
+            )
+        }));
+        if self.names != names {
+            self.names = names;
+            self.slots.clear();
+            self.functions = FunctionShapes::default();
+        }
+        let bodies: Vec<_> = model_expressions(model).collect();
+        #[cfg(test)]
+        {
+            self.rebound = 0;
+        }
+        self.slots.truncate(bodies.len());
+        for (i, body) in bodies.iter().enumerate() {
+            let text = body.expression.text();
+            if self.slots.get(i).is_some_and(|s| {
+                s.kind == body.kind && s.table.as_deref() == body.table && s.text == text
+            }) {
+                continue;
+            }
+            #[cfg(test)]
+            {
+                self.rebound += 1;
+            }
+            let slot = Cached {
+                table: body.table.map(str::to_owned),
+                kind: body.kind,
+                text: text.into(),
+                bindings: bind_cached(model, text, body.kind, body.table, None, &self.functions),
+            };
+            if i == self.slots.len() {
+                self.slots.push(slot);
+            } else {
+                self.slots[i] = slot;
+            }
+        }
+        bodies
+            .into_iter()
+            .zip(&self.slots)
+            .map(|(body, slot)| body.bound(&slot.bindings))
+            .collect()
+    }
+}
+
+#[test]
+fn edit_reuses_callers_but_refreshes_cycles_spans_and_names() {
+    let load = |name: &str, value: &str| {
+        let text = format!("table T\n\tmeasure {name} = {value}\n\tmeasure Caller = [Base]\n");
+        dax_model::load_tmdl([("T.tmdl", text.as_str())])
+    };
+    let mut cache = BindingCache::default();
+    let mut check = |load: dax_model::Load, rebound| {
+        let bodies = cache.bind(&load.model);
+        let diagnostics = crate::check_bound(&load, &bodies).diagnostics;
+        assert_eq!(cache.rebound, rebound);
+        let fresh = crate::check(&load, crate::Input::Model);
+        assert_eq!(diagnostics, fresh.diagnostics);
+        diagnostics
+    };
+    assert!(check(load("Base", "1"), 2).is_empty());
+    assert!(!check(load("Base", "[Caller]"), 1).is_empty());
+    assert_eq!(check(load("Other", "1"), 2)[0].code, "unknown-member");
 }
 
 /// Enumerate the same expressions and source kinds for syntax-only tools.

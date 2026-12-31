@@ -100,27 +100,36 @@ pub fn project(force_strict: bool) -> Result<CommandResult, String> {
     let mut combined = None;
     for file in project.selected()? {
         let query = project.query(file)?;
-        let load = query.load.ok_or_else(|| {
-            format!(
-                "{}: a saved schema is required; syntax-only projects are not supported.",
-                query.path
-            )
-        })?;
-        let strict = force_strict || query.strict;
-        let result =
-            dax_semantics::check_with_coverage(load, Input::Query(&query.text), coverage(strict));
-        let mut result =
-            live::with_parameter_errors(result, query.bind(&mut Parameters::default()));
-        let source = Source::DaxFile { path: query.path };
-        for d in &mut result.diagnostics {
-            if d.span.source == Source::Dax {
-                d.span.source = source.clone();
-            }
-        }
-        note(&mut result, source, strict);
+        let result = check_project_query(&query, force_strict)?;
         live::merge_check(&mut combined, result);
     }
     Ok(combined.expect("nonempty project selection"))
+}
+
+pub fn check_project_query(
+    query: &crate::project::Query<'_>,
+    force_strict: bool,
+) -> Result<CommandResult, String> {
+    let load = query.load.ok_or_else(|| {
+        format!(
+            "{}: a saved schema is required; syntax-only projects are not supported.",
+            query.path
+        )
+    })?;
+    let strict = force_strict || query.strict;
+    let result =
+        dax_semantics::check_with_coverage(load, Input::Query(&query.text), coverage(strict));
+    let mut result = live::with_parameter_errors(result, query.bind(&mut Parameters::default()));
+    let source = Source::DaxFile {
+        path: query.path.clone(),
+    };
+    for d in &mut result.diagnostics {
+        if d.span.source == Source::Dax {
+            d.span.source = source.clone();
+        }
+    }
+    note(&mut result, source, strict);
+    Ok(result)
 }
 
 pub fn command(target: Target<'_>, mut args: &[String]) -> Result<CommandResult, String> {

@@ -95,7 +95,22 @@ fn error(source: Source, message: String) -> Diagnostic {
 }
 
 /// The file is a JSON document supplied by the caller, never a path to execute.
-pub fn compose(mut load: Load, path: &str, text: &str) -> Load {
+pub fn compose(load: Load, path: &str, text: &str) -> Load {
+    compose_with(load, path, text, |load| check(load, Input::Model))
+}
+
+pub fn compose_cached(load: Load, path: &str, text: &str, cache: &mut crate::BindingCache) -> Load {
+    compose_with(load, path, text, |load| {
+        crate::check_bound(load, &cache.bind(&load.model))
+    })
+}
+
+fn compose_with(
+    mut load: Load,
+    path: &str,
+    text: &str,
+    validate: impl FnOnce(&Load) -> dax_contract::CommandResult,
+) -> Load {
     if load.has_errors() {
         return load;
     }
@@ -128,7 +143,7 @@ pub fn compose(mut load: Load, path: &str, text: &str) -> Load {
             if load.has_errors() {
                 return load;
             }
-            let checked = check(&load, Input::Model);
+            let checked = validate(&load);
             for d in checked.diagnostics {
                 if d.severity == dax_contract::Severity::Error
                     && matches!(&d.span.source, dax_contract::Source::Tmdl { path: p } if p == path)

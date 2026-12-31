@@ -15,6 +15,7 @@ mod impact;
 mod library;
 mod lint;
 mod live;
+mod lsp;
 mod matching;
 mod mcp;
 mod profile;
@@ -56,6 +57,8 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright fixture remove <key> --workspace <workspace URL>
        daxwright mcp [folder]
        daxwright mcp --offline <TMDL folder|schema.json>
+       daxwright lsp <TMDL folder> [--queries <folder>]
+       daxwright lsp --project
        daxwright --version";
 
 const MATCH: &str =
@@ -115,6 +118,9 @@ fn help(args: &[String]) -> bool {
             "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition."
         ),
         "match" => println!("\n{MATCH}"),
+        "lsp" => println!(
+            "\nOffline language server over stdio. Use a single model and optional query folder, or launch from a dax-interact project with saved schemas."
+        ),
         "format" => println!(
             "\nFormat .dax queries in place, or read a query from stdin (-) and write to stdout. --check reports differences without writing. Settings come from daxlint.yaml."
         ),
@@ -165,6 +171,17 @@ fn main() -> ExitCode {
         std::panic::set_hook(Box::new(|_| {
             eprintln!("Internal error. Check ownership records before retrying cleanup.")
         }));
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "lsp"
+    {
+        return match lsp::serve(rest) {
+            Ok(code) => code,
+            Err(error) => {
+                eprintln!("Language server: {error}");
+                ExitCode::FAILURE
+            }
+        };
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "format"
