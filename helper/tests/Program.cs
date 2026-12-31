@@ -80,6 +80,35 @@ Refuses(() => new Import("""{"tables":[{"name":"T","columns":[],"rows":[]}],"par
 try { _ = new Import(recipe.Replace("\"seed\":12", "\"source\":\"Web.Contents\",\"seed\":12")); throw new Exception("unknown source"); }
 catch (JsonException) { }
 
+const string shape = """
+{"shape":1,"name":"shape","seed":17,"tables":[
+  {"name":"Parent","rows":4,"columns":[{"name":"Key","type":"string","distinct":4,"stream":1}]},
+  {"name":"Child","rows":1000000,"columns":[
+    {"name":"Ref","type":"string","distinct":3,"stream":1,"hotEvery":2},
+    {"name":"Rate","type":"double","distinct":3,"stream":1,"hotEvery":2},
+    {"name":"Flag","type":"boolean","distinct":2,"stream":3}]}],
+ "relationships":[{"fromTable":"Child","fromColumn":"Ref","toTable":"Parent","toColumn":"Key",
+                   "active":false,"bothDirections":true,"unmatchedKeys":1}]}
+""";
+var shaped = new Import(shape);
+var shapeModel = shaped.Bind().Model;
+var relation = (TOM.SingleColumnRelationship)shapeModel.Relationships.Single();
+Check(!relation.IsActive && relation.CrossFilteringBehavior == TOM.CrossFilteringBehavior.BothDirections &&
+      relation.ToColumn.Name == "Key" && shapeModel.Tables["Child"].Columns.Count == 3 &&
+      shaped.Matches(shapeModel, ready: false), "keep shape without auxiliary columns");
+relation.IsActive = true;
+Check(!shaped.Matches(shapeModel, ready: false), "reject relationship drift");
+var readback = shaped.Checks[1];
+Check(readback.Dax.Contains("EXCEPT(DISTINCT('Child'[Ref]),DISTINCT('Parent'[Key]))") &&
+      JsonSerializer.Serialize(readback.Expected.Last()).Contains("\"value\":\"1\""), "verify distinct orphans");
+Refuses(() => new Import(shape.Replace("\"unmatchedKeys\":1", "\"unmatchedKeys\":null")), "unmatchedKeys");
+Refuses(() => new Import(shape.Replace("\"unmatchedKeys\":1", "\"unmatchedKeys\":4")), "unmatchedKeys");
+Refuses(() => new Import(shape.Replace("\"distinct\":4", "\"distinct\":3")), "unique target");
+Refuses(() => new Import(shape.Replace("\"distinct\":3", "\"distinct\":null")), "distinct");
+Refuses(() => new Import(shape.Replace("\"rows\":4", "\"rows\":null")), "rows");
+Refuses(() => new Import(shape.Replace("\"type\":\"boolean\"", "\"type\":null")), "type");
+Refuses(() => new Import(shape.Replace("\"stream\":1", "\"stream\":0")), "stream");
+
 const string original = """
 {"name":"Original","compatibilityLevel":1604,"model":{
   "defaultMode":"directLake","directLakeBehavior":"directLakeOnly",

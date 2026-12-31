@@ -139,7 +139,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `profile` | How expensive is this query, and which scans cost the most? |
 | `match` | Which query shapes recur in saved queries or Performance Analyzer captures, and how do their timings differ? |
 | `cleanup` | Which abandoned traces did this local account remove, or which fixture model did it confirm absent? |
-| `fixture` | Which kept synthetic Import models are deployed, current or ready to remove? |
+| `fixture` | What [shape recipe](commands.md#make-a-shape-recipe) can I generate from a VPAX, and which kept Import models are deployed or current? |
 
 Shared rules:
 
@@ -271,6 +271,7 @@ See [coverage and known gaps](../crates/dax-semantics/#checking).
 - Every case names its kind: **fixture**, using made-up rows kept in Git, or **dev model**, querying an existing development model. [Fixture management](../crates/dax-test/#fixtures-and-targets) checks typed inputs, stale schema, keys and relationships offline. Choose Desktop, hosted or [local DuckDB](../crates/dax-test/#duckdb-fixtures) independently of the fixture cases.
 - [Hosted fixtures](../crates/dax-test/#hosted-fixtures) share one temporary model of constant calculated tables per invocation. Verify rows and calculated objects before cases; recover interrupted deletion with `cleanup --fixture`. These test answers, not storage performance.
 - [Kept Import fixtures](../crates/dax-test/#kept-import-fixtures) generate seeded rows in Power Query for repeated service measurements. Deploy once, check freshness from the model, and explicitly rebuild or remove only owned models.
+- [Shape recipes](commands.md#make-a-shape-recipe) from a VPAX keep counts and relationships, not data or DAX. [The comparison](#what-carried-over-to-a-shape-recipe) found limits even at full size.
 - [Local fixtures](../crates/dax-test/#local-fixtures) use the same generator and readback in a disposable Windows Desktop project. Open without refresh, verify ownership before close or optional Bridge reload, and recover abandoned windows and projects with `cleanup --fixture`. No dev-model fallback.
 - [Private snapshots](../crates/dax-test/#snapshots-and-reports): record selected values outside Git before a change and compare after
 - `equiv`: compare two versions over a generated set of contexts, always including totals, blanks and single-value filters
@@ -317,6 +318,36 @@ An optimization hint suggests a rewrite only when `equiv` finds no difference an
 **Move on when:** timings match an independent recording of the same runs, a killed run leaves a trace that `cleanup` can find and remove, and missing events always fail the run.
 
 **[CLI and MCP profiling, CLI cleanup](../crates/dax-profile/) implemented.** Independent AMO listeners matched all seven timing and count fields on 15 service executions across five synthetic workloads. Cleanup protected a running trace and removed the exact abandoned trace after kills during startup and execution. Missing boundaries, plans, timing fields, unpaired events and discrepancies with reported work fail a run. There is no sequence number to prove the engine sent every optional event. Live DirectQuery validation remains open.
+
+#### What carried over to a shape recipe
+
+We exported a synthetic million-row Import model with two correlated,
+skewed columns and three unmatched keys. We used the default distribution
+for its full-size copy. Both loaded through Power Query. Each had ten
+column segments, nine hash-encoded columns, one value-encoded column and
+1,144,748 dictionary bytes. Column data grew from 5,784,536 to 6,321,032
+bytes. The same filter selected **545,449 vs 8,265 rows**.
+
+Five cold service runs per query gave these ranges. Storage query counts
+and estimated result sizes agreed on both models. Bytes are for passing
+results to the formula engine, **not** bytes read from storage.
+
+| Query | Source ms | Copy ms | Storage queries | Estimated rows / bytes |
+|---|---:|---:|---:|---:|
+| Sum | 0–0 | 0–17 | 1 | 1 / 16 |
+| Sum with both filters | 0–17 | 0–17 | 1 | 1 / 16 |
+| Distinct count | 7–17 | 0–16 | 0 | — |
+| Grouped sum with a left join | 0–17 | 0–17 | 1 | 8 / 128 |
+| Iterate distinct prices | 94–110 | 94–110 | 1 | 250,000 / 1,000,000 |
+| Round each price before filtering | 234–250 | 234–237 | 1 with callback | 1 / 16 |
+| Filter the equivalent currency range | 0–17 | 0–17 | 1 without callback | 1 / 16 |
+
+The last two returned equal totals within each model. Removing the callback
+won on both. Short runs near timer resolution don't establish a ranking.
+In a separate five-run warm comparison of part of a development model we
+own and its Import copy, even the distinct-count scan count differed.
+Use a copy to try query shapes. Recheck selectivity, storage queries and
+relative timings on the source before choosing a rewrite.
 
 ### Later
 
