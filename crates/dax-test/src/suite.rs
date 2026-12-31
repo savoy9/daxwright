@@ -41,7 +41,7 @@ struct Spec {
     compare: Options,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 enum Statement {
     Query(String),
@@ -139,6 +139,69 @@ where
 
 pub struct Suite {
     cases: Vec<Case>,
+}
+
+/// Read only DAX inputs, independently of expectations and live parameters.
+/// Keep per-case failures so one missing file cannot hide other suggestions.
+pub struct ImpactSuite {
+    cases: Vec<(String, Result<Statement, String>)>,
+}
+
+impl ImpactSuite {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        #[derive(Deserialize)]
+        struct Inputs {
+            cases: Vec<CaseInput>,
+        }
+        #[derive(Deserialize)]
+        struct CaseInput {
+            id: String,
+            #[serde(default)]
+            input: serde_json::Value,
+        }
+        let inputs: Inputs = serde_json::from_str(text).map_err(input_error)?;
+        let mut ids = BTreeSet::new();
+        let mut cases = Vec::new();
+        for case in inputs.cases {
+            if case.id.trim().is_empty() || !ids.insert(case.id.clone()) {
+                return Err("Expected unique nonempty case ids.".into());
+            }
+            let statement = serde_json::from_value(case.input).map_err(input_error);
+            cases.push((case.id, statement));
+        }
+        if cases.is_empty() {
+            return Err("No test cases.".into());
+        }
+        Ok(Self { cases })
+    }
+
+    pub fn index(
+        &self,
+        suite: &str,
+        load: &Load,
+        index: &mut dax_semantics::impact::ReferenceIndex<'_>,
+        read: impl Fn(&str) -> Result<(String, bool), String>,
+    ) {
+        for (id, input) in &self.cases {
+            let mut changed_file = None;
+            let query = input.clone().and_then(|s| {
+                let statement = if let Statement::QueryFile(path) = s {
+                    let (text, changed) = read(&path)?;
+                    changed_file = changed.then_some(path);
+                    Statement::Query(text)
+                } else {
+                    s
+                };
+                statement.prepare(load, false)
+            });
+            index.add_test(
+                suite,
+                id,
+                query.as_deref().map_err(Clone::clone),
+                changed_file,
+            );
+        }
+    }
 }
 
 // Serde's type errors can echo the offending cell. File positions are safe in CI.

@@ -1,0 +1,3 @@
+EVALUATE FILTER(SUMMARIZECOLUMNS(Products[Key], "Net", [Total], "'Product Info'[Cost]", [Fee]), [Net] > 0)
+EVALUATE SELECTCOLUMNS(Orders, "id", Orders[Key], "price", Orders[Amount])
+EVALUATE { (1, 2) }

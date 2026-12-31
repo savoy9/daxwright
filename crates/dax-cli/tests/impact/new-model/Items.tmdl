@@ -1,0 +1,6 @@
+table Items
+	column Price
+		dataType: double
+	column QTY
+		dataType: int64
+	measure Total = 2

@@ -14,12 +14,37 @@ pub struct ImpactReport {
     pub truncated: bool,
     pub scope: String,
     pub query_files: usize,
+    pub test_suites: usize,
+    pub query_outputs: Vec<QueryOutput>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selected: Option<Object>,
     pub changes: Vec<Change>,
     pub current: Analysis,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub before: Option<Analysis>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct QueryOutput {
+    pub path: String,
+    pub result_set: usize,
+    pub change: HeaderChange,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "status", rename_all = "camelCase", deny_unknown_fields)]
+pub enum HeaderChange {
+    /// A possible rename is a removal and an addition, never inferred from position.
+    Changed {
+        removed: Vec<String>,
+        added: Vec<String>,
+    },
+    /// Missing files or result sets have zero columns. Null denotes an unknown shape.
+    Unknown {
+        before: Option<Vec<String>>,
+        current: Option<Vec<String>>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
@@ -52,6 +77,27 @@ pub enum ChangeKind {
 pub struct Analysis {
     pub dependents: Vec<Dependent>,
     pub not_analysed: Vec<Gap>,
+    pub suggested_tests: Vec<SuggestedTest>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SuggestedTest {
+    pub suite: String,
+    pub id: String,
+    pub direct: bool,
+    pub references: Vec<TestReference>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub changed_file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub not_analysed: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TestReference {
+    pub target: Object,
+    pub via: Evidence,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]

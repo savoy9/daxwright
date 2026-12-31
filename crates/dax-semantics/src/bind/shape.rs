@@ -27,12 +27,14 @@ pub(super) struct Shape {
     /// Shape clauses and visual calculations cannot fall back to model measures.
     pub(super) visual_scope: bool,
     model_columns: bool,
+    uncertain_headers: bool,
 }
 
 struct Field {
     name: String,
     table: Option<String>,
     target: Target,
+    projected: bool,
 }
 
 impl Shape {
@@ -73,11 +75,46 @@ impl Shape {
             name,
             table,
             target: Target::QueryColumn(id),
+            projected: false,
         });
     }
 }
 
 impl Binder<'_> {
+    /// Row scopes can be useful for binding even when they aren't sufficient
+    /// to predict the exact column names returned over XMLA.
+    pub(super) fn headers(&self, expr: NodeId) -> Option<Vec<String>> {
+        let row = self.shape(expr, SHAPE_BUDGET);
+        if row.open || row.uncertain_headers || row.columns.is_empty() || !self.visuals.is_empty() {
+            return None;
+        }
+        row.columns
+            .into_iter()
+            .map(|field| {
+                if field.projected
+                    && let Target::QueryColumn(source) = field.target
+                {
+                    // Unnamed projections inherit the original spelling, not
+                    // necessarily the casing used at this reference.
+                    return match self.projection(source)? {
+                        Target::Column { table, name } => Some(format!("{table}[{name}]")),
+                        Target::QueryColumn(id)
+                            if self.string_literal(id) && field.table.is_none() =>
+                        {
+                            Some(format!("[{}]", self.value(id)))
+                        }
+                        _ => None,
+                    };
+                }
+                Some(format!(
+                    "{}[{}]",
+                    field.table.as_deref().unwrap_or_default(),
+                    field.name
+                ))
+            })
+            .collect()
+    }
+
     // Shapes are collected before references are bound (including forward
     // DEFINE references). An unnamed projection points to its source argument
     // until that argument has been resolved in its original scope.
@@ -387,6 +424,7 @@ impl Binder<'_> {
         let mut row = match self.table(table) {
             Some(Target::QueryTable(id)) => {
                 let mut row = self.initializer(id, budget);
+                row.uncertain_headers = true;
                 if let Some(label) = self.visuals.get(&id).and_then(|v| v.densify) {
                     if self.kind(label) == N::LiteralExpression {
                         row.alias(self.value(label), label);
@@ -412,11 +450,13 @@ impl Binder<'_> {
                                 table: name.clone(),
                                 name: c.name.clone(),
                             },
+                            projected: false,
                         })
                         .collect(),
                     open: inferred_columns(t),
                     visual_scope: false,
                     model_columns: true,
+                    uncertain_headers: false,
                 }
             }
             _ => Shape::unknown(),
@@ -430,6 +470,7 @@ impl Binder<'_> {
                     name: d.name.clone(),
                     table: d.table.clone(),
                     target: d.target.clone(),
+                    projected: false,
                 });
             }
         }
@@ -516,6 +557,7 @@ impl Binder<'_> {
                 name: r.name.to_string(),
                 table: r.qualifier.as_deref().map(str::to_owned),
                 target: Target::QueryColumn(n),
+                projected: true,
             });
         } else {
             row.open = true;
@@ -578,7 +620,9 @@ impl Binder<'_> {
                     let other = self.shape(arg, per_input);
                     row.open |= other.open;
                     row.model_columns |= other.model_columns;
+                    row.uncertain_headers |= other.uncertain_headers;
                     if matches!(f.name, "NATURALINNERJOIN" | "NATURALLEFTOUTERJOIN") {
+                        row.uncertain_headers = true;
                         for field in other.columns {
                             if row.named(&field.name, field.table.as_deref()).is_none() {
                                 row.columns.push(field);

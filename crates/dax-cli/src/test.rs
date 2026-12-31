@@ -41,6 +41,15 @@ fn output(result: &CommandResult, format: &str) -> u8 {
     result.outcome.exit_code()
 }
 
+pub(super) fn query_path(suite: &str, name: &str) -> Result<PathBuf, String> {
+    let base = Path::new(suite).parent().ok_or("Expected a suite file.")?;
+    let path = Path::new(name);
+    if !path.is_relative() || path.has_root() {
+        return Err("queryFile must be relative to the suite.".to_string());
+    }
+    Ok(base.join(path))
+}
+
 fn read(path: &str) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))
 }
@@ -223,14 +232,7 @@ fn run(
     }
     let suite = suite.ok_or(USAGE)?;
     let catalog = || {
-        let base = Path::new(suite).parent().ok_or("Expected a suite file.")?;
-        let resolve = |name: &str| {
-            let path = Path::new(name);
-            if !path.is_relative() || path.has_root() {
-                return Err("queryFile must be relative to the suite.".to_string());
-            }
-            Ok(base.join(path))
-        };
+        let resolve = |name: &str| query_path(suite, name);
         let text = read(suite)?;
         if seen.contains("--project") {
             let mut project = crate::project::Project::discover()?;
