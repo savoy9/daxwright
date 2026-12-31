@@ -22,6 +22,9 @@ Power BI in the cloud, as opposed to a local Desktop engine.
 **TMDL**:
 Tabular Model Definition Language, the text format that stores a model as a folder of files.
 
+**Function library**:
+A versioned set of DAX functions shared across models. A package is one release of a library, including its helper functions.
+
 **TOM**:
 Microsoft's Tabular Object Model library. Its reading of a TMDL file decides what the file means.
 

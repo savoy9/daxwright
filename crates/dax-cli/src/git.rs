@@ -5,7 +5,7 @@ use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-fn git(folder: &Path) -> Command {
+pub(super) fn git(folder: &Path) -> Command {
     let mut cmd = Command::new("git");
     // A Git alias or hook may pass its own repository to child processes.
     // The revision must belong to the folder the caller actually supplied.
