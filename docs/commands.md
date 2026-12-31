@@ -968,6 +968,7 @@ by page and visual, and `notAnalysed` gaps (exit 1). Measures, columns and
 hierarchy levels match either model version, including removals. `target`
 names the field used; `affectedBy` identifies an indirect match through a
 level's source column, a table (including a field parameter) or a calculation item.
+Relationship and role matches indicate possible filter effects, not direct references.
 Report-level DAX measures are bound against the model. A matching name
 doesn't prove the report connects to this model. No reports are edited.
 

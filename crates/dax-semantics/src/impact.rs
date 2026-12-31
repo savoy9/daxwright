@@ -686,7 +686,7 @@ impl<'a> ReferenceIndex<'a> {
                     }
                 }
             }
-            for affected in self.filter_tables(&target) {
+            for affected in filter_tables(self.model, &target) {
                 for site in self.uses.get(&table(affected)).into_iter().flatten() {
                     if site.reads_rows {
                         record(site, Evidence::PossibleFilter);
@@ -696,35 +696,35 @@ impl<'a> ReferenceIndex<'a> {
         }
         found
     }
+}
 
-    // An active relationship can change reads downstream even when DAX
-    // doesn't mention either key. These sites are candidates, not bindings.
-    fn filter_tables<'b>(&'b self, target: &'b Object) -> BTreeSet<&'b str> {
-        let mut affected = BTreeSet::new();
-        match target.kind.as_str() {
-            "role" | "calculationItem" => affected.extend(target.table.as_deref()),
-            "relationship" => (),
-            _ => return affected,
+/// Active relationships can change reads downstream even without a reference
+/// to either key. These tables are possible filter effects, not bindings.
+pub fn filter_tables<'a>(model: &'a Model, target: &'a Object) -> BTreeSet<&'a str> {
+    let mut affected = BTreeSet::new();
+    match target.kind.as_str() {
+        "role" | "calculationItem" => affected.extend(target.table.as_deref()),
+        "relationship" => (),
+        _ => return affected,
+    }
+    loop {
+        let count = affected.len();
+        for r in model.relationships.iter().filter(|r| r.is_active) {
+            let (Some(from), Some(to)) = (&r.from, &r.to) else {
+                continue;
+            };
+            let selected = target.kind == "relationship" && r.name == target.name;
+            if selected || affected.contains(to.table.as_str()) {
+                affected.insert(&from.table);
+            }
+            if r.cross_filtering != CrossFiltering::OneDirection
+                && (selected || affected.contains(from.table.as_str()))
+            {
+                affected.insert(&to.table);
+            }
         }
-        loop {
-            let count = affected.len();
-            for r in self.model.relationships.iter().filter(|r| r.is_active) {
-                let (Some(from), Some(to)) = (&r.from, &r.to) else {
-                    continue;
-                };
-                let selected = target.kind == "relationship" && r.name == target.name;
-                if selected || affected.contains(to.table.as_str()) {
-                    affected.insert(&from.table);
-                }
-                if r.cross_filtering != CrossFiltering::OneDirection
-                    && (selected || affected.contains(from.table.as_str()))
-                {
-                    affected.insert(&to.table);
-                }
-            }
-            if affected.len() == count {
-                return affected;
-            }
+        if affected.len() == count {
+            return affected;
         }
     }
 }

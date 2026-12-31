@@ -247,7 +247,7 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
     if report_paths.is_empty() || incomplete {
         scope.push_str(" Power BI reports were not searched.");
     } else {
-        scope.push_str(" Only supplied PBIR definitions searched. Field names matched against affected objects in either model; dataset connections not verified.");
+        scope.push_str(" Only supplied PBIR definitions searched. Field names matched against affected objects in either model; relationship and role effects are possible filters, not bindings. Dataset connections not verified.");
     }
     if paths.is_empty() {
         scope.push_str(" App queries were not searched.");
@@ -349,7 +349,7 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
     } else {
         let versions = std::iter::once((&current.model, &now))
             .chain(before.iter().map(|l| &l.model).zip(&earlier));
-        reports::search(report_paths, &roots, versions)
+        reports::search(report_paths, &roots, selected.as_ref(), versions)
     };
     let outcome = if incomplete {
         Outcome::Refused {

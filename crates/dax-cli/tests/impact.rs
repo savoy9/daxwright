@@ -16,7 +16,7 @@ fn pbir_traces_hierarchy_levels_table_fields_and_calculation_items() {
         fs::create_dir(folder).unwrap();
     }
     let model = "table Sales\n\tcolumn K\n\t\tdataType: int64\n\tcolumn Other\n\t\tdataType: int64\n\thierarchy H\n\t\tlevel L\n\t\t\tcolumn: K\n\thierarchy Unused\n\t\tlevel L\n\t\t\tcolumn: Other\n\
-        table Param\n\tcolumn Label\n\t\tsourceColumn: [Value1]\n\tpartition Param = calculated\n\t\tsource = { (\"Label\", NAMEOF(Sales[K]), 0) }\n\
+        table Param\n\tcolumn Label\n\t\tsourceColumn: [Value1]\n\tmeasure Unrelated = 1\n\tpartition Param = calculated\n\t\tsource = { (\"Label\", NAMEOF(Sales[K]), 0) }\n\
         table Choices\n\tcalculationGroup\n\t\tprecedence: 1\n\t\tcalculationItem Double = SELECTEDMEASURE() * 2\n\tcolumn Mode\n\t\tdataType: string\n\t\tsourceColumn: Name\n";
     fs::write(old.join("model.tmdl"), model).unwrap();
     fs::write(
@@ -32,6 +32,7 @@ fn pbir_traces_hierarchy_levels_table_fields_and_calculation_items() {
         {"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Hierarchy":"H"}},"Level":"L"}},
         {"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Hierarchy":"Unused"}},"Level":"L"}},
         {"Column":{"Expression":{"SourceRef":{"Entity":"Param"}},"Property":"Label"}},
+        {"Measure":{"Expression":{"SourceRef":{"Entity":"Param"}},"Property":"Unrelated"}},
         {"Column":{"Expression":{"SourceRef":{"Entity":"Choices"}},"Property":"Mode"}}
     ]}"#).unwrap();
     let report = report.to_str().unwrap();
@@ -72,6 +73,36 @@ fn pbir_traces_hierarchy_levels_table_fields_and_calculation_items() {
         !run(&[old, "Sales[K]", "--reports", report], 1).reports[0]
             .not_analysed
             .is_empty()
+    );
+}
+
+#[test]
+fn pbir_traces_filter_paths_and_unqualified_measures_of_a_selected_table() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("definition");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("report.json"), r#"{"fields":[
+        {"Aggregation":{"Expression":{"Column":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Amount"}},"Function":0}},
+        {"Column":{"Expression":{"SourceRef":{"Entity":"Products"}},"Property":"Amount"}},
+        {"Measure":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Local"}}
+    ]}"#).unwrap();
+    fs::write(
+        folder.join("reportExtensions.json"),
+        r#"{"entities":[{"name":"Orders","measures":[{"name":"Local","expression":"[Decoy]"}]}]}"#,
+    )
+    .unwrap();
+    let report = folder.to_str().unwrap();
+    let impact = run(&[MODEL, "relationship:ProductKey", "--reports", report], 0);
+    let hits = &impact.reports[0].references;
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].target.table.as_deref(), Some("Orders"));
+    assert_eq!(hits[0].affected_by, impact.selected);
+    let impact = run(&[MODEL, "table:Orders", "--reports", report], 0);
+    let hits = &impact.reports[0].references;
+    assert!(hits.iter().any(|h| h.target.name == "Local"));
+    assert!(
+        hits.iter()
+            .any(|h| h.report_measure.as_deref() == Some("Local") && h.target.name == "Decoy")
     );
 }
 

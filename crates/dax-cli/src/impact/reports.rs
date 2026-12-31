@@ -1,7 +1,7 @@
 //! PBIR definition files, not PBIR-Legacy or the connection in definition.pbir.
 use dax_contract::impact::{Analysis, Object, ReportGap, ReportReference, ReportSearch};
 use dax_model::{Measure, Model};
-use dax_semantics::impact::ReferenceIndex;
+use dax_semantics::impact::{ReferenceIndex, filter_tables};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,24 +35,31 @@ fn key(o: &Object, level: Option<&str>) -> Field {
     )
 }
 
-fn index_fields(fields: &mut Fields, model: &Model, affected: &BTreeSet<&Object>) {
+fn index_fields(
+    fields: &mut Fields,
+    model: &Model,
+    affected: &BTreeSet<&Object>,
+    selected_table: Option<&Object>,
+) {
+    let mut causes = BTreeMap::<&str, Vec<&Object>>::new();
+    for &object in affected {
+        if object.kind == "table" {
+            causes.entry(&object.name).or_default().push(object);
+        }
+        for table in filter_tables(model, object) {
+            causes.entry(table).or_default().push(object);
+        }
+    }
     for t in &model.tables {
-        let table_causes: Vec<_> = affected
-            .iter()
-            .copied()
-            .filter(|o| {
-                (o.kind == "table" && o.name == t.name)
-                    || (o.kind == "calculationItem" && o.table.as_ref() == Some(&t.name))
-            })
-            .collect();
+        let table_causes = causes.get(t.name.as_str());
         let mut add = |o: &Object, level: Option<&str>, column: Option<&str>| {
             let hits = fields.entry(key(o, level)).or_default();
             if affected.contains(o) {
                 hits.insert((o.clone(), None));
             }
-            for cause in &table_causes {
-                if o.kind != "measure" || cause.kind == "table" {
-                    hits.insert((o.clone(), Some((*cause).clone())));
+            for &cause in table_causes.into_iter().flatten() {
+                if o.kind != "measure" || Some(cause) == selected_table {
+                    hits.insert((o.clone(), Some(cause.clone())));
                 }
             }
             if let Some(name) = column {
@@ -83,16 +90,30 @@ fn index_fields(fields: &mut Fields, model: &Model, affected: &BTreeSet<&Object>
 pub(super) fn search<'a>(
     paths: BTreeSet<&Path>,
     roots: &'a [Object],
+    selected: Option<&Object>,
     versions: impl Iterator<Item = (&'a Model, &'a Analysis)>,
 ) -> Vec<ReportSearch> {
     let mut fields = Fields::new();
     let mut models = Vec::new();
+    let selected_table = selected.filter(|o| o.kind == "table");
+    let mut extension_roots = roots.to_vec();
     for (model, analysis) in versions {
         let affected = roots
             .iter()
             .chain(analysis.dependents.iter().map(|d| &d.object))
             .collect();
-        index_fields(&mut fields, model, &affected);
+        index_fields(&mut fields, model, &affected, selected_table);
+        // Selecting a table includes its measures even when referenced without
+        // a qualifier. Comparisons already have roots for added/removed measures.
+        if let Some(table) = selected_table
+            && let Some(t) = model.tables.iter().find(|t| t.name == table.name)
+        {
+            extension_roots.extend(
+                t.measures
+                    .iter()
+                    .map(|m| member("measure", &t.name, &m.name)),
+            );
+        }
         models.push(model);
     }
     paths
@@ -102,7 +123,8 @@ pub(super) fn search<'a>(
                 path: path.display().to_string(),
                 ..Default::default()
             };
-            if let Err(reason) = read(path, &mut report, fields.clone(), &models, roots) {
+            if let Err(reason) = read(path, &mut report, fields.clone(), &models, &extension_roots)
+            {
                 gap(&mut report, path, reason);
             }
             report.references.sort();
