@@ -1,0 +1,14 @@
+# Tests and fixtures
+
+1. Assert values or table structure. `daxwright test suite.json --model model --check`
+   checks but doesn't run cases. MCP `test` takes inline suites or startup-folder filenames.
+2. Live `--model` uses deployed definitions; preview with `--edits` or MCP `edits: true`.
+   For synthetic rows without sign-in use `--target duckdb` with `--fixtures`
+   or normal TMDL MCP `target.duckdb`. Confirm answers in Power BI.
+3. Check `tests.source`, injected definitions, failures and `notRun`.
+   With `"partial": true` in fixture data, omitted tables are empty and
+   omitted columns blank. Inspect `tests.fixtureDefaults.referencedBy` even on `ok`.
+
+CLI only: `test` supports snapshots and Power BI fixtures (hosted writes a
+temporary model). Use `fixture` for kept synthetic models and `cleanup` for
+interrupted temporary fixtures.
