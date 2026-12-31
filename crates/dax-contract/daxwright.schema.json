@@ -3,6 +3,9 @@
   "title": "Daxwright",
   "anyOf": [
     {
+      "$ref": "#/$defs/ShapeReport"
+    },
+    {
       "$ref": "#/$defs/SearchReport"
     },
     {
@@ -4124,6 +4127,50 @@
         "info"
       ]
     },
+    "ShapeColumn": {
+      "type": "object",
+      "properties": {
+        "distinct": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "hotEvery": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "stream": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScalarType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "stream"
+      ]
+    },
     "ShapeGroup": {
       "type": "object",
       "properties": {
@@ -4169,6 +4216,213 @@
       "required": [
         "version",
         "shape"
+      ]
+    },
+    "ShapeRecipe": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ShapeRelationship"
+          }
+        },
+        "seed": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "shape": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ShapeTable"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "shape",
+        "name",
+        "seed",
+        "tables",
+        "relationships"
+      ]
+    },
+    "ShapeRelationship": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "bothDirections": {
+          "type": "boolean"
+        },
+        "fromColumn": {
+          "type": "string"
+        },
+        "fromTable": {
+          "type": "string"
+        },
+        "toColumn": {
+          "type": "string"
+        },
+        "toTable": {
+          "type": "string"
+        },
+        "unmatchedKeys": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "fromTable",
+        "fromColumn",
+        "toTable",
+        "toColumn",
+        "active",
+        "bothDirections"
+      ]
+    },
+    "ShapeReport": {
+      "description": "Only engine commands include `engine`. A refusal never carries values.",
+      "type": "object",
+      "properties": {
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recipe": {
+          "$ref": "#/$defs/ShapeRecipe"
+        },
+        "written": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "ok"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EngineReport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "description": "Which fallback was used and why.",
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "degraded"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Usage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "refused"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "required": [
+        "written",
+        "recipe",
+        "notes"
+      ],
+      "unevaluatedProperties": false
+    },
+    "ShapeTable": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ShapeColumn"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "rows": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "columns"
       ]
     },
     "Source": {

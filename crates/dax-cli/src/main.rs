@@ -25,6 +25,7 @@ mod project;
 mod rename;
 mod schema;
 mod search;
+mod shape;
 mod test;
 use live::{Check, Limits, Operation};
 
@@ -58,6 +59,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [
        daxwright profile (--desktop <port> | --service <workspace URL> <model>) (--query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--rank | --compare <DAX|-> | --compare-file <query.dax> | --without <alias|[measure]> | --equiv <left> [right]] [--edits <TMDL folder>] [--runs <count>] [--clear-cache] [--details] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright cleanup (--desktop <port> | --service <workspace URL> <model>) [--id <trace ID>] [--timeout-ms <ms>]
        daxwright cleanup --fixture <run ID>
+       daxwright fixture generate <model.vpax> [--scale <fraction>] [--seed <n>] [--write <new recipe.json>]
        daxwright fixture deploy <recipe.json> --workspace <workspace URL> [--rebuild]
        daxwright fixture list --workspace <workspace URL>
        daxwright fixture remove <key> --workspace <workspace URL>
@@ -80,7 +82,8 @@ Profile and cleanup do not support View As (--role or --as-user).
 const CLEANUP: &str =
     "Cleanup only removes inactive, locally owned traces or a verified temporary fixture model.";
 const FIXTURE: &str =
-    "Fixture deploy keeps a synthetic Import model. --rebuild deletes a stale owned model first.";
+    "Fixture generate previews a source-free recipe offline. Fill in missing facts before deploying.
+Fixture deploy keeps a synthetic Import model. --rebuild deletes a stale owned model first.";
 const VIEW_AS: &str = "For query execution, append [--role <name>]... [--as-user <UPN>].
 Desktop requires at least one role with --as-user.";
 
@@ -212,6 +215,12 @@ fn main() -> ExitCode {
         && command == "generate"
     {
         return generate::command(rest);
+    }
+    if let [command, action, rest @ ..] = args.as_slice()
+        && command == "fixture"
+        && action == "generate"
+    {
+        return shape::command(rest);
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "library"
