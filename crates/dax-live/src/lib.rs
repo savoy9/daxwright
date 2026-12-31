@@ -315,6 +315,7 @@ impl<'a> Target<'a> {
                 // sign-in diagnostic for this open, never Azure CLI output.
                 let reason = Arc::new(OnceLock::new());
                 let local_error = reason.clone();
+                let deadline = sign_in();
                 let token = move || match sign_in().login() {
                     Ok((token, _)) => Ok(AccessToken::new(token)),
                     Err(why) => {
@@ -322,15 +323,16 @@ impl<'a> Target<'a> {
                         Err(login::FAILED)
                     }
                 };
-                let mut connection = Connection::service(workspace, model, token, &options)
-                    .map_err(|error| match (error, reason.get()) {
+                let connection = Connection::service(workspace, model, token, &options).map_err(
+                    |error| match (error, reason.get()) {
                         (Error::Token(_), Some(why)) => {
                             Error::Token(Box::new(login::SignInError(why.clone())))
                         }
                         (error, _) => error,
-                    })?;
-                self.verify_item(&mut connection)?;
-                Ok(connection)
+                    },
+                )?;
+                self.verified(connection, &deadline)
+                    .map_err(Error::InvalidInput)
             }
             #[cfg(windows)]
             Self::Desktop(port) => Connection::desktop(port, &options),
@@ -341,17 +343,32 @@ impl<'a> Target<'a> {
         }
     }
 
-    fn verify_item(self, connection: &mut Connection) -> Result<(), Error> {
+    fn verified(
+        self,
+        mut connection: Connection,
+        deadline: &login::SignIn,
+    ) -> Result<Connection, String> {
         let Self::Fabric { model, item_id, .. } = self else {
-            return Ok(());
+            return Ok(connection);
         };
         let request =
             xmla_rs::DiscoverRequest::new("DBSCHEMA_CATALOGS").restrict("CATALOG_NAME", model);
-        let result = connection.discover(&request)?;
-        if !matches_item(&result.rows, result.column_index("DATABASE_ID"), item_id) {
-            return Err(Error::InvalidInput("XMLA catalog does not match the requested Fabric item ID. Retry to refresh the target.".into()));
+        let verification = deadline.remaining().and_then(|remaining| {
+            deadline.cancellation.timed(&mut connection, remaining, |c| {
+                let result = c.discover(&request).map_err(|e| failure("XMLA catalog", e))?;
+                if !matches_item(&result.rows, result.column_index("DATABASE_ID"), item_id) {
+                    return Err("XMLA catalog does not match the requested Fabric item ID. Retry to refresh the target.".into());
+                }
+                Ok(())
+            })
+        });
+        if let Err(mut reason) = verification {
+            if let Err(e) = connection.close() {
+                reason.push_str(&format!(" {}", failure("End XMLA session", e)));
+            }
+            return Err(reason);
         }
-        Ok(())
+        Ok(connection)
     }
 }
 

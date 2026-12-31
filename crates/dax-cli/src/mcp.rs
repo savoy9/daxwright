@@ -16,7 +16,7 @@ mod tests;
 mod tools;
 
 pub(crate) use files::open as open_input;
-pub(crate) use impact::{in_worker, worker};
+pub(crate) use impact::{charge_input, in_worker, worker};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -26,7 +26,7 @@ enum Mode {
 }
 
 const MAX_RESULT: usize = 64 * 1024;
-const MAX_COLLECTED: usize = 16 * 1024 * 1024;
+pub(crate) const MAX_COLLECTED: usize = 16 * 1024 * 1024;
 const MAX_ACTIVE: usize = 8;
 
 fn command((result, full): (CommandResult, bool)) -> (McpResult, bool) {

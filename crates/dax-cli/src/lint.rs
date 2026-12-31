@@ -1,14 +1,18 @@
 use crate::{
-    USAGE,
+    USAGE, compose_model,
     config::{self, CONFIG, input_folder},
-    dax_input, load, optional_model, parameters, query_files,
+    dax_input, findings, load, load_with_sources, parameters, query_files,
 };
-use dax_contract::{CommandResult, Outcome};
-use dax_lint::Rules;
-use dax_live::Dax;
+use dax_contract::{CommandResult, Diagnostic, Outcome};
+use dax_lint::{
+    Rules,
+    fix::{Edit, Plan, Skipped},
+};
+use dax_live::{Dax, Parameters};
 use dax_model::Load;
 use dax_semantics::Input;
-use std::{fs, io::Write, path::Path};
+use serde::Serialize;
+use std::{fs, io::Write, path::Path, process::ExitCode};
 
 pub fn offline(folder: &Path, input: Input<'_>) -> Result<CommandResult, String> {
     let model = load(folder)?;
@@ -16,7 +20,7 @@ pub fn offline(folder: &Path, input: Input<'_>) -> Result<CommandResult, String>
     Ok(config::load(root, None, false, Rules::parse)?.lint(&model, input, root))
 }
 
-pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
+pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, String> {
     let (folder, mut file, mut args) = match args {
         [path, rest @ ..] if !path.starts_with("--") => {
             let path = Path::new(path);
@@ -30,9 +34,19 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
     };
     let mut bindings = None;
     let (mut config, mut dax, mut rule, mut init) = (None, None, None, false);
+    let (mut fix, mut write) = (false, false);
     while let [flag, rest @ ..] = args {
-        if flag == "--init" && !init {
-            init = true;
+        let switch = match flag.as_str() {
+            "--init" => Some(&mut init),
+            "--fix" => Some(&mut fix),
+            "--write" => Some(&mut write),
+            _ => None,
+        };
+        if let Some(switch) = switch {
+            if *switch {
+                return Err(USAGE.into());
+            }
+            *switch = true;
             args = rest;
             continue;
         }
@@ -58,11 +72,22 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
         .count()
         > 1
         || (file.is_some() && dax.is_some())
-        || (bindings.is_some() && (init || rule.is_some() || dax.is_some()))
+        || (bindings.is_some() && (init || (rule.is_some() && !fix) || dax.is_some()))
+        || (fix && (init || dax.is_some()))
     {
         return Err(USAGE.into());
     }
+    if write && !fix {
+        return Err("--write requires --fix.".into());
+    }
+    if fix && let Some(dir) = folder {
+        crate::model_file::require_folder(dir)?;
+    }
     let config_root = input_folder(folder.or(file).ok_or(USAGE)?);
+    let print = |result: CommandResult| {
+        format.print(&result);
+        Ok(ExitCode::from(result.outcome.exit_code()))
+    };
     if init {
         if let Some(path) = folder {
             crate::model_file::require_folder(path)?;
@@ -72,35 +97,63 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
         fs::File::create_new(path)
             .and_then(|mut f| f.write_all(Rules::starter().as_bytes()))
             .map_err(|e| format!("Cannot create {}: {e}", path.display()))?;
-        return Ok(Some(CommandResult {
+        return print(CommandResult {
             outcome: Outcome::Ok { engine: None },
             diagnostics: Vec::new(),
             truncated: false,
             objects: None,
             coverage: None,
             tests: None,
-        }));
+        });
     }
     let rules = config::load(config_root, config, true, Rules::parse)?;
     if let Some(name) = rule {
-        print!("{}", rules.definition(name)?);
-        return Ok(None);
+        let definition = rules.definition(name)?;
+        if !fix {
+            print!("{definition}");
+            return Ok(ExitCode::SUCCESS);
+        }
     }
+    let mut tmdl = Vec::new();
     let model = match folder {
-        Some(dir) if file.is_some() || dax.is_some() => Some(load(dir)?),
-        Some(dir) => optional_model(dir)?,
+        Some(dir) => load_with_sources(dir, &mut tmdl)?,
         None => None,
     };
+    if let Some(dir) = folder
+        && model.is_none()
+        && (file.is_some() || dax.is_some())
+    {
+        return Err(format!("No TMDL files in {}.", dir.display()));
+    }
     if let (Some(model), Some(dir), None) = (&model, folder, file) {
         if bindings.is_some() {
             return Err("Lint parameters require query files.".into());
         }
         let mut stdin = String::new();
-        return Ok(Some(rules.lint(
-            model,
-            dax_input(dax, &mut stdin)?,
-            input_folder(dir),
-        )));
+        let result = rules.lint(model, dax_input(dax, &mut stdin)?, input_folder(dir));
+        if !fix {
+            return print(result);
+        }
+        let mut plan = Plan::new(&tmdl, &result.diagnostics, rule)?;
+        let mut report = result;
+        while !plan.edits.is_empty() {
+            let candidate = compose_model(dir, &updated(&tmdl, &plan))?;
+            if let Some(d) = candidate
+                .diagnostics
+                .iter()
+                .find(|d| d.severity == dax_model::Severity::Error)
+            {
+                return Err(format!("Cannot reload {}: {}", d.source.file, d.message));
+            }
+            if !plan.verify_model(&tmdl, &model.model, &candidate.model)? {
+                continue;
+            }
+            if write {
+                report = rules.lint(&candidate, Input::Model, input_folder(dir));
+            }
+            break;
+        }
+        return finish(plan, report, &tmdl.iter().collect::<Vec<_>>(), write);
     }
     let path = file.or(folder).ok_or(USAGE)?;
     let files = query_files(path)?;
@@ -108,20 +161,88 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
         model: Default::default(),
         diagnostics: vec![],
     });
-    let mut result = rules.lint_files(&model, &files, input_folder(path));
-    if let Some(bindings) = bindings {
-        let errors = bindings.check_inputs(
+    let root = input_folder(path);
+    let mut result = rules.lint_files(&model, &files, root);
+    let errors = parameter_errors(&files, bindings.as_ref());
+    if !errors.is_empty() {
+        result.diagnostics.extend(errors);
+        result.outcome = Outcome::Refused {
+            engine: None,
+            reason: "Invalid query parameters.".into(),
+        };
+        return print(result);
+    }
+    if !fix {
+        return print(result);
+    }
+    let mut plan = Plan::new(&files, &result.diagnostics, rule)?;
+    while !plan.edits.is_empty() {
+        if !plan.verify_queries(&model.model, &files)? {
+            continue;
+        }
+        let candidate = updated(&files, &plan);
+        if let Some(d) = parameter_errors(&candidate, bindings.as_ref()).first() {
+            return Err(format!(
+                "Lint fixes would invalidate query parameters: {}",
+                d.message
+            ));
+        }
+        if write {
+            result = rules.lint_files(&model, &candidate, root);
+        }
+        break;
+    }
+    let inputs = tmdl.iter().chain(&files).collect::<Vec<_>>();
+    finish(plan, result, &inputs, write)
+}
+
+fn parameter_errors(files: &[(String, String)], bindings: Option<&Parameters>) -> Vec<Diagnostic> {
+    let Some(bindings) = bindings else {
+        return Vec::new();
+    };
+    bindings
+        .check_inputs(
             files
                 .iter()
                 .map(|(path, text)| (Some(path.as_str()), Dax::Query(text))),
-        );
-        for error in errors.into_iter().filter(|d| d.code != "missing-parameter") {
-            result.diagnostics.push(error);
-            result.outcome = Outcome::Refused {
-                engine: None,
-                reason: "Invalid query parameters.".into(),
-            };
-        }
+        )
+        .into_iter()
+        .filter(|d| d.code != "missing-parameter")
+        .collect()
+}
+
+fn updated(files: &[(String, String)], plan: &Plan) -> Vec<(String, String)> {
+    files
+        .iter()
+        .map(|(p, text)| (p.clone(), plan.changed.get(p).unwrap_or(text).clone()))
+        .collect()
+}
+
+#[derive(Serialize)]
+struct Report {
+    #[serde(flatten)]
+    result: CommandResult,
+    edits: Vec<Edit>,
+    skipped: Vec<Skipped>,
+    written: bool,
+}
+
+fn finish(
+    plan: Plan,
+    result: CommandResult,
+    inputs: &[&(String, String)],
+    write: bool,
+) -> Result<ExitCode, String> {
+    let written = write && !plan.edits.is_empty();
+    if written {
+        crate::rename::apply(inputs, &plan.changed)?;
     }
-    Ok(Some(result))
+    let exit = ExitCode::from(result.outcome.exit_code());
+    findings::print_json(&Report {
+        result,
+        edits: plan.edits,
+        skipped: plan.skipped,
+        written,
+    });
+    Ok(exit)
 }

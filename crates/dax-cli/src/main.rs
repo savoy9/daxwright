@@ -37,10 +37,12 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [
        daxwright lint <folder|model.bim|model.vpax|query.dax> [--config <file>] [--rule <name> | --init]
        daxwright lint <TMDL folder> [--config <file>] (--expression <DAX|-> | --query <DAX|->)
        daxwright lint [<TMDL folder>] --file <query.dax|folder> [--config <file>] [--parameters <JSON>]
+       daxwright lint <folder|query.dax> --fix [--rule <name>] [--config <file>] [--write]
+       daxwright lint [<TMDL folder>] --file <query.dax|folder> --fix [--rule <name>] [--config <file>] [--parameters <JSON>] [--write]
        daxwright format <query.dax|file.tmdl|folder> [--git <revision> | --against <folder>] [--check] [--config <file>]
        daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
        daxwright lookup <TMDL folder|model.bim|model.vpax> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
-       daxwright impact <TMDL folder|model.bim|model.vpax> (<object> | --against <older model> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
+       daxwright impact <TMDL folder|model.bim|model.vpax> (<object> | --against <older model> | --git <revision>) [--stats <file.vpax>] [--max-growth-bytes <N>] [--reports <folder>]... [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
        daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
        daxwright generate <TMDL folder> --output <stage> [--write | --check]
        daxwright library status <TMDL folder>...
@@ -124,7 +126,7 @@ fn help(args: &[String]) -> bool {
             "\nSave visible names and types for offline query checks. Confirm case sensitivity with the model owner. --check compares without writing. Review names before committing."
         ),
         "lint" => println!(
-            "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition."
+            "\nOffline conventions, not validity. --init creates daxlint.yaml; --rule prints the effective YAML definition. --fix previews checked edits in JSON; --rule limits edits and --write applies them."
         ),
         "match" => println!("\n{MATCH}"),
         "lsp" => println!(
@@ -314,9 +316,8 @@ fn main() -> ExitCode {
     let result = if let [command, rest @ ..] = args.as_slice()
         && command == "lint"
     {
-        match lint::command(rest) {
-            Ok(None) => return ExitCode::SUCCESS,
-            Ok(Some(result)) => result,
+        match lint::command(rest, &format) {
+            Ok(code) => return code,
             Err(reason) => refused(reason),
         }
     } else {
@@ -747,16 +748,22 @@ fn execution_model(folder: &Path) -> Result<Load, String> {
 }
 
 fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
+    load_with_sources(folder, &mut Vec::new())
+}
+
+fn load_with_sources(
+    folder: &Path,
+    files: &mut Vec<(String, String)>,
+) -> Result<Option<Load>, String> {
     if model_file::is_model(folder) {
         return model_file::load(folder).map(Some);
     }
-    let mut files = Vec::new();
-    read_folder(folder, "tmdl", &mut files)
+    read_folder(folder, "tmdl", files)
         .map_err(|e| format!("Cannot load {}: {e}", folder.display()))?;
     if files.is_empty() {
         return Ok(None);
     }
-    Ok(Some(compose_model(folder, &files)?))
+    Ok(Some(compose_model(folder, files)?))
 }
 
 fn compose_model(folder: &Path, files: &[(String, String)]) -> Result<Load, String> {
@@ -833,11 +840,15 @@ fn query_files(path: &Path) -> Result<Vec<(String, String)>, String> {
 
 fn read_text(path: &Path) -> io::Result<String> {
     if mcp::in_worker() {
+        use std::io::Read;
         let file = mcp::open_input(path)?;
-        if file.metadata()?.len() > u32::MAX.into() {
-            return Err(io::Error::other("Expected a regular file under 4 GiB"));
+        let size = file.metadata()?.len();
+        mcp::charge_input(size, true)?;
+        let text = io::read_to_string(file.take(size + 1))?;
+        if text.len() as u64 != size {
+            return Err(io::Error::other("MCP input changed during analysis."));
         }
-        return io::read_to_string(file);
+        return Ok(text);
     }
     let metadata = path.symlink_metadata()?;
     if !metadata.is_file() || metadata.len() > u32::MAX.into() {
@@ -901,6 +912,9 @@ fn visit_files(
     let mut entries = fs::read_dir(folder)?
         .map(|entry| {
             let entry = entry?;
+            if mcp::in_worker() {
+                mcp::charge_input(entry.path().as_os_str().len() as u64 + 64, false)?;
+            }
             let kind = entry.file_type()?;
             if kind.is_symlink()
                 || (cfg!(windows) && mcp::in_worker() && is_link(&entry.metadata()?))

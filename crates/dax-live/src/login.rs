@@ -118,7 +118,7 @@ impl std::error::Error for SignInError {}
 #[derive(Clone)]
 pub(super) struct SignIn {
     deadline: Instant,
-    cancellation: Cancellation,
+    pub(super) cancellation: Cancellation,
 }
 
 impl SignIn {

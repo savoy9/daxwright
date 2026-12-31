@@ -224,12 +224,10 @@ impl Execution<'_> {
         let login = login.filter(|_| key.compatible_timeout(remaining));
         let cached = login.and_then(|_| checkout(&mut cache.idle.lock().unwrap(), &key));
         if let Some(mut connection) = cached {
-            self.target
-                .verify_item(&mut connection.query)
-                .map_err(|e| failure("XMLA catalog", e))?;
+            connection.query = self.target.verified(connection.query, &sign_in)?;
             return Ok((connection, Some(key)));
         }
-        let mut connection = Connection::service(
+        let connection = Connection::service(
             workspace,
             model,
             AccessToken::new(&key.token),
@@ -242,9 +240,7 @@ impl Execution<'_> {
                 failure("XMLA connection", e)
             }
         })?;
-        self.target
-            .verify_item(&mut connection)
-            .map_err(|e| failure("XMLA catalog", e))?;
+        let connection = self.target.verified(connection, &sign_in)?;
         Ok((
             Sessions::new(connection, login.is_some()),
             login.map(|_| key),

@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 #[derive(Default, Deserialize, JsonSchema)]
@@ -135,15 +135,29 @@ fn analyse(
     })
 }
 
-// This process only runs one analysis. Its shared CLI readers must not follow links.
-static WORKER: OnceLock<()> = OnceLock::new();
+// Each worker runs one analysis, including both versions and all suite files.
+static WORKER: OnceLock<Mutex<Option<u64>>> = OnceLock::new();
+const INPUT_LIMIT: &str =
+    "MCP impact exceeds 16 MiB per text input or 64 MiB combined. Narrow the scan or use the CLI.";
 
 pub(crate) fn in_worker() -> bool {
     WORKER.get().is_some()
 }
 
+pub(crate) fn charge_input(size: u64, text: bool) -> std::io::Result<()> {
+    let Some(budget) = WORKER.get() else {
+        return Ok(());
+    };
+    let mut left = budget.lock().unwrap();
+    *left = left
+        .filter(|_| !text || size <= super::MAX_COLLECTED as u64)
+        .and_then(|remaining| remaining.checked_sub(size));
+    left.map(|_| ())
+        .ok_or_else(|| std::io::Error::other(INPUT_LIMIT))
+}
+
 pub(crate) fn worker() -> ExitCode {
-    WORKER.set(()).unwrap();
+    WORKER.set(Mutex::new(Some(64 * 1024 * 1024))).unwrap();
     let Ok((args, root, full)) = serde_json::from_reader::<
         _,
         (Vec<String>, Option<std::path::PathBuf>, bool),
@@ -159,7 +173,12 @@ pub(crate) fn worker() -> ExitCode {
         crate::require_query_path(&file)?;
         Ok(file)
     });
+    // Suite indexing normally turns an unreadable query into a gap. An
+    // exhausted input budget instead refuses the whole analysis.
     let reply = match report {
+        _ if WORKER.get().unwrap().lock().unwrap().is_none() => {
+            command((refused(INPUT_LIMIT.into()), true)).0
+        }
         Ok(report) => McpResult::Impact(Box::new(report)),
         Err(reason) => command((refused(reason), true)).0,
     };
@@ -182,7 +201,9 @@ pub(super) fn reduce(report: &mut ImpactReport) -> bool {
             [0, 0, 0],
             |[callers, tests, gaps], side| {
                 [
-                    callers.max(side.dependents.len()),
+                    callers
+                        .max(side.dependents.len())
+                        .max(side.sizes.as_ref().map_or(0, |s| s.objects.len())),
                     tests.max(side.suggested_tests.len()),
                     gaps.max(side.not_analysed.len()),
                 ]
@@ -211,6 +232,12 @@ pub(super) fn reduce(report: &mut ImpactReport) -> bool {
             for (name, side) in std::iter::once(("current", &mut report.current))
                 .chain(report.before.as_mut().map(|s| ("before", s)))
             {
+                if let Some(sizes) = &mut side.sizes
+                    && sizes.objects.len() == longest
+                {
+                    trim(&mut sizes.objects, format!("/{name}/sizes/objects"), totals);
+                    break;
+                }
                 if side.dependents.len() == longest {
                     side.dependents.sort_by_key(|item| !item.direct);
                     trim(&mut side.dependents, format!("/{name}/dependents"), totals);

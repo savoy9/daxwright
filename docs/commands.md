@@ -783,8 +783,33 @@ ignores, but inline DAX and incomplete runs don't report stale entries.
 `diagnostics[].code`
 is the rule name. The [same span and replacement contract](#check-dax)
 applies. Mechanical suggestions are checked by binding the edited DAX again.
-No files are rewritten. For changes that could affect results, compare with
-`equiv`; don't delete measures based on model usage, since reports aren't visible.
+
+### Apply lint fixes
+
+```powershell
+daxwright lint $model --fix
+daxwright lint $model --fix --rule unqualified-column --write
+daxwright lint $model --file src/queries --fix
+```
+
+`--fix` previews one batch of `edits` in JSON. Add `--write` to apply it.
+`written` says whether files changed. Diagnostics and exit codes describe
+the original files in preview and the remaining findings after writing.
+With `--fix`, `--rule` limits edits instead of printing the definition.
+Use TMDL or `.dax` files, not inline DAX, BIM or VPAX.
+
+Only checked column and measure qualifications, unused variables and
+configured comment removals can change. A `lint-ignore` comment protects
+the whole expression or query file from fixes. A deleted variable absorbs
+edits inside it. If all variables in a top-level model expression are unused,
+a second run can remove the last `VAR` and `RETURN` together. Review the
+last declaration in a `DEFINE` section or nested scope manually. `skipped`
+explains deferred edits and expressions or queries whose fixes didn't verify.
+An existing error in untouched DAX doesn't block other fixes. Conflicting
+spans, a failed reload, changed owners or stale files stop the whole write.
+Patterns and changes that could affect
+results stay advisory: compare with `equiv`. Don't delete measures based
+on model usage, since reports aren't visible.
 
 ### Write a pattern
 
@@ -925,6 +950,8 @@ daxwright impact $model --against .\previous\definition
 daxwright impact $model --against .\previous\definition --queries .\app --against-queries .\previous\app
 daxwright impact $model --git HEAD --queries .\app --suite .\tests.json
 daxwright impact $model --git HEAD --queries .\app --suite .\tests.json --format summary
+daxwright impact $model 'Dispatch[Units]' --stats current.vpax --reports .\Sales.Report
+daxwright impact current.vpax --against previous.vpax --max-growth-bytes 1048576
 ```
 
 **For a pull request**, use `--format summary` for Markdown instead of the
@@ -956,8 +983,31 @@ property and its half-open UTF-8 byte span in the original file. For
 `kind: query`, the object name is the `.dax` file path. `--queries` searches
 each folder recursively for UTF-8 `.dax` files. It binds entire queries,
 including `DEFINE` and all result sets, without supplying values for
-`@parameters`. Power BI reports are never searched. Check `scope` and
+`@parameters`. Check `scope` and
 `queryFiles` before interpreting an empty list.
+
+**Report references.** Repeat `--reports` for each [PBIR](https://learn.microsoft.com/power-bi/developer/projects/projects-report#pbir-format)
+report folder or its `definition` folder. Only supplied files are searched,
+not PBIR-Legacy or the service. `reports` lists files read, field references
+by page and visual, and `notAnalysed` gaps (exit 1). Measures, columns and
+hierarchy levels match either model version, including removals. `target`
+names the field used; `affectedBy` identifies an indirect match through a
+level's source column, a table (including a field parameter) or a calculation item.
+Relationship and role matches indicate possible filter effects, not direct references.
+Report-level DAX measures are bound against the model. A matching name
+doesn't prove the report connects to this model. No reports are edited.
+
+**Column storage.** A VPAX model includes `sizes` for affected columns and
+tables. For TMDL or BIM, `--stats` supplies the current side's VPAX facts
+without replacing its definitions. Check `exportedAt`: names match without
+case, not by lineage. `bytes: null` means unknown. Table and model totals
+sum column `TotalSize`, excluding internal row numbers, not all engine memory.
+
+**CI limit.** With two VPAX files containing `Model.bim`, `--max-growth-bytes N`
+checks every column, table and the model even without definition changes.
+Exit 1 if any increase exceeds N (`growth.exceeded`) or sizes are incomplete
+(`growth.unknown`). Equality passes. Added objects start at zero; a rename
+is a removal and an addition. A missing statistic is never zero.
 
 The index covers measure values, KPIs, detail rows, dynamic format strings,
 calculated columns and tables, partition coverage, calculation items and
@@ -1012,7 +1062,7 @@ an unknown shape and `[]` for an absent result set. A deleted measure can
 break a query rather than simply remove a column. Impact does not compare
 values, types or app-side filter rewrites.
 
-`degraded` (exit 1) means some DAX, test input or output shape could not be analysed. Inspect
+`degraded` (exit 1) signals a failed growth check or incomplete analysis. Inspect
 each side's `notAnalysed` for locations and reasons. Known references in a
 partially bound body still count. An unreadable folder or incomplete TMDL
 refuses the analysis (exit 2); no missing match means "unaffected" in
@@ -1851,7 +1901,9 @@ appears, including templates and test inputs. Use `compareFile` for `profile`
 and `leftFile`/`rightFile` for whole-query `equiv`. Don't supply both text
 and a file for the same input. Individual query, fixture and test inputs
 are regular UTF-8 files up to 16 MiB. Selected test cases share a 16 MiB
-limit for expanded query files. `impact` uses CLI scan limits instead.
+limit for expanded query files. MCP `impact` allows 16 MiB per text file,
+Git blob or tree listing and 64 MiB total across both versions, including
+directory entries and BIM/VPAX files. Narrow larger scans or use the CLI.
 
 For a [Rayfin semantic model connector](https://github.com/microsoft/rayfin/blob/0979439a7a0806abd0ee48c2619b37f297ae1324/packages/guide/assets/docs/cli/connectors/index.md),
 call `run` with `{"target":{"rayfin":"sales"},"queryFile":"src/queries/total.dax"}`.

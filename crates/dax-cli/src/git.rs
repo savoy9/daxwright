@@ -29,6 +29,27 @@ pub(super) fn git(folder: &Path) -> Command {
 }
 
 fn output(folder: &Path, args: &[&str]) -> Result<String, String> {
+    if crate::mcp::in_worker() && args[0] == "ls-tree" {
+        let mut child = git(folder)
+            .args(args)
+            .stdout(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("git ls-tree: {e}"))?;
+        let mut tree = String::new();
+        let read = child
+            .stdout
+            .take()
+            .unwrap()
+            .take(crate::mcp::MAX_COLLECTED as u64 + 1)
+            .read_to_string(&mut tree);
+        let status = child.wait().map_err(|e| format!("git ls-tree: {e}"))?;
+        let size = read.map_err(|e| format!("git ls-tree: {e}"))?;
+        crate::mcp::charge_input(size as u64, true).map_err(|e| e.to_string())?;
+        if !status.success() {
+            return Err(format!("git ls-tree failed: {status}"));
+        }
+        return Ok(tree);
+    }
     let result = git(folder)
         .args(args)
         .output()
@@ -186,6 +207,7 @@ fn read_blob(input: &mut impl Write, output: &mut impl BufRead, oid: &str) -> io
         .strip_prefix(&format!("{oid} blob "))
         .and_then(|n| n.parse::<u32>().ok())
         .ok_or_else(|| io::Error::other("Expected a locally available blob under 4 GiB."))?;
+    crate::mcp::charge_input(u64::from(size), true)?;
     let mut text = String::new();
     output.take(u64::from(size)).read_to_string(&mut text)?;
     let mut end = [0];

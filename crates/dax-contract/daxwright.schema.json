@@ -49,6 +49,16 @@
             "$ref": "#/$defs/Gap"
           }
         },
+        "sizes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sizes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "suggestedTests": {
           "type": "array",
           "items": {
@@ -1675,6 +1685,34 @@
       ],
       "unevaluatedProperties": false
     },
+    "Growth": {
+      "type": "object",
+      "properties": {
+        "exceeded": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Increase"
+          }
+        },
+        "limitBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Object"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "limitBytes",
+        "exceeded",
+        "unknown"
+      ]
+    },
     "HeaderChange": {
       "oneOf": [
         {
@@ -1790,6 +1828,16 @@
             "$ref": "#/$defs/Diagnostic"
           }
         },
+        "growth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Growth"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "queryFiles": {
           "type": "integer",
           "format": "uint",
@@ -1799,6 +1847,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/QueryOutput"
+          }
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReportSearch"
           }
         },
         "scope": {
@@ -1920,6 +1974,36 @@
         "current"
       ],
       "unevaluatedProperties": false
+    },
+    "Increase": {
+      "type": "object",
+      "properties": {
+        "beforeBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "currentBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "growthBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "object": {
+          "$ref": "#/$defs/Object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "object",
+        "beforeBytes",
+        "currentBytes",
+        "growthBytes"
+      ]
     },
     "InputFingerprint": {
       "anyOf": [
@@ -2767,6 +2851,26 @@
         "measure"
       ]
     },
+    "ObjectSize": {
+      "type": "object",
+      "properties": {
+        "bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "object": {
+          "$ref": "#/$defs/Object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "object"
+      ]
+    },
     "Owner": {
       "type": "object",
       "properties": {
@@ -3566,6 +3670,104 @@
       "additionalProperties": false,
       "required": [
         "dax"
+      ]
+    },
+    "ReportGap": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "reason"
+      ]
+    },
+    "ReportReference": {
+      "type": "object",
+      "properties": {
+        "affectedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "reportMeasure": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/Object"
+        },
+        "visual": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "target"
+      ]
+    },
+    "ReportSearch": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "notAnalysed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReportGap"
+          }
+        },
+        "path": {
+          "type": "string"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReportReference"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "files",
+        "references",
+        "notAnalysed"
       ]
     },
     "ResultSet": {
@@ -4415,6 +4617,27 @@
       "required": [
         "name",
         "columns"
+      ]
+    },
+    "Sizes": {
+      "type": "object",
+      "properties": {
+        "exportedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObjectSize"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "objects"
       ]
     },
     "Source": {

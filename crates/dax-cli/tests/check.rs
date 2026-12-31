@@ -66,6 +66,8 @@ fn single_file_models_use_expression_offsets_and_remain_read_only() {
         run(&["lint", path], 0);
         for args in [
             &["rename", path, "[Revenue]", "New", "--write"][..],
+            &["lint", path, "--fix"],
+            &["lint", path, "--fix", "--write"],
             &["generate", path, "--output", "stage", "--write"],
             &["library", "status", path],
         ] {

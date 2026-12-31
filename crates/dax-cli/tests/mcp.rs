@@ -99,6 +99,54 @@ fn impact_accepts_git_revision_syntax_but_not_options() {
 }
 
 #[test]
+fn impact_refuses_oversized_files_and_combined_scans() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let mib = 1024 * 1024;
+    std::fs::create_dir(root.join("queries")).unwrap();
+    std::fs::File::create(root.join("large.dax"))
+        .unwrap()
+        .set_len(16 * mib + 1)
+        .unwrap();
+    std::fs::write(
+        root.join("suite.json"),
+        r#"{"cases":[{"id":"large","input":{"queryFile":"large.dax"}}]}"#,
+    )
+    .unwrap();
+    for i in 0..4 {
+        std::fs::File::create(root.join(format!("queries/{i}.dax")))
+            .unwrap()
+            .set_len(16 * mib)
+            .unwrap();
+    }
+    let replies = session_with(
+        &[
+            "--offline",
+            "tests/impact/model",
+            "--root",
+            root.to_str().unwrap(),
+        ],
+        &[
+            call(
+                1,
+                "impact",
+                json!({"object":"[Total]","suites":["suite.json"]}),
+            ),
+            call(
+                2,
+                "impact",
+                json!({"object":"[Total]","queries":["queries"]}),
+            ),
+        ],
+    );
+    for reply in replies {
+        let body = &reply["result"]["structuredContent"];
+        assert_eq!(body["status"], "refused", "{reply}");
+        assert!(body["reason"].as_str().unwrap().contains("64 MiB"));
+    }
+}
+
+#[test]
 fn impact_shortens_large_evidence_without_losing_gaps() {
     let root = tempfile::tempdir().unwrap();
     let mut model = String::from("table T\n\tmeasure M = 1\n\tmeasure Gap = [Missing]\n");
