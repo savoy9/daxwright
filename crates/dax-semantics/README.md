@@ -72,7 +72,15 @@ the model's function list is complete.
 A suggestion is a spelling, not a safe automatic edit. Syntax diagnostics
 remain on `bindings.syntax.diagnostics()`.
 
-`Target::Unresolved` means insufficient evidence, **not** a diagnostic.
+Row scopes follow model and `DEFINE` function results through the same
+table expressions as inline DAX. A model walk caches inferred results per
+definition. Unnamed projections preserve model column targets; a model
+function's extensions bind to `Target::QueryColumn` at the call, not a
+node in the separately parsed definition. The binder does not substitute
+arguments. A name left unresolved by an open function result gets an
+`unchecked-column` warning, not a missing-name error.
+
+`Target::Unresolved` means insufficient evidence, not necessarily a diagnostic.
 For example `INFO.VIEW.COLUMNS()` has no known output schema here. In
 `ADDCOLUMNS` over that input, named additions are known but other names
 can still come from the input. Unknown iteration, external parameters,
@@ -103,9 +111,8 @@ It checks every diagnostic against the inventory, not just the total:
   missing-table and bare-name controls on the synthetic model.
 - `pbir-store` uses `KMeansClustering`, outside this catalog (warning only).
 
-Of 87,217 references, 1,426 are unresolved (previously 1,437). An explicit
-`OFFSET` relation supplies two column references inside `ORDERBY` and nine
-projected aliases downstream. An implicit relation still has an open shape.
+Of 87,217 references, 1,295 are unresolved. Inferring function results
+resolved 149 more references across `pql-directquery` and `pql-testing`.
 
 ## Checking
 

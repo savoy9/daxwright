@@ -18,6 +18,13 @@ impl Binder<'_> {
     ) -> Target {
         let model_function = code == "unknown-function" && model_namespace(name);
         let (code, severity, mut message) = match target {
+            Target::Unresolved if code == "unchecked-column" => (
+                code,
+                Severity::Warning,
+                format!(
+                    "Not checked: cannot determine whether the function result contains '{name}'."
+                ),
+            ),
             Target::Ambiguous => (
                 "ambiguous-name",
                 Severity::Error,
