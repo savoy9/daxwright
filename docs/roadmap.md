@@ -63,7 +63,7 @@ Two assumptions in the first draft were wrong:
 |---|---|
 | `dax-tmdl` | Read TMDL with source positions and recover from errors. The CLI uses those positions to edit DAX without rewriting the rest of the file. |
 | `dax-contract` | Rust types and [JSON Schema](../crates/dax-contract/daxwright.schema.json) shared by the CLI and MCP server. |
-| `dax-model` | Load tables, columns, measures, relationships, calculation groups and functions from TMDL. BIM is planned. |
+| `dax-model` | Load tables, columns, measures, relationships, calculation groups and functions from TMDL or BIM. Keep optional VPAX statistics with their extraction dates. |
 | [dax-live](../crates/dax-live/) | Read model metadata and run queries over XMLA. |
 | [dax-semantics](../crates/dax-semantics/) | Function catalog, name binding and checks for argument counts, types, row context and measure cycles. |
 | [dax-lint](../crates/dax-lint/) | Offline conventions, relationship rules and team-defined syntax patterns. |
@@ -237,7 +237,7 @@ Five experiments settled the questions in "What the experiments decided". See "S
 **Track B, model and binder**
 
 - `dax-tmdl`: port the lexer, syntax tree and expression code. Write error recovery ourselves, because DashCraft drops the whole file on some syntax errors.
-- `dax-model`, loading from TMDL and from live metadata. BIM follows.
+- `dax-model`, loading from TMDL, BIM, VPAX and live metadata.
 - A function catalog covering argument types, whether each function iterates, and how it changes filters
 - Binding of tables, columns, measures, variables, functions and columns created inside a query
 
@@ -245,7 +245,7 @@ Five experiments settled the questions in "What the experiments decided". See "S
 
 ### Phase 2: `check`
 
-Available offline on TMDL files or against live metadata without running the supplied DAX.
+Available offline on TMDL, [BIM and VPAX](commands.md#check-dax) or against live metadata without running the supplied DAX.
 For app queries, `schema` saves visible names and types, not TMDL.
 [`check --project --strict`](commands.md#check-a-dax-interact-project)
 checks each selected query against its configured schema and scalar defaults.

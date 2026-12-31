@@ -12,14 +12,15 @@ use std::{fs, io::Write, path::Path};
 
 pub fn offline(folder: &Path, input: Input<'_>) -> Result<CommandResult, String> {
     let model = load(folder)?;
-    Ok(config::load(folder, None, false, Rules::parse)?.lint(&model, input, folder))
+    let root = input_folder(folder);
+    Ok(config::load(root, None, false, Rules::parse)?.lint(&model, input, root))
 }
 
 pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
     let (folder, mut file, mut args) = match args {
         [path, rest @ ..] if !path.starts_with("--") => {
             let path = Path::new(path);
-            if path.is_dir() {
+            if path.is_dir() || crate::model_file::is_model(path) {
                 (Some(path), None, rest)
             } else {
                 (None, Some(path), rest)
@@ -61,8 +62,11 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
     {
         return Err(USAGE.into());
     }
-    let config_root = folder.or_else(|| file.map(input_folder)).ok_or(USAGE)?;
+    let config_root = input_folder(folder.or(file).ok_or(USAGE)?);
     if init {
+        if let Some(path) = folder {
+            crate::model_file::require_folder(path)?;
+        }
         let default = config_root.join(CONFIG);
         let path = config.unwrap_or(&default);
         fs::File::create_new(path)
@@ -92,7 +96,11 @@ pub fn command(args: &[String]) -> Result<Option<CommandResult>, String> {
             return Err("Lint parameters require query files.".into());
         }
         let mut stdin = String::new();
-        return Ok(Some(rules.lint(model, dax_input(dax, &mut stdin)?, dir)));
+        return Ok(Some(rules.lint(
+            model,
+            dax_input(dax, &mut stdin)?,
+            input_folder(dir),
+        )));
     }
     let path = file.or(folder).ok_or(USAGE)?;
     let files = query_files(path)?;

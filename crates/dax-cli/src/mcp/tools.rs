@@ -78,7 +78,7 @@ type Object = std::collections::BTreeMap<String, Value>;
 
 const TARGET: &str = "Supply target: {desktop: port} for an open local Desktop model on Windows, or {workspace: full powerbi:// XMLA URL from workspace settings, model: name} with az login. Ask the user for these details; discovery is not available.";
 const FOLDER: &str =
-    "Start daxwright mcp with the model's TMDL definition folder for offline tools or edits.";
+    "Start daxwright mcp with a TMDL folder, .bim or .vpax for offline tools. Edits require TMDL.";
 const PAIR: &str = r#"Supply left and right, or left:"[Measure]" with edits:true and no right."#;
 const CELL: &str = r#"{resultSet:0,row:{"T[K]":{kind:"integer",value:"1"}},column:"[M]"}"#;
 
@@ -578,7 +578,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
     }
     let lookup = tool(
         "lookup",
-        "Find TMDL definitions. Page with offset.",
+        "Find definitions. Page with offset.",
         schema::<Lookup>(),
         false,
     );
@@ -588,12 +588,12 @@ pub(super) fn list(mode: super::Mode) -> Value {
             check["properties"].as_object_mut().unwrap().remove(field);
         }
         return json!({"tools":[
-            tool("check","Check expression, query or whole TMDL model offline. strict:true rejects unknown functions; lint:true for conventions instead.",check,false),
+            tool("check","Check expression, query or model offline. strict:true rejects unknown functions with full definitions; lint:true for conventions instead.",check,false),
             lookup
         ]});
     }
     json!({"tools":[
-        tool("check","Check DAX or model without execution. Omit target for TMDL; strict:true rejects unknown functions when definitions are available; lint:true for rules. Parameter kinds: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers.",schema::<CheckArgs>(),true),
+        tool("check","Check DAX or model without execution. Omit target for offline; strict:true rejects unknown functions with full definitions; lint:true for rules. Parameter kinds: string, integer, currency (ten-thousandths), double, boolean, dateTime, blank. Quote numbers.",schema::<CheckArgs>(),true),
         lookup,
         tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
         tool("test",r#"Startup .json or {cases:[{id:"a",kind:"dev model",input:{query:"EVALUATE {@p}"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. Warm performance needs trace permission. For kind:"fixture" use duckdb, TMDL, optional import/directlake. First use installs via npm/Git."#,schema::<Call<Test>>(),true),
@@ -780,7 +780,7 @@ pub(super) fn call(
                     return Err("Parameters require check, not lint.".into());
                 }
                 if args.target.is_some() || args.timeout_ms.is_some() {
-                    return Err("Lint requires a TMDL folder. Omit target and timeoutMs.".into());
+                    return Err("Lint requires an offline model. Omit target and timeoutMs.".into());
                 }
                 return Ok((
                     crate::lint::offline(folder.ok_or(FOLDER)?, input).unwrap_or_else(refused),

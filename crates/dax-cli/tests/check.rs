@@ -4,6 +4,149 @@ use std::process::Command;
 const LAB: &str = "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition";
 
 #[test]
+fn single_file_models_use_expression_offsets_and_remain_read_only() {
+    use std::{fs, io::Write};
+    use zip::{ZipWriter, write::SimpleFileOptions};
+
+    let root = tempfile::tempdir().unwrap();
+    let bim = r#"{"model":{"tables":[{"name":"Sale","measures":[
+        {"name":"Revenue","expression":["VAR label = \"a\\b\"","RETURN [Gone]"]}
+    ]}]}}"#;
+    let metadata = r#"{"Tables":{"$values":[{"TableName":"Sale","Measures":[
+        {"MeasureName":"Revenue","MeasureExpression":"1"}]}]}}"#;
+    fs::write(root.path().join("one.BIM"), bim).unwrap();
+    for name in ["one.vpax", "partial.vpax"] {
+        let mut zip = ZipWriter::new(fs::File::create(root.path().join(name)).unwrap());
+        let options =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        zip.start_file("DaxModel.json", options).unwrap();
+        write!(zip, "\u{feff}{metadata}").unwrap();
+        if name == "one.vpax" {
+            zip.start_file("Model.bim", options).unwrap();
+            write!(zip, "\u{feff}{bim}").unwrap();
+        }
+        zip.finish().unwrap();
+    }
+    let run = |args: &[&str], code| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(root.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(code), "{args:?}: {out:?}");
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap()
+    };
+    for path in ["one.BIM", "one.vpax"] {
+        let check = run(&["check", path], 2);
+        let d = &check["diagnostics"][0];
+        assert_eq!(d["code"], "unknown-member", "{check}");
+        assert!(d.get("location").is_none());
+        let sarif = run(&["check", path, "--format", "sarif"], 2);
+        let finding = &sarif["runs"][0]["results"][0];
+        assert_eq!(finding["ruleId"], "unknown-member");
+        assert!(
+            finding["message"]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Sale[Revenue]")
+        );
+        assert!(finding.get("locations").is_none());
+        let span = &d["span"];
+        assert_eq!(
+            span["source"],
+            serde_json::json!({"kind":"model","table":"Sale","object":"Revenue","property":"measure.expression"})
+        );
+        let lookup = run(&["lookup", path, "--kind", "measure"], 0);
+        let text = lookup["objects"][0]["expression"].as_str().unwrap();
+        assert_eq!(
+            &text[span["start"].as_u64().unwrap() as usize..span["end"].as_u64().unwrap() as usize],
+            "[Gone]"
+        );
+        run(&["check", path, "--query", "EVALUATE { [Revenue] }"], 0);
+        run(&["lint", path], 0);
+        for args in [
+            &["rename", path, "[Revenue]", "New", "--write"][..],
+            &["generate", path, "--output", "stage", "--write"],
+            &["library", "status", path],
+        ] {
+            let result = run(args, 2);
+            assert!(
+                result["reason"].as_str().unwrap().contains("read-only"),
+                "{result}"
+            );
+        }
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(root.path())
+            .args(["format", path])
+            .output()
+            .unwrap();
+        assert!(
+            !out.status.success() && String::from_utf8_lossy(&out.stderr).contains("read-only")
+        );
+    }
+    for command in ["check", "lookup", "lint"] {
+        let result = run(&[command, "partial.vpax"], 1);
+        assert!(result["reason"].as_str().unwrap().contains("Model.bim"));
+    }
+    run(
+        &[
+            "check",
+            "partial.vpax",
+            "--expression",
+            "[Absent]",
+            "--strict",
+        ],
+        1,
+    );
+    run(&["impact", "partial.vpax", "[Revenue]"], 2);
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 3);
+    assert_eq!(
+        fs::read_to_string(root.path().join("one.BIM")).unwrap(),
+        bim
+    );
+}
+
+#[test]
+fn lint_matches_model_owners_and_keeps_partial_and_parse_warnings() {
+    use std::{fs, io::Write};
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("partial.vpax");
+    let mut zip = zip::ZipWriter::new(fs::File::create(&path).unwrap());
+    zip.start_file("DaxModel.json", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(
+        br#"{"Tables":[{"TableName":"T","Measures":[
+        {"MeasureName":"Ratio","MeasureExpression":"1/0"}]}]}"#,
+    )
+    .unwrap();
+    drop(zip.finish().unwrap());
+    let lint = |config: &str, args: &[&str]| {
+        fs::write(root.path().join("daxlint.yaml"), config).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(root.path())
+            .args(["lint", "partial.vpax"])
+            .args(args)
+            .output()
+            .unwrap();
+        let result: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert!(
+            result["reason"].as_str().unwrap().contains("Model.bim"),
+            "{result}"
+        );
+        result
+    };
+    let ignored = lint(
+        "rules: {divide: {ignore: [{object: {kind: measure, table: T, name: Ratio}}]}}",
+        &[],
+    );
+    assert_eq!(ignored["diagnostics"], serde_json::json!([]));
+    let errors = lint("rules: {divide: {severity: error}}", &[]);
+    assert_eq!(errors["status"], "refused");
+    let skipped = lint("rules: {}", &["--expression", "1 +"]);
+    assert!(skipped["reason"].as_str().unwrap().contains("parsed"));
+}
+
+#[test]
 fn model_readers_share_variants_without_editing_sources_or_suggesting_template_fixes() {
     use std::fs;
     let root = tempfile::tempdir().unwrap();

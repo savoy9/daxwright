@@ -31,4 +31,5 @@ rustc-ice-*.txt
 /crates/dax-debug/tests/trace/bin/
 /crates/dax-debug/tests/trace/obj/
 /fixtures/corpus/
+/fixtures/vpax-corpus/
 

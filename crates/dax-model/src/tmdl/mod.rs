@@ -7,7 +7,9 @@ use alloc::format;
 pub use dax_tmdl::Severity;
 use dax_tmdl::{Node, Operator, Span, split_path};
 
+mod bim;
 mod build;
+pub use bim::load_bim;
 mod preview;
 mod schema;
 use schema::{Decode, Kind};

@@ -6,6 +6,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 from itertools import groupby
 from pathlib import Path
 
@@ -39,3 +40,13 @@ for (repo, commit), group in groupby(models, key=lambda m: (m["repo"], m["commit
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(file, target)
             print(f"{model['id']}: {len(files)} files")
+
+# Fetch rather than redistribute the machine names in export metadata.
+vpax = here / "vpax-corpus"
+vpax.mkdir(exist_ok=True)
+commit = "c4608fc7f40ad445201f13b38e5036385fdd31ce"
+base = f"https://raw.githubusercontent.com/sql-bi/VertiPaq-Analyzer/{commit}/tests/Dax.Vpax.Tests/_data"
+for name in ("Contoso", "Vaccini"):
+    for ext in ("bim", "vpax"):
+        file = f"{name}.{ext}"
+        urllib.request.urlretrieve(f"{base}/{file}", vpax / file)

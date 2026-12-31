@@ -21,12 +21,12 @@ Check [row caps and MCP limits](docs/releases/v0.3.0.md#changes-for-callers).
 
 | Tool | What you can do | [CLI](docs/commands.md) / [MCP](#register-the-mcp-server) |
 |---|---|---|
-| [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in the model's text files (TMDL). | Both |
+| [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in TMDL, `.bim` or `.vpax`. | Both |
 | [`lsp`](docs/commands.md#use-the-language-server-in-an-editor) | Get offline diagnostics, definitions, references and hover in an editor. | Stdio, build from source |
 | [`impact`](docs/commands.md#trace-change-impact) | Find callers and tests to rerun, or compare models and `.dax` output names across folders or Git revisions offline. | CLI only |
 | [`rename`](docs/commands.md#rename-an-object) | Preview or apply a checked rename across TMDL and supplied `.dax` folders offline. | CLI only |
 | [`library`](docs/commands.md#share-private-functions) | Install or update shared DAX functions from a folder or Git, and compare installed versions and local edits across models. | CLI only |
-| [`check`](docs/commands.md#check-dax) | Check DAX against TMDL or live metadata, or app queries against a [saved schema](docs/commands.md#check-app-queries-without-signing-in), without executing the DAX. | Both |
+| [`check`](docs/commands.md#check-dax) | Check DAX against TMDL, a `.bim` or `.vpax` file, or live metadata, or check app queries against a [saved schema](docs/commands.md#check-app-queries-without-signing-in). No DAX runs. | Both |
 | [`schema`](docs/commands.md#check-app-queries-without-signing-in) | Save visible model names and types for offline checks, or detect changes. | CLI only |
 | [`lint`](docs/commands.md#lint-dax) | Flag risky DAX in models and app queries offline, using built-in rules or your team's YAML patterns. | CLI (including `.dax` files) and MCP `check` with `lint: true` |
 | [`format`](docs/commands.md#format-dax) | Format DAX inside TMDL models, `.dax` queries or individual expressions offline. Use `--check` to preview differences. | CLI only |

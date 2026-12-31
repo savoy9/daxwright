@@ -8,7 +8,7 @@ replace the sample port or workspace and model with your own target.
 **[Upgrading](../README.md#upgrade-from-020-or-01x)?** Update the
 executable path in `.mcp.json` and [check limits and JSON readers](releases/v0.3.0.md#changes-for-callers).
 For offline use, start the server with
-`daxwright mcp --offline <TMDL folder>` or `daxwright mcp --offline schema.json`.
+`daxwright mcp --offline <TMDL folder|model.bim|model.vpax>` or `daxwright mcp --offline schema.json`.
 Allowing only `check` and `lookup`
 in your client no longer prevents `check` from reading live metadata.
 
@@ -55,6 +55,24 @@ Close the sample without saving when you're done.
 
 ## Check DAX
 
+**Single-file models.** `daxwright check Sales.vpax --expression '[Revenue]'`
+checks against the embedded `Model.bim`. You can also pass a UTF-8 `.bim`
+directly. Both work with `check`, `lookup`, `lint`, `impact` (including
+`--against`) and offline MCP. Use TMDL for edits, staging and `--git`.
+Findings identify the object and property. Byte offsets refer to decoded
+DAX (array lines joined with LF), not the JSON or ZIP file.
+
+Without `Model.bim`, VPAX supplies only exported names and expressions.
+Checks and lookups report `degraded` at best; impact needs the definition.
+Storage statistics are optional and can be stale. Missing counts are
+unknown, not zero. Older exports can write zero unmatched keys even
+without scanning the relationship. Daxwright treats that zero as unknown
+unless the export shows that statistics were enabled and the endpoints
+qualified for a scan. Engine-only row numbers are not model columns.
+Keep exports private. Files are limited to 64 MiB;
+VPAX also allows at most 16 standard package entries and 64 MiB unpacked.
+
+**TMDL.**
 Point at the `definition` folder, not a whole repository. The command reads UTF-8 `.tmdl` files recursively, including hidden model objects, and refuses links within the folder.
 
 ```powershell
@@ -1788,7 +1806,7 @@ and evidence rules](../crates/dax-profile/#profile-over-mcp).
 Follow the [README setup and access precautions](../README.md#register-the-mcp-server)
 for Copilot CLI, including live-only and offline-only use. Other stdio
 clients launch `daxwright mcp [folder]` (MCP 2025-11-25 or 2025-06-18).
-`daxwright mcp --offline <TMDL folder>` exposes only folder `check` and
+`daxwright mcp --offline <TMDL folder|model.bim|model.vpax>` exposes only model `check` and
 `lookup` and rejects live calls. `daxwright mcp --offline schema.json`
 exposes only `check` with required `query` text and optional `parameters`
 against the [saved schema](#check-app-queries-without-signing-in).

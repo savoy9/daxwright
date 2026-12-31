@@ -28,7 +28,22 @@ impl Ignore {
                         .strip_prefix(folder)
                         .is_ok_and(|p| p == file)
             }
-            Self::Object { object } => d.location.as_ref().is_some_and(|l| &l.object == object),
+            Self::Object { object } => match (&d.location, &d.span.source) {
+                (Some(l), _) => &l.object == object,
+                (
+                    None,
+                    Source::Model {
+                        table,
+                        object: name,
+                        property,
+                    },
+                ) => {
+                    object.table == *table
+                        && object.name == *name
+                        && property.split('.').next() == Some(object.kind.as_str())
+                }
+                _ => false,
+            },
         }
     }
 

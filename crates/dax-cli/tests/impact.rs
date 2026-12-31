@@ -7,6 +7,32 @@ const SUITE: &str = "tests/impact/suite.json";
 const PARTIAL: &str = "tests/impact/partial.json";
 
 #[test]
+fn bim_relationship_evidence_identifies_the_endpoint_without_file_offsets() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("example.bim");
+    fs::write(
+        &path,
+        r#"{"model":{"tables":[
+            {"name":"Orders","columns":[{"name":"Key"}]},
+            {"name":"Product","columns":[{"name":"Key"}]}
+        ],"relationships":[{"name":"Link","fromTable":"Orders","fromColumn":"Key",
+                            "toTable":"Product","toColumn":"Key"}]}}"#,
+    )
+    .unwrap();
+    let report = run(&[path.to_str().unwrap(), "Orders[Key]"], 0);
+    let reference = &find(&report.current, "Link").references[0];
+    assert_eq!(reference.via, Evidence::Endpoint);
+    assert_eq!(
+        reference.span.source,
+        Source::Model {
+            table: None,
+            object: "Link".into(),
+            property: "relationship.fromColumn".into(),
+        }
+    );
+}
+
+#[test]
 fn suggests_cases_by_suite_including_filters_and_external_queries() {
     let report = run(&[MODEL, "[Total]", "--suite", SUITE, "--suite", PARTIAL], 1);
     assert_eq!(report.test_suites, 2);

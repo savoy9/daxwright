@@ -119,6 +119,12 @@ fn check_bodies<
     coverage: Coverage,
     bodies: impl FnOnce() -> I,
 ) -> CommandResult {
+    let partial = load.model.partial_reason();
+    let coverage = if partial.is_some() {
+        Coverage::Visible
+    } else {
+        coverage
+    };
     let mut report = Report {
         diagnostics: load_diagnostics(load),
         coverage,
@@ -176,7 +182,15 @@ fn check_bodies<
     {
         Outcome::Refused {
             engine: None,
-            reason: "DAX check found errors.".into(),
+            reason: partial.map_or_else(
+                || "DAX check found errors.".into(),
+                |reason| format!("DAX check found errors. {reason}"),
+            ),
+        }
+    } else if let Some(reason) = partial {
+        Outcome::Degraded {
+            engine: None,
+            reason: reason.into(),
         }
     } else if report.incomplete {
         Outcome::Degraded {

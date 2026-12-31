@@ -198,18 +198,27 @@ impl Run<'_> {
             self.suppress(scope);
         }
         diagnostics.extend(self.diagnostics);
+        let errors = diagnostics.iter().any(|d| d.severity == Severity::Error);
+        let reason = [
+            errors.then_some("Lint found errors."),
+            self.model.partial_reason(),
+            self.incomplete.then_some("Some DAX could not be parsed or fingerprinted. Run check for validity diagnostics."),
+        ].into_iter().flatten().collect::<Vec<_>>().join(" ");
         let outcome = if load.has_errors() {
             Outcome::Refused {
                 engine: None,
                 reason: "Cannot lint an incomplete model.".into(),
             }
-        } else if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        } else if errors {
             Outcome::Refused {
                 engine: None,
-                reason: "Lint found errors.".into(),
+                reason,
             }
-        } else if self.incomplete {
-            Outcome::Degraded {engine: None, reason: "Some DAX could not be parsed or fingerprinted. Run check for validity diagnostics.".into()}
+        } else if !reason.is_empty() {
+            Outcome::Degraded {
+                engine: None,
+                reason,
+            }
         } else {
             Outcome::Ok { engine: None }
         };
