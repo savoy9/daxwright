@@ -53,6 +53,7 @@ struct Collector<'a> {
     handles: HashMap<Option<(String, String)>, Handles>,
     overrides: HashSet<String>,
     query_functions: HashSet<String>,
+    query_tables: HashSet<String>,
     active: HashSet<String>,
     definitions: HashMap<Dependency, Stability>,
     visited: usize,
@@ -98,6 +99,7 @@ pub(super) fn collect(model: &Model, q: &Body<'_>, out: &mut Analysis) -> Result
         handles: HashMap::new(),
         overrides: HashSet::new(),
         query_functions: HashSet::new(),
+        query_tables: HashSet::new(),
         active: HashSet::new(),
         definitions: HashMap::new(),
         visited: 0,
@@ -106,14 +108,25 @@ pub(super) fn collect(model: &Model, q: &Body<'_>, out: &mut Analysis) -> Result
         if q.kind(id) == N::MeasureDefinition {
             let (_, name, _) = declaration(q, id)?;
             ctx.overrides.insert(name.to_lowercase());
-        } else if q.kind(id) == N::FunctionDefinition
-            && let Some(name) = q
-                .bindings
-                .syntax
-                .declaration(id)
-                .and_then(|d| d.name.node())
+        } else if matches!(
+            q.kind(id),
+            N::FunctionDefinition | N::TableDefinition | N::QueryVariableDefinition
+        ) && let Some(decl) = q.bindings.syntax.declaration(id)
         {
-            ctx.query_functions.insert(q.raw(name).to_lowercase());
+            let name = if let Some(n) = decl.name.node() {
+                q.name(n)
+            } else if let Some(t) = decl.name.token() {
+                q.bindings.syntax.tokens[t.index()]
+                    .value_text(q.text)
+                    .into_owned()
+            } else {
+                continue;
+            };
+            if q.kind(id) == N::FunctionDefinition {
+                ctx.query_functions.insert(name.to_lowercase());
+            } else {
+                ctx.query_tables.insert(name.to_lowercase());
+            }
         }
     }
     let target = out.visual.target;
@@ -539,14 +552,17 @@ impl Collector<'_> {
         let mut problem = None;
         match b.kind(id) {
             N::CallExpression => {
-                table = function
-                    .is_some_and(|f| !matches!(f.returns, Return::Scalar | Return::Unknown));
+                table = if udf {
+                    !scalar(self.model, b, id, row_context, 0)
+                } else {
+                    function.is_some_and(|f| !matches!(f.returns, Return::Scalar | Return::Unknown))
+                };
                 if !udf {
                     children = args.clone();
                 }
             }
             N::VariableExpression => {
-                table = !scalar(b, id, row_context, 0);
+                table = !scalar(self.model, b, id, row_context, 0);
                 for decl in tree.declarations(id) {
                     children.push(
                         tree.declaration(decl)
@@ -563,7 +579,7 @@ impl Collector<'_> {
             | N::ParenthesizedExpression
             | N::BinaryExpression
             | N::PrefixUnaryExpression => {
-                table = !scalar(b, id, row_context, 0);
+                table = !scalar(self.model, b, id, row_context, 0);
                 children.extend(b.children(id))
             }
             N::TableConstructorExpression | N::RowConstructorExpression => {
@@ -589,7 +605,7 @@ impl Collector<'_> {
                             .declaration(*d)
                             .and_then(|d| d.initializer)
                             .ok_or_else(|| b.unknown(id, "Unknown variable definition."))?;
-                        table = !scalar(b, init, row_context, 0);
+                        table = !scalar(self.model, b, init, row_context, 0);
                     }
                     _ => problem = Some(b.unknown(id, "Cannot resolve this reference.")),
                 }
@@ -902,7 +918,7 @@ impl Collector<'_> {
                 || (filter
                     && (support::filter_table(b.call(child), keep_filter.is_some())
                         || matches!(b.target(child), Some(Target::Table(_)))));
-            let predicate = filter && scalar(b, child, true, 0);
+            let predicate = filter && scalar(self.model, b, child, true, 0);
             let iterator_body = matches!(
                 function.map(|f| f.iteration()),
                 Some(Iteration::Rows { expressions, .. }) if expressions.contains(&i)
@@ -1062,35 +1078,35 @@ fn simple_scalar(b: &Body<'_>, id: Id) -> bool {
     ) && (b.kind(id) != N::CallExpression || support::grouped_scalar(b.call(id)))
 }
 
-pub(super) fn scalar(b: &Body<'_>, id: Id, row_context: bool, depth: usize) -> bool {
+pub(super) fn scalar(model: &Model, b: &Body<'_>, id: Id, row_context: bool, depth: usize) -> bool {
     if depth > 32 {
         return false;
     }
     let tree = &b.bindings.syntax;
     match b.kind(id) {
-        N::CallExpression => {
-            matches!(
-                b.target(id),
-                Some(Target::Function(_) | Target::QueryFunction(_))
-            ) || lookup(b.call(id)).is_some_and(|f| f.returns == Return::Scalar)
-        }
+        N::CallExpression => match b.target(id) {
+            Some(Target::Function(_) | Target::QueryFunction(_)) => {
+                function::scalar_call(model, b, id, row_context, depth + 1)
+            }
+            _ => lookup(b.call(id)).is_some_and(|f| f.returns == Return::Scalar),
+        },
         N::BinaryExpression
         | N::PrefixUnaryExpression
         | N::MembershipExpression
         | N::LiteralExpression => true,
         N::ParenthesizedExpression => tree
             .expression(id)
-            .is_some_and(|e| scalar(b, e, row_context, depth + 1)),
+            .is_some_and(|e| scalar(model, b, e, row_context, depth + 1)),
         N::VariableExpression => tree
             .return_expression(id)
-            .is_some_and(|e| scalar(b, e, row_context, depth + 1)),
+            .is_some_and(|e| scalar(model, b, e, row_context, depth + 1)),
         _ => match b.target(id) {
             Some(Target::Measure(_) | Target::QueryMeasure(_) | Target::Parameter(_)) => true,
             Some(Target::Column { .. } | Target::QueryColumn(_)) => row_context,
             Some(Target::Variable(d)) => tree
                 .declaration(*d)
                 .and_then(|d| d.initializer)
-                .is_some_and(|e| scalar(b, e, row_context, depth + 1)),
+                .is_some_and(|e| scalar(model, b, e, row_context, depth + 1)),
             _ => false,
         },
     }

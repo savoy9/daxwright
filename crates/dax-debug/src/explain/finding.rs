@@ -19,6 +19,36 @@ struct Step {
     sample: Option<(Slot, String, Answer)>,
 }
 
+fn binding_path(node: &ProbeNode, op: &Operation) -> Option<Vec<NodeId>> {
+    let (Operation::Variable(id) | Operation::Argument(id)) = op else {
+        return None;
+    };
+    let mut path = node.path.clone();
+    *path.last_mut()? = id.clone();
+    Some(path)
+}
+
+// An initializer can precede the selected subtree, and a bound argument
+// follows the body. Follow only links in the same call occurrence.
+pub(super) fn dependencies(a: &Analysis, selected: usize) -> HashSet<usize> {
+    let mut needed = HashSet::new();
+    let mut pending = vec![selected];
+    while let Some(root) = pending.pop() {
+        for (i, node) in a.nodes.iter().enumerate().skip(root) {
+            if i != root && node.parent.is_none_or(|p| p < root) {
+                break;
+            }
+            if needed.insert(i)
+                && let Some(path) = binding_path(node, &a.operations[i])
+                && let Ok(at) = a.occurrence(&path)
+            {
+                pending.push(at);
+            }
+        }
+    }
+    needed
+}
+
 impl Step {
     fn value(&self) -> Option<&Answer> {
         self.sample.as_ref().map(|(_, _, v)| v)
@@ -33,22 +63,15 @@ impl Step {
 
     // Declaration order isn't data flow. Resolve a use only within the
     // same measure occurrence, even if a sibling has identical source.
-    fn forwarded(&self, steps: &[Step], at: usize) -> Option<usize> {
+    fn forwarded(&self, steps: &[Step]) -> Option<usize> {
         match (&self.op, self.children.as_slice()) {
             (Operation::Syntax(N::ParenthesizedExpression), [body])
             | (Operation::Function, [body, ..])
             | (Operation::Syntax(N::VariableExpression), [.., body]) => Some(*body),
-            (Operation::Argument(id), _) => (at + 1..steps.len()).find(|&i| {
-                let path = &steps[i].node.path;
-                path.last() == Some(id)
-                    && path[..path.len() - 1] == self.node.path[..self.node.path.len() - 1]
-            }),
-            (Operation::Variable(id), _) => (0..at).rev().find(|&i| {
-                let path = &steps[i].node.path;
-                path.last() == Some(id)
-                    && path[..path.len() - 1] == self.node.path[..self.node.path.len() - 1]
-            }),
-            _ => None,
+            _ => {
+                let path = binding_path(&self.node, &self.op)?;
+                steps.iter().position(|s| s.node.path == path)
+            }
         }
     }
 
@@ -102,9 +125,9 @@ impl Tree {
             }
             tree.fallback.push(stop);
         }
-        if steps[0].sample.is_none() {
+        if steps[tree.focus].sample.is_none() {
             return Err(Box::new(
-                steps[0].gap("No checked value at the selected root."),
+                steps[tree.focus].gap("No checked value at the selected root."),
             ));
         }
         if tree.unclassified {

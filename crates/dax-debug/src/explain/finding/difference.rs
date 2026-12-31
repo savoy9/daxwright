@@ -286,7 +286,7 @@ fn iteration(parent: &Step, row: usize, child: &Step) -> Option<(usize, Value)> 
 
 fn forward(steps: &[Step], at: usize, finding: &mut Finding, side: usize) -> usize {
     let step = &steps[at];
-    if let Some(next) = step.forwarded(steps, at) {
+    if let Some(next) = step.forwarded(steps) {
         if let Some(rows) = &mut finding.iteration {
             let row = rows[side];
             if let Some((_, value)) = iteration(step, row, step)

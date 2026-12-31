@@ -41,12 +41,12 @@ fn missing_match(model: &Model, step: &Step) -> bool {
     replay::index(data, &key).is_ok_and(|i| data.rows.iter().all(|r| r[i] != Value::Blank))
 }
 
-pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
-    if !blank(&steps[0]) {
+pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding, root: usize) -> usize {
+    if !blank(&steps[root]) {
         f.kind = FindingKind::NotBlank;
-        return 0;
+        return root;
     }
-    let mut at = 0;
+    let mut at = root;
     let mut inherited = None;
     loop {
         let s = &steps[at];
@@ -148,7 +148,7 @@ pub(super) fn locate(model: &Model, steps: &[Step], f: &mut Finding) -> usize {
             (Operation::ColumnCall(name, ..), _) if support::column(name).blank.is_some() => {
                 return at;
             }
-            _ => s.forwarded(steps, at),
+            _ => s.forwarded(steps),
         };
         if let Some(i) = next
             && blank(&steps[i])
@@ -191,19 +191,23 @@ pub fn why_blank_at<'a>(
         let mut subject = execute::setup(live, query, cell, folder)?;
         let model = subject.model;
         let base = session.baseline(query, &subject.edits)?;
-        let mut tree = Explanation::default();
+        let mut tree = Explanation {
+            with_dependencies: true,
+            ..Default::default()
+        };
         session.observe(&mut tree, &mut subject, cell, path, Some(&base))?;
         let a = &subject.analysis;
         let start = tree.start;
+        let root = tree.focus;
         let tree = Tree::new(a, tree)?;
-        if !matches!(tree.steps[0].value(), Some(Answer::Scalar(_))) {
+        if !matches!(tree.steps[root].value(), Some(Answer::Scalar(_))) {
             return Err(error(
                 "probe-context",
                 "Select a scalar occurrence to trace a blank.",
             ));
         }
         let mut report = Report::new(Some(cell.clone()), 1, FindingKind::Blank);
-        let at = locate(model, &tree.steps, &mut report.finding);
+        let at = locate(model, &tree.steps, &mut report.finding, root);
         let step = &tree.steps[at];
         if matches!(
             report.finding.cause,

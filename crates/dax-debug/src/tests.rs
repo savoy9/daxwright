@@ -234,6 +234,73 @@ fn function_steps_keep_their_source_and_each_calls_bindings() {
 }
 
 #[test]
+fn functions_do_not_coerce_singleton_tables_to_scalars() {
+    for hint in ["", ":VAL", ":EXPR", ":ANYVAL"] {
+        let q = format!(
+            r#"DEFINE FUNCTION Lab.Size = (t{hint}) => COUNTROWS(t)
+            EVALUATE ROW("v",Lab.Size({{7}}))"#
+        );
+        let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+        assert!(a.nodes[0].refusal.is_none());
+        assert_eq!(
+            node(&a, "t").refusal.as_ref().unwrap().code,
+            "probe-function"
+        );
+    }
+    for body in ["() => {7}", "() => VALUES(Dispatch[Rate])"] {
+        let q = format!(
+            r#"DEFINE FUNCTION Lab.ValuesOf = {body}
+            EVALUATE ROW("v",COUNTROWS(VAR t = Lab.ValuesOf() RETURN t))"#
+        );
+        let a = analyze(&fixture(), &q, &cell(0)).unwrap();
+        for text in ["VAR t = Lab.ValuesOf() RETURN t", "Lab.ValuesOf()", "t"] {
+            assert!(node(&a, text).refusal.is_some(), "{text}");
+        }
+    }
+}
+
+#[test]
+fn copied_function_bodies_reject_query_shadowing_and_isolate_syntax_errors() {
+    let mut model = fixture();
+    for (name, body) in [
+        ("Lab.Size", "() => COUNTROWS(Dispatch)"),
+        ("Lab.Wrap", "() => Lab.Size()*0"),
+        ("Lab.Invalid", "() => 2+"),
+    ] {
+        model.functions.push(dax_model::Function {
+            name: name.into(),
+            expression: Some(body.into()),
+            ..Default::default()
+        });
+    }
+    for definition in [
+        "VAR Dispatch = {7}",
+        "TABLE 'Dispatch' = {7}",
+        "FUNCTION Lab /* gap */ . Size = () => 1",
+    ] {
+        let q = format!(r#"DEFINE {definition} EVALUATE ROW("v",Lab.Wrap()+9)"#);
+        let a = analyze(&model, &q, &cell(0)).unwrap();
+        assert_eq!(
+            node(&a, "COUNTROWS(Dispatch)")
+                .refusal
+                .as_ref()
+                .unwrap()
+                .code,
+            "probe-function",
+            "{q}"
+        );
+        assert!(a.plan(&node(&a, "9").path).is_ok());
+    }
+    let a = analyze(&model, &card("Lab.Invalid()+9"), &cell(0)).unwrap();
+    assert_eq!(
+        node(&a, "Lab.Invalid()").refusal.as_ref().unwrap().code,
+        "probe-syntax"
+    );
+    assert_eq!(node(&a, "9").parent, Some(0));
+    assert!(a.plan(&node(&a, "9").path).is_ok());
+}
+
+#[test]
 fn unproved_function_steps_do_not_leak_values() {
     for (body, argument, code) in [
         ("(x : SCALAR VAL) => x*0", "RAND()", "probe-volatile"),

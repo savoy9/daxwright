@@ -91,6 +91,13 @@ impl Body<'_> {
         &self.text[self.range(id)]
     }
     fn name(&self, id: Id) -> String {
+        if self.kind(id) == N::DottedName {
+            return self
+                .children(id)
+                .map(|n| self.name(n))
+                .collect::<Vec<_>>()
+                .join(".");
+        }
         self.bindings
             .syntax
             .children(id)

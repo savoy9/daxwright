@@ -153,7 +153,7 @@ fn empty_iterator_needs_a_verified_blank_rule() {
             ),
         ));
         let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
-        blank::locate(&fixture(), &tree.steps, &mut f);
+        blank::locate(&fixture(), &tree.steps, &mut f, 0);
         assert_eq!(f.cause, Some(BlankCause::NoRows));
         assert!(f.gap.is_none());
     }
@@ -163,7 +163,7 @@ fn empty_iterator_needs_a_verified_blank_rule() {
 fn only_follow_verified_blank_propagation() {
     let diagnose = |tree: Tree| {
         let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
-        let at = blank::locate(&fixture(), &tree.steps, &mut f);
+        let at = blank::locate(&fixture(), &tree.steps, &mut f, 0);
         (tree.steps[at].node.expression.clone(), f)
     };
     let (step, f) = diagnose(observed(
@@ -300,12 +300,12 @@ fn default_relationship_does_not_prove_a_missing_match_when_another_key_can_appl
         ),
     ));
     let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
-    blank::locate(&model, &tree.steps, &mut f);
+    blank::locate(&model, &tree.steps, &mut f, 0);
     assert_ne!(f.cause, Some(BlankCause::MissingMatch));
     assert!(f.gap.is_some());
     model.relationships.pop();
     let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
-    blank::locate(&model, &tree.steps, &mut f);
+    blank::locate(&model, &tree.steps, &mut f, 0);
     assert_eq!(f.cause, Some(BlankCause::MissingMatch));
     assert!(f.gap.is_none());
 }
@@ -335,7 +335,7 @@ fn blank_iterator_leaf_calls_need_independent_evidence() {
         ),
     ));
     let mut f = Report::new(Some(cell(0)), 1, FindingKind::Blank).finding;
-    blank::locate(&fixture(), &tree.steps, &mut f);
+    blank::locate(&fixture(), &tree.steps, &mut f, 0);
     assert_eq!(f.cause, Some(BlankCause::BlankOperand));
     assert!(f.gap.is_some());
 }

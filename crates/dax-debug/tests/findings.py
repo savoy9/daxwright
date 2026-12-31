@@ -123,6 +123,20 @@ def verify_functions(run):
     data = run("why_blank", *args, path)
     assert data["status"] == "ok" and data["engine"]["finding"]["cause"] == "zeroDenominator"
 
+    query = '''DEFINE FUNCTION Lab.Inner = () => BLANK()
+        FUNCTION Lab.Outer = (x) => x
+        EVALUATE ROW("v",COALESCE(Lab.Outer(Lab.Inner()),42))'''
+    args = ["--query", query, "--cell", CELL, "--node"]
+    path = json.dumps(step(run("probe", *args, "list"), "x")["path"])
+    data = run("why_blank", *args, path)
+    assert data["status"] == "ok" and data["engine"]["finding"]["cause"] == "explicitBlank"
+    assert step(data, "BLANK()")["values"] == [{"kind": "blank"}]
+
+    query = 'DEFINE FUNCTION Lab.Size = (t) => COUNTROWS(t) EVALUATE ROW("v",Lab.Size({7}))'
+    data = run("explain", "--query", query, "--cell", CELL)
+    assert data["status"] == "degraded" and step(data, "t")["refusal"]["code"] == "probe-function"
+    assert step(data, "Lab.Size({7})")["values"] == [{"kind": "integer", "value": "1"}]
+
     left = '''DEFINE FUNCTION Lab.Prior = (dt : DATETIME VAL) =>
         VAR yr = YEAR(dt)
         VAR cutoff = DATE(yr,2,28)
