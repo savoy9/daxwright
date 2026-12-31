@@ -105,6 +105,21 @@ mod tests {
         for (name, measures) in [("Contoso", 5), ("Vaccini", 49)] {
             let bim = load(&root.join(format!("{name}.bim"))).unwrap();
             let vpax = load(&root.join(format!("{name}.vpax"))).unwrap();
+            let draft = dax_test::suite::shape(&vpax.model, "0.1", 7).unwrap();
+            assert_eq!(draft.outcome.exit_code(), 1);
+            assert_eq!(
+                draft.recipe.relationships.len(),
+                vpax.model.relationships.len()
+            );
+            assert_eq!(
+                draft
+                    .recipe
+                    .relationships
+                    .iter()
+                    .filter_map(|r| r.unmatched_keys)
+                    .collect::<Vec<_>>(),
+                [1]
+            );
             assert_eq!(
                 facts::extract(&bim.model).unwrap(),
                 facts::extract(&vpax.model).unwrap()
