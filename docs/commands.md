@@ -27,6 +27,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
 | [Find gaps in measure tests](#find-gaps-in-measure-tests) | `mutate` | No |
+| [Make a shape recipe from a VPAX](#make-a-shape-recipe) | `fixture generate` | No |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
 | [Compare two versions](#compare-a-rewrite) | `equiv` | Yes |
 | [Debug a visual cell](#explain-a-visual-cell) | `probe`, `explain`, `diverge`, `why_blank` | Yes |
@@ -1492,6 +1493,30 @@ For repeated performance measurements, use
 `daxwright fixture deploy recipe.json --workspace <workspace URL>` instead.
 This [kept Import model](../crates/dax-test/#kept-import-fixtures) stays
 until `fixture remove`. Query the returned model name with `--service`.
+
+### Make a shape recipe
+
+```powershell
+daxwright fixture generate model.vpax --scale 0.1 --seed 7 --write recipe.json
+```
+
+Omit `--write` to preview offline. The file must be new. Include `Model.bim`
+in the export. The CLI assigns names by position and copies no source text,
+including DAX, literals, M or annotations. Calculated columns become generated
+data; measures and tables without columns are omitted. Review counts and
+relationships before sharing: a distinctive shape can still identify a model.
+
+Exit 1 writes a **draft** if requested. Fill in null `rows`, `distinct`,
+`type` and `unmatchedKeys` before deployment. Choose a unique `name`, then
+use `fixture deploy` with the matching helper. Dates use consecutive days
+from 2000-01-01, or seconds for a linked range that would exceed year 9999.
+They don't reproduce the source calendar.
+
+The defaults don't capture skew or correlation. Editing
+[`stream` and `hotEvery`](../crates/dax-test/#shape-recipes) nearly matched
+filter selectivity in a known example. That doesn't predict storage queries
+or timings. [Compare against the source](roadmap.md#what-carried-over-to-a-shape-recipe)
+before choosing a rewrite.
 
 ## Find gaps in measure tests
 

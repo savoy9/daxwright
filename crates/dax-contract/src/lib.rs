@@ -10,6 +10,7 @@ pub mod impact;
 pub mod library;
 pub mod matching;
 pub mod profile;
+pub mod shape;
 mod value;
 pub use value::Value;
 mod tests;

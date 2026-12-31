@@ -9,6 +9,7 @@ use serde_json::json;
 #[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 enum Daxwright {
+    Shape(Box<dax_contract::shape::ShapeReport>),
     Search(Box<dax_contract::SearchReport>),
     Mutation(Box<dax_contract::MutationReport>),
     Generation(Box<dax_contract::GenerationReport>),
