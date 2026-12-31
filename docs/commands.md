@@ -551,6 +551,8 @@ are errors. Run `check` separately for validity.
 | `evaluateandlog` | warning | An `EVALUATEANDLOG` call |
 | `calculate-variable` | warning | The first argument of `CALCULATE` is a variable, already evaluated |
 | `filter-table` | info | A direct whole-table `FILTER` with a simple column comparison in a calculation filter argument. Skips `ALL`/`ALLSELECTED` and calculations that directly reference other tables, since expanded-table effects can be intentional |
+| `manual-time-intelligence` | info | Shifting a recognizable date by 30, 31, 90, 92, 365 or 366 days (including a constant passed to a model function), testing for leap years by hand, or shifting the year or month while rebuilding a date |
+| `sumx-values` | info | `SUMX(VALUES(Items[Color]), 1)` counts rows. Consider `COUNTROWS(VALUES(Items[Color]))`. This YAML pattern also matches `VALUES` of a table, where the rows need not be distinct |
 | `iferror`, `iserror` | warning | Calls to `IFERROR` or `ISERROR`, respectively |
 | `lookupvalue-filter` | warning | An active bidirectional or many-to-many relationship can filter the result table even though `LOOKUPVALUE` removes local filters. For calculated columns, requires a row on the filtering side. Skips searches on that row's relationship key |
 | `lookupvalue-directquery` | warning | `LOOKUPVALUE` in a calculated column or RLS filter on a known DirectQuery table, not a measure. [Microsoft documents this as unsupported](https://learn.microsoft.com/en-us/dax/lookupvalue-function-dax#remarks); accepting the model definition does not establish runtime support |
@@ -571,6 +573,23 @@ are errors. Run `check` separately for validity.
 | `repeated-query-measure` | info | A later file defines the same measure name and normalized expression. The finding names the first file; check local dependencies before moving it |
 | `multiple-evaluate` | off | A second `EVALUATE` in a query. Set to `warning` or `error` for clients expecting one result set |
 | `comments` | off | Set `all` or `todo` to warn on every DAX comment or only those containing `TODO` (case insensitive) |
+
+`manual-time-intelligence` can't tell whether every offset means a calendar
+period. It skips range bounds, whole weeks, calculated tables and arithmetic
+on numeric sequence columns. See SQLBI's [month](https://www.daxpatterns.com/month-related-calculations/),
+[week](https://www.daxpatterns.com/week-related-calculations/) and
+[custom calendar](https://www.daxpatterns.com/custom-time-related-calculations/)
+patterns. For **one date**, compare `TODAY() - 365` with `EDATE(TODAY(), -12)`.
+For **a period**, consider a time intelligence function. Shifting a set with
+`SAMEPERIODLASTYEAR` can extend it at month end. For a fixed-length trailing
+window, shift its end first, then build the window. Use `equiv` around
+February 28 and 29 and other month ends before changing results.
+
+On a synthetic Power BI model, `SUMX(VALUES(c), 1)`, `DISTINCTCOUNT(c)` and
+`COUNTROWS(VALUES(c))` all counted a stored blank and all returned BLANK
+with no rows. With two lookup keys and an unmatched fact key, they returned
+**3, 2 and 3** respectively. `DISTINCTCOUNT` missed the relationship's
+extra blank row. Neither rule offers an automatic edit.
 
 Power BI rejected `USERELATIONSHIP` on a synthetic model both when a role
 filtered the lookup table directly and when the filter reached it from the

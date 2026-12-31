@@ -25,7 +25,7 @@ impl Body<'_> {
         })
     }
 
-    fn result(&self, mut id: NodeId) -> Option<NodeId> {
+    pub(super) fn result(&self, mut id: NodeId) -> Option<NodeId> {
         let tree = &self.bindings.syntax;
         // Query variables can reference each other, including in invalid cycles.
         let mut seen = HashSet::new();
