@@ -40,7 +40,7 @@ mod parser;
 mod tree;
 
 pub use diagnostic::{Code, Diagnostic, Severity, Span};
-pub use expr::{Expression, split_path};
+pub use expr::{Expression, path_parts, split_path};
 pub use lexer::{Header, Line, LineEnding, Operator, Token, is_reference};
 pub use parser::{MAX_DEPTH, parse};
 pub use tree::{Block, Node, Position, Tree, Trivia, TriviaKind};

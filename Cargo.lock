@@ -396,6 +396,7 @@ dependencies = [
  "dax-core 0.5.0",
  "dax-editor",
  "dax-model",
+ "dax-tmdl",
 ]
 
 [[package]]

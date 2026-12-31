@@ -17,6 +17,7 @@ mod matching;
 mod mcp;
 mod profile;
 mod project;
+mod rename;
 mod schema;
 mod test;
 use live::{Check, Limits, Operation};
@@ -33,6 +34,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]...
+       daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
        daxwright match <file|->... [--against <file|->...] [--format json|text]
        daxwright run (--desktop <port> | --service <workspace URL> <model>) (--expression <DAX|-> | --query <DAX|-> | --file <query.dax>) [--parameters <JSON>] [--edits <TMDL folder>] [--max-rows <rows>] [--timeout-ms <ms>]
        daxwright test <suite.json> [--project] [--model <TMDL folder> [--edits <candidate>] | --model <recipe.json> | --edits <TMDL folder>] [--check | --record <new file> | --snapshot <file>] [--fixtures <file>] [--config <file>] [--target local|hosted|duckdb | --desktop <port> | --service <workspace URL> <model>] [--semantics import|directlake] [--case <id>]... [--format json|summary|junit] [--max-queries <count>] [--max-rows <rows>] [--timeout-ms <ms>] [--next <local test arguments> ...]
@@ -112,6 +114,9 @@ fn help(args: &[String]) -> bool {
         "impact" => println!(
             "\nOffline references to [Measure], Table[Column], a table, function or relationship. Use a kind: prefix for ambiguous names. Repeat --suite for suggested test cases. Repeat --queries for .dax folders. --git compares model and query files at the revision. With --against, follow each --queries with --against-queries to compare an older query folder, or omit it to compare the same queries against both models."
         ),
+        "rename" => println!(
+            "\nPreview an offline rename of [Measure], Table[Column], table:Name or function:Name. Supply the new name without quotes or brackets. --write applies the checked edits. Suites are searched, not edited."
+        ),
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
         "fixture" => println!("\n{FIXTURE}"),
@@ -160,6 +165,11 @@ fn main() -> ExitCode {
         && command == "impact"
     {
         return impact::command(rest);
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "rename"
+    {
+        return rename::command(rest);
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "match"
@@ -644,6 +654,23 @@ fn read_text(path: &Path) -> io::Result<String> {
         return Err(io::Error::other("Expected a regular file under 4 GiB"));
     }
     fs::read_to_string(path)
+}
+
+fn replace(path: &Path, original: &str, output: &str) -> io::Result<()> {
+    use io::Write;
+    let permissions = fs::metadata(path)?.permissions();
+    if permissions.readonly() {
+        return Err(io::Error::other("File is read-only."));
+    }
+    let mut temp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+    temp.write_all(output.as_bytes())?;
+    temp.as_file().set_permissions(permissions)?;
+    temp.as_file().sync_all()?;
+    if read_text(path)? != original {
+        return Err(io::Error::other("File changed during editing."));
+    }
+    temp.persist(path)?;
+    Ok(())
 }
 
 fn read_folder(

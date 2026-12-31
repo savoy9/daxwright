@@ -7,6 +7,34 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 #[schemars(extend("unevaluatedProperties" = false))]
+pub struct RenameReport {
+    #[serde(flatten)]
+    pub outcome: Outcome,
+    pub scope: String,
+    pub written: bool,
+    pub selected: Object,
+    pub new_name: String,
+    pub edits: Vec<RenameEdit>,
+    pub query_files: usize,
+    pub query_outputs: Vec<QueryOutput>,
+    pub test_suites: usize,
+    pub suggested_tests: Vec<SuggestedTest>,
+}
+
+/// Half-open UTF-8 byte offsets in the original file, including any BOM.
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenameEdit {
+    pub path: String,
+    pub start: usize,
+    pub end: usize,
+    pub original: String,
+    pub replacement: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+#[schemars(extend("unevaluatedProperties" = false))]
 pub struct ImpactReport {
     #[serde(flatten)]
     pub outcome: Outcome,
