@@ -7,6 +7,104 @@ const SUITE: &str = "tests/impact/suite.json";
 const PARTIAL: &str = "tests/impact/partial.json";
 
 #[test]
+fn pbir_traces_hierarchy_levels_table_fields_and_calculation_items() {
+    let root = tempfile::tempdir().unwrap();
+    let old = root.path().join("old");
+    let new = root.path().join("new");
+    let report = root.path().join("definition");
+    for folder in [&old, &new, &report] {
+        fs::create_dir(folder).unwrap();
+    }
+    let model = "table Sales\n\tcolumn K\n\t\tdataType: int64\n\tcolumn Other\n\t\tdataType: int64\n\thierarchy H\n\t\tlevel L\n\t\t\tcolumn: K\n\thierarchy Unused\n\t\tlevel L\n\t\t\tcolumn: Other\n\
+        table Param\n\tcolumn Label\n\t\tsourceColumn: [Value1]\n\tpartition Param = calculated\n\t\tsource = { (\"Label\", NAMEOF(Sales[K]), 0) }\n\
+        table Choices\n\tcalculationGroup\n\t\tprecedence: 1\n\t\tcalculationItem Double = SELECTEDMEASURE() * 2\n\tcolumn Mode\n\t\tdataType: string\n\t\tsourceColumn: Name\n";
+    fs::write(old.join("model.tmdl"), model).unwrap();
+    fs::write(
+        new.join("model.tmdl"),
+        model
+            .replace("\thierarchy H\n\t\tlevel L\n\t\t\tcolumn: K\n", "")
+            .replace("* 2", "* 3")
+            .replace("\"Label\"", "\"Title\""),
+    )
+    .unwrap();
+    let file = report.join("report.json");
+    fs::write(&file, r#"{"fields":[
+        {"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Hierarchy":"H"}},"Level":"L"}},
+        {"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Hierarchy":"Unused"}},"Level":"L"}},
+        {"Column":{"Expression":{"SourceRef":{"Entity":"Param"}},"Property":"Label"}},
+        {"Column":{"Expression":{"SourceRef":{"Entity":"Choices"}},"Property":"Mode"}}
+    ]}"#).unwrap();
+    let report = report.to_str().unwrap();
+    let old = old.to_str().unwrap();
+    let selected = run(&[old, "Sales[K]", "--reports", report], 0);
+    let hits = &selected.reports[0].references;
+    assert_eq!(hits.len(), 2, "{hits:?}");
+    for (field, cause) in [("H", "K"), ("Label", "Param")] {
+        assert!(
+            hits.iter().any(|h| h.target.name == field
+                && h.affected_by.as_ref().is_some_and(|o| o.name == cause))
+        );
+    }
+    let args = [new.to_str().unwrap(), "--against", old, "--reports", report];
+    let changed = run(&args, 0);
+    let hits = &changed.reports[0].references;
+    assert_eq!(hits.len(), 3, "{hits:?}");
+    for name in ["H", "Label", "Mode"] {
+        assert!(hits.iter().any(|h| h.target.name == name));
+    }
+    let summary = output(&[&args[..], &["--format", "summary"]].concat(), 0);
+    for name in [
+        "level `L`",
+        "table `Param`",
+        "calculationItem `'Choices'[Double]`",
+    ] {
+        assert!(summary.contains(name), "{summary}");
+    }
+    fs::write(&file, r#"{"HierarchyLevel":{"Expression":{"Hierarchy":{"Hierarchy":"Date","Expression":{"PropertyVariationSource":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Property":"K","Name":"Variation"}}}},"Level":"Year"}}"#).unwrap();
+    assert_eq!(
+        run(&[old, "Sales[K]", "--reports", report], 0).reports[0].references[0]
+            .target
+            .name,
+        "K"
+    );
+    fs::write(&file, r#"{"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"Sales"}},"Hierarchy":"H"}},"Level":"Missing"}}"#).unwrap();
+    assert!(
+        !run(&[old, "Sales[K]", "--reports", report], 1).reports[0]
+            .not_analysed
+            .is_empty()
+    );
+}
+
+#[test]
+fn report_measures_follow_table_function_and_generated_kpi_bindings() {
+    let root = tempfile::tempdir().unwrap();
+    let definition = root.path().join("definition");
+    fs::create_dir(&definition).unwrap();
+    fs::write(
+        definition.join("report.json"),
+        r#"{"Measure":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Combined"}}"#,
+    )
+    .unwrap();
+    fs::write(definition.join("reportExtensions.json"),r#"{"entities":[{"name":"Orders","measures":[{"name":"Combined","expression":"COUNTROWS(Products) + Pricing.Add(1) + [_Display Goal]"}]}]}"#).unwrap();
+    for object in ["table:Products", "function:Pricing.Add", "[Display]"] {
+        let result = run(
+            &[MODEL, object, "--reports", definition.to_str().unwrap()],
+            0,
+        );
+        let hits = &result.reports[0].references;
+        assert!(
+            hits.iter().any(|h| h.target.name == "Combined"),
+            "{object}: {hits:?}"
+        );
+        assert!(
+            hits.iter()
+                .any(|h| h.report_measure.is_some()
+                    && h.target == *result.selected.as_ref().unwrap())
+        );
+    }
+}
+
+#[test]
 fn pbir_finds_removed_fields_and_report_measures_but_not_caption_text() {
     let root = tempfile::tempdir().unwrap();
     let old = root.path().join("old");
@@ -20,10 +118,14 @@ fn pbir_finds_removed_fields_and_report_measures_but_not_caption_text() {
     }
     fs::write(
         old.join("model.tmdl"),
-        "table Orders\n\tcolumn Units\n\t\tdataType: int64\n\tmeasure Old = SUM(Orders[Units])\n",
+        "table Orders\n\tcolumn Units\n\t\tdataType: int64\n\tmeasure Old = SUM(Orders[Units])\n\ntable Other\n\tcolumn Units\n\t\tdataType: int64\n",
     )
     .unwrap();
-    fs::write(new.join("model.tmdl"), "table Orders\n\tmeasure New = 1\n").unwrap();
+    fs::write(
+        new.join("model.tmdl"),
+        "table Orders\n\tmeasure New = 1\n\ntable Other\n\tcolumn Units\n\t\tdataType: int64\n",
+    )
+    .unwrap();
     fs::write(definition.join("report.json"), r#"{"filterConfig":{"filters":[{"field":{"Measure":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Old"}}}]}}"#).unwrap();
     fs::write(
         definition.join("reportExtensions.json"),
@@ -36,8 +138,7 @@ fn pbir_finds_removed_fields_and_report_measures_but_not_caption_text() {
     fs::write(page.join("page.json"), r#"{"name":"p","displayName":"Detail","filterConfig":{"filters":[{"filter":{"From":[{"Name":"o","Entity":"orders"}],"Where":[{"Column":{"Expression":{"SourceRef":{"Source":"o"}},"Property":"UNITS"}}]}}]}}"#).unwrap();
     fs::write(visual.join("visual.json"), r#"{"name":"Card","visual":{"query":{"queryState":{"Values":{"projections":[
         {"field":{"Measure":{"Expression":{"SourceRef":{"Schema":"extension","Entity":"Orders"}},"Property":"Next"}}},
-        {"field":{"Column":{"Expression":{"SourceRef":{"Entity":"Other"}},"Property":"Units"}},"queryRef":"Orders.Units"},
-        {"field":{"Column":{"Expression":{"SourceRef":{"Entity":"Orders"}},"Property":"Old"}}}
+        {"field":{"Column":{"Expression":{"SourceRef":{"Entity":"Other"}},"Property":"Units"}},"queryRef":"Orders.Units"}
     ]}}}}}"#).unwrap();
     let args = [
         new.to_str().unwrap(),
@@ -181,6 +282,14 @@ fn growth_checks_all_objects_even_when_no_definitions_changed() {
         )
     };
     let old = export("old", Some(0));
+    let empty = vpax(
+        root.path(),
+        "empty",
+        Some(r#"{"model":{"tables":[]}}"#),
+        serde_json::json!([]),
+    );
+    run(&[&empty, "--against", &old, "--max-growth-bytes", "0"], 0);
+    run(&[&empty, "--against", &empty, "--max-growth-bytes", "0"], 0);
     let new = export("new", Some(12));
     let args = [new.as_str(), "--against", &old, "--max-growth-bytes", "11"];
     let report = run(&args, 1);

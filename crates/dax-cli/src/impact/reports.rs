@@ -1,35 +1,99 @@
 //! PBIR definition files, not PBIR-Legacy or the connection in definition.pbir.
-use dax_contract::impact::{Object, ReportGap, ReportReference, ReportSearch};
+use dax_contract::impact::{Analysis, Object, ReportGap, ReportReference, ReportSearch};
 use dax_model::{Measure, Model};
-use dax_semantics::{SourceKind, Target, bind};
+use dax_semantics::impact::ReferenceIndex;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-type Fields = BTreeMap<Object, Object>;
+// An empty set is a known, unaffected field. An absent key is a coverage gap.
+type Field = (Object, Option<String>);
+type Fields = BTreeMap<Field, BTreeSet<(Object, Option<Object>)>>;
 
-fn key(kind: &str, table: &str, name: &str) -> Object {
+fn member(kind: &str, table: &str, name: &str) -> Object {
     Object {
         kind: kind.into(),
-        table: Some(table.to_lowercase()),
-        name: name.to_lowercase(),
+        table: Some(table.into()),
+        name: name.into(),
+    }
+}
+
+fn key(o: &Object, level: Option<&str>) -> Field {
+    let kind = if o.kind == "reportMeasure" {
+        "measure"
+    } else {
+        &o.kind
+    };
+    (
+        member(
+            kind,
+            &o.table.as_ref().unwrap().to_lowercase(),
+            &o.name.to_lowercase(),
+        ),
+        level.map(str::to_lowercase),
+    )
+}
+
+fn index_fields(fields: &mut Fields, model: &Model, affected: &BTreeSet<&Object>) {
+    for t in &model.tables {
+        let table_causes: Vec<_> = affected
+            .iter()
+            .copied()
+            .filter(|o| {
+                (o.kind == "table" && o.name == t.name)
+                    || (o.kind == "calculationItem" && o.table.as_ref() == Some(&t.name))
+            })
+            .collect();
+        let mut add = |o: &Object, level: Option<&str>, column: Option<&str>| {
+            let hits = fields.entry(key(o, level)).or_default();
+            if affected.contains(o) {
+                hits.insert((o.clone(), None));
+            }
+            for cause in &table_causes {
+                if o.kind != "measure" || cause.kind == "table" {
+                    hits.insert((o.clone(), Some((*cause).clone())));
+                }
+            }
+            if let Some(name) = column {
+                let source = member("column", &t.name, name);
+                if affected.contains(&source) {
+                    hits.insert((o.clone(), Some(source)));
+                }
+            }
+        };
+        for c in &t.columns {
+            add(&member("column", &t.name, &c.name), None, None);
+        }
+        for m in &t.measures {
+            add(&member("measure", &t.name, &m.name), None, None);
+        }
+        for h in &t.hierarchies {
+            let hierarchy = member("hierarchy", &t.name, &h.name);
+            for level in &h.levels {
+                if let Some(source) = &level.column {
+                    add(&hierarchy, Some(&level.name), Some(source));
+                    add(&hierarchy, None, Some(source));
+                }
+            }
+        }
     }
 }
 
 pub(super) fn search<'a>(
     paths: BTreeSet<&Path>,
-    targets: impl Iterator<Item = &'a Object>,
-    model: &Model,
-    before: Option<&Model>,
+    roots: &'a [Object],
+    versions: impl Iterator<Item = (&'a Model, &'a Analysis)>,
 ) -> Vec<ReportSearch> {
     let mut fields = Fields::new();
-    for target in targets {
-        if let Some(table) = &target.table
-            && matches!(target.kind.as_str(), "column" | "measure")
-        {
-            fields.insert(key(&target.kind, table, &target.name), target.clone());
-        }
+    let mut models = Vec::new();
+    for (model, analysis) in versions {
+        let affected = roots
+            .iter()
+            .chain(analysis.dependents.iter().map(|d| &d.object))
+            .collect();
+        index_fields(&mut fields, model, &affected);
+        models.push(model);
     }
     paths
         .into_iter()
@@ -38,7 +102,7 @@ pub(super) fn search<'a>(
                 path: path.display().to_string(),
                 ..Default::default()
             };
-            if let Err(reason) = read(path, &mut report, fields.clone(), model, before) {
+            if let Err(reason) = read(path, &mut report, fields.clone(), &models, roots) {
                 gap(&mut report, path, reason);
             }
             report.references.sort();
@@ -59,8 +123,8 @@ fn read(
     path: &Path,
     report: &mut ReportSearch,
     mut fields: Fields,
-    model: &Model,
-    before: Option<&Model>,
+    models: &[&Model],
+    roots: &[Object],
 ) -> Result<(), String> {
     let folder = if path
         .file_name()
@@ -123,7 +187,7 @@ fn read(
         let relative = file.strip_prefix(&folder).unwrap();
         if relative == Path::new("reportExtensions.json") {
             match serde_json::from_value(value) {
-                Ok(ext) => extensions(ext, &file, report, &mut fields, model, before),
+                Ok(ext) => extensions(ext, &file, report, &mut fields, models, roots),
                 Err(e) => gap(report, &file, e),
             }
             continue;
@@ -163,8 +227,22 @@ fn read(
                 "Unresolved PBIR field or unsupported native expression.",
             );
         }
-        for field in found {
-            if let Some(target) = fields.get(&field) {
+        for (field, level) in found {
+            let Some(hits) = fields.get(&key(&field, level.as_deref())) else {
+                gap(
+                    report,
+                    &file,
+                    format!(
+                        "Cannot resolve {} {}[{}] level {:?} in the supplied models.",
+                        field.kind,
+                        field.table.as_deref().unwrap(),
+                        field.name,
+                        level
+                    ),
+                );
+                continue;
+            };
+            for (target, cause) in hits {
                 report.references.push(ReportReference {
                     path: file.display().to_string(),
                     page: page.map(|id| {
@@ -176,6 +254,8 @@ fn read(
                     visual: visual.clone(),
                     report_measure: None,
                     target: target.clone(),
+                    level: level.clone(),
+                    affected_by: cause.clone(),
                 });
             }
         }
@@ -184,7 +264,7 @@ fn read(
 }
 
 // Semantic queries use a local From alias; standalone fields carry Entity directly.
-fn scan(value: &Value, sources: &Value, found: &mut BTreeSet<Object>) -> bool {
+fn scan(value: &Value, sources: &Value, found: &mut BTreeSet<Field>) -> bool {
     let sources = value.get("From").unwrap_or(sources);
     let mut complete = true;
     match value {
@@ -201,27 +281,47 @@ fn scan(value: &Value, sources: &Value, found: &mut BTreeSet<Object>) -> bool {
                 ) {
                     complete = false;
                 }
-                // A visual's role can itself be named Column or Measure.
+                // Process a hierarchy level together with its hierarchy, not as
+                // a whole hierarchy (which would include unrelated levels).
                 if matches!(
                     name.as_str(),
-                    "Measure" | "Column" | "PropertyVariationSource"
-                ) && (child.get("Expression").is_some() || child.get("Property").is_some())
+                    "Measure"
+                        | "Column"
+                        | "PropertyVariationSource"
+                        | "Hierarchy"
+                        | "HierarchyLevel"
+                ) && !child.is_string()
+                    && child.get("projections").is_none()
                 {
-                    let source = &child["Expression"]["SourceRef"];
+                    let (field, level) = if name == "HierarchyLevel" {
+                        let Some(level) = child["Level"].as_str() else {
+                            complete = false;
+                            continue;
+                        };
+                        (&child["Expression"]["Hierarchy"], Some(level.to_owned()))
+                    } else {
+                        (child, None)
+                    };
+                    if field["Expression"].get("PropertyVariationSource").is_some() {
+                        complete &= scan(&field["Expression"], sources, found);
+                        continue;
+                    }
+                    let source = &field["Expression"]["SourceRef"];
                     let entity = source["Entity"].as_str().or_else(|| {
                         let alias = source["Source"].as_str()?;
                         sources.as_array()?.iter().find(|s| s["Name"] == alias)?["Entity"].as_str()
                     });
-                    if let (Some(table), Some(property)) = (entity, child["Property"].as_str()) {
-                        let kind = if name == "Measure" {
-                            "measure"
-                        } else {
-                            "column"
-                        };
-                        found.insert(key(kind, table, property));
+                    let (kind, property) = match name.as_str() {
+                        "Hierarchy" | "HierarchyLevel" => ("hierarchy", "Hierarchy"),
+                        "Measure" => ("measure", "Property"),
+                        _ => ("column", "Property"),
+                    };
+                    if let (Some(table), Some(property)) = (entity, field[property].as_str()) {
+                        found.insert((member(kind, table, property), level));
                     } else {
                         complete = false;
                     }
+                    continue;
                 }
                 complete &= scan(child, sources, found);
             }
@@ -255,83 +355,71 @@ fn extensions(
     path: &Path,
     report: &mut ReportSearch,
     fields: &mut Fields,
-    model: &Model,
-    before: Option<&Model>,
+    models: &[&Model],
+    roots: &[Object],
 ) {
     let mut unresolved: BTreeSet<_> = ext
         .entities
         .iter()
         .flat_map(|entity| entity.measures.iter().map(|m| m.name.as_str()))
         .collect();
-    let mut affected = Fields::new();
-    for base in std::iter::once(model).chain(before) {
-        let mut uses = BTreeMap::<Object, BTreeSet<Object>>::new();
+    // Reuse the model index for KPI aliases, function calls and whole-table reads.
+    for &base in models {
         let mut extended = base.clone();
+        extended.vpax = None;
+        let mut local = BTreeSet::new();
         for entity in &ext.entities {
             if let Some(t) = extended
                 .tables
                 .iter_mut()
                 .find(|t| t.name.to_lowercase() == entity.name.to_lowercase())
             {
-                t.measures.extend(entity.measures.iter().map(|m| Measure {
-                    name: m.name.clone(),
-                    ..Default::default()
-                }));
-            }
-        }
-        for entity in &ext.entities {
-            for m in &entity.measures {
-                let owner = Object {
-                    kind: "reportMeasure".into(),
-                    table: Some(entity.name.clone()),
-                    name: m.name.clone(),
-                };
-                let b = bind(
-                    &extended,
-                    &m.expression,
-                    SourceKind::Measure,
-                    Some(&entity.name),
-                );
-                if b.syntax.diagnostics.is_empty()
-                    && b.diagnostics.is_empty()
-                    && extended
-                        .tables
-                        .iter()
-                        .any(|t| t.name.to_lowercase() == entity.name.to_lowercase())
-                {
-                    unresolved.remove(m.name.as_str());
-                }
-                for r in b.syntax.references(&m.expression) {
-                    let target = match b.target(r.node) {
-                        Some(Target::Measure(id)) => key("measure", &id.table, &id.name),
-                        Some(Target::Column { table, name }) => key("column", table, name),
-                        _ => continue,
-                    };
-                    uses.entry(target).or_default().insert(owner.clone());
+                for m in &entity.measures {
+                    let object = member("measure", &t.name, &m.name);
+                    fields.entry(key(&object, None)).or_default();
+                    local.insert(object);
+                    t.measures.push(Measure {
+                        name: m.name.clone(),
+                        expression: Some(m.expression.clone().into()),
+                        ..Default::default()
+                    });
                 }
             }
         }
-        // Never join edges across model versions.
-        let mut pending: Vec<_> = uses
-            .keys()
-            .filter_map(|key| fields.get(key).map(|o| (key.clone(), o.clone())))
-            .collect();
-        while let Some((field, target)) = pending.pop() {
-            for owner in uses.remove(&field).into_iter().flatten() {
+        let analysis = ReferenceIndex::new(&extended).dependents(roots);
+        for object in &local {
+            if !analysis.not_analysed.iter().any(|g| &g.object == object) {
+                unresolved.remove(object.name.as_str());
+            }
+        }
+        for d in analysis
+            .dependents
+            .into_iter()
+            .filter(|d| local.contains(&d.object))
+        {
+            let mut owner = d.object;
+            owner.kind = "reportMeasure".into();
+            fields
+                .entry(key(&owner, None))
+                .or_default()
+                .insert((owner.clone(), None));
+            for reference in d.references {
+                let mut target = reference.target;
+                if local.contains(&target) {
+                    target.kind = "reportMeasure".into();
+                }
                 report.references.push(ReportReference {
                     path: path.display().to_string(),
                     page: None,
                     visual: None,
                     report_measure: Some(owner.name.clone()),
-                    target: target.clone(),
+                    target,
+                    level: None,
+                    affected_by: None,
                 });
-                let id = key("measure", owner.table.as_ref().unwrap(), &owner.name);
-                affected.insert(id.clone(), owner.clone());
-                pending.push((id, owner));
             }
         }
     }
-    fields.extend(affected);
     for name in unresolved {
         gap(
             report,

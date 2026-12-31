@@ -964,8 +964,10 @@ including `DEFINE` and all result sets, without supplying values for
 **Report references.** Repeat `--reports` for each [PBIR](https://learn.microsoft.com/power-bi/developer/projects/projects-report#pbir-format)
 report folder or its `definition` folder. Only supplied files are searched,
 not PBIR-Legacy or the service. `reports` lists files read, field references
-by page and visual, and `notAnalysed` gaps (exit 1). Structured measure and
-column names match affected objects in either version, including removals.
+by page and visual, and `notAnalysed` gaps (exit 1). Measures, columns and
+hierarchy levels match either model version, including removals. `target`
+names the field used; `affectedBy` identifies an indirect match through a
+level's source column, a table (including a field parameter) or a calculation item.
 Report-level DAX measures are bound against the model. A matching name
 doesn't prove the report connects to this model. No reports are edited.
 

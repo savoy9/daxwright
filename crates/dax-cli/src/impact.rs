@@ -347,17 +347,9 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
     let reports = if incomplete || report_paths.is_empty() {
         Vec::new()
     } else {
-        let targets = roots.iter().chain(
-            std::iter::once(&now)
-                .chain(&earlier)
-                .flat_map(|a| a.dependents.iter().map(|d| &d.object)),
-        );
-        reports::search(
-            report_paths,
-            targets,
-            &current.model,
-            before.as_ref().map(|l| &l.model),
-        )
+        let versions = std::iter::once((&current.model, &now))
+            .chain(before.iter().map(|l| &l.model).zip(&earlier));
+        reports::search(report_paths, &roots, versions)
     };
     let outcome = if incomplete {
         Outcome::Refused {

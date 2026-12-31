@@ -73,6 +73,10 @@ pub struct ReportReference {
     pub visual: Option<String>,
     pub report_measure: Option<String>,
     pub target: Object,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub affected_by: Option<Object>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]

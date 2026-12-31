@@ -256,6 +256,12 @@ pub(super) fn render(report: &ImpactReport, sides: &str) -> String {
         .unwrap();
         for hit in search.references.iter().take(LIMIT) {
             write!(out, "- {}", object(&hit.target)).unwrap();
+            if let Some(level) = &hit.level {
+                write!(out, ", level {}", code(level)).unwrap();
+            }
+            if let Some(cause) = &hit.affected_by {
+                write!(out, " via {}", object(cause)).unwrap();
+            }
             for (label, value) in [
                 ("page", &hit.page),
                 ("visual", &hit.visual),

@@ -67,7 +67,7 @@ fn inventory(model: &Model) -> Result<BTreeMap<Object, ObjectSize>, String> {
         .filter(|e| e.has_definition)
         .ok_or("--max-growth-bytes requires two VPAX files with Model.bim.")?;
     let mut total =
-        (!model.tables.is_empty() && model.tables.len() == export.tables.len()).then_some(0u64);
+        (export.has_table_list && model.tables.len() == export.tables.len()).then_some(0u64);
     let mut result = BTreeMap::new();
     for (object, bytes) in snapshot(model, export) {
         if object.kind == "table" {

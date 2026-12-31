@@ -3682,6 +3682,22 @@
     "ReportReference": {
       "type": "object",
       "properties": {
+        "affectedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "page": {
           "type": [
             "string",
