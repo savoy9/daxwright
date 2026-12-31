@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 pub mod impact;
+pub mod library;
 pub mod matching;
 pub mod profile;
 mod value;

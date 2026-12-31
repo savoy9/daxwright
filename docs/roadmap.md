@@ -127,6 +127,7 @@ limit shortens lookup pages or explicitly refuses oversized evidence.
 | `lookup` | Where is this table, column or measure defined in TMDL? |
 | [`impact`](commands.md#trace-change-impact) | Which model objects and `.dax` queries depend on this object or changed between model versions? |
 | [`rename`](commands.md#rename-an-object) | Which name edits preserve bindings across TMDL and app queries, and which result names change? |
+| [`library`](commands.md#share-private-functions) | Which private functions does each model have, and would an update break callers or fixture tests? |
 | `run` | What does this query return? |
 | `test` | Do these measures still give the expected values? |
 | `equiv` | Do two measures or [whole queries](commands.md#compare-whole-queries) agree across the tested cases? |

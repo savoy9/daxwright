@@ -348,6 +348,37 @@ def fixture(root):
     assert all("precision" in c["message"] for c in refused["tests"]["cases"])
 
 
+def library(root):
+    model, package = root / "library-model", root / "package"
+    for path in [model / "tests", package / "tests", package / "lib"]:
+        path.mkdir(parents=True)
+    (model / "database.tmdl").write_text("database Synthetic\n\tcompatibilityLevel: 1702\n")
+    (model / "model.tmdl").write_text("model Model\n\tculture: en-US\n")
+    (model / "table.tmdl").write_text("table Lab\n\tmeasure Answer = Lab.Double(3)\n"
+                                     "\tcolumn X\n\t\tdataType: int64\n\t\tsourceColumn: X\n"
+                                     '\tpartition Lab = m\n\t\tmode: import\n\t\tsource = error "Never execute"\n')
+    write(package, "manifest.daxlib", {"id": "Lab", "version": "1.0.0"})
+    body = package / "lib/functions.tmdl"
+    body.write_text("function 'Lab.Double' = (x : NUMERIC VAL) => x * 2\n")
+    for path, expr, expected in [(model, "[Answer]", 6), (package, "Lab.Double(4)", 8)]:
+        write(path / "tests", "fixtures.json", {"tables": [hosted.table("Lab", {"X": "integer"}, [("1",)])]})
+        write(path / "tests", "suite.json", {"cases": [hosted.case("double", f'EVALUATE ROW("v",{expr})', expected)]})
+
+    def apply(action, code, verdict):
+        proc = subprocess.run([sys.argv[1], "library", action, model, package, "--write"],
+                              capture_output=True, timeout=180)
+        result = json.loads(proc.stdout)
+        assert proc.returncode == code and result["written"] == (code == 0), result
+        for key in ("model", "library:Lab"):
+            assert result["tests"][key]["report"]["cases"][0]["verdict"] == verdict, result
+
+    apply("install", 0, "passed")
+    before = (model / "functions.tmdl").read_bytes()
+    body.write_text("function 'Lab.Double' = (x : NUMERIC VAL) => x * 3\n")
+    apply("update", 2, "failed")
+    assert (model / "functions.tmdl").read_bytes() == before
+
+
 def cold(root):
     lab = Path(__file__).resolve().parents[3] / "benchmarks/agent-eval/DispatchLab.SemanticModel/definition"
     data = write(root, "no-physical-inputs.json", {"tables": []})
@@ -386,6 +417,7 @@ if __name__ == "__main__":
         fixture(Path(folder))
         time_intelligence(Path(folder))
         date_keys(Path(folder))
+        library(Path(folder))
         examples = Path(__file__).resolve().parents[1] / "examples"
         run([examples / "sales-tests.json", "--model", examples / "sales.json"])
         print("Sales recipe: both original cases passed")

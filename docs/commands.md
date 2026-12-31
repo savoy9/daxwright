@@ -21,6 +21,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Trace change impact](#trace-change-impact) | `impact` | No |
 | [Rename an object](#rename-an-object) | `rename` | No |
+| [Share private functions](#share-private-functions) | `library` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
 | [Deploy, list or remove a kept Import model](../crates/dax-test/#kept-import-fixtures) | `fixture` | No |
@@ -804,6 +805,81 @@ failure it rolls back earlier replacements or names any files it couldn't
 restore. This isn't crash recovery. Check `written` and `scope`. Binding
 doesn't guarantee unchanged values: for example, `NAMEOF` can return the new
 name. Rerun the affected tests or use `equiv` on representative contexts.
+
+## Share private functions
+
+Point `library` at the model's **definition folder** and a package folder.
+No registry, Power BI account or live model is involved. For example, put
+`{"id":"Lab","version":"1.0.0"}` in `shared/manifest.daxlib` and this in
+`shared/lib/functions.tmdl`:
+
+```tmdl
+function 'Lab.Double' = (x) => x * 2
+```
+
+```powershell
+daxwright library install .\a\definition .\shared
+daxwright library install .\a\definition .\shared --write
+daxwright library install .\b\definition .\shared --write
+daxwright library status .\a\definition .\b\definition
+daxwright library update .\a\definition .\shared --queries .\app
+```
+
+Suppose a measure now calls `Lab.Double(3)`. Change the package to version
+`2.0.0` and its function to `(x, factor) => x * factor`. The update reports
+the caller and `argument-count`, exits 2 and refuses even with `--write`.
+Give `factor` a default of `2` to keep that call valid. Check `changes`
+(old and new declarations), `impact` (original direct and indirect callers),
+`diagnostics` (strict checks on the proposed model and supplied queries)
+and `tests` before repeating with `--write`. Existing errors also block
+the write. Repeat `--queries` for more `.dax` files or folders. No reports
+or other app code are searched. Static checks can't establish equal values.
+
+**Sources.** Without `--git`, a local folder supplies its current files.
+Add `--git <revision>` to use only committed files at that revision of a
+local Git repository. An HTTPS Git URL reads the package at the repository
+root (`HEAD` unless `--git` names a branch, tag or commit). Use Git's own
+credential manager, not credentials or query parameters in the URL.
+Git reads blobs without checking out files or running package scripts.
+Always supply the source again on update. The manifest ID selects the
+installed library, not the path or a version comparison.
+
+**Packages.** Use a unique ID made of letters, digits and underscores
+separated by dots or hyphens. All functions install together, including
+helpers. To include another private library, add e.g.
+`"dependencies":{"Core":"1.0.0"}` to the manifest. Supply that exact
+package in `dependencies/Core/` with its own manifest, `lib/functions.tmdl`
+and license. All transitive dependencies use the same top-level
+`dependencies/` folder. No registry lookups, version ranges or automatic
+removal of unused libraries. Conflicting versions, a name already owned
+by another library or local function, and shadowing a built-in refuse
+the change. Qualify names in the library before trying again.
+
+**Tests.** Both preview and write run normal [fixture cases](#run-a-test-suite)
+from `tests/suite.json` with `tests/fixtures.json` under each incoming
+package and the model definition folder. For `queryFile` use a `.dax`
+path under `tests/` with `/` separators. For other model suites repeat
+`--suite <file> --fixtures <file>`. Cases run against the proposed model
+on [local DuckDB](../crates/dax-test/#duckdb-fixtures), not Power BI.
+Failed, unsupported or unrun cases block writes. Absent suites are
+optional: `tests` lists only those found or supplied.
+
+**What to commit.** Keep `functions.tmdl` and `daxwright.lock.json` together.
+The lock records the source as supplied, resolved Git commit, version,
+dependencies, license text (`LICENSE`, `LICENSE.md` or `LICENSE.txt`, otherwise
+`unknown`) and per-function fingerprints. Review paths and licensing before
+sharing. `status` reads only local files. `edited` includes changes to
+descriptions, formatting and annotations, ignoring CRLF versus LF; `missing`
+includes deleted or renamed functions. Reconcile local changes with the
+library or restore them from version control before updating. There is
+no force overwrite. Model compatibility level must be at least 1702;
+an unknown or lower level gives a degraded inventory and blocks changes.
+The command never raises it. If the second file write fails, it tries
+to restore the first; this isn't crash recovery.
+
+This [private layout](adr/0014-lock-private-function-libraries.md) preserves
+supplied `DAXLIB_PackageId` and `DAXLIB_PackageVersion` annotations. It
+doesn't install packages from DAX Lib.
 
 ## Run DAX
 
