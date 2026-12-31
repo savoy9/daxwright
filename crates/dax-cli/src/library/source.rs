@@ -200,19 +200,19 @@ impl Source {
                     manifest.id
                 ));
             }
+            for (id, version) in &manifest.public {
+                public::validate(id, version)?;
+                if manifest
+                    .dependencies
+                    .keys()
+                    .any(|dep| dep.eq_ignore_ascii_case(id))
+                {
+                    return Err(format!("{path}: {id} is both private and public."));
+                }
+            }
             for (id, version) in &manifest.dependencies {
                 if !valid_id(id) {
                     return Err(format!("{path}: invalid private dependency id."));
-                }
-                for (id, version) in &manifest.public {
-                    public::request(&format!("{id}@{version}"))?;
-                    if manifest
-                        .dependencies
-                        .keys()
-                        .any(|dep| dep.eq_ignore_ascii_case(id))
-                    {
-                        return Err(format!("{path}: {id} is both private and public."));
-                    }
                 }
                 if let Some(previous) = versions.insert(id.to_lowercase(), version.clone()) {
                     if previous != *version {

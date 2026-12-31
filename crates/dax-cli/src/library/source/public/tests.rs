@@ -64,6 +64,46 @@ fn invoke(
 }
 
 #[test]
+fn reject_ranges_before_fetch_and_verify_the_published_manifest() {
+    let dir = model();
+    let model = dir.path();
+    for spec in ["daxlib:Lab", "daxlib:Lab@^1.0.0", "daxlib:../Lab@1.0.0"] {
+        assert!(invoke(model, &["install", spec], None).is_err());
+    }
+    let private = tempfile::tempdir().unwrap();
+    fs::write(
+        private.path().join("manifest.daxlib"),
+        r#"{"id":"Private","version":"1","daxlibDependencies":{"Lab":"latest"}}"#,
+    )
+    .unwrap();
+    let error = invoke(
+        model,
+        &[
+            "install",
+            private.path().to_str().unwrap(),
+            "--daxlib",
+            "main",
+        ],
+        None,
+    )
+    .unwrap_err();
+    assert!(error.contains("exact DAX Lib version"), "{error}");
+    let mut files = catalog();
+    files.insert(
+        "packages/l/lab/1.0.0/manifest.daxlib".into(),
+        r#"{"id":"Wrong","version":"1.0.0"}"#.into(),
+    );
+    let error = invoke(
+        model,
+        &["install", "daxlib:Lab@1.0.0", "--write"],
+        Some(&files),
+    )
+    .unwrap_err();
+    assert!(error.contains("found Wrong@1.0.0"), "{error}");
+    assert!(!model.join("functions.tmdl").exists());
+}
+
+#[test]
 fn adopt_without_rewriting_then_update_preserving_lineage_and_check_offline_drift() {
     let dir = model();
     let model = dir.path();
@@ -135,6 +175,13 @@ fn refuse_lookalikes_changed_releases_and_broken_callers_before_writing() {
             .contains("annotations")
     );
     files.insert(path.into(), V1.into());
+    fs::create_dir(model.join("tests")).unwrap();
+    let suite = model.join("tests/suite.json");
+    fs::write(&suite, "{}").unwrap();
+    let blocked = invoke(model, &install, Some(&files)).unwrap();
+    assert!(blocked.tests["model"].error.is_some());
+    assert!(!blocked.written);
+    fs::remove_file(suite).unwrap();
     assert!(invoke(model, &install, Some(&files)).unwrap().written);
     let before = fs::read_to_string(&functions).unwrap();
     files.insert(path.into(), V1.replace("* 2", "* 3"));

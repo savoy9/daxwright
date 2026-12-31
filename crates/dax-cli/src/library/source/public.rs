@@ -47,9 +47,14 @@ pub(in crate::library) fn request(spec: &str) -> Result<(&str, &str), String> {
     let (id, release) = spec
         .split_once('@')
         .ok_or("Expected daxlib:<id>@<version>.")?;
+    validate(id, release)?;
+    Ok((id, release))
+}
+
+pub(super) fn validate(id: &str, release: &str) -> Result<(), String> {
     directory(id)?;
     version(release)?;
-    Ok((id, release))
+    Ok(())
 }
 
 pub(in crate::library) fn snapshot(revision: &str) -> Result<Source, String> {

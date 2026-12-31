@@ -1164,9 +1164,35 @@ an unknown or lower level blocks their installation. The command never
 raises it. If a write fails, it tries to restore earlier files; this isn't
 crash recovery.
 
-This [private layout](adr/0014-lock-private-function-libraries.md) preserves
-supplied `DAXLIB_PackageId` and `DAXLIB_PackageVersion` annotations. It
-doesn't install packages from DAX Lib.
+### Install from DAX Lib
+
+```powershell
+daxwright library install .\a\definition daxlib:DaxLib.Sample@0.1.7
+daxwright library install .\a\definition daxlib:DaxLib.Sample@0.1.7 --write
+daxwright library status .\a\definition --check-updates
+daxwright library update .\a\definition daxlib:DaxLib.Sample@0.1.8 --queries .\app
+```
+
+Choose an exact version. These previews use the same caller checks and model
+tests as private installs. Review the license, changes and tests before
+`--write`. To repeat a preview or install on another model, pass `--git`
+with the full `commit` from `proposed` or the lock. Git fetches the
+[published tree](https://github.com/daxlib/daxlib) without a checkout.
+No public scripts or test files run. Only `status --check-updates` contacts
+DAX Lib for inventory: `updates` maps IDs to newer versions, including
+prereleases. Plain `status` stays offline.
+
+`install` can adopt matching declarations in `functions.tmdl` without
+rewriting them. The body, description, metadata and `DAXLIB_PackageId` and
+`DAXLIB_PackageVersion` annotations must match. Install the existing version
+first, then update. Updates retain deployed lineage tags. A changed release
+at the same version fails the lock's `daxlibSha256` check.
+
+To pin a public dependency in a private `manifest.daxlib`, add
+`"daxlibDependencies":{"DaxLib.Sample":"0.1.8"}`. Use the published ID's
+exact case. Install it first to work offline, or pass `--daxlib main` or
+`--daxlib <full-commit>` on the private install or update. All pins must
+agree, including [transitive public dependencies](adr/0014-lock-private-function-libraries.md).
 
 ### Share measure templates
 
