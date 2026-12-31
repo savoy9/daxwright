@@ -4,11 +4,11 @@ use super::{
     Config, DuckDb, Fixtures, Location, Mode, Run, Statement, Suite, duckdb,
     fixtures::generate::Generator, mutate, scalar_type, validate,
 };
-use crate::{Candidate, Request, plan};
+use crate::{Candidate, Request, compare::Tolerance, plan};
 use dax_contract::{
-    Budget, Counterexample, Identity, Outcome, QueryResult, RegressionCase, RegressionQuery,
-    RegressionSuite, RegressionValue, ResultSet, SearchCoverage, SearchReport,
-    SearchVerdict as Verdict, TestKind, Value,
+    Budget, Counterexample, Identity, Outcome, QueryResult, RegressionCase, RegressionComparison,
+    RegressionQuery, RegressionSuite, RegressionValue, ResultSet, SearchCoverage, SearchReport,
+    SearchVerdict as Verdict, Semantics, TestKind, Value,
 };
 use dax_live::{Cancellation, Dax, Edits, LiveModel, Query, Runner, TypedResult};
 use dax_model::Load;
@@ -35,6 +35,7 @@ pub struct Search<'a> {
     pub columns: Vec<&'a str>,
     pub expected: Option<Expected>,
     pub seed: u32,
+    pub tolerance: f64,
     pub datasets: u32,
     pub budget: Budget,
     pub confirmation: Option<Location>,
@@ -61,8 +62,13 @@ fn filter(column: &str, value: &Value) -> String {
     let literal = match value {
         Value::Blank => "BLANK()".into(),
         Value::Integer(n) => n.to_string(),
-        Value::Double(n) => format!("{n:.1}"),
-        Value::Currency(n) => format!("CURRENCY({})", n / 10_000),
+        Value::Double(n) => format!("{n:e}"),
+        Value::Currency(n) => format!(
+            "CURRENCY({}{}.{:04})",
+            if *n < 0 { "-" } else { "" },
+            n.unsigned_abs() / 10_000,
+            n.unsigned_abs() % 10_000
+        ),
         Value::Boolean(b) => format!("{b}()"),
         Value::String(s) => format!("\"{}\"", s.replace('"', "\"\"")),
         Value::DateTime(s) => format!("dt\"{s}\""),
@@ -86,6 +92,32 @@ fn numeric(value: &Value) -> bool {
         value,
         Value::Currency(_) | Value::Integer(_) | Value::Double(_)
     )
+}
+
+#[derive(Clone, Copy)]
+struct Comparison {
+    tolerance: Tolerance,
+    additive: bool,
+}
+
+impl Comparison {
+    fn differs(self, [a, b]: &[Value; 2]) -> bool {
+        let zero = |v: &Value| {
+            matches!(
+                v,
+                Value::Blank | Value::Integer(0) | Value::Double(0.) | Value::Currency(0)
+            )
+        };
+        !(self.tolerance.equal(a, b) || self.additive && zero(a) && zero(b))
+    }
+
+    fn confirms(self, local: &[Value; 2], power_bi: &[Value; 2]) -> bool {
+        self.differs(power_bi)
+            && local
+                .iter()
+                .zip(power_bi)
+                .all(|(a, b)| self.tolerance.equal(a, b))
+    }
 }
 
 fn pair(set: &ResultSet, additive: bool) -> Result<[Value; 2], String> {
@@ -154,6 +186,7 @@ struct Local<'a, 'b> {
     progress: &'a mut Progress,
     db: DuckDb,
     generator: Generator<'b>,
+    comparison: Comparison,
 }
 
 impl Local<'_, '_> {
@@ -263,7 +296,7 @@ impl Local<'_, '_> {
                         self.progress.coverage.both_blank +=
                             u32::from(*values == [Value::Blank, Value::Blank]);
                     }
-                    if values[0] != values[1] && found.is_none() {
+                    if self.comparison.differs(values) && found.is_none() {
                         found = Some((i, observation));
                     }
                 }
@@ -290,9 +323,6 @@ impl Local<'_, '_> {
                 .entry(pattern.into())
                 .or_default() += 1;
             if !self.generator.valid(&mut data) {
-                self.progress.coverage.refused += 1;
-                self.progress
-                    .skip("Generated rows excluded by model constraints.".into());
                 continue;
             }
             let mut trials = vec![];
@@ -397,6 +427,9 @@ impl Search<'_> {
     pub fn execute(self) -> Result<SearchReport, String> {
         let start = Instant::now();
         let mut runner = Runner::new(self.budget).cancellable(self.cancellation.clone());
+        if !self.tolerance.is_finite() || self.tolerance < 0. {
+            return Err("Expected a finite, nonnegative double tolerance.".into());
+        }
         if !(1..=10000).contains(&self.datasets) || self.columns.len() > 4 {
             return Err("Use 1-10000 datasets and at most four context columns.".into());
         }
@@ -448,17 +481,27 @@ impl Search<'_> {
                 columns: self.columns.clone(),
                 filters: vec![],
                 query: None,
-                tolerance: 0.,
+                tolerance: self.tolerance,
             },
             true,
         )?
         .columns;
         let mut progress = Progress::default();
+        let mut generator = Generator::new(self.base, self.seed)?;
+        let time_intelligence = generator.inspect([self.left, &right])?;
+        let comparison = Comparison {
+            tolerance: Tolerance {
+                absolute: self.tolerance,
+                ..Default::default()
+            },
+            additive: additive_over.is_some(),
+        };
         let hit = Local {
             request: &self,
             runner: &mut runner,
             progress: &mut progress,
-            generator: Generator::new(self.base, self.seed)?,
+            generator,
+            comparison,
             db: DuckDb::default(),
         }
         .find(&body, &columns)?;
@@ -470,10 +513,15 @@ impl Search<'_> {
         if let Some(hit) = hit {
             verdict = Verdict::Unconfirmed;
             let mut power_bi = None;
-            if let Some(target) = self.confirmation {
+            if self.confirmation.is_some() && semantics == Semantics::DirectLake {
+                progress.coverage.refused += 1;
+                progress.skip(
+                    "Power BI fixtures use Import and cannot confirm Direct Lake semantics.".into(),
+                );
+            } else if let Some(target) = self.confirmation {
                 match self.confirm(&mut runner, target, &hit) {
                     Ok((answer, proof)) => {
-                        verdict = if hit.observation.answer == answer {
+                        verdict = if comparison.confirms(&hit.observation.answer, &answer) {
                             Verdict::Confirmed
                         } else {
                             Verdict::EngineDisagreement
@@ -507,8 +555,12 @@ impl Search<'_> {
                         id: "counterexample".into(),
                         kind: TestKind::Fixture,
                         input: RegressionQuery { query },
+                        compare: RegressionComparison {
+                            absolute_double: self.tolerance.to_string(),
+                        },
                         expect: RegressionValue {
-                            value: hit.observation.answer[side].clone(),
+                            value: power_bi.as_ref().unwrap_or(&hit.observation.answer)[side]
+                                .clone(),
                         },
                     }],
                 };
@@ -550,6 +602,9 @@ impl Search<'_> {
         if finding.is_some() && additive_over.is_some() {
             message.push_str(" Additivity is a user-selected rule, not a general requirement.");
         }
+        if time_intelligence {
+            message.push_str(" Four-day windows cannot exercise matching prior-year periods.");
+        }
         if let Some(reason) = &progress.stopped {
             message.push_str(&format!(" {reason}"));
         }
@@ -570,6 +625,7 @@ impl Search<'_> {
             verdict,
             message,
             seed: self.seed,
+            tolerance: self.tolerance,
             semantics,
             expressions,
             additive_over,
@@ -638,4 +694,19 @@ impl Search<'_> {
                 .clone(),
         ))
     }
+}
+
+#[test]
+fn confirmation_requires_a_difference_in_power_bi_even_when_each_side_is_close() {
+    let comparison = Comparison {
+        tolerance: Tolerance {
+            absolute: 1.,
+            ..Default::default()
+        },
+        additive: false,
+    };
+    let local = [Value::Double(0.), Value::Double(1.5)];
+    assert!(comparison.confirms(&local, &[Value::Double(0.1), Value::Double(1.6)]));
+    assert!(!comparison.confirms(&local, &[Value::Double(0.7), Value::Double(0.8)]));
+    assert!(!comparison.confirms(&local, &[Value::Double(0.), Value::Double(3.)]));
 }

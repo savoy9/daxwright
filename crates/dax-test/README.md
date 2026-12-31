@@ -150,7 +150,9 @@ leftovers as changed, missing or extra. For positional comparison, omit keys
 and set `"compare":{"ordered":true}` on the case. Use `ORDER BY` for a
 stable order. Defaults are exact. `"compare":{"currency":"2","double":"1e-9"}`
 allows an absolute difference of 0.0002 in currency and a relative difference
-of `1e-9` times the larger absolute double. Keys never use tolerance.
+of `1e-9` times the larger absolute double. `absoluteDouble` sets an absolute
+double tolerance instead, as in `counterexample` exports. If both are set,
+either bound suffices. Keys never use tolerance.
 Exact matches use typed row counts. Tolerant matching allows four million
 candidate slots per case, charging a full key group per search step. If it
 exhausts that allowance the run is incomplete, not a mismatch. Add exact

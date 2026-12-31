@@ -12,7 +12,7 @@ pub(crate) struct Tolerance {
 }
 
 impl Tolerance {
-    fn equal(self, x: &Value, y: &Value) -> bool {
+    pub(crate) fn equal(self, x: &Value, y: &Value) -> bool {
         if x == y {
             return true;
         }

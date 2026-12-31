@@ -3303,6 +3303,9 @@
     "RegressionCase": {
       "type": "object",
       "properties": {
+        "compare": {
+          "$ref": "#/$defs/RegressionComparison"
+        },
         "expect": {
           "$ref": "#/$defs/RegressionValue"
         },
@@ -3320,7 +3323,19 @@
         "id",
         "kind",
         "input",
-        "expect"
+        "expect",
+        "compare"
+      ]
+    },
+    "RegressionComparison": {
+      "type": "object",
+      "properties": {
+        "absoluteDouble": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "absoluteDouble"
       ]
     },
     "RegressionQuery": {
@@ -3919,6 +3934,10 @@
           "format": "uint32",
           "minimum": 0
         },
+        "tolerance": {
+          "type": "number",
+          "format": "double"
+        },
         "truncated": {
           "type": "boolean"
         },
@@ -4012,6 +4031,7 @@
         "verdict",
         "message",
         "seed",
+        "tolerance",
         "semantics",
         "expressions",
         "columns",

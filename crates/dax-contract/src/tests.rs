@@ -11,6 +11,7 @@ pub struct SearchReport {
     pub verdict: SearchVerdict,
     pub message: String,
     pub seed: u32,
+    pub tolerance: f64,
     pub semantics: Semantics,
     pub expressions: [String; 2],
     pub additive_over: Option<String>,
@@ -95,6 +96,13 @@ pub struct RegressionCase {
     pub kind: TestKind,
     pub input: RegressionQuery,
     pub expect: RegressionValue,
+    pub compare: RegressionComparison,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RegressionComparison {
+    pub absolute_double: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]

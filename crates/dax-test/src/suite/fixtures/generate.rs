@@ -1,7 +1,10 @@
 //! Generate only physical input rows. Validate every subset before it reaches an engine.
 use super::{Fixtures, Value};
+use chrono::{Datelike, Days, NaiveDate};
 use dax_contract::{GeneratedFixture, ScalarType};
+use dax_core::TokenKind;
 use dax_model::{Cardinality, ColumnRef, DataType, Load, PartitionKind};
+use dax_semantics::{Kind, Target, lookup};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(in crate::suite) struct Generator<'a> {
@@ -9,6 +12,81 @@ pub(in crate::suite) struct Generator<'a> {
     empty: Fixtures,
     fields: Vec<Vec<Field>>,
     seed: u32,
+    samples: Samples,
+}
+
+#[derive(Default)]
+struct Samples {
+    strings: Vec<String>,
+    numbers: Vec<f64>,
+    time: bool,
+}
+
+impl Samples {
+    fn collect(&mut self, b: &dax_semantics::Bindings, text: &str) {
+        self.time |= b.syntax.references(text).any(|r| {
+            matches!(b.target(r.node), Some(Target::Builtin(name)) if lookup(name).is_some_and(|f|
+                f.arguments.iter().any(|a| matches!(a.kind, Kind::DateSet | Kind::Calendar))))
+        });
+        let mut minus = false;
+        for token in b.syntax.tokens.iter() {
+            let source = token.span.text(text);
+            if token.kind == TokenKind::StringLiteralToken
+                && self.strings.len() < 16
+                && source.len() <= 258
+            {
+                let s = token.value_text(text).into_owned();
+                if !self.strings.contains(&s) {
+                    self.strings.push(s);
+                }
+            } else if let Ok(n) = source.parse::<f64>()
+                && n.is_finite()
+            {
+                // A preceding minus may be subtraction rather than negation.
+                for n in minus.then_some(-n).into_iter().chain([n]) {
+                    for v in [n, n - 1., n + 1.] {
+                        if self.numbers.len() < 48 && !self.numbers.contains(&v) {
+                            self.numbers.push(v);
+                        }
+                    }
+                }
+            }
+            minus = source == "-";
+        }
+    }
+
+    fn sample(&self, ty: ScalarType, index: usize) -> Option<Value> {
+        if ty == ScalarType::String {
+            return self.strings.get(index).cloned().map(Value::String);
+        }
+        let &n = self.numbers.get(index)?;
+        match ty {
+            ScalarType::Double => Some(Value::Double(n)),
+            ScalarType::Integer if n.abs() < i64::MAX as f64 => Some(Value::Integer(n as i64)),
+            ScalarType::Currency if (n * 10000.).abs() < i64::MAX as f64 => {
+                Some(Value::Currency((n * 10000.).round() as i64))
+            }
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Period {
+    Year,
+    Quarter,
+    Month,
+}
+
+impl Period {
+    fn number(self, date: NaiveDate) -> i64 {
+        let year = i64::from(date.year());
+        match self {
+            Self::Year => year,
+            Self::Quarter => year * 10 + i64::from(date.month0() / 3 + 1),
+            Self::Month => year * 100 + i64::from(date.month()),
+        }
+    }
 }
 
 struct Field {
@@ -16,8 +94,8 @@ struct Field {
     foreign: bool,
     required: bool,
     day: bool,
-    period: Option<i64>,
-    sorted: bool,
+    period: Option<Period>,
+    sort_by: Option<usize>,
 }
 
 fn value(ty: ScalarType, n: i64) -> Value {
@@ -34,7 +112,7 @@ fn value(ty: ScalarType, n: i64) -> Value {
     }
 }
 
-const PATTERNS: [&str; 9] = [
+const PATTERNS: [&str; 11] = [
     "empty",
     "singleton",
     "blank",
@@ -43,7 +121,9 @@ const PATTERNS: [&str; 9] = [
     "ties",
     "unmatched",
     "outsideCalendar",
-    "mixed",
+    "quarterEnd",
+    "yearEnd",
+    "fraction",
 ];
 
 impl<'a> Generator<'a> {
@@ -125,9 +205,9 @@ impl<'a> Generator<'a> {
                 for group in groups {
                     let n = match group.unit.as_str() {
                         "date" => None,
-                        "month" => Some(202402),
-                        "quarter" => Some(20241),
-                        "year" => Some(2024),
+                        "month" => Some(Period::Month),
+                        "quarter" => Some(Period::Quarter),
+                        "year" => Some(Period::Year),
                         _ => return Err("Unsupported calendar unit for search.".into()),
                     };
                     let ty = if n.is_none() {
@@ -154,18 +234,30 @@ impl<'a> Generator<'a> {
                 let c = t.columns.iter().find(|c| c.name == header.name).unwrap();
                 let k = (t.name.clone(), c.name.clone());
                 let unique = c.is_key || c.is_unique || one.contains(&k);
-                let day =
-                    header.ty == ScalarType::DateTime && (unique || periods.contains_key(&c.name));
+                let day = header.ty == ScalarType::DateTime
+                    && (c.is_key || periods.contains_key(&c.name));
+                let sort_by = c
+                    .sort_by_column
+                    .as_ref()
+                    .map(|name| {
+                        input
+                            .columns
+                            .iter()
+                            .position(|h| &h.name == name)
+                            .ok_or("Missing physical sort column.")
+                    })
+                    .transpose()?;
                 columns.push(Field {
                     unique: unique || day,
                     foreign: many.contains(&k),
-                    required: unique
+                    required: c.is_key
+                        || one.contains(&k)
                         || day
                         || c.is_nullable == Some(false)
                         || required.contains(&k),
                     day,
                     period: periods.get(&c.name).copied().flatten(),
-                    sorted: c.sort_by_column.is_some(),
+                    sort_by,
                 });
             }
             fields.push(columns);
@@ -175,11 +267,31 @@ impl<'a> Generator<'a> {
             empty,
             fields,
             seed,
+            samples: Samples::default(),
         })
     }
 
+    pub(in crate::suite) fn inspect(&mut self, expressions: [&str; 2]) -> Result<bool, String> {
+        crate::plan::visit_expressions(&self.load.model, expressions, |b, text| {
+            self.samples.collect(b, text)
+        })?;
+        Ok(self.samples.time)
+    }
+
     pub(in crate::suite) fn generate(&mut self, index: u32) -> (&'static str, Fixtures) {
-        let pattern = PATTERNS[(index as usize).min(PATTERNS.len() - 1)];
+        let sample = (index as usize).saturating_sub(PATTERNS.len());
+        let pattern = PATTERNS.get(index as usize).copied().unwrap_or(
+            if sample < self.samples.strings.len().max(self.samples.numbers.len()) {
+                "literal"
+            } else {
+                "mixed"
+            },
+        );
+        let boundary = match pattern {
+            "quarterEnd" => NaiveDate::from_ymd_opt(2024, 3, 30),
+            "yearEnd" => NaiveDate::from_ymd_opt(2024, 12, 30),
+            _ => None,
+        };
         let mut next = || {
             self.seed = self.seed.wrapping_mul(1664525).wrapping_add(1013904223);
             self.seed >> 16
@@ -188,9 +300,10 @@ impl<'a> Generator<'a> {
         for (input, fields) in data.tables.iter_mut().zip(&self.fields) {
             let mut count = match pattern {
                 "empty" => 0,
-                "singleton" => 1,
+                "singleton" | "literal" => 1,
                 "ties" => 3,
-                "mixed" => 1 + next() % 4,
+                "quarterEnd" | "yearEnd" => 4,
+                "mixed" => next() % 5,
                 _ => 2,
             };
             if fields.iter().any(|f| f.day) {
@@ -199,29 +312,45 @@ impl<'a> Generator<'a> {
             if fields
                 .iter()
                 .zip(&input.columns)
-                .any(|(f, c)| (f.unique || f.sorted) && c.ty == ScalarType::Boolean)
+                .any(|(f, c)| f.unique && c.ty == ScalarType::Boolean)
             {
                 count = count.min(2);
             }
             for i in 0..count {
                 let mut row = vec![];
+                let date = boundary.unwrap_or_else(|| NaiveDate::from_ymd_opt(2024, 2, 2).unwrap())
+                    + Days::new(i.into());
                 for (j, (field, col)) in fields.iter().zip(&input.columns).enumerate() {
                     let random = next();
                     let id = i64::from(i + 1);
-                    let n = if let Some(period) = field.period {
-                        period
-                    } else if field.foreign
+                    if let Some(period) = field.period {
+                        row.push(Value::Integer(period.number(date)));
+                        continue;
+                    }
+                    if boundary.is_some() && col.ty == ScalarType::DateTime {
+                        row.push(Value::DateTime(format!("{date}T00:00:00")));
+                        continue;
+                    }
+                    if pattern == "literal"
+                        && let Some(value) = self.samples.sample(col.ty, sample)
+                    {
+                        row.push(value);
+                        continue;
+                    }
+                    if !field.required
+                        && (pattern == "blank" && i == 0
+                            || pattern == "mixed" && (!field.unique || i == 0) && random % 9 == 0)
+                    {
+                        row.push(Value::Blank);
+                        continue;
+                    }
+                    let n = if field.foreign
                         && pattern == "outsideCalendar"
                         && col.ty == ScalarType::DateTime
                     {
                         20 + id
-                    } else if field.unique || field.sorted {
+                    } else if field.unique || field.sort_by.is_some() {
                         id
-                    } else if !field.required
-                        && (pattern == "blank" && i == 0 || pattern == "mixed" && random % 9 == 0)
-                    {
-                        row.push(Value::Blank);
-                        continue;
                     } else if field.foreign {
                         match pattern {
                             "unmatched" if i == 0 => 9,
@@ -245,7 +374,20 @@ impl<'a> Generator<'a> {
                             _ => id + j as i64,
                         }
                     };
-                    row.push(value(col.ty, n));
+                    row.push(match (pattern, col.ty) {
+                        ("fraction", ScalarType::Currency) => Value::Currency(n * 10000 + 1234),
+                        ("fraction", ScalarType::Double) => Value::Double(n as f64 + 0.125),
+                        _ => value(col.ty, n),
+                    });
+                }
+                for (j, field) in fields.iter().enumerate() {
+                    if let Some(sort) = field.sort_by
+                        && !fields[sort].day
+                        && fields[sort].period.is_none()
+                        && let Some(previous) = input.rows.iter().find(|r| r[j] == row[j])
+                    {
+                        row[sort] = previous[sort].clone();
+                    }
                 }
                 input.rows.push(row);
             }
@@ -261,6 +403,15 @@ impl<'a> Generator<'a> {
         }
         for (input, fields) in data.tables.iter().zip(&self.fields) {
             for (j, field) in fields.iter().enumerate() {
+                if let Some(sort) = field.sort_by
+                    && input.rows.iter().enumerate().any(|(i, row)| {
+                        input.rows[..i]
+                            .iter()
+                            .any(|other| row[j] == other[j] && row[sort] != other[sort])
+                    })
+                {
+                    return false;
+                }
                 if field.day {
                     let dates = data.modern_dates(&input.name, &input.columns[j].name, true);
                     let Some(dates) = dates else { return false };
@@ -375,6 +526,79 @@ relationship CalendarOrders
         let dates = data.modern_dates("Dates", "Day", true).unwrap();
         let orders = data.modern_dates("Orders", "Stamp", true).unwrap();
         assert!(orders.first().unwrap() > dates.last().unwrap());
+        assert!(generator.valid(&mut data.subset(|i| i < dates.len())));
+    }
+
+    #[test]
+    fn unique_nullable_columns_allow_one_blank_and_tables_can_empty_independently() {
+        let model = dax_model::load_tmdl([(
+            "model.tmdl",
+            "table A
+	column Serial
+		dataType: int64
+		isUnique
+table B
+	column Id
+		dataType: int64
+		isKey",
+        )]);
+        let mut generator = Generator::new(&model, 88).unwrap();
+        let (_, mut data) = generator.generate(2);
+        assert!(generator.valid(&mut data));
+        assert_eq!(data.tables[0].rows[0][0], Value::Blank);
+        data.tables[0].rows[1][0] = Value::Blank;
+        assert!(!generator.valid(&mut data));
+        let shapes: BTreeSet<_> = (11..80)
+            .map(|i| {
+                let (_, mut data) = generator.generate(i);
+                assert!(generator.valid(&mut data));
+                (
+                    data.tables[0].rows.is_empty(),
+                    data.tables[1].rows.is_empty(),
+                )
+            })
+            .collect();
+        assert!(shapes.contains(&(true, false)) && shapes.contains(&(false, true)));
+    }
+
+    #[test]
+    fn calendar_tags_follow_dates_and_repeated_months_have_one_sort_value() {
+        let model = dax_model::load_tmdl([(
+            "model.tmdl",
+            "table Dates
+	calendar Periods
+		calendarColumnGroup = date
+			primaryColumn: Day
+		calendarColumnGroup = month
+			primaryColumn: Month
+		calendarColumnGroup = quarter
+			primaryColumn: Quarter
+		calendarColumnGroup = year
+			primaryColumn: Year
+	column Day
+		dataType: dateTime
+	column Month
+		dataType: int64
+		sortByColumn: MonthOrder
+	column MonthOrder
+		dataType: int64
+	column Quarter
+		dataType: int64
+	column Year
+		dataType: int64",
+        )]);
+        let mut generator = Generator::new(&model, 88).unwrap();
+        let (_, mut data) = generator.generate(9);
+        assert!(generator.valid(&mut data));
+        let rows = &mut data.tables[0].rows;
+        for (i, (month, quarter, year)) in [(1, (202412, 20244, 2024)), (2, (202501, 20251, 2025))]
+        {
+            assert_eq!(rows[i][1], Value::Integer(month));
+            assert_eq!(rows[i][3], Value::Integer(quarter));
+            assert_eq!(rows[i][4], Value::Integer(year));
+        }
+        rows[1][2] = Value::Integer(99);
+        assert!(!generator.valid(&mut data));
     }
 
     #[test]

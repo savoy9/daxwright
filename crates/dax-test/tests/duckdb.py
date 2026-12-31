@@ -100,6 +100,9 @@ def time_intelligence(root):
                                  "rows": tables[1]["rows"][1:3]}}}
     run(args([*safe, rank, page, *tagged, dates("CALCULATETABLE(DATESYTD(Dates[Stamp]),Dates[Mo]=202402)",
                                                 "01-31", "02-01", "02-29", table="Dates")]))
+    periods = search(folder, "TOTALMTD([Days],'Dates Cal')", "[Nested]", "--datasets", "10")
+    assert "prior-year" in periods["message"] and periods["verdict"] == "unconfirmed", periods
+    assert [v["value"] for v in periods["finding"]["duckdb"]] == ["1", "2"], periods
     # Check the same hand-written caller, period calculation and budget
     # variance against a recipe and independently written TMDL.
     source = folder / "tables" / "Dates.tmdl"
@@ -569,6 +572,7 @@ def search_model(root):
         if name == "Sales":
             body += """
 	measure Volume = SUM(Sales[Qty])
+	measure Net = [Volume] + 0
 	measure Merged = SUMX(VALUES(Sales[Qty]), Sales[Qty])
 	measure MeanQty = AVERAGE(Sales[Qty])
 	measure UnitPrice = DIVIDE(SUM(Sales[Cost]), [Volume])
@@ -589,43 +593,49 @@ def search_model(root):
     return model
 
 
+def search(model, *args, code=1):
+    p = subprocess.run([sys.argv[1], "counterexample", model, *args, "--seed", "88"],
+                       capture_output=True, timeout=180)
+    reply = json.loads(p.stdout)
+    assert p.returncode == code, (reply, p.stderr)
+    return reply
+
+
 def counterexamples(root, confirm=False):
     model = search_model(root)
 
-    def search(*args, code=1):
-        p = subprocess.run([sys.argv[1], "counterexample", model, *args, "--seed", "88"],
-                           capture_output=True, timeout=180)
-        reply = json.loads(p.stdout)
-        assert p.returncode == code, (reply, p.stderr)
-        return reply
+    def check(*args, code=1):
+        return search(model, *args, code=code)
 
     versions = ["[Volume]", "[Merged]"]
-    preview = search(*versions)
+    preview = check(*versions)
     hit = preview["finding"]
     assert preview["seed"] == 88 and preview["verdict"] == "unconfirmed", preview
     assert not preview["written"] and hit["suite"] is None
     assert hit["duckdb"] == [hosted.cell("integer", "4"), hosted.cell("integer", "2")], hit
     assert sum(len(t["rows"]) for t in hit["fixtures"]["tables"]) == 2 < hit["initialRows"]
     assert not hit["shrinkIncomplete"] and hit["shrinkAttempts"] > 0
-    mixed = ["[Volume]", "IF(MAX(Sales[Qty]) > 5, 1, [Volume])", "--datasets", "24"]
-    later = search(*mixed)
-    assert later["patterns"]["mixed"] and later["finding"] == search(*mixed)["finding"]
+    mixed = ["[Volume]", "IF(MAX(Sales[Qty]) > 5+4, 1, [Volume])", "--datasets", "32"]
+    later = check(*mixed)
+    assert later["patterns"]["mixed"] and later["finding"] == check(*mixed)["finding"]
     out = root / "regression"
-    search(*versions, "--write", out, code=2)
+    check(*versions, "--write", out, code=2)
+    missing = check(*versions, "--write", out / "missing", "--expect", "left", code=2)
+    assert "existing directory" in missing["reason"], missing
     assert not out.exists()
     save = [*versions, "--write", out, "--expect", "left"]
-    saved = search(*save, *(["--confirm", "local"] if confirm else []))
+    saved = check(*save, *(["--confirm", "local"] if confirm else []))
     assert saved["written"] and saved["finding"]["fixtures"] == hit["fixtures"], saved
     if confirm:
         assert saved["verdict"] == "confirmed" and saved["finding"]["powerBi"] == hit["duckdb"], saved
-    search(*save, code=2)
+    check(*save, code=2)
     failed, = run([out / "suite.json", "--model", model, "--fixtures", out / "fixtures.json"], code=1)
     assert failed["tests"]["cases"][0]["verdict"] == "failed"
-    rule = search("[MeanQty]", "--additive-over", "Sales[Ticket]")
+    rule = check("[MeanQty]", "--additive-over", "Sales[Ticket]")
     assert rule["verdict"] == "unconfirmed" and rule["finding"]["suite"], rule
     for left, right in [("[UnitPrice]", "[RawPrice]"), ("[Places]", "[Stored]"),
                         ("[DenseRank]", "[SkipRank]")]:
-        result = search(left, right, "--datasets", "8")
+        result = check(left, right, "--datasets", "8")
         assert result["verdict"] == "unconfirmed", result
         a, b = result["finding"]["duckdb"]
         assert a != b and not result["finding"]["shrinkIncomplete"], result
@@ -635,23 +645,66 @@ def counterexamples(root, confirm=False):
             assert result["finding"]["dataset"] == 7, result
     for expression, counter in [('ERROR("no result")', "failed"), ("USERNAME()", "refused"),
                                 ("1.0", "refused")]:
-        skipped = search("1", expression, "--datasets", "1")
+        skipped = check("1", expression, "--datasets", "1")
         assert skipped["verdict"] == "inconclusive" and skipped["compared"] == 0, skipped
         assert skipped[counter] == skipped["contexts"] > 0
-    timeout = search(*versions, "--timeout-ms", "1")
+    timeout = check(*versions, "--timeout-ms", "1")
     assert timeout["verdict"] == "inconclusive" and timeout["timedOut"] and timeout["truncated"], timeout
     for flag in ("--max-queries", "--max-rows"):
-        cut = search(*versions, flag, "1")
+        cut = check(*versions, flag, "1")
         assert cut["verdict"] == "inconclusive" and cut["truncated"] and not cut["finding"], cut
-    cut = search(*versions, "--max-queries", str(preview["contexts"]))
+    cut = check(*versions, "--max-queries", str(preview["contexts"]))
     assert cut["finding"]["shrinkIncomplete"] and cut["truncated"], cut
     unverified = root / "unverified"
-    cut = search(*versions, "--max-queries", str(preview["contexts"]), "--confirm", "local",
+    cut = check(*versions, "--max-queries", str(preview["contexts"]), "--confirm", "local",
                  "--expect", "right", "--write", unverified)
     assert cut["verdict"] == "unconfirmed" and cut["failed"] and not unverified.exists(), cut
-    same = search("[Volume]", "SUMX(Sales, Sales[Qty])", "--datasets", "12", code=0)
+    same = check("[Volume]", "SUMX(Sales, Sales[Qty])", "--datasets", "12", code=0)
     assert same["verdict"] == "nothingFound" and same["datasets"] == 12, same
     assert same["compared"] == same["contexts"] > 12 and "Not proof" in same["message"]
+    assert check("[Net]", "--additive-over", "Sales[Ticket]", "--datasets", "8",
+                 code=0)["verdict"] == "nothingFound"
+    assert check("[Volume]", "[Net]")["finding"]["dataset"] == 1
+    noise = ["1.0", "1.0000000001", "--datasets", "1"]
+    assert check(*noise, code=0)["verdict"] == "nothingFound"
+    exact = root / "exact"
+    check(*noise, "--tolerance", "0", "--write", exact, "--expect", "left")
+    case = json.loads((exact / "suite.json").read_text())["cases"][0]
+    assert case["compare"]["absoluteDouble"] == "0"
+    args = ["--model", model, "--fixtures", exact / "fixtures.json"]
+    run([exact / "suite.json", *args], code=1)
+    case["compare"]["absoluteDouble"] = "1e-9"
+    run([write(root, "tolerant.json", {"cases": [case]}), *args])
+
+    sales = model / "tables" / "Sales.tmdl"
+    sales.write_text(sales.read_text() + """
+	column Status
+		dataType: string
+		sourceColumn: Status
+	column Price
+		dataType: decimal
+		sourceColumn: Price
+	column Weight
+		dataType: double
+		sourceColumn: Weight
+	measure Closed = CALCULATE([Volume], Sales[Status] = "Closed")
+""")
+    closed = check("[Closed]", "BLANK()", "--datasets", "16")
+    assert closed["patterns"]["literal"] and "Closed" in json.dumps(closed["finding"]["fixtures"])
+    large = check("[Volume]", "IF(MAX(Sales[Qty]) > 100, 1, [Volume])", "--datasets", "16")
+    assert large["finding"]["duckdb"][0] == hosted.cell("integer", "101"), large
+    for field in ("Sales[Price]", "Sales[Weight]"):
+        fractional = f"IF(HASONEVALUE({field}), MAX({field}) <> INT(MAX({field})), FALSE())"
+        result = check(fractional, "FALSE()", "--column", field, "--datasets", "11")
+        assert result["patterns"]["fraction"] and result["finding"]["filters"], result
+    rel = model / "relationships.tmdl"
+    rel.write_text(rel.read_text() + "\trelyOnReferentialIntegrity\n")
+    strict = check("[Volume]", "SUMX(Sales, Sales[Qty])", "--datasets", "12", code=0)
+    assert strict["datasets"] < 12 and not strict["skipped"] and strict["patterns"]["unmatched"], strict
+    for table in (model / "tables").glob("*.tmdl"):
+        table.write_text(table.read_text().replace("mode: import", "mode: directLake"))
+    lake = check(*versions, "--confirm", "local")
+    assert lake["verdict"] == "unconfirmed" and lake["refused"] == 1 and not lake["finding"]["powerBi"], lake
 
 
 def cold(root):

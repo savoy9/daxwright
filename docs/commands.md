@@ -1524,19 +1524,24 @@ daxwright counterexample definition '[Volume]' --additive-over 'Sales[Ticket]' -
 
 The rule compares `[Volume]` with `SUMX(VALUES(Sales[Ticket]), [Volume])`
 in each context. Choose it only when the measure should add up at that grain.
-An average or distinct count can legitimately violate it. A difference alone
-doesn't say which answer is right.
+An average or distinct count can legitimately violate it. Only this rule
+treats a blank sum and zero as equal. Rewrites distinguish blank from zero.
+As in `equiv`, `--tolerance` is an absolute difference for doubles (default
+`1e-9`, `0` for exact). It applies to search, shrinking, confirmation and
+the exported test. A difference alone doesn't say which answer is right.
 
 Search runs on [DuckDB](#run-a-synthetic-fixture) without sign-in. Use
 `--confirm local` to replay just the reduced example in a disposable Desktop
 model, or `--confirm hosted --workspace <URL>` to **create and delete a
 temporary model** in a dedicated workspace. Both use the fixture helper and
-verify the loaded rows. Keep the output private.
+verify the loaded rows. They create Import models, so Direct Lake findings
+stay unconfirmed. Keep the output private.
 
 - `unconfirmed`: DuckDB found a difference. Power BI wasn't requested or
   couldn't verify it. Check `skipped` and `message` before retrying.
-- `confirmed`: Power BI reproduced both typed values. `engineDisagreement`
-  means at least one value differed across engines, even if both saw a difference.
+- `confirmed`: Power BI reproduced both typed values within tolerance and
+  still saw the difference. Otherwise a successful replay reports
+  `engineDisagreement`.
 - `nothingFound`: no difference in the reported `datasets` and `contexts`,
   **not proof**. `inconclusive` means incomplete coverage or only blank pairs.
   Check `compared`, `bothBlank`, `refused`, `failed` and `timedOut`. A skipped
@@ -1566,10 +1571,15 @@ daxwright test regression/suite.json --model definition --fixtures regression/fi
 ```
 
 The same version, inputs and `--seed` (default 1) repeat the sequence.
-`patterns` counts empty, one-row, blank, zero, duplicate, tied, unmatched
-key and out-of-calendar attempts before seeded mixtures. Each table has
-at most four rows. The search checks physical types, nullability, unique
-keys, relationships and contiguous date keys on every subset. Use up to
+`patterns` counts attempts, including inputs excluded by model constraints
+before evaluation. Search tries empty, one-row, blank, zero, duplicate, tied,
+unmatched key, out-of-calendar and fractional inputs. It crosses month,
+quarter and year ends, but four rows per table cannot exercise matching
+prior-year periods. Before seeded mixtures it samples up to 16 short string
+literals and 48 numbers (including neighbors) from the expressions and
+referenced measures and functions, across compatible columns. The search
+checks types, nullability, uniqueness, sort mappings, relationships and
+contiguous date keys on every subset. Use up to
 32 physical tables and 512 columns, regular many-to-one relationships with
 matching types and unambiguous Import or Direct Lake semantics. Calculated
 tables and columns, calculation groups and complex calendar tags are out.
