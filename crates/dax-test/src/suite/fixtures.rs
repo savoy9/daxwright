@@ -175,14 +175,11 @@ impl super::Suite {
                     ("table", _) if empty.contains(&target.name) => {
                         used.push(dax_core::quote_table_name(&target.name))
                     }
-                    ("calendar", Some(table)) if empty.contains(&table) => {
-                        used.push(dax_core::quote_table_name(&table))
-                    }
                     ("column", Some(table))
                         if defaults
                             .blank_columns
                             .get(&table)
-                            .is_some_and(|cols| cols.contains(&target.name)) =>
+                            .is_some_and(|cols| cols.binary_search(&target.name).is_ok()) =>
                     {
                         used.push(format!(
                             "{}{}",
@@ -195,7 +192,6 @@ impl super::Suite {
             }
             if !used.is_empty() {
                 used.sort();
-                used.dedup();
                 defaults.referenced_by.insert(id.to_owned(), used);
             }
         }
@@ -346,6 +342,7 @@ impl Fixtures {
                 });
             }
             if !missing.is_empty() && supplied.is_some() {
+                // Keep the model map's sorted order for per-case binary searches.
                 self.defaults.blank_columns.insert(
                     name.to_owned(),
                     missing.iter().map(|c| c.name.clone()).collect(),
@@ -593,6 +590,22 @@ mod tests {
             let error = check(&data).err().unwrap();
             assert!(error.contains(reason), "{error}");
         }
+    }
+
+    #[test]
+    fn named_calendar_reports_primary_and_associated_defaults() {
+        let model = dax_model::load_tmdl([(
+            "model.tmdl",
+            "table Clock\n\tcolumn Stamp\n\t\tdataType: dateTime\n\tcolumn Yr\n\t\tdataType: int64\n\tcolumn Label\n\t\tdataType: string\n\tcolumn Other\n\t\tdataType: int64\n\
+             \tcalendar Seasons\n\t\tcalendarColumnGroup = year\n\t\t\tprimaryColumn: Yr\n\t\t\tassociatedColumn: Label\n\t\tcalendarColumnGroup = date\n\t\t\tprimaryColumn: Stamp\n",
+        )]);
+        let suite = super::super::Suite::parse(r#"{"cases":[{"id":"period","kind":"fixture","input":{"query":"EVALUATE DATESYTD(Seasons)"},"expect":{"structure":{"maxRows":0}}}]}"#, &model, &[]).unwrap();
+        let data = Fixtures::parse(r#"{"partial":true,"tables":[{"name":"Clock","columns":[{"name":"Stamp","type":"dateTime"}],"rows":[]}]}"#, &model).unwrap();
+        let defaults = suite.checked(&model, Some(&data)).fixture_defaults.unwrap();
+        assert_eq!(
+            defaults.referenced_by["period"],
+            ["'Clock'[Label]", "'Clock'[Yr]"]
+        );
     }
 
     #[test]

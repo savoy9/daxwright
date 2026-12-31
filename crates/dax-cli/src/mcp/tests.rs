@@ -323,6 +323,31 @@ fn local_tests_require_a_folder_and_reject_live_options_and_fixture_paths() {
 }
 
 #[test]
+fn oversized_fixture_defaults_keep_passing_counts_and_prioritize_case_warnings() {
+    let names = vec!["x".repeat(80); 1000];
+    let mut body = json!({"status":"ok","diagnostics":[],"truncated":false,
+        "tests":{"source":"localDuckDb","injectedDefinitions":0,"comparisons":1,
+        "cases":[{"id":"a","kind":"fixture","verdict":"passed","types":[],"message":"Matched."}],
+        "fixtureDefaults":{"emptyTables":names,"blankColumns":{"T":names},"referencedBy":{"a":["T[K]"]}}}});
+    for full in [false, true] {
+        let reply = content(serde_json::from_value(body.clone()).unwrap(), full);
+        let compact = &reply["structuredContent"];
+        assert_eq!(compact["status"], "ok");
+        assert_eq!(compact["truncated"], true);
+        assert_eq!(compact["tests"]["passed"], 1);
+        assert_eq!(
+            compact["tests"]["fixtureDefaults"]["referencedBy"]["a"][0],
+            "T[K]"
+        );
+        assert!(reply["content"][0]["text"].as_str().unwrap().len() <= MAX_RESULT);
+    }
+    body["tests"]["fixtureDefaults"]["referencedBy"]["a"] = json!(names);
+    let reply = content(serde_json::from_value(body).unwrap(), false);
+    assert_eq!(reply["structuredContent"]["tests"]["passed"], 1);
+    assert_eq!(reply["structuredContent"]["truncated"], true);
+}
+
+#[test]
 fn compact_tests_keep_failures_and_counts_even_when_full_evidence_overflows() {
     let mut body = json!({"status":"degraded","reason":"Test assertion failed.","diagnostics":[],"truncated":false,
     "engine":{"budget":DEFAULT_BUDGET,"used":DEFAULT_BUDGET,"queries":[{"dax":"private","resultSets":[]}]},

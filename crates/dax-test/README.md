@@ -230,6 +230,8 @@ on a pass**. It follows bound references through model expressions and
 can include whole-table reads. It isn't proof of execution or completeness:
 implicit filters and unbound references can be missed. Summary and JUnit
 show counts and up to five names per list, with separate case warnings.
+If MCP sets `truncated`, use CLI JSON for the full list. MCP trims input
+names before case warnings and keeps verdict counts within its 64 KiB limit.
 Omit `partial` or set it to `false` to require complete inputs again.
 
 ### Choosing a target
@@ -279,8 +281,9 @@ prime `DAXWRIGHT_DUCKDB_HOME` (default `~/.daxwright/duckdb`) with one
 successful run on the same platform. A standalone `duckdb` executable does
 not provide the typed Node library. Only use trusted package caches.
 
-Supply all physical inputs with `--fixtures` (`{"tables":[]}` for an
-entirely calculated model). The worker receives model definitions and typed
+Supply physical inputs with `--fixtures`, using [partial fixtures](#partial-fixtures)
+to omit unused inputs or `{"tables":[]}` for an entirely calculated model.
+The worker receives model definitions and typed
 synthetic rows, not source partitions or credentials. Model functions are
 injected alongside query functions. Use `--edits` for a candidate or
 `--next` for a batch of independent argument lists. One worker serves all

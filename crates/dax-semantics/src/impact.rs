@@ -232,6 +232,27 @@ impl<'a> ReferenceIndex<'a> {
             let mut found = BTreeSet::new();
             let mut pending = vec![query.clone()];
             while let Some(owner) = pending.pop() {
+                if owner.kind == "calendar"
+                    && let Some(home) = &owner.table
+                {
+                    let key = dax_model::facts::path(&["calendar", home, &owner.name]);
+                    let groups = self
+                        .model
+                        .preview
+                        .as_ref()
+                        .and_then(|p| p.calendar_groups.get(&key));
+                    let columns = groups
+                        .into_iter()
+                        .flatten()
+                        .flat_map(|g| std::iter::once(&g.primary).chain(&g.associated));
+                    for target in std::iter::once(table(home))
+                        .chain(columns.map(|c| object("column", Some(home), c)))
+                    {
+                        if found.insert(target.clone()) {
+                            pending.push(target);
+                        }
+                    }
+                }
                 for &(target, via) in reads.get(&owner).into_iter().flatten() {
                     if found.insert(target.clone()) {
                         pending.push(target.clone());
