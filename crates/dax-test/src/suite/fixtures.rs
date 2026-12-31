@@ -1,5 +1,6 @@
 use super::{ScalarType, Value, scalar_type, validate};
 use crate::compare;
+use dax_contract::FixtureDefaults;
 use dax_live::{Dax, Edits, Runner, Sessions, TypedResult};
 use dax_model::{Cardinality, ColumnRef, DataType, Load, PartitionKind};
 use serde::{Deserialize, Serialize};
@@ -53,13 +54,17 @@ impl Config {
     }
 }
 
-/// One complete set of synthetic input tables. A header is required even for zero rows.
+/// Providers receive a complete set of synthetic input tables, even for partial fixtures.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Fixtures {
     tables: Vec<Table>,
     #[serde(default)]
     allow_orphans: Vec<String>,
+    #[serde(default, skip_serializing)]
+    partial: bool,
+    #[serde(skip)]
+    defaults: FixtureDefaults,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -78,15 +83,16 @@ struct Header {
     ty: ScalarType,
 }
 
-fn model_type(ty: ScalarType) -> DataType {
+fn fixture_type(ty: DataType) -> Option<ScalarType> {
     match ty {
-        ScalarType::String => DataType::String,
-        ScalarType::Integer => DataType::Int64,
-        ScalarType::Double => DataType::Double,
-        ScalarType::Currency => DataType::Decimal,
-        ScalarType::Boolean => DataType::Boolean,
-        ScalarType::DateTime => DataType::DateTime,
-        ScalarType::Variant => DataType::Variant,
+        DataType::String => Some(ScalarType::String),
+        DataType::Int64 => Some(ScalarType::Integer),
+        DataType::Double => Some(ScalarType::Double),
+        DataType::Decimal => Some(ScalarType::Currency),
+        DataType::Boolean => Some(ScalarType::Boolean),
+        DataType::DateTime => Some(ScalarType::DateTime),
+        DataType::Variant => Some(ScalarType::Variant),
+        DataType::Binary => None,
     }
 }
 
@@ -110,10 +116,26 @@ impl Field<'_> {
         self.table.rows.iter().filter_map(|row| row.get(self.index))
     }
 
-    fn unique(&self, date_only: bool, issues: &mut BTreeSet<String>) -> BTreeSet<String> {
+    fn unique(
+        &self,
+        date_only: bool,
+        relationship: Option<&str>,
+        issues: &mut BTreeSet<String>,
+    ) -> BTreeSet<String> {
         let mut seen = BTreeSet::new();
         for (i, value) in self.values().enumerate() {
-            if !seen.insert(key(value, date_only)) {
+            let duplicate = !seen.insert(key(value, date_only));
+            if let (Value::Blank, Some(name)) = (value, relationship) {
+                let reason = if duplicate {
+                    "duplicate key: BLANK repeats"
+                } else {
+                    "blank not allowed"
+                };
+                issues.insert(format!(
+                    "{}[{}] row {i}: {reason} on the one side of relationship {name}; supply distinct nonblank values",
+                    self.table.name, self.table.columns[self.index].name
+                ));
+            } else if duplicate {
                 issues.insert(format!(
                     "{}[{}] row {i}: duplicate key",
                     self.table.name, self.table.columns[self.index].name
@@ -121,6 +143,63 @@ impl Field<'_> {
             }
         }
         seen
+    }
+}
+
+impl super::Suite {
+    pub(super) fn fixture_defaults(
+        &self,
+        load: &Load,
+        fixtures: Option<&Fixtures>,
+    ) -> Option<FixtureDefaults> {
+        let fixtures = fixtures?;
+        let mut defaults = fixtures.defaults.clone();
+        if !self.needs_fixtures()
+            || (defaults.empty_tables.is_empty() && defaults.blank_columns.is_empty())
+        {
+            return None;
+        }
+        let mut index = dax_semantics::impact::ReferenceIndex::new(&load.model);
+        for case in self
+            .cases
+            .iter()
+            .filter(|c| c.kind == dax_contract::TestKind::Fixture)
+        {
+            index.add_query(&case.id, &case.query);
+        }
+        let empty: BTreeSet<_> = defaults.empty_tables.iter().collect();
+        for (id, reads) in index.query_reads() {
+            let mut used = Vec::new();
+            for target in reads {
+                match (target.kind.as_str(), target.table) {
+                    ("table", _) if empty.contains(&target.name) => {
+                        used.push(dax_core::quote_table_name(&target.name))
+                    }
+                    ("calendar", Some(table)) if empty.contains(&table) => {
+                        used.push(dax_core::quote_table_name(&table))
+                    }
+                    ("column", Some(table))
+                        if defaults
+                            .blank_columns
+                            .get(&table)
+                            .is_some_and(|cols| cols.contains(&target.name)) =>
+                    {
+                        used.push(format!(
+                            "{}{}",
+                            dax_core::quote_table_name(&table),
+                            dax_core::quote_bracketed_name(&target.name)
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+            if !used.is_empty() {
+                used.sort();
+                used.dedup();
+                defaults.referenced_by.insert(id.to_owned(), used);
+            }
+        }
+        Some(defaults)
     }
 }
 
@@ -154,10 +233,11 @@ impl Fixtures {
         runner: &mut Runner,
         sessions: &mut Sessions,
     ) -> Result<(), String> {
+        let inputs: BTreeMap<_, _> = self.tables.iter().map(|t| (&t.name, t)).collect();
         for table in &load.model.tables {
             let name = &table.name;
             let quoted = dax_core::quote_table_name(name);
-            let input = self.tables.iter().find(|t| t.name == *name);
+            let input = inputs.get(name);
             let mut fields = Vec::new();
             if let Some(t) = input {
                 fields.extend(t.columns.iter().map(|c| &c.name));
@@ -207,7 +287,7 @@ impl Fixtures {
         if load.has_errors() {
             return Err("Cannot check fixtures against incomplete TMDL.".into());
         }
-        let data: Self = serde_json::from_str(text).map_err(|error| {
+        let mut data: Self = serde_json::from_str(text).map_err(|error| {
             // An out-of-i64 string fails before a typed Value even exists.
             // Recover its model coordinates without echoing the input.
             invalid_cell(text).unwrap_or_else(|| super::input_error(error))
@@ -221,7 +301,68 @@ impl Fixtures {
         }
     }
 
-    fn check(&self, load: &Load, issues: &mut BTreeSet<String>) {
+    fn expand(
+        &mut self,
+        required: &BTreeMap<&str, BTreeMap<&str, &dax_model::Column>>,
+    ) -> Result<(), String> {
+        let listed: BTreeMap<_, _> = self
+            .tables
+            .iter()
+            .enumerate()
+            .map(|(i, t)| (t.name.clone(), i))
+            .collect();
+        // A tiny array of empty rows must not expand without bound.
+        let mut blank_budget = 1_000_000usize;
+        for (&name, columns) in required {
+            let supplied = listed.get(name);
+            let input = if let Some(&i) = supplied {
+                &mut self.tables[i]
+            } else {
+                self.defaults.empty_tables.push(name.to_owned());
+                self.tables.push_mut(Table {
+                    name: name.to_owned(),
+                    columns: vec![],
+                    rows: vec![],
+                })
+            };
+            let headers: BTreeSet<_> = input.columns.iter().map(|c| c.name.as_str()).collect();
+            let mut missing = Vec::new();
+            for (&column, col) in columns {
+                if headers.contains(column) {
+                    continue;
+                }
+                let Some(ty) = col
+                    .data_type
+                    .and_then(fixture_type)
+                    .filter(|ty| *ty != ScalarType::Variant)
+                else {
+                    return Err(format!(
+                        "{name}[{column}]: cannot infer a supported physical fixture type"
+                    ));
+                };
+                missing.push(Header {
+                    name: column.to_owned(),
+                    ty,
+                });
+            }
+            if !missing.is_empty() && supplied.is_some() {
+                self.defaults.blank_columns.insert(
+                    name.to_owned(),
+                    missing.iter().map(|c| c.name.clone()).collect(),
+                );
+                blank_budget = blank_budget
+                    .checked_sub(input.rows.len().saturating_mul(missing.len()))
+                    .ok_or("Partial fixtures can supply at most 1,000,000 implicit blank cells.")?;
+                for row in &mut input.rows {
+                    row.resize(row.len() + missing.len(), Value::Blank);
+                }
+            }
+            input.columns.extend(missing);
+        }
+        Ok(())
+    }
+
+    fn check(&mut self, load: &Load, issues: &mut BTreeSet<String>) {
         let mut required = BTreeMap::new();
         for table in &load.model.tables {
             if table.calculation_group.is_some()
@@ -242,6 +383,12 @@ impl Fixtures {
                 required.insert(table.name.as_str(), columns);
             }
         }
+        if self.partial
+            && let Err(reason) = self.expand(&required)
+        {
+            issues.insert(reason);
+            return;
+        }
         let mut fields = BTreeMap::new();
         for table in &self.tables {
             let name = table.name.as_str();
@@ -260,7 +407,7 @@ impl Fixtures {
                     issues.insert(format!("{label}: unknown or duplicate input column"));
                     continue;
                 };
-                if col.data_type != Some(model_type(header.ty)) {
+                if col.data_type.and_then(fixture_type) != Some(header.ty) {
                     issues.insert(format!(
                         "{label}: expected {:?}, found {:?}",
                         col.data_type, header.ty
@@ -295,7 +442,7 @@ impl Fixtures {
                     issues.insert(format!("{label} row {i}: {reason}"));
                 }
                 if col.is_key || col.is_unique {
-                    field.unique(false, issues);
+                    field.unique(false, None, issues);
                 }
                 fields.insert((name.to_owned(), header.name.clone()), field);
             }
@@ -315,7 +462,7 @@ impl Fixtures {
             let from = rel.from.as_ref().and_then(field);
             let to = rel.to.as_ref().and_then(field);
             let mut check = |one: Option<&Field>, other: Option<&Field>| {
-                let keys = one?.unique(rel.date_only, issues);
+                let keys = one?.unique(rel.date_only, Some(&rel.name), issues);
                 let other = other?;
                 if !allowed.remove(&rel.name) {
                     for (i, value) in other.values().enumerate() {
@@ -334,7 +481,7 @@ impl Fixtures {
                 if rel.from_cardinality == Cardinality::One
                     && let Some(from) = from
                 {
-                    from.unique(rel.date_only, issues);
+                    from.unique(rel.date_only, Some(&rel.name), issues);
                 }
             } else if rel.from_cardinality == Cardinality::One {
                 check(from, to);
@@ -383,6 +530,90 @@ mod tests {
     use super::*;
     use serde_json::json;
     const MODEL: &str = "table Items\n\tcolumn Id\n\t\tdataType: int64\n\t\tisKey\n\tcolumn Label = \"x\"\ntable Sales\n\tcolumn Item\n\t\tdataType: int64\n\t\tisNullable: false\nrelationship link\n\tfromColumn: Sales.Item\n\ttoColumn: Items.Id\n";
+
+    #[test]
+    fn partial_expands_only_physical_inputs_before_validation() {
+        let model = dax_model::load_tmdl([("model.tmdl", MODEL)]);
+        let check = |data: &serde_json::Value| Fixtures::parse(&data.to_string(), &model);
+        let mut data = json!({"tables":[]});
+        assert!(
+            check(&data)
+                .err()
+                .unwrap()
+                .contains("Items: missing input table")
+        );
+        data["partial"] = json!(true);
+        let empty = check(&data).unwrap();
+        assert_eq!(empty.defaults.empty_tables, ["Items", "Sales"]);
+        assert_eq!(empty.tables[0].columns.len(), 1);
+        assert_eq!(empty.tables[0].columns[0].ty, ScalarType::Integer);
+        data["tables"] = json!([{"name":"Sales","columns":[{"name":"Item","type":"integer"}],"rows":[[Value::Integer(1)]]}]);
+        assert!(
+            check(&data)
+                .err()
+                .unwrap()
+                .contains("orphan in relationship link")
+        );
+        data["allowOrphans"] = json!(["link"]);
+        assert!(check(&data).is_ok());
+        for (name, columns, rows, reason) in [
+            (
+                "Items",
+                json!([]),
+                json!([[]]),
+                "Items[Id] row 0: blank not allowed",
+            ),
+            (
+                "Sales",
+                json!([]),
+                json!([[]]),
+                "Sales[Item] row 0: blank not allowed",
+            ),
+            ("Sales", json!([]), json!([[Value::Blank]]), "wrong width"),
+            (
+                "Sales",
+                json!([{"name":"Item","type":"integer"}]),
+                json!([[Value::String("x".into())]]),
+                "wrong type",
+            ),
+            (
+                "Sales",
+                json!([{"name":"Itm","type":"integer"}]),
+                json!([]),
+                "unknown or duplicate input column",
+            ),
+            (
+                "Sale",
+                json!([]),
+                json!([]),
+                "unknown or duplicate input table",
+            ),
+        ] {
+            data["tables"] = json!([{"name":name,"columns":columns,"rows":rows}]);
+            let error = check(&data).err().unwrap();
+            assert!(error.contains(reason), "{error}");
+        }
+    }
+
+    #[test]
+    fn implicit_blanks_are_keys_too() {
+        let text = MODEL.replace("\t\tisKey\n", "");
+        let model = dax_model::load_tmdl([("model.tmdl", text.as_str())]);
+        let data = json!({"partial":true,"tables":[{"name":"Items","columns":[],"rows":[[],[]]}]});
+        let error = Fixtures::parse(&data.to_string(), &model).err().unwrap();
+        assert!(
+            error.contains(
+                "Items[Id] row 0: blank not allowed on the one side of relationship link"
+            ),
+            "{error}"
+        );
+        assert!(
+            error.contains(
+                "Items[Id] row 1: duplicate key: BLANK repeats on the one side of relationship link"
+            ),
+            "{error}"
+        );
+    }
 
     #[test]
     fn storage_limits_are_checked_by_cell_before_provisioning() {

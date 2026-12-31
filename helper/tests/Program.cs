@@ -76,6 +76,7 @@ Refuses(() => new Import(recipe.Replace("\"row\":9", "\"row\":5")), "duplicate")
 Refuses(() => new Import(recipe.Replace("2024-02-29", "2023-02-29")), "yyyy-MM-dd");
 Refuses(() => new Import(recipe.Replace("\"-1\"", "\"0.25\"")), "currency units");
 Refuses(() => new Import(recipe.Replace("\"sample\"", "\"../sample\"")), "fixture key");
+Refuses(() => new Import("""{"tables":[{"name":"T","columns":[],"rows":[]}],"partial":true}"""), "Kept recipes define their own schema");
 try { _ = new Import(recipe.Replace("\"seed\":12", "\"source\":\"Web.Contents\",\"seed\":12")); throw new Exception("unknown source"); }
 catch (JsonException) { }
 

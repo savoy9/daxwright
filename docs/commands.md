@@ -860,6 +860,11 @@ Defaults: 16 queries, 1,000 rows total, 30 seconds live or 120 seconds locally.
 
 ### Run a synthetic fixture
 
+By default every physical input needs a typed header. For large models,
+set `"partial": true` beside `tables` in the [fixture file](../crates/dax-test/#partial-fixtures)
+to leave unlisted tables empty and fill omitted columns with blanks.
+Check `tests.fixtureDefaults.referencedBy` for cases that use those defaults.
+
 For a small local test, including on Linux CI:
 
 ```sh

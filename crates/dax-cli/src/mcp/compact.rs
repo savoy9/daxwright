@@ -35,6 +35,7 @@ pub(super) fn project(reply: McpResult) -> McpResult {
             outcome: result.outcome,
             tests: TestSummary {
                 source: report.source,
+                fixture_defaults: report.fixture_defaults,
                 semantics: report.semantics,
                 injected_definitions: report.injected_definitions,
                 details: (failed > 0).then(|| {

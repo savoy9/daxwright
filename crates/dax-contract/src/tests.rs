@@ -1,5 +1,6 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -47,10 +48,21 @@ pub enum Semantics {
     DirectLake,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FixtureDefaults {
+    pub empty_tables: Vec<String>,
+    pub blank_columns: BTreeMap<String, Vec<String>>,
+    /// Selected fixture case ID to DAX references, including through model expressions.
+    pub referenced_by: BTreeMap<String, Vec<String>>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestReport {
     pub source: TestSource,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fixture_defaults: Option<FixtureDefaults>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub semantics: Option<Semantics>,
     /// Definitions per query, counted once per target (fixture and dev model).
@@ -73,6 +85,8 @@ pub struct CompactTestResult {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TestSummary {
     pub source: TestSource,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fixture_defaults: Option<FixtureDefaults>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub semantics: Option<Semantics>,
     pub injected_definitions: usize,

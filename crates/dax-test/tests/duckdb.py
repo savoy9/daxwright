@@ -204,6 +204,14 @@ def fixture(root):
     def args(suite, model="base", inputs=data):
         return [suite, "--model", root / model, "--fixtures", inputs]
 
+    controls, full, short = hosted.partial_control()
+    control = write(root, "control.json", {"cases": controls})
+    explicit, partial = run(args(control, inputs=write(root, "full.json", full)),
+                            args(control, inputs=write(root, "short.json", short)))
+    hosted.check_partial(partial)
+    assert "fixtureDefaults" not in explicit["tests"]
+    assert explicit["engine"]["queries"] == partial["engine"]["queries"]
+
     typed = write(root, "typed.json", {"cases": [
             hosted.case("quotient", 'EVALUATE ROW("v",QUOTIENT(9007199254740993,1))', 9007199254740992),
             hosted.case("convert", 'EVALUATE ROW("v",CONVERT("9007199254740993",INTEGER))', 9007199254740993),

@@ -2,6 +2,71 @@ use dax_contract::{CommandResult, Outcome, TestSource, TestVerdict};
 use std::{fs, process::Command};
 
 #[test]
+fn partial_fixtures_highlight_selected_transitive_reads_even_when_checking_offline() {
+    let root = std::env::temp_dir().join(format!("daxwright-partial-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let mut model = "table Sales\n\tcolumn Qty\n\t\tdataType: int64\n\tmeasure Total = [CountItems] + SUM(Sales[Qty])\n".to_string();
+    for i in 0..10 {
+        model.push_str(&format!(
+            "table Items{i}\n\tcolumn K\n\t\tdataType: int64\n"
+        ));
+    }
+    model.push_str("\tmeasure CountItems = COUNTROWS(Items8)\n");
+    fs::write(root.join("model.tmdl"), model).unwrap();
+    fs::write(root.join("cases.json"), r#"{"cases":[
+        {"id":"A & B","kind":"fixture","input":{"measure":{"name":"[Total]"}},"expect":{"value":{"kind":"blank"}}},
+        {"id":"other","kind":"fixture","input":{"query":"EVALUATE Items0"},"expect":{"structure":{"maxRows":0}}}
+    ]}"#).unwrap();
+    fs::write(
+        root.join("data.json"),
+        r#"{"partial":true,"tables":[{"name":"Sales","columns":[],"rows":[[]]}]}"#,
+    )
+    .unwrap();
+    let run = |format| {
+        let out = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .current_dir(&root)
+            .args([
+                "test",
+                "cases.json",
+                "--model",
+                ".",
+                "--fixtures",
+                "data.json",
+                "--check",
+                "--case",
+                "A & B",
+                "--format",
+                format,
+            ])
+            .output()
+            .unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(out.status.success(), "{text}");
+        text
+    };
+    let report: CommandResult = serde_json::from_str(&run("json")).unwrap();
+    let defaults = report.tests.unwrap().fixture_defaults.unwrap();
+    assert_eq!(defaults.empty_tables.len(), 10);
+    assert_eq!(defaults.blank_columns["Sales"], ["Qty"]);
+    assert_eq!(defaults.referenced_by.len(), 1);
+    let summary = run("summary");
+    assert!(
+        summary.contains("Empty tables (10)") && !summary.contains("Items6"),
+        "{summary}"
+    );
+    let warning = summary
+        .lines()
+        .find(|s| s.contains("Warning: A & B"))
+        .unwrap();
+    assert!(
+        warning.contains("Items8") && warning.contains("[Qty]") && !warning.contains("Items9"),
+        "{warning}"
+    );
+    assert!(run("junit").contains("Warning: A &amp; B"));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn suites_read_relative_queries_and_never_fake_duckdb_parameters() {
     let root = std::env::temp_dir().join(format!("daxwright-query-suite-{}", std::process::id()));
     fs::create_dir_all(root.join("tests")).unwrap();

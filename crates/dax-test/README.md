@@ -163,8 +163,8 @@ whole-number column; `Units = SUM(Lines[Qty])`.
 }
 ```
 
-Use exact TMDL **model names**, not source names. Include a typed header
-even for empty tables with physical columns. Don't supply calculated
+Use exact TMDL **model names**, not source names. By default include every
+physical column and a typed header even for empty tables. Don't supply calculated
 columns, calculated tables or calculation groups. Omit source tables
 without physical columns, such as measure tables. The Power BI helper
 replaces their sources with empty tables containing one hidden column.
@@ -174,7 +174,8 @@ through `9223372036854775806` inclusive. Use 1900–9999 for calendar years,
 1899-12-30 for time only and engine ticks (1/300 second) for fractions.
 `--check` reports stale tables and columns by file and name, mismatched
 types and widths, blanks in keys or `isNullable: false` columns, and
-duplicates in keys, unique columns and relationship one-sides. Nonblank
+duplicates in keys and unique columns. On the one side of a relationship,
+Power BI requires distinct nonblank keys, even for calendar rows. Nonblank
 foreign keys must exist on the one-side, including for inactive relationships.
 For intentional orphans add `"allowOrphans":["relationship-name"]` beside
 `tables`. This does not waive uniqueness. For one-to-one relationships the
@@ -187,6 +188,51 @@ Both Power BI targets use the same complete TOM-readable `definition` folder
 (including `database.tmdl`), generator and typed checks. No target falls
 back to a dev model. Missing prerequisites mean `notRun` and exit 2;
 offline success says `checked`, not `passed`.
+
+### Partial fixtures
+
+To test `[Units]` without maintaining empty headers for the rest of a large
+model, opt in **in the fixture file**, not in the test suite or target:
+
+```json
+{
+  "partial": true,
+  "tables": [{
+    "name": "Lines",
+    "columns": [{"name": "Qty", "type": "integer"}],
+    "rows": [[{"kind": "integer", "value": "4"}]]
+  }]
+}
+```
+
+Unlisted physical tables have **zero rows**. In listed tables each omitted
+physical column gets **BLANK() in every row**, not zero or empty text.
+`{"partial":true,"tables":[]}` makes all physical inputs empty. Derived
+objects still calculate. Supplied headers stay typed, and rows must match
+their width exactly. The model must declare a supported physical type for
+each omission (not Binary, Variant or unspecified). Expansion is limited
+to one million implicit blank cells per file.
+
+`--check`, DuckDB (including MCP), Desktop and hosted tests expand the
+same inputs before checking keys, nullability, types and relationships.
+A nonblank foreign key still needs a matching row in its parent table or
+an explicit `allowOrphans` entry. No local query guards change. For Power BI
+allow at least one `--max-queries` slot per model table for readback **plus**
+the selected cases, e.g. `--max-queries 100` for 84 tables and one case.
+[Kept Import recipes](#kept-import-fixtures) define their own schema, so
+they don't accept `partial` or a separate fixture file.
+
+When defaults were applied, JSON and MCP list them once under
+`tests.fixtureDefaults`: `emptyTables` lists table names, `blankColumns`
+groups column names by table and `referencedBy` maps selected fixture case
+IDs to defaulted inputs their DAX references. Check this last field **even
+on a pass**. It follows bound references through model expressions and
+can include whole-table reads. It isn't proof of execution or completeness:
+implicit filters and unbound references can be missed. Summary and JUnit
+show counts and up to five names per list, with separate case warnings.
+Omit `partial` or set it to `false` to require complete inputs again.
+
+### Choosing a target
 
 Example `--config tests/targets.json` (no tokens or credentials):
 

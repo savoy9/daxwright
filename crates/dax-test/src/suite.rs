@@ -448,9 +448,10 @@ impl Suite {
         catalog.bind(load, selected, false)
     }
 
-    pub fn checked(&self) -> TestReport {
+    pub fn checked(&self, load: &Load, fixtures: Option<&Fixtures>) -> TestReport {
         TestReport {
             source: dax_contract::TestSource::Offline,
+            fixture_defaults: self.fixture_defaults(load, fixtures),
             semantics: None,
             injected_definitions: 0,
             comparisons: 0,
