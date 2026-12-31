@@ -113,6 +113,46 @@ fn same_tokens(x: &str, y: &str) -> bool {
         .eq(b.tokens.iter().map(|t| t.span.text(y)))
 }
 
+// Matching results alone do not establish an operator-only edit. A skipped
+// operand has no value, and a different expression may happen to agree.
+fn changed_operator(
+    a: &[Step],
+    x: &Step,
+    b: &[Step],
+    y: &Step,
+    row: Option<[usize; 2]>,
+) -> Option<[String; 2]> {
+    let (left, right, arity) = match (&x.op, &y.op) {
+        (Operation::Binary(l), Operation::Binary(r)) => (l, r, 2),
+        (Operation::Unary(l), Operation::Unary(r)) => (l, r, 1),
+        _ => return None,
+    };
+    if left == right
+        || left.is_empty()
+        || right.is_empty()
+        || x.children.len() != arity
+        || y.children.len() != arity
+    {
+        return None;
+    }
+    for (&i, &j) in x.children.iter().zip(&y.children) {
+        let (u, v) = (&a[i], &b[j]);
+        if !same_tokens(&u.node.expression, &v.node.expression) {
+            return None;
+        }
+        if let Some([p, q]) = row {
+            if iteration(x, p, u)?.1 != iteration(y, q, v)?.1 {
+                return None;
+            }
+        } else if !matches!(u.value(), Some(Answer::Scalar(_)))
+            || !matches!(compare(u, v), Comparison::Equal)
+        {
+            return None;
+        }
+    }
+    Some([left.clone(), right.clone()])
+}
+
 enum Comparison {
     Equal,
     Different(Option<[usize; 2]>),
@@ -246,7 +286,7 @@ fn iteration(parent: &Step, row: usize, child: &Step) -> Option<(usize, Value)> 
 
 fn forward(steps: &[Step], at: usize, finding: &mut Finding, side: usize) -> usize {
     let step = &steps[at];
-    if let Some(next) = step.forwarded(steps, at) {
+    if let Some(next) = step.forwarded(steps) {
         if let Some(rows) = &mut finding.iteration {
             let row = rows[side];
             if let Some((_, value)) = iteration(step, row, step)
@@ -490,6 +530,10 @@ pub(super) fn locate(
             continue;
         }
         if x.children.is_empty() && y.children.is_empty() {
+            break;
+        }
+        if let Some(operators) = changed_operator(a, x, b, y, finding.iteration) {
+            finding.operators = Some(operators);
             break;
         }
         if x.op != y.op && finding.iteration.is_none() {

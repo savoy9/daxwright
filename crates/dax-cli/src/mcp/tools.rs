@@ -478,7 +478,6 @@ enum List {
 
 #[derive(Deserialize, JsonSchema)]
 struct Explain {
-    /// Subtree path from engine.nodes
     #[schemars(with = "Option<Vec<String>>")]
     node: Option<Vec<NodeId>>,
 }
@@ -599,10 +598,10 @@ pub(super) fn list(mode: super::Mode) -> Value {
         tool("run","Run DAX. Check truncated; reuse typed rows for debugging.",schema::<Call<Check>>(),true),
         tool("test",r#"Startup .json or {cases:[{id:"a",kind:"dev model",input:{query:"EVALUATE {@p}"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. For kind:"fixture" use duckdb, TMDL, optional import/directlake. First use installs via npm/Git."#,schema::<Call<Test>>(),true),
         tool("equiv","Compare scalars or queries:true for whole queries (columns=keys, parameterSets x filters).",schema::<Call<Comparison,Equiv>>(),true),
-        tool("probe","List steps with node:\"list\", then pass one engine.nodes path for its value.",schema::<Call<Visual,Probe>>(),true),
-        tool("explain","Trace a cell's tree or subtree.",schema::<Call<Visual,Explain>>(),true),
-        tool("diverge","Trace the first equiv difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),
-        tool("why_blank","Trace a blank cell's origin.",schema::<Call<Visual>>(),true),
+        tool("probe","node:\"list\" for steps, or an engine.nodes path for a value.",schema::<Call<Visual,Probe>>(),true),
+        tool("explain","Trace a cell or engine.nodes path.",schema::<Call<Visual,Explain>>(),true),
+        tool("diverge","Trace first difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),
+        tool("why_blank","Trace a blank at a cell or engine.nodes path.",schema::<Call<Visual,Explain>>(),true),
         tool("profile","Time DAX (trace permission; warm default). rank:true for output costs, or compare/without/equiv.",schema::<Profile>(),true)
     ]})
 }
@@ -1006,12 +1005,13 @@ pub(super) fn call(
             )
         }
         "why_blank" => {
-            let Call { live, input, .. } = parse::<Call<Visual>>(args)?;
+            let Call { live, input, extra } = parse::<Call<Visual, Explain>>(args)?;
             execute(
                 live,
                 Operation::WhyBlank {
                     query: &input.query,
                     cell: input.cell,
+                    path: extra.node,
                 },
                 input.parameters,
                 input.max_queries,

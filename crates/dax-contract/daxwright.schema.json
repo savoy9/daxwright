@@ -1227,6 +1227,18 @@
         },
         "kind": {
           "$ref": "#/$defs/FindingKind"
+        },
+        "operators": {
+          "description": "Left and right operators with equal, verified operands.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2
         }
       },
       "additionalProperties": false,
@@ -2049,6 +2061,22 @@
         "records"
       ]
     },
+    "ProbeBinding": {
+      "type": "object",
+      "properties": {
+        "argument": {
+          "type": "string"
+        },
+        "parameter": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "parameter",
+        "argument"
+      ]
+    },
     "ProbeChildren": {
       "oneOf": [
         {
@@ -2091,6 +2119,13 @@
       "description": "Intermediate IDs distinguish measure calls, applied items and selected-measure sites.",
       "type": "object",
       "properties": {
+        "bindings": {
+          "description": "Original parameter declarations and argument expressions at this call.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProbeBinding"
+          }
+        },
         "expression": {
           "type": "string"
         },

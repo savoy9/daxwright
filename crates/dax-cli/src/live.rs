@@ -95,6 +95,7 @@ pub enum Operation<'a> {
     WhyBlank {
         query: &'a str,
         cell: Cell,
+        path: Option<Vec<NodeId>>,
     },
 }
 
@@ -115,6 +116,9 @@ impl Operation<'_> {
             path: Some(path), ..
         }
         | Self::Explain {
+            path: Some(path), ..
+        }
+        | Self::WhyBlank {
             path: Some(path), ..
         } = &self
             && path.is_empty()
@@ -154,8 +158,8 @@ impl Operation<'_> {
             Self::Explain { query, cell, path } => {
                 dax_debug::explain(target, query, &cell, path.as_deref(), edits, limits)
             }
-            Self::WhyBlank { query, cell } => {
-                dax_debug::why_blank(target, query, &cell, edits, limits)
+            Self::WhyBlank { query, cell, path } => {
+                dax_debug::why_blank_at(target, query, &cell, path.as_deref(), edits, limits)
             }
         })
     }

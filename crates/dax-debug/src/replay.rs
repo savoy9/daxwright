@@ -291,10 +291,12 @@ impl Analysis {
 
     /// Carry the witness for a blank through the same scalar frames.
     pub(super) fn blank_check(&self, at: usize, expr: String) -> Option<(Plan<'_>, String)> {
-        if self.frames[at]
-            .iter()
-            .any(|f| !matches!(f, Frame::Measure { .. } | Frame::Surround(..)))
-        {
+        if self.frames[at].iter().any(|f| {
+            !matches!(
+                f,
+                Frame::Measure { .. } | Frame::Function(_) | Frame::Surround(..)
+            )
+        }) {
             return None;
         }
         let mut defs = String::new();
@@ -404,6 +406,20 @@ impl Analysis {
         let mut row_item = None;
         for (i, frame) in self.frames[at].iter().enumerate().rev() {
             match frame {
+                Frame::Function(call) => {
+                    let mut project = |channel: &str, expr: &str| {
+                        call.project(defs, &format!("{prefix}fn{i}{channel}"), expr)
+                    };
+                    value = project("value", &value);
+                    reached = project("ran", &reached);
+                    rebuilt = rebuilt.map(|expr| project("rebuilt", &expr));
+                    if let Some(expr) = &mut count {
+                        *expr = project("count", expr);
+                    }
+                    if let Some(expr) = &mut nested_size {
+                        *expr = project("size", expr);
+                    }
+                }
                 Frame::Consumed(item) => {
                     let seed = measure(defs, &self.home, &format!("{prefix}seed"), "7");
                     // Let the engine apply the item to each closed measure.

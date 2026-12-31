@@ -200,7 +200,7 @@ impl Source {
     }
 
     pub fn filter_input(model: &Model, b: &Body<'_>, id: Id) -> Option<Self> {
-        if context::scalar(b, id, true, 0) {
+        if context::scalar(model, b, id, true, 0) {
             Self::predicate(model, b, id)
         } else {
             Self::table(model, b, id)
