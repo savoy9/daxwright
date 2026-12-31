@@ -4,6 +4,8 @@
    calculation group selection rules in TMDL. For generated measures, edit
    `measure-families.json` beside `definition/` (inside other TMDL folders). `${base}` inserts a measure
    reference; `${variant:PY}` refers to a sibling. Check expands them in memory.
+   For deployment, preview `daxwright generate model --output stage`, then
+   `--write`. Use `--check` in CI. Deploy `stage/definition`, never edit it.
 2. Check all callers after saving: `daxwright check model` or MCP `check` with `{}`.
    Without TMDL, live `check` sees deployed metadata.
 3. Lint separately: `daxwright lint model` or folder `check` with `lint: true`.

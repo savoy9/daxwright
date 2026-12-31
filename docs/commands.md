@@ -21,6 +21,7 @@ in your client no longer prevents `check` from reading live metadata.
 | [Find definitions](#find-definitions) | `lookup` | Yes |
 | [Trace change impact](#trace-change-impact) | `impact` | No |
 | [Rename an object](#rename-an-object) | `rename` | No |
+| [Stage measure families as TMDL](#stage-measure-families-as-tmdl) | `generate` | No |
 | [Share private functions](#share-private-functions) | `library` | No |
 | [Evaluate DAX or preview edits](#run-dax) | `run` | Yes |
 | [Test expected values or snapshots](#run-a-test-suite) | `test` | Existing model or local DuckDB fixtures; no snapshots |
@@ -225,6 +226,42 @@ With `--edits`, normal query-scoped preview limits
 apply: a new measure with visibility or format changes can require deployment.
 `equiv` needs a deployed measure to compare; a new variant can affect a
 deployed caller but has no baseline of its own.
+
+### Stage measure families as TMDL
+
+Preview the definition for deployment, then write it to a **separate**
+directory. Use an existing parent and a new or empty output directory on
+the first run. Neither folder may contain the other.
+
+```powershell
+daxwright generate .\Sales.SemanticModel\definition --output .\stage
+daxwright generate .\Sales.SemanticModel\definition --output .\stage --write
+daxwright generate .\Sales.SemanticModel\definition --output .\stage --check
+daxwright check .\stage\definition
+```
+
+Deploy **only `stage/definition/`** with your usual tools. It contains
+byte-for-byte copies of the source `.tmdl` files and, for nonempty families,
+`daxwright.measures.tmdl` with the measures and explicit perspective memberships.
+It needs neither Daxwright nor the recipe. This command doesn't deploy, copy
+other project files or check all callers; run `check` separately.
+
+Keep editing and testing the **source**. It always expands the current recipe.
+The stage alone is a snapshot. `--check` compares it to a fresh build and
+refuses drift (exit 2) without writing. `added`, `modified` and `removed`
+list paths relative to `definition/`; `before` and `after` show the generated
+TMDL, which can contain private DAX. `written` is false on a no-op.
+Remove a variant or base from the recipe and regenerate; to remove all
+variants use `{"families":[]}`. A missing recipe refuses generation.
+
+If committing the stage, include `stage/daxwright.generated.json`, preserve
+line endings in Git for both inputs and outputs and run `--check` in CI.
+The manifest fingerprints every staged file. Restore edited, deleted or
+untracked output before regenerating, or choose a fresh directory. There
+is no force option. The folder swap attempts rollback on error, not crash
+recovery. [Measure lineage tags](adr/0016-stage-generated-measures-outside-source.md)
+require compatibility level 1540 or later. Keep the family, base identity
+and suffix stable when changing a generated name or expression.
 
 ### Read findings and annotate CI
 

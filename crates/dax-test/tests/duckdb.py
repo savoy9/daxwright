@@ -76,8 +76,8 @@ def time_intelligence(root):
           for fn in ("TOTALYTD", "TOTALQTD", "TOTALMTD")],
     ]
 
-    def args(cases, inputs=data):
-        return [write(root, "period-tests.json", {"cases": cases}), "--model", folder, "--fixtures", inputs,
+    def args(cases, inputs=data, model=folder):
+        return [write(root, "period-tests.json", {"cases": cases}), "--model", model, "--fixtures", inputs,
                 "--max-queries", str(len(cases))]
 
     rank = hosted.case("rank", 'EVALUATE ROW("v",VAR d=ALL(Dates[Stamp]) VAR g=ALL(Gaps[Stamp]) RETURN RANKX(g,1))', 1)
@@ -113,6 +113,11 @@ def time_intelligence(root):
             {"suffix": "Variance", "expression": "${base} - 1"}]}]})
     cases = [hosted.case("combined", 'EVALUATE ROW("v",CALCULATE([Result],Dates[Mo]=202402))', 4)]
     expanded, = run(args(cases))
+    stage = root / "staged"
+    subprocess.run([sys.argv[1], "generate", folder, "--output", stage, "--write"],
+                   check=True, capture_output=True, timeout=30)
+    staged, = run(args(cases, model=stage / "definition"))
+    assert staged["tests"]["cases"] == expanded["tests"]["cases"]
     Path(families).unlink()
     source.write_text(caller + "\n\tmeasure 'Days YTD' = TOTALYTD([Days],'Dates Cal')\n"
                               "\n\tmeasure 'Days Variance' = [Days] - 1\n")

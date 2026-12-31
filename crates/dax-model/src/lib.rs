@@ -133,6 +133,7 @@ pub struct Measure {
 pub struct MeasureOrigin {
     pub family: String,
     pub base: String,
+    pub suffix: String,
 }
 
 #[derive(Clone, Debug, Default)]

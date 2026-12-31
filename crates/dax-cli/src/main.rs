@@ -10,6 +10,7 @@ use std::{env, fs};
 mod config;
 mod findings;
 mod format;
+mod generate;
 mod git;
 mod impact;
 mod library;
@@ -37,6 +38,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
        daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
        daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
+       daxwright generate <TMDL folder> --output <stage> [--write | --check]
        daxwright library status <TMDL folder>...
        daxwright library install|update <TMDL folder> <source> [--git <revision>] [--with <id>]... [--queries <folder>]... [--suite <suite.json> --fixtures <fixtures.json>]... [--semantics import|directlake] [--max-queries <n>] [--write]
        daxwright match <file|->... [--against <file|->...] [--format json|text]
@@ -127,6 +129,9 @@ fn help(args: &[String]) -> bool {
         "library" => println!(
             "\nPreview a private function library from a folder, a local Git revision or an HTTPS Git URL. Runs tests/suite.json with tests/fixtures.json for each package and model on DuckDB. --write applies checked changes to files only."
         ),
+        "generate" => println!(
+            "\nPreview a standalone definition with measure families. Choose a separate, dedicated output folder. --write stages the files; --check refuses stale output without writing."
+        ),
         "profile" => println!("\n{PROFILE}"),
         "cleanup" => println!("\n{CLEANUP}"),
         "fixture" => println!("\n{FIXTURE}"),
@@ -175,6 +180,11 @@ fn main() -> ExitCode {
         && command == "impact"
     {
         return impact::command(rest);
+    }
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "generate"
+    {
+        return generate::command(rest);
     }
     if let [command, rest @ ..] = args.as_slice()
         && command == "library"
@@ -668,6 +678,10 @@ fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
     if files.is_empty() {
         return Ok(None);
     }
+    Ok(Some(compose_model(folder, &files)?))
+}
+
+fn compose_model(folder: &Path, files: &[(String, String)]) -> Result<Load, String> {
     let source = load_tmdl(
         files
             .iter()
@@ -675,12 +689,12 @@ fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
     );
     let path = model_root(folder)?.join(FAMILIES);
     match read_text(&path) {
-        Ok(text) => Ok(Some(dax_semantics::families::compose(
+        Ok(text) => Ok(dax_semantics::families::compose(
             source,
             &path.to_string_lossy(),
             &text,
-        ))),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Some(source)),
+        )),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(source),
         Err(e) => Err(format!("Cannot read {}: {e}", path.display())),
     }
 }
