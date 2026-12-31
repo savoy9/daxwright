@@ -43,6 +43,34 @@ fn run(root: &Path, args: &[&str], code: i32) -> Value {
 }
 
 #[test]
+fn pbip_lock_survives_definition_refresh_and_standalone_siblings_are_independent() {
+    let dir = setup();
+    let root = dir.path();
+    write(
+        root,
+        "project/definition/database.tmdl",
+        "database Lab\n\tcompatibilityLevel: 1702\n",
+    );
+    for (folder, lock) in [
+        ("project/definition", "project/daxwright.lock.json"),
+        ("a", "a/daxwright.lock.json"),
+    ] {
+        run(root, &["install", folder, "pkg", "--write"], 0);
+        assert!(root.join(lock).is_file());
+        assert!(!root.join("project/definition/daxwright.lock.json").exists());
+        assert!(!root.join("daxwright.lock.json").exists());
+        let status = run(root, &["status", folder, "b"], 0);
+        assert_eq!(status["models"][0]["lockPresent"], true);
+        assert_eq!(status["models"][0]["libraries"]["Lab"]["version"], "1.0.0");
+        assert_eq!(status["models"][1]["lockPresent"], false);
+        fs::remove_file(root.join(lock)).unwrap();
+        let lost = run(root, &["status", folder], 1);
+        assert_eq!(lost["models"][0]["lockPresent"], false);
+        assert_eq!(lost["models"][0]["untracked"], json!(["Lab.Double"]));
+    }
+}
+
+#[test]
 fn private_dependencies_preserve_metadata_and_track_drift_across_models() {
     let dir = setup();
     let root = dir.path();
@@ -222,6 +250,235 @@ fn refuse_low_levels_conflicts_and_unsafe_sources_without_writes() {
     );
     assert!(!refused.to_string().contains("user@"));
     assert_eq!(fs::read(root.join("a/functions.tmdl")).unwrap(), original);
+}
+
+#[test]
+fn compare_existing_problems_by_owner_and_multiplicity_not_line_number() {
+    let dir = setup();
+    let root = dir.path();
+    write(
+        root,
+        "a/table.tmdl",
+        "table T\n\tmeasure Pending = [NotDeployed]\n",
+    );
+    write(root, "q.dax", "EVALUATE { [NotDeployed] }");
+    let installed = run(
+        root,
+        &["install", "a", "pkg", "--queries", "q.dax", "--write"],
+        1,
+    );
+    assert_eq!(installed["written"], true);
+    assert_eq!(
+        installed["existingDiagnostics"].as_array().unwrap().len(),
+        2
+    );
+    write(
+        root,
+        "a/table.tmdl",
+        "table T\n\tmeasure Pending = [NotDeployed]\n\tmeasure Used = Lab.Double(3)\n",
+    );
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double' = (x,y) => x*y\n",
+    );
+    let update = ["update", "a", "pkg", "--write"];
+    let blocked = run(root, &update, 2);
+    assert_eq!(blocked["diagnostics"][0]["code"], "argument-count");
+    assert_eq!(blocked["written"], false);
+    let path = root.join("a/functions.tmdl");
+    let mut current = fs::read_to_string(&path).unwrap();
+    current.push_str("\nfunction 'Local.F' = (x) => [NotDeployed]\n");
+    fs::write(&path, current).unwrap();
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double' = (x) => x+x\n",
+    );
+    let shifted = run(root, &update, 1);
+    assert_eq!(shifted["existingDiagnostics"].as_array().unwrap().len(), 2);
+    assert_eq!(shifted["written"], true);
+    write(
+        root,
+        "a/table.tmdl",
+        "table T\n\tmeasure Pending = [NotDeployed]\n\tmeasure Used = Lab.Double(3) + Lab.Double(4,5)\n",
+    );
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double' = (x,y,z) => x*y*z\n",
+    );
+    assert_eq!(run(root, &update, 2)["written"], false);
+}
+
+#[test]
+fn bundled_roots_can_move_and_upgrade_a_shared_dependency_together() {
+    let dir = setup();
+    let root = dir.path();
+    for (folder, id, version) in [
+        ("first", "Lab", "1"),
+        ("other", "Peer", "1"),
+        ("next", "Lab", "2"),
+        ("next/dependencies/Peer", "Peer", "2"),
+    ] {
+        write(
+            root,
+            &format!("{folder}/manifest.daxlib"),
+            &json!({"id":id,"version":version,"dependencies":{"Core":version}}).to_string(),
+        );
+        write(
+            root,
+            &format!("{folder}/lib/functions.tmdl"),
+            &format!("function '{id}.F' = () => Core.F()\n"),
+        );
+        if !folder.contains('/') {
+            write(
+                root,
+                &format!("{folder}/dependencies/Core/manifest.daxlib"),
+                &json!({"id":"Core","version":version}).to_string(),
+            );
+            write(
+                root,
+                &format!("{folder}/dependencies/Core/lib/functions.tmdl"),
+                &format!("function 'Core.F' = () => {version}\n"),
+            );
+        }
+    }
+    for model in ["a", "b"] {
+        run(root, &["install", model, "first", "--write"], 0);
+    }
+    run(root, &["update", "b", "next", "--write"], 0);
+    run(root, &["install", "a", "other", "--write"], 0);
+    let blocked = run(root, &["update", "a", "next", "--write"], 2);
+    assert!(
+        blocked["reason"]
+            .as_str()
+            .unwrap()
+            .contains("Peer requires Core")
+    );
+    run(
+        root,
+        &["update", "a", "next", "--with", "Peer", "--write"],
+        0,
+    );
+    let status = run(root, &["status", "a", "b"], 0);
+    for id in ["Lab", "Core", "Peer"] {
+        assert_eq!(status["models"][0]["libraries"][id]["version"], "2");
+    }
+    assert_eq!(
+        status["models"][1]["libraries"]["Core"]["source"],
+        "next/dependencies/Core"
+    );
+}
+
+#[test]
+fn child_expression_is_valid_and_partial_declarations_are_local_edits() {
+    let dir = setup();
+    let root = dir.path();
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double'\n\texpression = (x) => x * 2\n",
+    );
+    run(root, &["install", "a", "pkg", "--write"], 0);
+    write(
+        root,
+        "a/partial.tmdl",
+        "function 'lab.double'\n\tisHidden\n",
+    );
+    assert_eq!(
+        run(root, &["status", "a"], 0)["models"][0]["edited"],
+        json!(["Lab.Double"])
+    );
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.New' = () => 1\n",
+    );
+    assert!(
+        run(root, &["update", "a", "pkg", "--write"], 2)["reason"]
+            .as_str()
+            .unwrap()
+            .contains("Local edits")
+    );
+}
+
+#[test]
+fn changed_parameter_types_and_newly_unchecked_columns_block_updates() {
+    let dir = setup();
+    let root = dir.path();
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double' = (x : NUMERIC) => x * 2\nfunction 'Lab.Rows' = () => ROW(\"Value\",1)\n",
+    );
+    run(root, &["install", "a", "pkg", "--write"], 0);
+    write(
+        root,
+        "a/table.tmdl",
+        "table T\n\tmeasure Used = Lab.Double(3)\n\tmeasure Total = SUMX(Lab.Rows(),[Value])\n",
+    );
+    write(root, "q.dax", "EVALUATE { Lab.Double(3) }");
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double' = (x : TABLE) => COUNTROWS(x)\nfunction 'Lab.Pass' = (t : TABLE) => t\nfunction 'Lab.Rows' = () => Lab.Pass(ROW(\"Other\",1))\n",
+    );
+    let result = run(
+        root,
+        &["update", "a", "pkg", "--queries", "q.dax", "--write"],
+        2,
+    );
+    let diagnostics = result["diagnostics"].as_array().unwrap();
+    assert_eq!(
+        diagnostics
+            .iter()
+            .filter(|d| d["code"] == "unchecked-argument-type")
+            .count(),
+        2,
+        "{result}"
+    );
+    assert!(
+        diagnostics.iter().any(|d| d["code"] == "unchecked-column"),
+        "{result}"
+    );
+    assert_eq!(result["written"], false);
+}
+
+#[test]
+fn duplicate_existing_problem_counts_as_new_and_unproven_calls_are_refused() {
+    let dir = setup();
+    let root = dir.path();
+    write(root, "a/table.tmdl", "table T\n\tmeasure Later = 1\n");
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double' = (x) => x + [Later]\n",
+    );
+    run(root, &["install", "a", "pkg", "--write"], 0);
+    write(root, "a/table.tmdl", "table T\n");
+    write(
+        root,
+        "pkg/lib/functions.tmdl",
+        "function 'Lab.Double' = (x) => x + [Later] + [Later]\n",
+    );
+    let result = run(root, &["update", "a", "pkg", "--write"], 2);
+    assert_eq!(result["existingDiagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(result["diagnostics"].as_array().unwrap().len(), 1);
+    write(
+        root,
+        "a/table.tmdl",
+        "table T\n\tmeasure Used = Lab.Double([Later])\n",
+    );
+    write(root, "pkg/lib/functions.tmdl", V1);
+    let result = run(root, &["update", "a", "pkg", "--write"], 2);
+    assert!(
+        result["reason"]
+            .as_str()
+            .unwrap()
+            .contains("not proven safe"),
+        "{result}"
+    );
 }
 
 #[test]

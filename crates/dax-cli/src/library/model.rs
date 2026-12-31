@@ -10,7 +10,7 @@ use std::{
     fs,
     io::{self, Write},
     ops::Range,
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 const FUNCTIONS: &str = "functions.tmdl";
@@ -27,6 +27,7 @@ type Files = Vec<(String, String)>;
 
 pub(super) struct ModelFiles<'a> {
     pub folder: &'a Path,
+    root: PathBuf,
     files: Files,
     functions: Option<String>,
     lock: Option<String>,
@@ -62,7 +63,14 @@ fn declarations(text: &str, library: bool) -> Result<BTreeMap<String, Range<usiz
             continue;
         }
         let name = node.name().ok_or("Unnamed function.")?.into_owned();
-        if library && (name.is_empty() || node.expression().is_none()) {
+        if library
+            && (name.is_empty()
+                || node.expression().is_none()
+                    && node
+                        .child("expression")
+                        .and_then(|e| e.expression())
+                        .is_none())
+        {
             return Err(format!("Expected a named function with a body: {name}."));
         }
         if !names.insert(name.to_lowercase()) {
@@ -96,9 +104,11 @@ impl<'a> ModelFiles<'a> {
                 "Expected a stable, lowercase {FUNCTIONS} in the model folder."
             ));
         }
-        let lock = read_relative(folder, LOCK)?;
+        let root = crate::model_root(folder)?;
+        let lock = read_relative(&root, LOCK)?;
         Ok(Self {
             folder,
+            root,
             files,
             functions,
             lock,
@@ -120,10 +130,10 @@ impl<'a> ModelFiles<'a> {
         let spans = declarations(text, false)?;
         let mut edited = Vec::new();
         let mut missing = Vec::new();
-        let mut owned = BTreeSet::new();
+        let mut owned = BTreeMap::new();
         for package in libraries.values() {
             for (name, digest) in &package.functions {
-                if !owned.insert(name.to_lowercase()) {
+                if owned.insert(name.to_lowercase(), name).is_some() {
                     return Err(format!("More than one library owns {name} in {LOCK}."));
                 }
                 match spans.get(name) {
@@ -136,8 +146,28 @@ impl<'a> ModelFiles<'a> {
             }
         }
         let mut levels = Vec::new();
+        let mut untracked = BTreeSet::new();
         for (path, text) in &self.files {
             for node in dax_tmdl::parse(text).nodes {
+                if node.is("function")
+                    && !node.is_ref()
+                    && let Some(name) = node.name()
+                {
+                    if let Some(owner) = owned.get(&name.to_lowercase()) {
+                        if Path::new(path) != self.folder.join(FUNCTIONS) && !edited.contains(owner)
+                        {
+                            edited.push((*owner).clone());
+                        }
+                    } else if node.children.iter().any(|child| {
+                        child.is("annotation")
+                            && child.name().is_some_and(|n| {
+                                n.eq_ignore_ascii_case("DAXLIB_PackageId")
+                                    || n.eq_ignore_ascii_case("DAXLIB_PackageVersion")
+                            })
+                    }) {
+                        untracked.insert(name.into_owned());
+                    }
+                }
                 if node.is("database")
                     && let Some(level) = node.child("compatibilityLevel")
                 {
@@ -159,6 +189,8 @@ impl<'a> ModelFiles<'a> {
             libraries,
             edited,
             missing,
+            lock_present: self.lock.is_some(),
+            untracked: untracked.into_iter().collect(),
         })
     }
 
@@ -279,7 +311,7 @@ impl<'a> ModelFiles<'a> {
                 return Err(format!("No functions in {id}."));
             }
             if let Some(old) = installed.libraries.get(id) {
-                if id != root && (!update || old.source != entry.source) {
+                if id != root && !update {
                     if old.version != entry.version
                         || old.functions != entry.functions
                         || old.dependencies != entry.dependencies
@@ -367,7 +399,10 @@ impl<'a> ModelFiles<'a> {
     }
 
     pub fn write(&self, functions: &str, lock: &str) -> Result<bool, String> {
-        if read(self.folder)? != self.files || read_relative(self.folder, LOCK)? != self.lock {
+        if crate::model_root(self.folder)? != self.root
+            || read(self.folder)? != self.files
+            || read_relative(&self.root, LOCK)? != self.lock
+        {
             return Err("Model changed during analysis.".into());
         }
         let path = self.folder.join(FUNCTIONS);
@@ -379,7 +414,7 @@ impl<'a> ModelFiles<'a> {
         if self.lock.as_deref() == Some(lock) {
             return Ok(changed);
         }
-        if let Err(e) = save(&self.folder.join(LOCK), self.lock.as_deref(), lock) {
+        if let Err(e) = save(&self.root.join(LOCK), self.lock.as_deref(), lock) {
             let mut reason = format!("{LOCK}: {e}");
             if changed {
                 let rollback = match &self.functions {

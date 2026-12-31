@@ -16,6 +16,7 @@ pub struct LibraryReport {
     pub changes: Vec<FunctionChange>,
     pub impact: Analysis,
     pub diagnostics: Vec<Diagnostic>,
+    pub existing_diagnostics: Vec<Diagnostic>,
     pub tests: BTreeMap<String, SuiteRun>,
     pub scope: String,
 }
@@ -28,6 +29,8 @@ pub struct Inventory {
     pub libraries: BTreeMap<String, Package>,
     pub edited: Vec<String>,
     pub missing: Vec<String>,
+    pub lock_present: bool,
+    pub untracked: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

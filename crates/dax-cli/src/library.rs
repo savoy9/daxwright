@@ -3,9 +3,12 @@
 mod model;
 mod source;
 mod suites;
+mod types;
 
 use crate::{query_files, refused};
-use dax_contract::{Outcome, Source as Location, library::LibraryReport};
+use dax_contract::{
+    Diagnostic, Outcome, Owner, Semantics, Severity, Source as Location, library::LibraryReport,
+};
 use dax_model::Load;
 use dax_semantics::{
     Coverage, Input, check_with_coverage,
@@ -13,9 +16,9 @@ use dax_semantics::{
 };
 use model::ModelFiles;
 use source::Source;
-use std::{path::Path, process::ExitCode};
+use std::{collections::HashMap, path::Path, process::ExitCode};
 
-const USAGE: &str = "Expected library status <TMDL folder>... or library install|update <TMDL folder> <source> [--git <revision>] [--queries <folder>]... [--suite <suite.json> --fixtures <fixtures.json>]... [--write]";
+const USAGE: &str = "Expected library status <TMDL folder>... or library install|update <TMDL folder> <source> [--git <revision>] [--with <id>]... [--queries <folder>]... [--suite <suite.json> --fixtures <fixtures.json>]... [--semantics import|directlake] [--max-queries <n>] [--write]";
 
 pub fn command(args: &[String]) -> ExitCode {
     match run(args) {
@@ -42,6 +45,7 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
         changes: vec![],
         impact: Default::default(),
         diagnostics: vec![],
+        existing_diagnostics: vec![],
         tests: Default::default(),
         scope: "Local inventory only. Sources were not contacted.".into(),
     };
@@ -55,6 +59,12 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
                 report.outcome = Outcome::Degraded {
                     reason: "A model lacks a confirmed compatibility level of at least 1702."
                         .into(),
+                    engine: None,
+                };
+            }
+            if !inventory.untracked.is_empty() {
+                report.outcome = Outcome::Degraded {
+                    reason: "Package annotations without corresponding lock entries. Restore daxwright.lock.json from Git before relying on this inventory.".into(),
                     engine: None,
                 };
             }
@@ -76,6 +86,8 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
     let mut write = false;
     let mut queries = Vec::new();
     let mut extra = Vec::new();
+    let mut together = Vec::new();
+    let mut suites = suites::Options::default();
     while let [flag, rest @ ..] = args {
         args = match (flag.as_str(), rest) {
             ("--write", tail) if !write => {
@@ -84,6 +96,28 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
             }
             ("--git", [rev, tail @ ..]) if revision.is_none() && !rev.starts_with("--") => {
                 revision = Some(rev.as_str());
+                tail
+            }
+            ("--with", [id, tail @ ..]) if action == "update" && !id.starts_with("--") => {
+                together.push(id.as_str());
+                tail
+            }
+            ("--semantics", [value, tail @ ..]) if suites.semantics.is_none() => {
+                suites.semantics = Some(match value.as_str() {
+                    "import" => Semantics::Import,
+                    "directlake" => Semantics::DirectLake,
+                    _ => return Err("Expected --semantics import or directlake.".into()),
+                });
+                tail
+            }
+            ("--max-queries", [value, tail @ ..]) if suites.queries.is_none() => {
+                suites.queries = Some(
+                    value
+                        .parse()
+                        .ok()
+                        .filter(|n| *n > 0)
+                        .ok_or("Expected a positive --max-queries.")?,
+                );
                 tail
             }
             ("--queries", [path, tail @ ..]) if !path.starts_with("--") => {
@@ -134,7 +168,12 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
         return Err("Cannot determine function ownership. Run check on the original model.".into());
     }
     let source = Source::open(location, revision)?;
-    let packages = source.packages()?;
+    for &id in &together {
+        if !inventory.libraries.contains_key(id) {
+            return Err(format!("Cannot update {id}: not installed."));
+        }
+    }
+    let packages = source.packages(&together)?;
     let plan = files.plan(
         &inventory,
         &original,
@@ -147,14 +186,14 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
     report.changes = plan.changes;
     report.proposed = plan.proposed;
     report.scope = format!(
-        "Before: static model callers and {} supplied app queries. No reports or other app code searched. Diagnostics and fixture tests use the proposed model.",
+        "Before: static model callers and {} supplied app queries. No reports or other app code searched. Strict checks compare both models; fixture tests use the proposed model.",
         queries.len()
     );
     check(&mut report, &original, &candidate, &queries)?;
     if candidate.has_errors() {
         report.scope.push_str(" Incomplete model; no tests run.");
     } else {
-        report.tests = suites::run(&source, &packages, files.folder, &candidate, &extra);
+        report.tests = suites.run(&source, &packages, files.folder, &candidate, &extra);
         if report.tests.is_empty() {
             report.scope.push_str(" No fixture suites found.");
         }
@@ -165,12 +204,13 @@ fn run(args: &[String]) -> Result<LibraryReport, String> {
             };
         }
     }
-    if write && matches!(report.outcome, Outcome::Ok { .. }) {
+    if write && !matches!(report.outcome, Outcome::Refused { .. }) {
         for (path, text) in &queries {
             if crate::read_query(Path::new(path))? != *text {
                 return Err(format!("{path}: query changed during analysis."));
             }
         }
+        suites.verify(&source, files.folder)?;
         report.written = files.write(&plan.functions, &plan.lock)?;
     }
     Ok(report)
@@ -193,32 +233,105 @@ fn check(
         index.add_query(path, text);
     }
     report.impact = index.dependents(&roots);
-    let mut inspect = |input, path: Option<&String>| {
-        let mut result = check_with_coverage(candidate, input, Coverage::Strict);
-        if let Some(path) = path {
-            for d in &mut result.diagnostics {
-                d.span.source = Location::DaxFile { path: path.clone() };
+    let mut incomplete = false;
+    for query in std::iter::once(None).chain(queries.iter().map(Some)) {
+        let mut inspect = |load: &Load| {
+            let input = query.map_or(Input::Model, |(_, text)| Input::Query(text));
+            let mut result = check_with_coverage(load, input, Coverage::Strict);
+            incomplete |= load.has_errors()
+                || result.truncated
+                || result
+                    .coverage
+                    .is_none_or(|coverage| !coverage.skipped.is_empty());
+            if let Some((path, _)) = query {
+                // Query checks also return the model load diagnostics, reported once above.
+                result.diagnostics.retain_mut(|d| {
+                    if !matches!(d.span.source, Location::Dax) {
+                        return false;
+                    }
+                    d.span.source = Location::DaxFile { path: path.clone() };
+                    true
+                });
+            }
+            result.diagnostics
+        };
+        let before = inspect(original);
+        let after = inspect(candidate);
+        let mut counts = HashMap::new();
+        for d in &before {
+            *counts.entry(key(d)).or_insert(0usize) += 1;
+        }
+        for d in &after {
+            if let Some(count) = counts.get_mut(&key(d))
+                && *count > 0
+            {
+                *count -= 1;
+                report.existing_diagnostics.push(d.clone());
+            } else {
+                report.diagnostics.push(d.clone());
             }
         }
-        if !matches!(result.outcome, Outcome::Ok { .. })
-            || result.truncated
-            || result
-                .diagnostics
-                .iter()
-                .any(|d| d.code == "unchecked-function")
-        {
-            report.outcome = Outcome::Refused {
-                engine: None,
-                reason: "The proposed model or its callers did not pass strict checks.".into(),
-            };
-        }
-        report.diagnostics.extend(result.diagnostics);
-    };
-    inspect(Input::Model, None);
-    if !candidate.has_errors() {
-        for (path, text) in queries {
-            inspect(Input::Query(text), Some(path));
+        if candidate.has_errors() {
+            break;
         }
     }
+    if !incomplete {
+        types::check(report, original, candidate, queries);
+    }
+    let reason = if incomplete {
+        Some("Cannot compare incomplete, unparseable or truncated checks.")
+    } else if report
+        .diagnostics
+        .iter()
+        .any(|d| d.severity != Severity::Info)
+    {
+        Some("The proposed model or its callers have new diagnostics.")
+    } else if report.existing_diagnostics.iter().any(|d| {
+        (d.code.starts_with("unchecked-") || d.severity == Severity::Error)
+            && report.impact.dependents.iter().any(|caller| {
+                caller.direct
+                    && match &d.span.source {
+                        Location::DaxFile { path } => {
+                            caller.object.kind == "query" && *path == caller.object.name
+                        }
+                        _ => d.location.as_ref().is_some_and(|loc| {
+                            loc.object.name == caller.object.name
+                                && loc.object.kind == caller.object.kind
+                                && loc.object.table == caller.object.table
+                        }),
+                    }
+            })
+    }) {
+        Some(
+            "A direct caller already has an error or unchecked reference; the change is not proven safe.",
+        )
+    } else {
+        None
+    };
+    if let Some(reason) = reason {
+        report.outcome = Outcome::Refused {
+            engine: None,
+            reason: reason.into(),
+        };
+    } else if !report.existing_diagnostics.is_empty() {
+        report.outcome = Outcome::Degraded { engine: None, reason: "Existing diagnostics remain. No new problems detected; check written and existingDiagnostics.".into() };
+    }
     Ok(())
+}
+
+// Match a multiset per input and owner. A declaration inserted above another
+// function can move every later span without changing any of its diagnostics.
+fn key(d: &Diagnostic) -> (&str, Option<&Owner>, &str, &str, Severity) {
+    let path = match &d.span.source {
+        Location::Tmdl { path } | Location::DaxFile { path } => path.as_str(),
+        Location::Model { object, .. } => object.as_str(),
+        _ => "",
+    };
+    (
+        path,
+        d.location.as_ref().map(|l| &l.object),
+        &d.code,
+        &d.message,
+        d.severity,
+    )
 }

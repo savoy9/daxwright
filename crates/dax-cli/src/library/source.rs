@@ -1,7 +1,7 @@
 use crate::{git, read_text};
 use serde::Deserialize;
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     fs, io,
     path::{Path, PathBuf},
 };
@@ -143,11 +143,26 @@ impl Source {
             .ok_or_else(|| format!("Missing library file: {name}."))
     }
 
-    pub fn packages(&self) -> Result<Vec<Package>, String> {
+    pub fn packages(&self, together: &[&str]) -> Result<Vec<Package>, String> {
         let mut result = Vec::new();
         let mut versions = BTreeMap::new();
-        let mut pending = VecDeque::from([(String::new(), None)]);
-        while let Some((prefix, expected)) = pending.pop_front() {
+        let mut pending = VecDeque::from([String::new()]);
+        for &id in together {
+            if !valid_id(id) {
+                return Err(format!("Invalid bundled library id: {id}."));
+            }
+            pending.push_back(id.to_owned());
+        }
+        let mut loaded = BTreeSet::new();
+        while let Some(expected) = pending.pop_front() {
+            if loaded.contains(&expected) {
+                continue;
+            }
+            let prefix = if expected.is_empty() {
+                String::new()
+            } else {
+                format!("dependencies/{expected}/")
+            };
             let path = format!("{prefix}manifest.daxlib");
             let text = self.required(&path)?;
             let manifest: Manifest = serde_json::from_str(text.trim_start_matches('\u{feff}'))
@@ -155,12 +170,19 @@ impl Source {
             if !valid_id(&manifest.id) || manifest.version.trim().is_empty() {
                 return Err(format!("{path}: expected a package id and version."));
             }
-            if let Some((id, version)) = expected
-                && (manifest.id != id || manifest.version != version)
-            {
-                return Err(format!("{path}: expected {id} version {version}."));
+            if !expected.is_empty() && manifest.id != expected {
+                return Err(format!("{path}: expected {expected}."));
             }
-            versions.insert(manifest.id.to_lowercase(), manifest.version.clone());
+            loaded.insert(manifest.id.clone());
+            if let Some(version) =
+                versions.insert(manifest.id.to_lowercase(), manifest.version.clone())
+                && version != manifest.version
+            {
+                return Err(format!(
+                    "{path}: expected {} version {version}.",
+                    manifest.id
+                ));
+            }
             for (id, version) in &manifest.dependencies {
                 if !valid_id(id) {
                     return Err(format!("{path}: invalid private dependency id."));
@@ -172,10 +194,7 @@ impl Source {
                         ));
                     }
                 } else {
-                    pending.push_back((
-                        format!("dependencies/{id}/"),
-                        Some((id.clone(), version.clone())),
-                    ));
+                    pending.push_back(id.clone());
                 }
             }
             let mut license = None;

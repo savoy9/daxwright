@@ -1700,6 +1700,9 @@
             "$ref": "#/$defs/Package"
           }
         },
+        "lockPresent": {
+          "type": "boolean"
+        },
         "missing": {
           "type": "array",
           "items": {
@@ -1708,6 +1711,12 @@
         },
         "model": {
           "type": "string"
+        },
+        "untracked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false,
@@ -1715,7 +1724,9 @@
         "model",
         "libraries",
         "edited",
-        "missing"
+        "missing",
+        "lockPresent",
+        "untracked"
       ]
     },
     "KeepFiltersChange": {
@@ -1770,6 +1781,12 @@
           }
         },
         "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "existingDiagnostics": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Diagnostic"
@@ -1887,6 +1904,7 @@
         "changes",
         "impact",
         "diagnostics",
+        "existingDiagnostics",
         "tests",
         "scope"
       ],

@@ -362,15 +362,20 @@ def library(root):
     body.write_text("function 'Lab.Double' = (x : NUMERIC VAL) => x * 2\n")
     for path, expr, expected in [(model, "[Answer]", 6), (package, "Lab.Double(4)", 8)]:
         write(path / "tests", "fixtures.json", {"tables": [hosted.table("Lab", {"X": "integer"}, [("1",)])]})
-        write(path / "tests", "suite.json", {"cases": [hosted.case("double", f'EVALUATE ROW("v",{expr})', expected)]})
+        write(path / "tests", "suite.json", {"cases": [
+            hosted.case(f"double-{i}", f'EVALUATE ROW("v",{expr})', expected) for i in range(17)
+        ]})
 
     def apply(action, code, verdict):
-        proc = subprocess.run([sys.argv[1], "library", action, model, package, "--write"],
+        proc = subprocess.run([sys.argv[1], "library", action, model, package, "--write",
+                               "--max-queries", "17", "--semantics", "directlake"],
                               capture_output=True, timeout=180)
         result = json.loads(proc.stdout)
         assert proc.returncode == code and result["written"] == (code == 0), result
         for key in ("model", "library:Lab"):
-            assert result["tests"][key]["report"]["cases"][0]["verdict"] == verdict, result
+            report = result["tests"][key]["report"]
+            assert report["semantics"] == "directlake" and len(report["cases"]) == 17, report
+            assert report["cases"][0]["verdict"] == verdict, result
 
     apply("install", 0, "passed")
     before = (model / "functions.tmdl").read_bytes()

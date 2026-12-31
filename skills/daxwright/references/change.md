@@ -2,8 +2,9 @@
 
 For shared functions, check `library status` across models. Preview
 `library install` or `library update` with the trusted source and `--queries`.
-Review local edits, callers and fixture results before `--write`. Keep
-`daxwright.lock.json` with `functions.tmdl`.
+Review local edits, callers and fixture results before `--write`. On exit 1,
+check `written`: existing diagnostics can remain after a write. Commit
+`daxwright.lock.json` (beside `definition/` in PBIP) with `functions.tmdl`.
 
 1. Before editing, find callers and tests (CLI only):
    `daxwright impact model '[Total]' --queries app --suite suite.json`.

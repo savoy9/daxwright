@@ -830,10 +830,16 @@ Suppose a measure now calls `Lab.Double(3)`. Change the package to version
 the caller and `argument-count`, exits 2 and refuses even with `--write`.
 Give `factor` a default of `2` to keep that call valid. Check `changes`
 (old and new declarations), `impact` (original direct and indirect callers),
-`diagnostics` (strict checks on the proposed model and supplied queries)
-and `tests` before repeating with `--write`. Existing errors also block
-the write. Repeat `--queries` for more `.dax` files or folders. No reports
-or other app code are searched. Static checks can't establish equal values.
+`diagnostics` (new findings in the model and supplied queries)
+and `tests` before repeating with `--write`. Both versions are checked.
+Unrelated problems that remain in `existingDiagnostics` give `degraded`
+(exit 1) but allow a write; check `written`. New problems, incomplete or
+truncated checks, and existing errors or unchecked references in direct
+callers block writes. When a parameter type changes, a supplied argument
+must be provably compatible. This check recognizes simple scalar and numeric
+literals and named tables; other conversions can give `unchecked-argument-type`.
+Repeat `--queries` for more `.dax` files or folders. No reports or other
+app code are searched. Static checks can't establish equal values.
 
 **Sources.** Without `--git`, a local folder supplies its current files.
 Add `--git <revision>` to use only committed files at that revision of a
@@ -855,16 +861,34 @@ removal of unused libraries. Conflicting versions, a name already owned
 by another library or local function, and shadowing a built-in refuse
 the change. Qualify names in the library before trying again.
 
+An update can move the whole bundle to another folder or Git revision.
+If two libraries pin `Core` and both need a new version, put the second
+library in `dependencies/Peer/` alongside `dependencies/Core/` and run
+`daxwright library update .\a\definition .\shared --with Peer`. Repeat
+`--with` for other installed libraries. All pins, including those of
+libraries outside the update, must agree before either model file changes.
+
 **Tests.** Both preview and write run normal [fixture cases](#run-a-test-suite)
 from `tests/suite.json` with `tests/fixtures.json` under each incoming
 package and the model definition folder. For `queryFile` use a `.dax`
 path under `tests/` with `/` separators. For other model suites repeat
 `--suite <file> --fixtures <file>`. Cases run against the proposed model
 on [local DuckDB](../crates/dax-test/#duckdb-fixtures), not Power BI.
+Use `--semantics import|directlake` for ambiguous storage modes and
+`--max-queries <n>` for suites with more than 16 cases. Suite files,
+queries and fixture data are checked again before writing.
 Failed, unsupported or unrun cases block writes. Absent suites are
 optional: `tests` lists only those found or supplied.
 
-**What to commit.** Keep `functions.tmdl` and `daxwright.lock.json` together.
+**What to commit.** Commit `functions.tmdl` and `daxwright.lock.json` to
+Git in the same change. In PBIP the lock sits at the semantic model root,
+beside `definition/`, not inside it. For any TMDL folder not named
+`definition`, it sits inside that folder. The lock is not part of a
+service export. Restore it from Git when refreshing the model.
+`status` reports `lockPresent` and lists package-annotated functions without
+lock entries in `untracked` (exit 1). Without annotations or a lock, private
+functions cannot be distinguished from local ones.
+
 The lock records the source as supplied, resolved Git commit, version,
 dependencies, license text (`LICENSE`, `LICENSE.md` or `LICENSE.txt`, otherwise
 `unknown`) and per-function fingerprints. Review paths and licensing before
