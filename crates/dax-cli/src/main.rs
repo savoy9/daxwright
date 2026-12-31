@@ -706,22 +706,26 @@ fn compose_model(folder: &Path, files: &[(String, String)]) -> Result<Load, Stri
             .map(|(path, text)| (path.as_str(), text.as_str())),
     );
     let root = model_root(folder)?;
-    let Some(text) = read_optional(&root.join(FAMILIES))? else {
+    let recipe = root.join(FAMILIES);
+    let Some(text) = read_optional(&recipe, read_text)? else {
         return Ok(source);
     };
     let path = root.join(TEMPLATES);
-    let templates = read_optional(&path)?;
+    let templates = read_optional(&path, read_text)?;
     let path = path.to_string_lossy();
     Ok(dax_semantics::families::compose_with_templates(
         source,
-        &root.join(FAMILIES).to_string_lossy(),
+        &recipe.to_string_lossy(),
         &text,
         templates.as_deref().map(|body| (path.as_ref(), body)),
     ))
 }
 
-fn read_optional(path: &Path) -> Result<Option<String>, String> {
-    match read_text(path) {
+fn read_optional(
+    path: &Path,
+    read: impl FnOnce(&Path) -> io::Result<String>,
+) -> Result<Option<String>, String> {
+    match read(path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("Cannot read {}: {e}", path.display())),

@@ -172,11 +172,7 @@ impl Workspace {
         result.add_files(source);
         let root = crate::model_root(folder)?;
         let recipe = root.join(crate::FAMILIES);
-        let optional = |path: &Path| match read(open, path) {
-            Ok(text) => Ok(Some(text)),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(format!("Cannot read {}: {e}", path.display())),
-        };
+        let optional = |path: &Path| crate::read_optional(path, |p| read(open, p));
         if let Some(text) = optional(&recipe)? {
             let path = root.join(crate::TEMPLATES);
             let templates = optional(&path)?;
