@@ -24,6 +24,7 @@ impl Loader {
             }
         }
         Model {
+            vpax: None,
             files: core::mem::take(&mut self.files),
             has_measure_families: false,
             name: root.name.clone(),
@@ -175,8 +176,16 @@ impl Loader {
         Relationship {
             name: r.name.clone(),
             source: r.source.clone(),
-            from_source: r.fields.get("fromcolumn").map(|f| f.at.clone()),
-            to_source: r.fields.get("tocolumn").map(|f| f.at.clone()),
+            from_source: r
+                .source
+                .as_ref()
+                .and(r.fields.get("fromcolumn"))
+                .map(|f| f.at.clone()),
+            to_source: r
+                .source
+                .as_ref()
+                .and(r.fields.get("tocolumn"))
+                .map(|f| f.at.clone()),
             from: self.endpoint(root, r, "fromcolumn"),
             to: self.endpoint(root, r, "tocolumn"),
             from_cardinality: r.decoded("fromcardinality").unwrap_or(Cardinality::Many),
@@ -202,7 +211,10 @@ impl Loader {
     ) -> Option<&'a Object> {
         let target = parent.find(kind, &permission.name);
         if target.is_none()
-            && let Some(at) = &permission.source
+            && let Some(at) = permission
+                .source
+                .as_ref()
+                .or_else(|| permission.fields.get("name").map(|f| &f.at))
         {
             self.error(
                 "invalid-permission-target",

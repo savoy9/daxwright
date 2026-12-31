@@ -208,6 +208,11 @@ impl Run<'_> {
                 engine: None,
                 reason: "Lint found errors.".into(),
             }
+        } else if let Some(reason) = self.model.partial_reason() {
+            Outcome::Degraded {
+                engine: None,
+                reason: reason.into(),
+            }
         } else if self.incomplete {
             Outcome::Degraded {engine: None, reason: "Some DAX could not be parsed or fingerprinted. Run check for validity diagnostics.".into()}
         } else {

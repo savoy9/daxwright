@@ -201,7 +201,18 @@ impl<'a> ReferenceIndex<'a> {
                     }
                     continue;
                 };
-                let Some(source) = source else { continue };
+                let span = source
+                    .as_ref()
+                    .map(file_span)
+                    .unwrap_or_else(|| SourceSpan {
+                        source: Source::Model {
+                            table: None,
+                            object: r.name.clone(),
+                            property: property.into(),
+                        },
+                        start: 0,
+                        end: 0,
+                    });
                 for target in [
                     table(&column.table),
                     object("column", Some(&column.table), &column.column),
@@ -209,7 +220,7 @@ impl<'a> ReferenceIndex<'a> {
                     index.uses.entry(target).or_default().push(Site {
                         owner: owner.clone(),
                         property: property.into(),
-                        span: file_span(source),
+                        span: span.clone(),
                         via: Evidence::Endpoint,
                         reads_rows: false,
                     });

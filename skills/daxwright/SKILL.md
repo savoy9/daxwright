@@ -7,8 +7,10 @@ description: Use Daxwright to write, rename, check, test, debug or profile Power
 
 Use available MCP tools or the CLI (`daxwright --help`). Report skipped steps.
 
-- **Offline:** `model` means one TMDL `definition` folder. Send MCP query text,
-  not paths. Offline MCP offers `check` and `lookup` for TMDL or just `check` for a saved schema.
+- **Offline:** use a TMDL `definition` folder for edits. For `check`, `lookup`,
+  `lint` or `impact`, a `.bim` or `.vpax` also works. A VPAX without `Model.bim`
+  gives only names and expressions. Report the gap. Send MCP query text, not
+  paths. Offline MCP offers `check` and `lookup`, or just `check` for a saved schema.
 - **Live:** supply the same target and identity on each call. Desktop uses
   Windows sign-in; the service uses `az login`. Keep live data and replay DAX private.
 

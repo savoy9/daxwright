@@ -102,7 +102,10 @@ fn run(mut args: &[String]) -> Result<bool, String> {
     }
     let input = input.ok_or(crate::USAGE)?;
     let root = match input {
-        Input::Files(path) => config::input_folder(path),
+        Input::Files(path) => {
+            crate::model_file::require_folder(path)?;
+            config::input_folder(path)
+        }
         Input::Text(..) if against.is_some() => {
             return Err("Change selection requires a file or folder.".into());
         }

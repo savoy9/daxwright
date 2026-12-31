@@ -26,11 +26,12 @@ pub mod facts;
 mod positions;
 mod preview;
 mod tmdl;
+pub mod vpax;
 
 pub use expression::Expression;
 pub use positions::{FileIndex, Positions};
 pub use preview::{CalendarGroup, Preview};
-pub use tmdl::{Diagnostic, Load, Severity, load_tmdl};
+pub use tmdl::{Diagnostic, Load, Severity, load_bim, load_tmdl};
 
 /// A caller-supplied file identifier and a half-open UTF-8 byte range in that file.
 /// On named objects this points at the name in the first declaration.
@@ -43,6 +44,8 @@ pub struct Source {
 /// Names retain their original spelling. Hidden objects are still available to DAX.
 #[derive(Clone, Debug, Default)]
 pub struct Model {
+    /// Present only for a VPAX export. Never used to infer model declarations.
+    pub vpax: Option<vpax::Export>,
     /// Original file coordinates, without retaining unrelated source text.
     pub files: alloc::collections::BTreeMap<Arc<str>, Arc<FileIndex>>,
     /// True even when the recipe no longer selects any bases.
@@ -57,6 +60,14 @@ pub struct Model {
     pub roles: Vec<Role>,
     /// Additional structural evidence for query-scoped edits, not TOM oracle facts.
     pub preview: Option<Preview>,
+}
+
+impl Model {
+    pub fn partial_reason(&self) -> Option<&'static str> {
+        self.vpax.as_ref().filter(|v| !v.has_definition).map(|_| {
+            "VPAX has no Model.bim. Only exported names and expressions are available; types, relationships, permissions and complete definitions cannot be verified."
+        })
+    }
 }
 
 #[derive(Clone, Debug, Default)]

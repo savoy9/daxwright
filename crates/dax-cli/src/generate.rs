@@ -36,6 +36,7 @@ fn run(args: &[String]) -> Result<GenerationReport, String> {
         [mode] if matches!(mode.as_str(), "--write" | "--check") => mode.as_str(),
         _ => return Err(usage.into()),
     };
+    crate::model_file::require_folder(Path::new(source))?;
     let source = Path::new(source)
         .canonicalize()
         .map_err(|e| format!("{source}: {e}"))?;

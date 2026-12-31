@@ -54,6 +54,33 @@ fn session_with(options: &[&str], requests: &[Value]) -> Vec<Value> {
 }
 
 #[test]
+fn offline_bim_checks_and_looks_up_the_startup_model() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("model.bim");
+    std::fs::write(&path, r#"{"model":{"tables":[{"name":"Sale","measures":[{"name":"Revenue","expression":"1"}]}]}}"#).unwrap();
+    let replies = session_with(
+        &["--offline", path.to_str().unwrap()],
+        &[
+            request(
+                1,
+                "tools/call",
+                json!({"name":"check","arguments":{"expression":"[Revenue]"}}),
+            ),
+            request(
+                2,
+                "tools/call",
+                json!({"name":"lookup","arguments":{"name":"Revenue"}}),
+            ),
+        ],
+    );
+    assert_eq!(replies[0]["result"]["structuredContent"]["status"], "ok");
+    assert_eq!(
+        replies[1]["result"]["structuredContent"]["objects"][0]["expression"],
+        "1"
+    );
+}
+
+#[test]
 fn offline_schema_only_advertises_and_accepts_query_checks() {
     let replies = session_with(
         &["--offline", "../../fixtures/app/schema.json"],

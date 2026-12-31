@@ -19,6 +19,7 @@ mod live;
 mod lsp;
 mod matching;
 mod mcp;
+mod model_file;
 mod profile;
 mod project;
 mod rename;
@@ -26,18 +27,18 @@ mod schema;
 mod test;
 use live::{Check, Limits, Operation};
 
-const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--strict]
+const USAGE: &str = "Usage: daxwright check <TMDL folder|model.bim|model.vpax> [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--strict]
        daxwright check <schema.json> (--query <DAX|-> | --file <query.dax|folder>) [--parameters <JSON>] [--strict]
        daxwright check --project [--strict]
        daxwright check (--desktop <port> | --service <workspace URL> <model>) [--expression <DAX|-> | --query <DAX|-> | --file <query.dax|folder>] [--parameters <JSON>] [--strict] [--timeout-ms <ms>]
        daxwright schema (--desktop <port> | --service <workspace URL> <model>) --case-sensitive <true|false> --output <schema.json> [--check] [--timeout-ms <ms>]
-       daxwright lint <folder|query.dax> [--config <file>] [--rule <name> | --init]
+       daxwright lint <folder|model.bim|model.vpax|query.dax> [--config <file>] [--rule <name> | --init]
        daxwright lint <TMDL folder> [--config <file>] (--expression <DAX|-> | --query <DAX|->)
        daxwright lint [<TMDL folder>] --file <query.dax|folder> [--config <file>] [--parameters <JSON>]
        daxwright format <query.dax|file.tmdl|folder> [--git <revision> | --against <folder>] [--check] [--config <file>]
        daxwright format (- | --expression <DAX|-> | --query <DAX|->) [--check] [--config <file>]
-       daxwright lookup <TMDL folder> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
-       daxwright impact <TMDL folder> (<object> | --against <older folder> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
+       daxwright lookup <TMDL folder|model.bim|model.vpax> [--kind table|column|measure] [--table <name>] [--name <substring|reference>] [--offset <count>]
+       daxwright impact <TMDL folder|model.bim|model.vpax> (<object> | --against <older model> | --git <revision>) [--queries <folder> [--against-queries <older folder>]]... [--suite <suite.json>]... [--format json|summary]
        daxwright rename <TMDL folder> <object> <new name> [--queries <folder>]... [--suite <suite.json>]... [--write]
        daxwright generate <TMDL folder> --output <stage> [--write | --check]
        daxwright library status <TMDL folder>...
@@ -59,7 +60,7 @@ const USAGE: &str = "Usage: daxwright check <TMDL folder> [--expression <DAX|-> 
        daxwright fixture list --workspace <workspace URL>
        daxwright fixture remove <key> --workspace <workspace URL>
        daxwright mcp [folder]
-       daxwright mcp --offline <TMDL folder|schema.json>
+       daxwright mcp --offline <TMDL folder|model.bim|model.vpax|schema.json>
        daxwright lsp <TMDL folder> [--queries <folder>]
        daxwright lsp --project
        daxwright --version";
@@ -690,6 +691,7 @@ fn is_definition(folder: &Path) -> bool {
 }
 
 fn execution_model(folder: &Path) -> Result<Load, String> {
+    model_file::require_folder(folder)?;
     let load = load(folder)?;
     if let Some(d) = load
         .diagnostics
@@ -708,6 +710,9 @@ fn execution_model(folder: &Path) -> Result<Load, String> {
 }
 
 fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
+    if model_file::is_model(folder) {
+        return model_file::load(folder).map(Some);
+    }
     let mut files = Vec::new();
     read_folder(folder, "tmdl", &mut files)
         .map_err(|e| format!("Cannot load {}: {e}", folder.display()))?;
@@ -751,6 +756,7 @@ fn read_optional(
 }
 
 fn model_root(folder: &Path) -> Result<PathBuf, String> {
+    model_file::require_folder(folder)?;
     let mut root = folder
         .canonicalize()
         .map_err(|e| format!("{}: {e}", folder.display()))?;
@@ -818,6 +824,9 @@ fn read_folder(
     extension: &str,
     files: &mut Vec<(String, String)>,
 ) -> io::Result<()> {
+    if extension == "tmdl" {
+        model_file::require_folder(folder).map_err(io::Error::other)?;
+    }
     visit_files(folder, extension, &mut |path| {
         let name = path
             .to_str()

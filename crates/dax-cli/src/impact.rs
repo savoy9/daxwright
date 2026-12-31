@@ -114,6 +114,7 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
             options,
         ),
         ("--git", [rev, options @ ..]) if !rev.starts_with("--") => {
+            crate::model_file::require_folder(folder)?;
             let id = git::commit(folder, rev)?;
             let old = git::load(folder, &id).map_err(|e| format!("Git model not analysed: {e}"))?;
             commit = Some(id);
@@ -122,6 +123,11 @@ fn run(args: &[String], mut summary: Option<&mut String>) -> Result<ImpactReport
         (name, options) if !name.starts_with("--") => (None, Some(name), options),
         _ => return Err(USAGE.into()),
     };
+    for load in std::iter::once(&current).chain(&before) {
+        if let Some(reason) = load.model.partial_reason() {
+            return Err(reason.into());
+        }
+    }
     let mut files = Files::new();
     let mut old_files = Files::new();
     let mut suites = BTreeMap::new();

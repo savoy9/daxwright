@@ -131,7 +131,13 @@ pub fn lookup_model(
         }
     }
     CommandResult {
-        outcome: Outcome::Ok { engine: None },
+        outcome: match load.model.partial_reason() {
+            Some(reason) => Outcome::Degraded {
+                engine: None,
+                reason: reason.into(),
+            },
+            None => Outcome::Ok { engine: None },
+        },
         diagnostics: load_diagnostics(load),
         truncated,
         objects: Some(objects),
