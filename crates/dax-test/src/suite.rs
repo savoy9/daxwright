@@ -22,7 +22,7 @@ mod run;
 pub use run::{Mode, Run, Snapshot};
 mod performance;
 use performance::Profiling;
-pub use performance::{Baseline, Performance, Profiler};
+pub use performance::{Baseline, Performance, ProfileError, Profiler};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -167,6 +167,8 @@ impl ImpactSuite {
             id: String,
             #[serde(default)]
             input: serde_json::Value,
+            #[serde(default)]
+            performance: serde_json::Value,
         }
         let inputs: Inputs = serde_json::from_str(text).map_err(input_error)?;
         let mut ids = BTreeSet::new();
@@ -176,7 +178,13 @@ impl ImpactSuite {
                 return Err("Expected unique nonempty case ids.".into());
             }
             let statement = serde_json::from_value(case.input).map_err(input_error);
-            cases.push((case.id, statement));
+            cases.push((case.id.clone(), statement));
+            if let Some(query) = case.performance.pointer("/noSlowerThan/query") {
+                let baseline = serde_json::from_value(query.clone())
+                    .map(Statement::Query)
+                    .map_err(input_error);
+                cases.push((case.id, baseline));
+            }
         }
         if cases.is_empty() {
             return Err("No test cases.".into());
@@ -438,8 +446,9 @@ impl Spec {
             .as_ref()
             .and_then(|p| p.no_slower_than.as_ref())
         {
+            // The baseline runs against the deployed model, never candidate edits.
             Statement::Query(text.clone())
-                .prepare(load, visible_only)
+                .query()
                 .map_err(|e| format!("Performance baseline: {e}"))?;
         }
         if self.blocked.is_none()
@@ -758,8 +767,10 @@ pub trait Provider {
         _profiler: Profiler,
         _query: &str,
         _performance: &Performance,
-    ) -> Result<(TestVerdict, String), String> {
-        Err("This provider cannot measure performance.".into())
+    ) -> Result<(TestVerdict, String), ProfileError> {
+        Err(ProfileError::Incomplete(
+            "This provider cannot measure performance.".into(),
+        ))
     }
 }
 

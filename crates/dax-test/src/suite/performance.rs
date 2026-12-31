@@ -44,7 +44,11 @@ impl Performance {
         }
         if let Some(Baseline::Query(query)) = &self.no_slower_than
             && spec.blocked.is_none()
-            && let Some(error) = spec.parameters.diagnostics(Dax::Query(query)).first()
+            && let Some(error) = spec
+                .parameters
+                .diagnostics(Dax::Query(query))
+                .into_iter()
+                .find(|d| d.code != "unused-parameter")
         {
             return Err(format!("Performance baseline: {}", error.message));
         }
@@ -59,6 +63,27 @@ impl Performance {
     }
 }
 
+#[derive(Debug)]
+pub enum ProfileError {
+    /// The driver confirmed that Create was denied and no trace exists.
+    TraceDenied(String),
+    Incomplete(String),
+}
+
+impl From<String> for ProfileError {
+    fn from(reason: String) -> Self {
+        Self::Incomplete(reason)
+    }
+}
+
+impl ProfileError {
+    pub fn reason(self) -> String {
+        match self {
+            Self::TraceDenied(reason) | Self::Incomplete(reason) => reason,
+        }
+    }
+}
+
 // dax-profile already depends on dax-test for equiv. The front end supplies
 // the profiler, never a second connection, budget or copy of the model.
 pub type Profiler = for<'a> fn(
@@ -67,7 +92,7 @@ pub type Profiler = for<'a> fn(
     Query<'a>,
     Option<Query<'a>>,
     &Performance,
-) -> Result<(TestVerdict, String), String>;
+) -> Result<(TestVerdict, String), ProfileError>;
 
 #[derive(Clone, Copy)]
 pub(super) struct Profiling {

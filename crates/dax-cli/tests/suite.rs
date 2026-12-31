@@ -55,6 +55,12 @@ fn performance_requires_a_live_target_and_explicit_cache_permission() {
     timed["performance"]["noSlowerThan"] = serde_json::json!({"query":"EVALUATE {COUNTROWS(T)}"});
     run(&timed, &["--check"], 0);
     assert!(run(&timed, &["--desktop", "1", "--role", "R"], 2).contains("View As"));
+    timed["input"]["query"] = "EVALUATE { @n }".into();
+    timed["parameters"] = serde_json::json!({"n":{"kind":"integer","value":"42"}});
+    timed["performance"]["noSlowerThan"]["query"] = "EVALUATE { [DeployedOnly] }".into();
+    run(&timed, &["--check"], 0);
+    timed["performance"]["noSlowerThan"]["query"] = "EVALUATE {1} EVALUATE {2}".into();
+    run(&timed, &["--check"], 2);
     fs::remove_dir_all(root).unwrap();
 }
 

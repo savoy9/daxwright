@@ -71,7 +71,7 @@ fn time_queries(
     plan: query::Prepared<'_>,
     request: Timing,
     cancellation: &Cancellation,
-) -> Result<(Profile, bool), String> {
+) -> Result<(Profile, bool), dax_test::suite::ProfileError> {
     let query::Prepared {
         versions,
         mut columns,
@@ -370,7 +370,8 @@ pub fn profile_with_cache(
                 check_results: matches!(request.comparison, Comparison::Equiv { .. }),
             };
             let (profile, comparable) =
-                time_queries(runner, connection, plan, timing, &cancellation)?;
+                time_queries(runner, connection, plan, timing, &cancellation)
+                    .map_err(dax_test::suite::ProfileError::reason)?;
             let comparison =
                 if check_hint && comparable && saving_above_noise(&profile) == Some(true) {
                     let mut execution = Execution::from(target).cancellable(cancellation.clone());

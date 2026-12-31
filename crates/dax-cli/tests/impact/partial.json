@@ -2,7 +2,7 @@
   "cases": [
     {"id":"partial","kind":"dev model","input":{"query":"EVALUATE ROW(\"ok\", [Total], \"missing\", [Removed])"},"expect":{"structure":{"minRows":1}}},
     {"id":"broken-filtered","kind":"dev model","input":{"measure":{"name":"[Removed]","filters":["Orders[Amount] > 0"]}},"expect":{"structure":{"minRows":1}}},
-    {"id":"missing","kind":"dev model","input":{"queryFile":"missing.dax"},"expect":{"structure":{"minRows":1}}},
+    {"id":"missing","kind":"dev model","input":{"queryFile":"missing.dax"},"expect":{"structure":{"minRows":1}},"performance":{"cache":"warm","noSlowerThan":{"query":"EVALUATE { [Total] }"}}},
     {"id":"syntax","kind":"dev model","input":{"query":"EVALUATE ("},"expect":{"structure":{"minRows":1}}},
     {"id":"direct","kind":"dev model","input":{"measure":{"name":"[Old]"}},"expect":{"structure":{"minRows":1}}},
     {"id":"caller","kind":"dev model","input":{"query":"EVALUATE { [Caller] }"},"expect":{"structure":{"minRows":1}}}

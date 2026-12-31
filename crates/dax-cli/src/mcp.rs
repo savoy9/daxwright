@@ -155,7 +155,6 @@ fn success(id: &Value, result: Value) -> Value {
 
 struct Active {
     cancel: Option<Cancellation>,
-    profile: bool,
 }
 
 #[derive(Default)]
@@ -175,11 +174,13 @@ impl Calls {
             ));
         }
         let cancellation = Cancellation::with_result_limit(MAX_COLLECTED);
+        if profile {
+            cancellation.cancel_on_disconnect();
+        }
         active.insert(
             id.clone(),
             Active {
                 cancel: Some(cancellation.clone()),
-                profile,
             },
         );
         Ok(cancellation)
@@ -215,10 +216,13 @@ impl Calls {
             .lock()
             .unwrap()
             .values()
-            .filter(|c| failed || c.profile)
             .filter_map(|c| c.cancel.as_ref())
         {
-            cancel.cancel();
+            if failed {
+                cancel.cancel();
+            } else {
+                cancel.disconnect();
+            }
         }
     }
 

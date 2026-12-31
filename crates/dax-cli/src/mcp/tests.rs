@@ -474,6 +474,19 @@ fn profile_checks_modes_and_budgets_before_connecting() {
 }
 
 #[test]
+fn clean_eof_cancels_only_traced_suites_even_when_selection_finishes_late() {
+    let calls = Calls::default();
+    let ordinary = calls.start(&json!(1), false).unwrap();
+    let early = calls.start(&json!(2), false).unwrap();
+    let late = calls.start(&json!(3), false).unwrap();
+    early.cancel_on_disconnect();
+    calls.stop(false);
+    late.cancel_on_disconnect();
+    assert!(early.is_cancelled() && late.is_cancelled());
+    assert!(!ordinary.is_cancelled());
+}
+
+#[test]
 fn disconnect_interrupts_profiles_and_io_errors_interrupt_all_work() {
     for (name, failed) in [("profile", false), ("profile", true), ("run", true)] {
         let mut input = vec![

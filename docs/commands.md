@@ -1354,7 +1354,9 @@ not individual row callbacks. Both include scans outside the top five.
 To compare a rewrite with the deployed version, add
 `"noSlowerThan":"deployed"` inside `performance` and use `--edits definition`
 (MCP `edits: true`). Or supply `"noSlowerThan":{"query":"EVALUATE ROW(\"value\", SUM(Dispatch[Units]))"}`.
-The baseline runs without edits, with the same parameters on the same model.
+The baseline runs without edits on the same model. It can use a subset
+of the case parameters. Offline checks validate its syntax and parameters;
+the deployed model resolves its names and function signatures at execution.
 Use `equiv` separately to check agreement; the suite checks the candidate's
 answer against `expect`. Fixed millisecond limits aren't supported.
 
@@ -1363,8 +1365,11 @@ exceed **both ranges added together and 17 ms**. A slower candidate or an
 exceeded count fails (exit 1). Within noise the comparison is `inconclusive`
 (`notRun`, exit 2 unless a count already failed). A missing run, incomplete
 trace or missing trace permission refuses the run (exit 2), never a pass.
-Read the case message for cache state, limits and measurements. Tracing can
-require more access than querying. If Desktop reports unconfirmed trace
+Read the case message for cache state, limits and measurements. After a
+confirmed trace permission denial, later answers still run, without retrying
+tracing. Matching answers that need performance remain `notRun`; a wrong
+answer still fails. Uncertain cleanup or a lost trace stops the run.
+If Desktop reports unconfirmed trace
 cleanup, run `cleanup` and try `DAXWRIGHT_NO_BINARY_XML=1` explicitly.
 
 `"cache":"warm"` discards one warm-up per version; it doesn't guarantee a

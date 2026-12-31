@@ -4,7 +4,7 @@ use dax_contract::{
     profile::{Cache, Profile, Run},
 };
 use dax_live::{Query, Runner, Sessions};
-use dax_test::suite::Performance;
+use dax_test::suite::{Performance, ProfileError};
 
 const RUNS: u32 = 3;
 const INCOMPLETE: &str = "Incomplete performance measurement.";
@@ -16,7 +16,7 @@ pub fn test_case<'a>(
     candidate: Query<'a>,
     baseline: Option<Query<'a>>,
     expectation: &Performance,
-) -> Result<(TestVerdict, String), String> {
+) -> Result<(TestVerdict, String), ProfileError> {
     let cache = expectation.cache;
     let versions = baseline
         .into_iter()
@@ -25,7 +25,9 @@ pub fn test_case<'a>(
         .collect::<Vec<_>>();
     let required = (RUNS + u32::from(cache == Cache::Warm)) * versions.len() as u32;
     if runner.report().budget.queries - runner.report().used.queries < required {
-        return Err("Query budget too small for the performance runs and warm-ups.".into());
+        return Err(ProfileError::Incomplete(
+            "Query budget too small for the performance runs and warm-ups.".into(),
+        ));
     }
     let plan = Prepared {
         versions,
@@ -41,7 +43,7 @@ pub fn test_case<'a>(
     let (profile, _) = runner.trace_session(sessions, |r, c, cancel| {
         time_queries(r, c, plan, timing, cancel)
     })?;
-    assess(&profile, expectation)
+    assess(&profile, expectation).map_err(ProfileError::from)
 }
 
 pub(super) fn assess(
