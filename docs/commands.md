@@ -121,11 +121,20 @@ or `NONE` as `ANYREF` defaults. `check` recognizes visual arguments such as
 `WINDOW(1, ABS, -1, ABS, visualAxis, NONE)` in the function body. In a
 plain query, `ROWNUMBER(ROWS, ORDERBY(1, DESC))` has no visual axis.
 `check` follows calls through wrappers such as `IF`, chains of functions
-and `DEFINE VAR`, and explicit `VAL` arguments (including defaults when
-the caller omits an argument). It checks query measures
-even when unused: `RUNNINGSUM(1)` still needs a visual calculation.
-An unused function or variable, or an ignored `EXPR` argument, doesn't
-require an axis. The checker stops tracing recursive or very deep calls.
+and `DEFINE VAR`. Value parameters default to `VAL`, so even `(x) => 1`
+requires a visual calculation when called with `RUNNINGSUM(1)`. Reference
+parameters such as `ANYREF` do not. An `EXPR` default matters only if
+the caller omits the argument and the body reads it. Query measures are
+checked even when unused. The checker stops tracing recursive or very
+deep calls.
+
+`invalid-relation` reports known bad inputs to `ROWNUMBER`, `RANK`,
+`WINDOW`, `INDEX` and `OFFSET`. For example, `{1, 2}` has only generated
+columns. `DEFINE TABLE T = {1, 2}` gives `T` columns that `ROWNUMBER`
+and `RANK` can use, but doesn't guarantee unique rows for `INDEX`.
+`VALUES(T[Value])` works for all five. The check covers direct results
+and simple function parameters, not arbitrary table expressions or
+conditional branches. It does not inspect the data for duplicate rows.
 
 `check` uses the columns a model or `DEFINE` function returns when its
 body fixes their names. For example, if `Local.Rows()` returns

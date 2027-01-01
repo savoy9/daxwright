@@ -179,7 +179,7 @@ fn visual_requirements_follow_only_used_definitions_and_eager_arguments() {
 }
 
 #[test]
-fn visual_defaults_apply_only_to_omitted_eager_arguments() {
+fn visual_defaults_apply_only_to_omitted_arguments() {
     let load = load_tmdl([(
         "functions.tmdl",
         "function 'Local.F' = (x : SCALAR VAL = RUNNINGSUM(1)) => 1\n",
@@ -209,6 +209,181 @@ fn visual_defaults_apply_only_to_omitted_eager_arguments() {
     for text in [
         "DEFINE FUNCTION F = (x : SCALAR EXPR = RUNNINGSUM(1)) => 1 EVALUATE {F()}",
         "DEFINE FUNCTION F = (x : SCALAR VAL = ROWNUMBER(ROSW)) => 1 EVALUATE {F(1)}",
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert!(result.diagnostics.is_empty(), "{text}: {result:?}");
+    }
+}
+
+#[test]
+fn visual_arguments_follow_value_modes_and_reads_of_expression_defaults() {
+    for (params, body, arg, error) in [
+        ("x", "1", "RUNNINGSUM(1)", true),
+        ("x : SCALAR", "1", "RUNNINGSUM(1)", true),
+        ("x : NUMERIC", "1", "RUNNINGSUM(1)", true),
+        ("x : TABLE", "1", "{RUNNINGSUM(1)}", true),
+        ("x = RUNNINGSUM(1)", "1", "", true),
+        ("x = RUNNINGSUM(1)", "1", "3", false),
+        ("x : SCALAR EXPR = RUNNINGSUM(1)", "x", "", true),
+        ("x : SCALAR EXPR = RUNNINGSUM(1)", "x + 1", "", true),
+        ("x : SCALAR EXPR = RUNNINGSUM(1)", "x", "3", false),
+        ("x : SCALAR EXPR = RUNNINGSUM(1)", "1", "", false),
+        ("x : EXPR = RUNNINGSUM(1)", "VAR x=1 RETURN x", "", false),
+        ("x : TABLE EXPR = {RUNNINGSUM(1)}", "COUNTROWS(x)", "", true),
+        ("x : SCALAR EXPR", "x", "RUNNINGSUM(1)", true),
+        ("x : EXPR", "1", "RUNNINGSUM(1)", false),
+        ("x : ANYREF = ROWS", "1", "", false),
+        ("x : ANYREF = ROWS", "1", "ROWS", false),
+        ("x : COLUMNREF", "1", "RUNNINGSUM(1)", false),
+        ("x : MEASUREREF", "1", "RUNNINGSUM(1)", false),
+        ("x : TABLEREF", "1", "RUNNINGSUM(1)", false),
+        ("x : CALENDARREF", "1", "RUNNINGSUM(1)", false),
+        ("x : COLUMNREF = ROWS", "1", "", false),
+        ("x : MEASUREREF = ROWS", "1", "", false),
+        ("x : TABLEREF = ROWS", "1", "", false),
+        ("x : CALENDARREF = ROWS", "1", "", false),
+    ] {
+        let lambda = format!("({params}) => {body}");
+        let functions = format!("function 'Local.F' = {lambda}\n");
+        let load = load_tmdl([("functions.tmdl", functions.as_str())]);
+        for text in [
+            format!("DEFINE FUNCTION F = {lambda} EVALUATE {{F({arg})}}"),
+            format!("EVALUATE {{Local.F({arg})}}"),
+        ] {
+            let result = check(&load, Input::Query(&text));
+            let codes: Vec<_> = result.diagnostics.iter().map(|d| d.code.as_str()).collect();
+            assert_eq!(
+                codes,
+                error.then_some("unavailable-axis").as_slice(),
+                "{lambda}: {text}: {result:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn forwarded_expression_defaults_depend_on_the_inner_read() {
+    for (body, exit) in [("1", 0), ("x", 2)] {
+        let text = format!(
+            "DEFINE FUNCTION F = (x : EXPR) => {body} FUNCTION G = (y : EXPR = RUNNINGSUM(1)) => F(y) EVALUATE {{G()}}"
+        );
+        let functions = format!(
+            "function 'Local.F' = (x : EXPR) => {body}\nfunction 'Local.G' = (y : EXPR = RUNNINGSUM(1)) => Local.F(y)\n"
+        );
+        let load = load_tmdl([("functions.tmdl", functions.as_str())]);
+        for query in [text.as_str(), "EVALUATE {Local.G()}"] {
+            let result = check(&load, Input::Query(query));
+            assert_eq!(result.outcome.exit_code(), exit, "{query}: {result:?}");
+        }
+    }
+}
+
+#[test]
+fn projected_window_relations_distinguish_lineage_from_unique_rows() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for (expr, ranking) in [
+        ("ROWNUMBER(src, ORDERBY([Value]))", true),
+        ("RANK(, src, ORDERBY([Value]))", true),
+        ("RANK(DENSE, src, ORDERBY([Value]))", true),
+        ("RANK(src, ORDERBY([Value]))", true),
+        ("COUNTROWS(WINDOW(1, ABS, -1, ABS, src))", false),
+        ("COUNTROWS(WINDOW(-1, 0, src))", false),
+        ("COUNTROWS(INDEX(1, src))", false),
+        ("COUNTROWS(OFFSET(1, src))", false),
+    ] {
+        let literal = expr.replace("src", "{1, 2}");
+        let functions = format!("function 'Local.F' = (src : TABLE) => {expr}\n");
+        let model = load_tmdl([("functions.tmdl", functions.as_str())]);
+        for (schema, text) in [
+            (
+                &load,
+                format!("EVALUATE ADDCOLUMNS({{1, 2}}, \"n\", {literal})"),
+            ),
+            (&load, format!("EVALUATE {{{literal}}}")),
+            (
+                &load,
+                format!("EVALUATE VAR src = {{1,2}} RETURN ADDCOLUMNS(src,\"n\",{expr})"),
+            ),
+            (
+                &load,
+                format!("DEFINE FUNCTION F = (src : TABLE) => {expr} EVALUATE {{F({{1,2}})}}"),
+            ),
+            (
+                &load,
+                format!(
+                    "DEFINE FUNCTION F = (src : TABLE) => ADDCOLUMNS(src,\"n\",{expr}) EVALUATE F({{1,2}})"
+                ),
+            ),
+            (&model, "EVALUATE {Local.F({1,2})}".to_string()),
+        ] {
+            let result = check(schema, Input::Query(&text));
+            assert_eq!(result.diagnostics.len(), 1, "{expr}: {text}: {result:?}");
+            assert_eq!(
+                result.diagnostics[0].code, "invalid-relation",
+                "{text}: {result:?}"
+            );
+            assert_eq!(result.outcome.exit_code(), 2);
+        }
+        for text in [
+            format!("DEFINE FUNCTION F = (x : EXPR) => 1 EVALUATE {{F({literal})}}"),
+            format!("DEFINE FUNCTION F = () => {literal} EVALUATE {{1}}"),
+            format!(
+                "DEFINE TABLE T = {{1,2}} EVALUATE {{{}}}",
+                expr.replace("src", "VALUES(T[Value])")
+            ),
+            "DEFINE TABLE T = {1,2} EVALUATE {Local.F(VALUES(T[Value]))}".into(),
+        ] {
+            let result = check(&model, Input::Query(&text));
+            assert!(result.diagnostics.is_empty(), "{expr}: {text}: {result:?}");
+        }
+        let text = format!(
+            "DEFINE TABLE T = {{1,2}} EVALUATE ADDCOLUMNS(T,\"n\",{})",
+            expr.replace("src", "T").replace("[Value]", "T[Value]")
+        );
+        let result = check(&load, Input::Query(&text));
+        assert_eq!(
+            result.outcome.exit_code(),
+            if ranking { 0 } else { 2 },
+            "{text}: {result:?}"
+        );
+    }
+}
+
+#[test]
+fn relation_diagnostics_point_to_the_input_not_the_window_bounds() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for (expr, input) in [
+        ("ROWNUMBER(DISTINCT({1,2}))", "DISTINCT({1,2})"),
+        ("RANK(GENERATESERIES(1,2))", "GENERATESERIES(1,2)"),
+        ("WINDOW(-1,0,{1,2})", "{1,2}"),
+        ("INDEX(1,ROW(\"x\",1))", "ROW(\"x\",1)"),
+        (
+            "OFFSET(1,DATATABLE(\"x\", INTEGER, {{1},{2}}))",
+            "DATATABLE(\"x\", INTEGER, {{1},{2}})",
+        ),
+        ("OFFSET(1,DISTINCT({1,2}))", "DISTINCT({1,2})"),
+    ] {
+        let result = check(&load, Input::Expression(expr));
+        assert_eq!(result.diagnostics.len(), 1, "{expr}: {result:?}");
+        let d = &result.diagnostics[0];
+        assert_eq!(d.code, "invalid-relation", "{expr}: {result:?}");
+        assert_eq!(&expr[d.span.start as usize..d.span.end as usize], input);
+    }
+}
+
+#[test]
+fn window_checks_abstain_on_deferred_ranks_and_possible_keys() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for text in [
+        "EVALUATE {IF(FALSE(), ROWNUMBER({1,2}), 1)}",
+        "EVALUATE {COALESCE(1,RANK({1,2}))}",
+        "DEFINE FUNCTION F = (x) => 1 EVALUATE {F(ROWNUMBER({1,2}))}",
+        "DEFINE TABLE T = {1,2} EVALUATE INDEX(1,T,ORDERBY(T[Value]),MATCHBY(T[Value]))",
+        "DEFINE TABLE T = {1,2} EVALUATE INDEX(1,T,ORDERBY(T[Value]),(MATCHBY(T[Value])))",
+        "DEFINE TABLE T = {1,2} EVALUATE {ROWNUMBER(SELECTCOLUMNS(T,\"x\",T[Value]), ORDERBY([x]))}",
+        "EVALUATE INDEX(1,DISTINCT({1,2}))",
+        "EVALUATE WINDOW(1,ABS,-1,ABS,GENERATESERIES(1,2))",
+        "DEFINE TABLE T = GENERATESERIES(1,2) EVALUATE OFFSET(1,T,ORDERBY(T[Value]))",
     ] {
         let result = check(&load, Input::Query(text));
         assert!(result.diagnostics.is_empty(), "{text}: {result:?}");
