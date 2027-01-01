@@ -119,7 +119,8 @@ or `NONE` as `ANYREF` defaults. `check` recognizes visual arguments such as
 `WINDOW(1, ABS, -1, ABS, visualAxis, NONE)` in the function body. In a
 plain query, `ROWNUMBER(ROWS, ORDERBY(1, DESC))` has no visual axis.
 `check` follows calls through wrappers such as `IF`, chains of functions
-and `DEFINE VAR`, and explicit `VAL` arguments. It checks query measures
+and `DEFINE VAR`, and explicit `VAL` arguments (including defaults when
+the caller omits an argument). It checks query measures
 even when unused: `RUNNINGSUM(1)` still needs a visual calculation.
 An unused function or variable, or an ignored `EXPR` argument, doesn't
 require an axis. The checker stops tracing recursive or very deep calls.

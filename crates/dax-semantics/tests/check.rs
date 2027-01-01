@@ -144,6 +144,10 @@ fn visual_requirements_follow_only_used_definitions_and_eager_arguments() {
             "G()",
         ),
         (
+            "FUNCTION F = (x : ANYREF = ROWS) => ROWNUMBER(x) FUNCTION G = (y : ANYREF = ROWS) => F((y))",
+            "G()",
+        ),
+        (
             "FUNCTION F = (x : VAL) => 1 FUNCTION G = (v : ANYREF = ROWS) => F(v)",
             "G()",
         ),
@@ -172,6 +176,65 @@ fn visual_requirements_follow_only_used_definitions_and_eager_arguments() {
             );
         }
     }
+}
+
+#[test]
+fn visual_defaults_apply_only_to_omitted_eager_arguments() {
+    let load = load_tmdl([(
+        "functions.tmdl",
+        "function 'Local.F' = (x : SCALAR VAL = RUNNINGSUM(1)) => 1\n",
+    )]);
+    for (defs, name) in [
+        ("", "Local.F"),
+        (
+            "DEFINE FUNCTION F = (x : SCALAR VAL = RUNNINGSUM(1)) => 1",
+            "F",
+        ),
+        (
+            "DEFINE FUNCTION H = () => ROWNUMBER(ROWS) FUNCTION F = (x : VAL = H()) => 1",
+            "F",
+        ),
+    ] {
+        for (arg, exit) in [("1", 0), ("", 2)] {
+            let text = format!("{defs} EVALUATE {{ {name}(1), {name}({arg}) }}");
+            let result = check(&load, Input::Query(&text));
+            assert_eq!(result.outcome.exit_code(), exit, "{text}: {result:?}");
+            assert_eq!(
+                result.diagnostics.len(),
+                usize::from(exit != 0),
+                "{text}: {result:?}"
+            );
+        }
+    }
+    for text in [
+        "DEFINE FUNCTION F = (x : SCALAR EXPR = RUNNINGSUM(1)) => 1 EVALUATE {F()}",
+        "DEFINE FUNCTION F = (x : SCALAR VAL = ROWNUMBER(ROSW)) => 1 EVALUATE {F(1)}",
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert!(result.diagnostics.is_empty(), "{text}: {result:?}");
+    }
+}
+
+#[test]
+fn deep_visual_checks_do_not_hide_independent_short_paths() {
+    let mut functions = String::from("function 'Local.F0' = () => ROWNUMBER(ROWS)\n");
+    for i in 1..=32 {
+        functions.push_str(&format!(
+            "function 'Local.F{i}' = () => Local.F{}()\n",
+            i - 1
+        ));
+    }
+    let load = load_tmdl([("functions.tmdl", functions.as_str())]);
+    let text = "EVALUATE {Local.F32(), Local.F1()}";
+    let result = check(&load, Input::Query(text));
+    assert!(
+        result
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "unavailable-axis"
+                && &text[d.span.start as usize..d.span.end as usize] == "Local.F1()"),
+        "{result:?}"
+    );
 }
 
 #[test]

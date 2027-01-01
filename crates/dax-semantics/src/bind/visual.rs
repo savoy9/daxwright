@@ -26,6 +26,20 @@ fn eager_slots(tree: &ParseArena, lambda: NodeId, text: &str) -> Vec<bool> {
 }
 
 impl Binder<'_> {
+    // Model callers have a different syntax tree. Keep all their eager
+    // defaults conditional in the signature; visit only omitted ones in a query.
+    fn eager_defaults(&self, list: NodeId, call: Option<NodeId>) -> impl Iterator<Item = NodeId> {
+        let tree = self.tree;
+        let args = call
+            .into_iter()
+            .flat_map(|id| tree.argument_slots(id))
+            .chain(std::iter::repeat(None));
+        tree.declarations(list).zip(args).filter_map(|(p, arg)| {
+            let expr = tree.declaration(p)?.initializer?;
+            (arg.is_none() && eager_parameter(tree, p, self.text)).then_some(expr)
+        })
+    }
+
     fn model_eager_slots(&self, name: &str) -> Option<Vec<bool>> {
         let text = self
             .model
@@ -63,7 +77,16 @@ impl Binder<'_> {
         let mut work = vec![(root, scope)];
         while let Some((id, mut scope)) = work.pop() {
             match self.kind(id) {
-                N::FunctionDefinition | N::QueryVariableDefinition | N::ParameterList => continue,
+                N::FunctionDefinition | N::QueryVariableDefinition => continue,
+                N::ParameterList => {
+                    if kind == SourceKind::UdfBody {
+                        work.extend(
+                            self.eager_defaults(id, None)
+                                .map(|expr| (expr, VisualScope::Visual)),
+                        );
+                    }
+                    continue;
+                }
                 N::ColumnDefinition => {
                     if !self.projected(id) {
                         continue;
@@ -89,6 +112,14 @@ impl Binder<'_> {
                             };
                             if used.insert(decl) {
                                 work.push((lambda, VisualScope::Visual));
+                            }
+                            if let Some(list) = tree.children(lambda).first().and_then(|c| c.node())
+                            {
+                                for expr in self.eager_defaults(list, Some(id)) {
+                                    if used.insert(expr) {
+                                        work.push((expr, VisualScope::Visual));
+                                    }
+                                }
                             }
                             query_slots
                                 .entry(decl)

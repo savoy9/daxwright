@@ -5,6 +5,8 @@ use dax_core::NodeKind as N;
 use dax_model::Model;
 use std::collections::{HashMap, HashSet};
 
+const SIGNATURE_DEPTH: usize = 32;
+
 #[derive(Default)]
 pub(super) struct Signatures {
     model: HashMap<String, Option<Signature>>,
@@ -12,9 +14,8 @@ pub(super) struct Signatures {
 }
 
 impl Signatures {
-    // Cache a declaration before following its calls, so cycles and shared
-    // subexpressions never expand the same body twice. Stop inferring visual
-    // requirements across unusually deep chains, without skipping arity checks.
+    // A placeholder breaks cycles. Only retry a truncated summary when a
+    // shorter path leaves more budget, not on every branch of a shared graph.
     fn signature(
         &mut self,
         model: &Model,
@@ -23,12 +24,16 @@ impl Signatures {
         text: &str,
         depth: usize,
     ) -> Option<&Signature> {
-        if depth >= 32 {
-            return None;
-        }
+        let needs_read = |cached: Option<&Option<Signature>>| {
+            cached.is_none_or(|s| {
+                s.as_ref()
+                    .and_then(|s| s.truncated_at)
+                    .is_some_and(|d| depth < d)
+            })
+        };
         match b.target(call)? {
             Target::Function(name) => {
-                if !self.model.contains_key(name) {
+                if needs_read(self.model.get(name)) {
                     self.model.insert(name.clone(), None);
                     let body = model
                         .functions
@@ -48,7 +53,7 @@ impl Signatures {
                 self.model.get(name)?.as_ref()
             }
             Target::QueryFunction(id) => {
-                if !self.query.contains_key(id) {
+                if needs_read(self.query.get(id)) {
                     self.query.insert(*id, None);
                     let decl = b.syntax.declaration(*id)?;
                     let name = bind::node_value(&b.syntax, text, decl.name.node()?);
@@ -135,6 +140,7 @@ struct Signature {
     min: usize,
     visual: bool,
     axes: Vec<AxisSlot>,
+    truncated_at: Option<usize>,
 }
 
 enum AxisSlot {
@@ -143,14 +149,19 @@ enum AxisSlot {
     AxisDefault,
 }
 
-fn is_axis(b: &Bindings, mut arg: NodeId, text: &str) -> bool {
-    let tree = &b.syntax;
+fn unwrapped(tree: &ParseArena, mut arg: NodeId) -> NodeId {
     while tree.nodes[arg.index()].kind == N::ParenthesizedExpression {
         let Some(inner) = tree.expression(arg) else {
-            return false;
+            break;
         };
         arg = inner;
     }
+    arg
+}
+
+fn is_axis(b: &Bindings, arg: NodeId, text: &str) -> bool {
+    let tree = &b.syntax;
+    let arg = unwrapped(tree, arg);
     tree.nodes[arg.index()].kind == N::AxisPair
         || matches!(b.target(arg), Some(Target::Keyword | Target::Unresolved))
             && bind::visual_axis(tree.trimmed_span(arg).text(text))
@@ -196,6 +207,7 @@ impl Signatures {
             references,
             min,
             visual: false,
+            truncated_at: None,
             // A VAL consumes its argument even if the body never reads it.
             axes: tree
                 .declarations(list)
@@ -208,23 +220,51 @@ impl Signatures {
                 })
                 .collect(),
         };
-        for call in tree.descendant_nodes(lambda, false) {
-            match b.visual_calls.get(&call) {
-                Some(VisualUse::Required) => signature.visual = true,
-                Some(VisualUse::Axis(arg)) => signature.add_axis(b, list, *arg, text),
-                Some(VisualUse::Inherit) => {
-                    if let Some(inner) = self.signature(model, b, call, text, depth + 1) {
-                        signature.visual = inner.visual;
-                        for arg in inner.axis_arguments(tree, call) {
-                            if let Some(arg) = arg {
-                                signature.add_axis(b, list, arg, text);
-                            } else {
-                                signature.visual = true;
+        let body = tree
+            .children(lambda)
+            .iter()
+            .filter_map(|c| c.node())
+            .nth(1)?;
+        let defaults = tree
+            .declarations(list)
+            .enumerate()
+            .filter_map(|(i, p)| Some((Some(i), tree.declaration(p)?.initializer?)));
+        for (slot, expr) in std::iter::once((None, body)).chain(defaults) {
+            let mut visual = false;
+            for call in std::iter::once(expr).chain(tree.descendant_nodes(expr, false)) {
+                let mut uses_axis = |arg| {
+                    if slot.is_none() {
+                        signature.forward_axis(b, list, arg, text);
+                    }
+                    is_axis(b, arg, text)
+                };
+                match b.visual_calls.get(&call) {
+                    Some(VisualUse::Required) => visual = true,
+                    Some(VisualUse::Axis(arg)) => visual = uses_axis(*arg),
+                    Some(VisualUse::Inherit) => {
+                        if depth + 1 >= SIGNATURE_DEPTH {
+                            signature.truncated_at = Some(depth);
+                        } else if let Some(inner) = self.signature(model, b, call, text, depth + 1)
+                        {
+                            visual = inner.visual
+                                || inner
+                                    .axis_arguments(tree, call)
+                                    .any(|arg| arg.is_none_or(&mut uses_axis));
+                            if inner.truncated_at.is_some() {
+                                signature.truncated_at = Some(depth);
                             }
                         }
                     }
+                    _ => {}
                 }
-                _ => {}
+                if visual {
+                    if let Some(i) = slot {
+                        signature.axes[i] = AxisSlot::AxisDefault;
+                    } else {
+                        signature.visual = true;
+                    }
+                    break;
+                }
             }
             if signature.visual {
                 break;
@@ -235,9 +275,9 @@ impl Signatures {
 }
 
 impl Signature {
-    fn add_axis(&mut self, b: &Bindings, list: NodeId, arg: NodeId, text: &str) {
+    fn forward_axis(&mut self, b: &Bindings, list: NodeId, arg: NodeId, text: &str) {
         let tree = &b.syntax;
-        if let Some(Target::Parameter(id)) = b.target(arg)
+        if let Some(Target::Parameter(id)) = b.target(unwrapped(tree, arg))
             && let Some(index) = tree.declarations(list).position(|p| p == *id)
             && let Some(decl) = tree.declaration(*id)
         {
@@ -250,8 +290,6 @@ impl Signature {
             } else {
                 AxisSlot::Argument
             };
-        } else if is_axis(b, arg, text) {
-            self.visual = true;
         }
     }
 
