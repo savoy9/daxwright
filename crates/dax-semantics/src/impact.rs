@@ -607,10 +607,26 @@ impl<'a> ReferenceIndex<'a> {
         }
     }
 
+    // Changes supply one set of roots for both versions. A missing definition
+    // may still have callers under a deploy-time name on this side.
+    fn local_root(&self, root: &Object) -> Object {
+        let kind = match root.kind.as_str() {
+            "table" if crate::external::matches(&self.model.external.tables, &root.name) => "table",
+            "measure" if crate::external::matches(&self.model.external.measures, &root.name) => {
+                "measure"
+            }
+            "externalMeasure" => "measure",
+            "externalTable" => "table",
+            _ => return root.clone(),
+        };
+        select(self.model, &format!("{kind}:{}", root.name)).unwrap_or_else(|_| root.clone())
+    }
+
     /// Retain all occurrences, including alternate paths. Visit each target at
     /// most once, even with cycles or multiple changed roots.
     pub fn dependents(&self, roots: &[Object]) -> Analysis {
-        let mut found = self.trace(roots);
+        let roots: Vec<_> = roots.iter().map(|root| self.local_root(root)).collect();
+        let mut found = self.trace(&roots);
         let mut suggested_tests = Vec::new();
         if !self.tests.is_empty() {
             // A case can bind cleanly but reach a model body we couldn't read.
@@ -653,7 +669,7 @@ impl<'a> ReferenceIndex<'a> {
             .model
             .vpax
             .as_ref()
-            .map(|export| sizes(self.model, export, roots, &dependents));
+            .map(|export| sizes(self.model, export, &roots, &dependents));
         Analysis {
             dependents,
             external_references: self.external_references,
