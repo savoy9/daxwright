@@ -15,12 +15,11 @@ mod iteration;
 mod random;
 
 pub(super) fn fixture() -> Model {
-    let load = dax_model::load_tmdl([(
-        "Dispatch.tmdl",
-        include_str!(
-            "../../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition/tables/Dispatch.tmdl"
-        ),
-    )]);
+    let table = std::fs::read_to_string(
+        "../../benchmarks/agent-eval/DispatchLab.SemanticModel/definition/tables/Dispatch.tmdl",
+    )
+    .unwrap();
+    let load = dax_model::load_tmdl([("Dispatch.tmdl", table.as_str())]);
     assert!(!load.has_errors());
     let mut m = load.model;
     let dispatch = &mut m.tables[0];

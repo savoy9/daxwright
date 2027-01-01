@@ -84,7 +84,7 @@ impl ProfileError {
     }
 }
 
-// dax-profile already depends on dax-test for equiv. The front end supplies
+// daxwright-profile already depends on daxwright-test for equiv. The front end supplies
 // the profiler, never a second connection, budget or copy of the model.
 pub type Profiler = for<'a> fn(
     &mut Runner,

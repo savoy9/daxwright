@@ -67,7 +67,7 @@ fn check(id: &str, files: Vec<(String, String)>, oracle: Oracle, digest: bool) {
         );
         return;
     }
-    // TOM consumes the rest of the document as an expression. dax-tmdl reports
+    // TOM consumes the rest of the document as an expression. daxwright-tmdl reports
     // the unclosed fence and resumes at the next declaration instead.
     if matches!(id, "fence-close-tail" | "i01-unterminated-fence") {
         assert!(

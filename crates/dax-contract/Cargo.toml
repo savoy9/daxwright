@@ -1,11 +1,18 @@
 [package]
-name = "dax-contract"
+name = "daxwright-contract"
 version.workspace = true
 description = "Shared JSON formats for the daxwright CLI and MCP server"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+publish.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+include = ["/src/**/*.rs", "/LICENSE", "/daxwright.schema.json"]
+
+[lib]
+name = "dax_contract"
 
 [lints]
 workspace = true

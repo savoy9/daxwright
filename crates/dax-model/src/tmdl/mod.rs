@@ -16,7 +16,7 @@ use schema::{Decode, Kind};
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
-    /// Stable identifier. Syntax diagnostics retain their dax-tmdl codes.
+    /// Stable identifier. Syntax diagnostics retain their daxwright-tmdl codes.
     pub code: &'static str,
     pub severity: Severity,
     pub source: Source,

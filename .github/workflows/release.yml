@@ -27,7 +27,7 @@ jobs:
       - name: Build without a separate Visual C++ runtime install
         run: |
           $env:RUSTFLAGS = "-C target-feature=+crt-static -C strip=symbols --remap-path-prefix=$env:USERPROFILE=home --remap-path-prefix=$env:GITHUB_WORKSPACE=source"
-          cargo build --locked --release -p dax-cli --target x86_64-pc-windows-msvc
+          cargo build --locked --release -p daxwright --target x86_64-pc-windows-msvc
       - name: Package and test the extracted CLI and MCP server
         run: python tools/package-windows.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

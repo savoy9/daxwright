@@ -58,7 +58,7 @@ or sort on the result can refer to it. Binding is not a check of when a
 generated column can be evaluated.
 
 In `'Table'[Column].[Name]`, only `'Table'[Column]` is a reference. It
-must bind to a column. `dax-model` does not retain column variations, so
+must bind to a column. `daxwright-model` does not retain column variations, so
 the binder neither checks `[Name]` nor treats it as a measure dependency.
 We have not evaluated this syntax on a model with a configured date
 variation. The checker assumes neither a result type nor that the base
@@ -243,9 +243,9 @@ git -C $suite checkout --detach FETCH_HEAD
 ```
 
 ```powershell
-node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql
-node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql -- --lint
-node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p dax-cli --example check_dax_sql -- --format
+node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p daxwright --example check_dax_sql
+node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p daxwright --example check_dax_sql -- --lint
+node tools/check-dax-sql.mjs $suite | cargo run --locked -q -p daxwright --example check_dax_sql -- --format
 ```
 
 The [adapter](../../tools/check-dax-sql.mjs) uses the pinned suite's own
@@ -418,7 +418,7 @@ variants, `RANK`/`ROWNUMBER`, visual axes, sampling, `ROLLUPISSUBTOTAL`,
 For the exact list, filter `functions()` on `Iteration::Unknown` (the three
 behavior fields currently have the same coverage). To rank public calls
 after [fetching the folders](../../fixtures/README.md#public-models), run
-`cargo test --release --locked -p dax-semantics --test public -- --ignored --nocapture`.
+`cargo test --release --locked -p daxwright-semantics --test public -- --ignored --nocapture`.
 
 ## Regenerate
 
@@ -426,7 +426,7 @@ Offline, from the repository root (Python 3.10+, standard library only):
 
 ```sh
 python tools/function-catalog/generate.py
-cargo test --locked -p dax-semantics
+cargo test --locked -p daxwright-semantics
 ```
 
 To replay `desktop.dax`, extend only a **disposable** copy of
@@ -451,7 +451,7 @@ set `[Total Units]`'s format to `0.000` and leave `[Billed]` unformatted.
 To update the engine facts, use an approved isolated model and a separate
 checkout of [xmla-rs](https://github.com/savoy9/xmla-rs) at
 `bf47c159120e0072ba22b3c2b2ab1983b8188a34`. This capture predates the driver
-release used by `dax-live`. In PowerShell 7, set
+release used by `daxwright-live`. In PowerShell 7, set
 `$driver` to that checkout and set `WORKSPACE` (full XMLA address) and
 `MODEL` in the environment. Use an existing Azure CLI login.
 

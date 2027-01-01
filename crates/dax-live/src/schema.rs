@@ -310,11 +310,10 @@ mod tests {
     use super::*;
     use xmla_rs::{QueryResult, Rowset, Value::*};
 
-    // The same synthetic projections passed through dax-interact schema import.
-    const APP: &str = include_str!("../../../fixtures/app/schema.json");
-
     #[test]
     fn visible_projection_matches_the_importer_regardless_of_row_order() {
+        // The same synthetic projections passed through dax-interact schema import.
+        let app = std::fs::read_to_string("../../fixtures/app/schema.json").unwrap();
         let text = |s: &str| Text(s.into());
         let mut result = QueryResult::default();
         for rows in [
@@ -385,8 +384,8 @@ mod tests {
             });
         }
         let schema = decode(&result, false).unwrap();
-        assert_eq!(serde_json::to_string_pretty(&schema).unwrap() + "\n", APP);
-        let mut imported: Schema = serde_json::from_str(APP).unwrap();
+        assert_eq!(serde_json::to_string_pretty(&schema).unwrap() + "\n", app);
+        let mut imported: Schema = serde_json::from_str(&app).unwrap();
         imported.columns.reverse();
         imported.canonicalize();
         assert_eq!(schema, imported);
@@ -394,7 +393,7 @@ mod tests {
         result.rowsets[3].rows[0][6] = text("Automatic");
         let automatic = decode(&result, false).unwrap();
         let saved: Schema =
-            serde_json::from_str(&APP.replace("OneDirection", "Automatic")).unwrap();
+            serde_json::from_str(&app.replace("OneDirection", "Automatic")).unwrap();
         saved.model().unwrap();
         assert_eq!(automatic, saved);
         result.rowsets[1].rows.remove(0);

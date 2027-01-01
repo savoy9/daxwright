@@ -95,7 +95,7 @@ class Facts(bool digest)
         foreach (var a in annotations) Add($"annotation|{key}|{a.Name}", ("value", a.Value));
     }
 
-    // Additional facts for dax-model. Omit common defaults so that the public fixtures stay small.
+    // Additional facts for daxwright-model. Omit common defaults so that the public fixtures stay small.
     public object ModelFields(Model m)
     {
         Add("model", ("name", m.Name), ("culture", m.Culture), ("defaultMode", m.DefaultMode));

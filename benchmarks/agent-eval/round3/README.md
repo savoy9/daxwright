@@ -179,7 +179,7 @@ CLI signed in to an authorized disposable workspace, and set `EVAL_WORKSPACE`
 privately to its full XMLA URL. Use plain `cargo` if the local alias is absent.
 
 ```powershell
-git mbx build --locked --release -p dax-cli
+git mbx build --locked --release -p daxwright
 dotnet build helper -c Release
 dotnet build benchmarks\agent-eval\paired\engine -c Release
 $env:EVAL_BINARY = (Resolve-Path .\target\release\daxwright.exe).Path

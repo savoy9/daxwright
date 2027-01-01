@@ -258,65 +258,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "dax-cli"
-version = "0.4.0"
-dependencies = [
- "chrono",
- "command-group",
- "ctrlc",
- "dax-contract",
- "dax-debug",
- "dax-interact-core",
- "dax-lint",
- "dax-live",
- "dax-model",
- "dax-profile",
- "dax-semantics",
- "dax-test",
- "dax-tmdl",
- "daxparse-core",
- "daxparse-format",
- "libc",
- "lsp-server",
- "percent-encoding",
- "schemars",
- "semver",
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "sha2",
- "tempfile",
- "windows-sys 0.61.2",
- "zip",
-]
-
-[[package]]
-name = "dax-contract"
-version = "0.4.0"
-dependencies = [
- "regex",
- "schemars",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
 name = "dax-core"
 version = "0.4.0"
 source = "git+https://github.com/savoy9/DaxParse-RS.git?tag=v0.4.0#ebf735f964317998a4ec0f13e13ebc89a6d09a78"
-
-[[package]]
-name = "dax-debug"
-version = "0.4.0"
-dependencies = [
- "dax-contract",
- "dax-live",
- "dax-model",
- "dax-semantics",
- "dax-test",
- "daxparse-core",
-]
 
 [[package]]
 name = "dax-interact-core"
@@ -331,99 +275,6 @@ dependencies = [
  "serde_json",
  "sha2",
  "web-time",
-]
-
-[[package]]
-name = "dax-lint"
-version = "0.4.0"
-dependencies = [
- "dax-contract",
- "dax-model",
- "dax-semantics",
- "daxparse-analysis",
- "daxparse-core",
- "serde",
- "serde_yaml_ng",
-]
-
-[[package]]
-name = "dax-live"
-version = "0.4.0"
-dependencies = [
- "chrono",
- "command-group",
- "dax-contract",
- "dax-model",
- "dax-semantics",
- "daxparse-analysis",
- "daxparse-core",
- "rust_decimal",
- "serde",
- "serde_json",
- "xmla-rs",
-]
-
-[[package]]
-name = "dax-model"
-version = "0.4.0"
-dependencies = [
- "dax-tmdl",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "dax-profile"
-version = "0.4.0"
-dependencies = [
- "dax-contract",
- "dax-live",
- "dax-model",
- "dax-semantics",
- "dax-test",
- "daxparse-core",
- "serde_json",
- "xmla-rs",
-]
-
-[[package]]
-name = "dax-semantics"
-version = "0.4.0"
-dependencies = [
- "dax-contract",
- "dax-model",
- "dax-tmdl",
- "daxparse-core",
- "daxparse-editor",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "dax-test"
-version = "0.4.0"
-dependencies = [
- "chrono",
- "command-group",
- "dax-contract",
- "dax-live",
- "dax-model",
- "dax-semantics",
- "daxparse-core",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "dax-tmdl"
-version = "0.4.0"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
 ]
 
 [[package]]
@@ -455,6 +306,155 @@ version = "0.6.2"
 source = "git+https://github.com/savoy9/DaxParse-RS?tag=v0.6.2#b9dbbdcf634c7325a6e667cbcea7f766f0d04c68"
 dependencies = [
  "daxparse-core",
+]
+
+[[package]]
+name = "daxwright"
+version = "0.4.0"
+dependencies = [
+ "chrono",
+ "command-group",
+ "ctrlc",
+ "dax-interact-core",
+ "daxparse-core",
+ "daxparse-format",
+ "daxwright-contract",
+ "daxwright-debug",
+ "daxwright-lint",
+ "daxwright-live",
+ "daxwright-model",
+ "daxwright-profile",
+ "daxwright-semantics",
+ "daxwright-test",
+ "daxwright-tmdl",
+ "libc",
+ "lsp-server",
+ "percent-encoding",
+ "schemars",
+ "semver",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "sha2",
+ "tempfile",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "daxwright-contract"
+version = "0.4.0"
+dependencies = [
+ "regex",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "daxwright-debug"
+version = "0.4.0"
+dependencies = [
+ "daxparse-core",
+ "daxwright-contract",
+ "daxwright-live",
+ "daxwright-model",
+ "daxwright-semantics",
+ "daxwright-test",
+]
+
+[[package]]
+name = "daxwright-lint"
+version = "0.4.0"
+dependencies = [
+ "daxparse-analysis",
+ "daxparse-core",
+ "daxwright-contract",
+ "daxwright-model",
+ "daxwright-semantics",
+ "serde",
+ "serde_yaml_ng",
+]
+
+[[package]]
+name = "daxwright-live"
+version = "0.4.0"
+dependencies = [
+ "chrono",
+ "command-group",
+ "daxparse-analysis",
+ "daxparse-core",
+ "daxwright-contract",
+ "daxwright-model",
+ "daxwright-semantics",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "xmla-rs",
+]
+
+[[package]]
+name = "daxwright-model"
+version = "0.4.0"
+dependencies = [
+ "daxwright-tmdl",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "daxwright-profile"
+version = "0.4.0"
+dependencies = [
+ "daxparse-core",
+ "daxwright-contract",
+ "daxwright-live",
+ "daxwright-model",
+ "daxwright-semantics",
+ "daxwright-test",
+ "serde_json",
+ "xmla-rs",
+]
+
+[[package]]
+name = "daxwright-semantics"
+version = "0.4.0"
+dependencies = [
+ "daxparse-core",
+ "daxparse-editor",
+ "daxwright-contract",
+ "daxwright-model",
+ "daxwright-tmdl",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daxwright-test"
+version = "0.4.0"
+dependencies = [
+ "chrono",
+ "command-group",
+ "daxparse-core",
+ "daxwright-contract",
+ "daxwright-live",
+ "daxwright-model",
+ "daxwright-semantics",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "daxwright-tmdl"
+version = "0.4.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

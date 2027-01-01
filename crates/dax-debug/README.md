@@ -415,7 +415,7 @@ Stage the copy below, open its `DispatchLab.pbip`, refresh if necessary,
 then supply only that instance's port. Close without saving.
 
 ```powershell
-cargo build --locked -p dax-cli
+cargo build --locked -p daxwright
 $lab = Join-Path $env:TEMP "findings-$([guid]::NewGuid())"
 uv run --no-project python crates\dax-debug\tests\findings.py $lab
 uv run --no-project python crates\dax-debug\tests\findings.py $lab --port $port
@@ -609,13 +609,13 @@ original body could still see the selection, but the stripped copy could not.
 | `probe-root`, `probe-sentinel`, `probe-recombination` | A copied root, constant measure or parent reconstructed with the child disagreed. |
 
 The [offline corpus](src/tests.rs) is **kind: fixture**: invented DAX, model
-metadata and typed results, not captured visual queries. `cargo test -p dax-debug`
+metadata and typed results, not captured visual queries. `cargo test -p daxwright-debug`
 needs no engine. For the opt-in Desktop check, open and refresh a disposable
 DispatchLab copy (use level 1702 or set `compatibilityLevel` to 1606 in the
 copy before opening), set `DAX_PORT` to that instance only and run:
 
 ```sh
-cargo test --locked -p dax-debug --features live-tests desktop_ -- --ignored --test-threads=1
+cargo test --locked -p daxwright-debug --features live-tests desktop_ -- --ignored --test-threads=1
 ```
 
 The independent live oracle wraps one occurrence in `EVALUATEANDLOG` in its
@@ -750,7 +750,7 @@ Sample = DATATABLE("Token",INTEGER,"Weight",INTEGER,
 ```powershell
 $env:DAX_SEED = '4107'
 $env:DAX_CASES = '480'
-cargo test --locked -p dax-debug --features live-tests tests::random -- --ignored --nocapture --test-threads=1
+cargo test --locked -p daxwright-debug --features live-tests tests::random -- --ignored --nocapture --test-threads=1
 ```
 
 The [generator](src/tests/random.rs) selects a unique occurrence using
@@ -813,7 +813,7 @@ copy (eight rows), not the extended models above. Open and refresh it, set
 create a temporary trace. From the repository root:
 
 ```powershell
-cargo build --locked -p dax-cli
+cargo build --locked -p daxwright
 dotnet build crates\dax-debug\tests\trace
 uv run --no-project python crates\dax-debug\tests\logged.py $port --regressions
 foreach ($seed in 4107,17639,82123,96377) {
@@ -980,7 +980,7 @@ The [focused comparison](tests/coverage.py) uses the same two seeds and
 unmodified disposable DispatchLab as above. Build the trace reader, then:
 
 ```powershell
-cargo build --release --locked -p dax-cli
+cargo build --release --locked -p daxwright
 uv run --no-project python -B crates\dax-debug\tests\coverage.py $port --controls
 ```
 

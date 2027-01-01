@@ -61,7 +61,7 @@ Discover reads ID, PartitionID and Expression only when referenced. Object IDs
 join the rowsets across the full unsigned 64-bit range, not names or row
 positions. The binding cache is in memory only. Test snapshots store query
 results, not XMLA object IDs. Numeric enum decoding shares
-the TOM values used by `dax-model`. Levels and calculation items use ordinals.
+the TOM values used by `daxwright-model`. Levels and calculation items use ordinals.
 Item ordinals may have gaps; unspecified ordinals (-1) retain their relative
 row order. Blank optional KPI bodies and permission filters mean no expression.
 
@@ -220,7 +220,7 @@ values. It compares the binding model, not every engine property. Normalizations
    on both sides. Non-default settings, permissions and relationship endpoints
    still compare. A missing required expression fails before comparison.
 
-**Fixture (offline):** `cargo test --locked -p dax-live` replays
+**Fixture (offline):** `cargo test --locked -p daxwright-live` replays
 `tests/rows.json`, projected from a disposable, synthetic DispatchLab Desktop
 model at level 1702. It includes populated function, calendar, hierarchy,
 relationship, role, KPI, detail rows, dynamic format and calculation group rows.
@@ -233,7 +233,7 @@ in a new Desktop instance. Set `DAX_RECORD_PORT` to **that instance only**
 and `DAX_RECORD_PATH` to a new absolute file outside git. Run:
 
 ```sh
-cargo test --locked -p dax-live --features live-tests record_desktop -- --ignored
+cargo test --locked -p daxwright-live --features live-tests record_desktop -- --ignored
 ```
 
 The recorder also checks the calendar column group and reference readers,
@@ -245,7 +245,7 @@ either `DAX_PORT` for Desktop or `DAX_WORKSPACE` (full XMLA URL) and `DAX_MODEL`
 for an approved dev model. Keep real definitions and failure output private.
 
 ```sh
-cargo test --locked -p dax-live --features live-tests compare_engine -- --ignored --nocapture
+cargo test --locked -p daxwright-live --features live-tests compare_engine -- --ignored --nocapture
 ```
 
 CI does not enable `live-tests`, even when running ignored public-model tests.
@@ -365,7 +365,7 @@ second definition folder. The test checks the original (15, 31), the preview
 (30, 121), identical deployed results and the unchanged original.
 
 ```sh
-cargo test --locked -p dax-live --features live-tests run_dependent -- --ignored
+cargo test --locked -p daxwright-live --features live-tests run_dependent -- --ignored
 ```
 
 `run_service_literal` is a separate opt-in test for `DAX_WORKSPACE` and
@@ -380,7 +380,7 @@ synthetic service model with trace access, compatibility level 1702,
 of `9`. Set `DAX_WORKSPACE` and `DAX_MODEL` and run:
 
 ```text
-cargo test --locked -p dax-cli --features live-tests --test drift -- --ignored --test-threads=1
+cargo test --locked -p daxwright --features live-tests --test drift -- --ignored --test-threads=1
 ```
 
 These tests change a measure or a refresh bookmark in memory on the

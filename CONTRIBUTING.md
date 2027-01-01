@@ -16,15 +16,15 @@ Fork the repository, clone your fork and create a branch from `main`.
 Install [stable Rust](https://rustup.rs/) and Git. From the repo root:
 
 ```sh
-cargo build --locked -p dax-cli
-cargo run --locked -p dax-cli -- check benchmarks/agent-eval/DispatchLab.SemanticModel/definition
+cargo build --locked -p daxwright
+cargo run --locked -p daxwright -- check benchmarks/agent-eval/DispatchLab.SemanticModel/definition
 cargo test --workspace --locked
 ```
 
 These commands use public dependencies and need no Power BI sign-in.
 For a shorter test cycle, replace `--workspace` with `-p` and the
 [crate name](docs/roadmap.md#repo-layout). For example, use
-`cargo test --locked -p dax-semantics` for a binding change.
+`cargo test --locked -p daxwright-semantics` for a binding change.
 
 If you use [mbx](https://mr-boxington.jdx.dev/) across worktrees, you can
 set a clone-local alias with `git config --local alias.mbx '!mbx'` when
@@ -44,13 +44,15 @@ rustup target add wasm32-unknown-unknown
 cargo fetch --locked
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
+python tools/check-packages.py
+cargo package --locked -p daxwright-contract -p daxwright-tmdl
 python benchmarks/agent-eval/run.py --dry-run
 python -m unittest discover -s benchmarks/agent-eval
 python tools/function-catalog/generate.py
 git diff --exit-code -- crates/dax-semantics/src/catalog.rs
 python fixtures/fetch.py
 cargo test --workspace --locked --release -- --include-ignored
-cargo build --locked -p dax-tmdl -p dax-model -p dax-semantics --target wasm32-unknown-unknown
+cargo build --locked -p daxwright-tmdl -p daxwright-model -p daxwright-semantics --target wasm32-unknown-unknown
 dotnet run --project helper/tests -c Release
 ```
 
@@ -60,6 +62,9 @@ changing parsing rules or expected differences. CI replays synthetic
 [agent evaluation controls](benchmarks/agent-eval/); it doesn't run an agent
 or connect to Power BI. [Live tests](crates/dax-live/#equality-test) are
 opt-in. Never give untrusted changes access to a model or credentials.
+
+See [crates.io preparation](docs/releases.md) for what these package checks
+cover and what still needs to happen before the first upload.
 
 ## Propose a change
 

@@ -1,6 +1,6 @@
 # Fixtures
 
-The TMDL that `dax-tmdl` and `dax-model` are tested on, and what Microsoft's TOM library reads from it. The Rust tests need no .NET.
+The TMDL that `daxwright-tmdl` and `daxwright-model` are tested on, and what Microsoft's TOM library reads from it. The Rust tests need no .NET.
 
 | Path | Content |
 |---|---|
@@ -22,7 +22,7 @@ Fetch them once, then include the tests that need them. Use a release build, bec
 
 ```sh
 python fixtures/fetch.py
-cargo test --release -p dax-tmdl -p dax-model -p dax-semantics -- --include-ignored
+cargo test --release -p daxwright-tmdl -p daxwright-model -p daxwright-semantics -- --include-ignored
 ```
 
 The [binding tests](../crates/dax-semantics/README.md#binding-evidence) also use
@@ -31,7 +31,7 @@ not TOM acceptance: TOM does not check DAX.
 
 The CLI also compares the public Contoso and Vaccini BIM/VPAX pairs from
 [VertiPaq-Analyzer (MIT)](https://github.com/sql-bi/VertiPaq-Analyzer/tree/c4608fc7f40ad445201f13b38e5036385fdd31ce/tests/Dax.Vpax.Tests/_data).
-Run `cargo test --release -p dax-cli --bin daxwright public_exports -- --ignored`
+Run `cargo test --release -p daxwright --bin daxwright public_exports -- --ignored`
 after fetching. Keep the files in the ignored `vpax-corpus/`: their export metadata
 includes machine names. The offline test uses [two trimmed Contoso parts](vpax/)
 from the same commit, without server or connection details, under the

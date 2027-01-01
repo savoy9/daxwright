@@ -1,6 +1,6 @@
 # Port DashCraft's TMDL syntax layer instead of depending on it
 
-`dax-tmdl` starts from the lexer, syntax tree, expression and error code of [DashCraft](https://github.com/Jxck-S/dashcraft)'s `pbi-tmdl` crate at commit `3f1c2d4`, used under its MIT license. We own the copy and do not track upstream. In our comparison it read all 37 independent public models that TOM accepts exactly as TOM did, and it was the only reusable parser that could place an expression at its exact bytes.
+`daxwright-tmdl` starts from the lexer, syntax tree, expression and error code of [DashCraft](https://github.com/Jxck-S/dashcraft)'s `pbi-tmdl` crate at commit `3f1c2d4`, used under its MIT license. We own the copy and do not track upstream. In our comparison it read all 37 independent public models that TOM accepts exactly as TOM did, and it was the only reusable parser that could place an expression at its exact bytes.
 
 ## Considered options
 
