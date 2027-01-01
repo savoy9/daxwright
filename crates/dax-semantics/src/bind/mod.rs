@@ -3,7 +3,7 @@
 use crate::{Function, Iteration, Kind, functions, lookup};
 use dax_core::{NodeKind as N, ParseOptions, Reference, ReferenceKind as R, TokenKind, parse};
 use dax_model::Model;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 mod diagnostic;
@@ -78,6 +78,8 @@ pub struct Bindings {
     pub syntax: ParseArena,
     pub diagnostics: Vec<Diagnostic>,
     targets: HashMap<NodeId, Target>,
+    /// Calls that may receive a visual scope, with the direct axis argument when known.
+    pub(crate) visual_calls: HashMap<NodeId, Option<NodeId>>,
 }
 
 impl Bindings {
@@ -190,6 +192,7 @@ fn bind_cached(
     let Binder {
         targets,
         mut diagnostics,
+        visual_calls,
         ..
     } = binder;
     diagnostics.sort_by_key(|d| d.span.start);
@@ -197,6 +200,7 @@ fn bind_cached(
         syntax,
         diagnostics,
         targets,
+        visual_calls,
     }
 }
 
@@ -217,6 +221,7 @@ fn bind_tree<'a>(
         refs: references.iter().map(|r| (r.node, r)).collect(),
         definitions: Vec::new(),
         visuals: HashMap::new(),
+        visual_calls: HashMap::new(),
         rows: HashMap::new(),
         homes: HashMap::new(),
         roles: HashMap::new(),
@@ -260,6 +265,13 @@ struct Visual {
     densify: Option<NodeId>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum VisualScope {
+    Plain,
+    Visual,
+    Deferred,
+}
+
 struct Binder<'a> {
     model: &'a Model,
     functions: &'a FunctionShapes,
@@ -268,6 +280,7 @@ struct Binder<'a> {
     refs: HashMap<NodeId, &'a Reference<'a>>,
     definitions: Vec<Definition>,
     visuals: HashMap<NodeId, Visual>,
+    visual_calls: HashMap<NodeId, Option<NodeId>>,
     rows: HashMap<NodeId, Shape>,
     homes: HashMap<NodeId, String>,
     roles: HashMap<NodeId, Kind>,
@@ -382,6 +395,7 @@ impl Binder<'_> {
                 });
             }
         }
+        self.check_definitions();
         for (&table, visual) in &self.visuals {
             let mut input = self.initializer(table, SHAPE_BUDGET);
             input.visual_scope = true;
@@ -416,13 +430,11 @@ impl Binder<'_> {
                 self.record(q, target);
             }
         }
-        // A model function can be called from a visual whose shape isn't in this tree.
-        let visual = kind == SourceKind::UdfBody || !self.visuals.is_empty();
         for (i, node) in tree.nodes.iter().enumerate() {
             let id = NodeId::new(i as u32).unwrap();
             match node.kind {
-                N::CallExpression => self.call_scopes(id, visual),
-                N::Parameter if kind == SourceKind::UdfBody => {
+                N::CallExpression => self.call_scopes(id, kind),
+                N::Parameter if matches!(kind, SourceKind::UdfBody | SourceKind::Query) => {
                     if let Some(default) = tree.declaration(id).and_then(|d| d.initializer)
                         && self.kind(default) == N::IdentifierName
                         && tree.descendant_nodes(id, false).any(|n| {
@@ -454,21 +466,55 @@ impl Binder<'_> {
                         let span = tree.tokens[token.index()].span;
                         let name = span.text(self.text);
                         if !name.is_empty() && names.insert(name.to_lowercase(), decl).is_some() {
-                            self.diagnostics.push(Diagnostic {
-                                code: "duplicate-variable",
-                                severity: Severity::Error,
-                                query_local: true,
-                                outside_schema: None,
-                                model_function: false,
-                                span: span.start as usize..span.end() as usize,
-                                message: format!("'{name}' is already declared in this scope."),
-                                suggestion: None,
-                            });
+                            self.diagnostics.push(Diagnostic::local_error(
+                                "duplicate-variable",
+                                span,
+                                format!("'{name}' is already declared in this scope."),
+                            ));
                         }
                     }
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn check_definitions(&mut self) {
+        let mut tables = HashSet::new();
+        let mut measures = HashSet::new();
+        let mut columns = HashSet::new();
+        for def in &self.definitions {
+            let name = &def.name;
+            let code = match def.target {
+                Target::QueryTable(_)
+                    if !tables.insert(name.to_lowercase())
+                        || self.model.tables.iter().any(|t| same(&t.name, name))
+                        || self.definition(name, N::QueryVariableDefinition).is_some() =>
+                {
+                    "duplicate-table"
+                }
+                Target::QueryMeasure(_) if !measures.insert(name.to_lowercase()) => {
+                    "duplicate-measure"
+                }
+                Target::QueryColumn(_)
+                    if let Some(table) = &def.table
+                        && (!columns.insert((table.to_lowercase(), name.to_lowercase()))
+                            || self.base_column_exists(table, name)) =>
+                {
+                    "duplicate-column"
+                }
+                _ => continue,
+            };
+            let Some(node) = self.tree.declaration(def.id).and_then(|d| d.name.node()) else {
+                continue;
+            };
+            let member = self.tree.qualified_name(node).map_or(node, |(_, m)| m);
+            let span = self.tree.trimmed_span(member);
+            self.diagnostics.push(Diagnostic::local_error(
+                code,
+                span,
+                format!("'{name}' is already declared in this scope."),
+            ));
         }
     }
 
@@ -503,11 +549,95 @@ impl Binder<'_> {
         args
     }
 
-    fn call_scopes(&mut self, call: NodeId, visual: bool) {
+    fn visual_scope(&self, call: NodeId, kind: SourceKind) -> VisualScope {
+        for n in self.tree.ancestors(call) {
+            match self.kind(n) {
+                // A function can ignore an EXPR argument entirely.
+                N::CallExpression
+                    if self
+                        .tree
+                        .callee(n)
+                        .is_some_and(|c| self.builtin(c).is_none()) =>
+                {
+                    return VisualScope::Deferred;
+                }
+                N::FunctionDefinition => {
+                    // A DEFINE function can inherit its caller's shape, or
+                    // never be called. Model bodies are checked separately.
+                    let called = self
+                        .definitions
+                        .iter()
+                        .find(|d| d.id == n)
+                        .is_some_and(|d| {
+                            self.refs
+                                .values()
+                                .any(|r| r.kind == R::Function && same(&r.name, &d.name))
+                        });
+                    return if called {
+                        VisualScope::Visual
+                    } else {
+                        VisualScope::Deferred
+                    };
+                }
+                // A query variable need not be bound until EVALUATE uses it.
+                N::QueryVariableDefinition
+                    if !self.refs.values().any(|r| {
+                        r.declaration == Some(n)
+                            && self
+                                .tree
+                                .ancestors(r.node)
+                                .any(|a| self.kind(a) == N::EvaluateStatement)
+                    }) =>
+                {
+                    return VisualScope::Deferred;
+                }
+                // An iterator can skip unused query columns. Only the direct
+                // output of the whole table establishes their use here.
+                N::ColumnDefinition => {
+                    let projected = self.refs.values().any(|r| {
+                        r.kind == R::Table
+                            && self.homes.get(&n).is_some_and(|t| same(t, &r.name))
+                            && self.tree.nodes[r.node.index()]
+                                .parent
+                                .is_some_and(|p| self.kind(p) == N::EvaluateStatement)
+                    });
+                    return if !projected {
+                        VisualScope::Deferred
+                    } else if self.rows.get(&n).is_some_and(|row| row.visual_scope) {
+                        VisualScope::Visual
+                    } else {
+                        VisualScope::Plain
+                    };
+                }
+                _ => {}
+            }
+        }
+        if matches!(kind, SourceKind::UdfBody | SourceKind::VisualCalculation) {
+            VisualScope::Visual
+        } else {
+            VisualScope::Plain
+        }
+    }
+
+    fn call_scopes(&mut self, call: NodeId, kind: SourceKind) {
         let Some(callee) = self.tree.callee(call) else {
             return;
         };
         let f = self.builtin(callee);
+        let visual_function = f.filter(|f| {
+            f.arguments
+                .iter()
+                .any(|a| matches!(a.kind, Kind::Axis | Kind::TableOrAxis))
+        });
+        let scope = if f.is_none() || visual_function.is_some() {
+            self.visual_scope(call, kind)
+        } else {
+            VisualScope::Plain
+        };
+        let visual = scope != VisualScope::Plain;
+        if visual && f.is_none() {
+            self.visual_calls.insert(call, None);
+        }
         let args = self.call_arguments(call, f);
         let iteration = f.map(Function::iteration);
         let mut extensions = None;
@@ -533,11 +663,38 @@ impl Binder<'_> {
             if args.len() == 1 && f.is_some_and(|f| matches!(f.name, "MIN" | "MAX")) {
                 role = Kind::Column;
             }
-            let visual_word = visual
-                && self.kind(arg) == N::IdentifierName
-                && f.is_some_and(|f| visual_keyword(f, index, &self.value(arg)));
+            let keyword = visual_function.and_then(|f| match self.kind(arg) {
+                N::IdentifierName => visual_keyword(f, index, Some(&self.value(arg)), visual),
+                N::AxisPair => visual_keyword(f, index, None, visual),
+                _ => None,
+            });
+            if index == 0 && f.is_some_and(|f| f.name == "RANK") {
+                // The optional Ties slot can be skipped without a comma.
+                role = Kind::TableOrAxis;
+            }
+            if visual
+                && (keyword == Some(Kind::Axis)
+                    || keyword.is_none() && matches!(role, Kind::Axis | Kind::TableOrAxis))
+            {
+                self.visual_calls.entry(call).or_insert(Some(arg));
+            }
+            if scope == VisualScope::Plain
+                && keyword == Some(Kind::Axis)
+                && self.kind(arg) == N::AxisPair
+            {
+                self.diagnostics.push(Diagnostic::local_error(
+                    "unavailable-axis",
+                    self.tree.trimmed_span(arg),
+                    "A visual axis is not available in this scope.".into(),
+                ));
+            }
+            let visual_word = keyword.is_some() && (visual || keyword != Some(Kind::Axis));
             if visual_word {
                 role = Kind::Keyword;
+            } else if scope == VisualScope::Deferred
+                && matches!(role, Kind::Axis | Kind::TableOrAxis)
+            {
+                role = Kind::Unknown;
             }
             self.roles.insert(self.unwrapped(arg), role);
             if slot == Some(1)
@@ -733,7 +890,7 @@ impl Binder<'_> {
                 }
                 let role = self.roles.get(&id);
                 if self.kind(id) == N::IdentifierName
-                    && (matches!(role, Some(Kind::Keyword | Kind::Axis))
+                    && (matches!(role, Some(Kind::Keyword))
                         || matches!(role, Some(Kind::ScalarOrKeyword))
                             && matches!(
                                 name.to_ascii_uppercase().as_str(),
@@ -754,6 +911,17 @@ impl Binder<'_> {
                 if let Some(target) = self.table(name) {
                     return self.diagnose(id, name, target, "unknown-table", None);
                 }
+                if self.kind(id) == N::IdentifierName
+                    && visual_axis(name)
+                    && matches!(role, Some(Kind::Axis | Kind::TableOrAxis))
+                {
+                    self.diagnostics.push(Diagnostic::local_error(
+                        "unavailable-axis",
+                        self.tree.trimmed_span(id),
+                        format!("Visual axis '{name}' is not available in this scope."),
+                    ));
+                    return Target::Unknown;
+                }
                 let calendar = self.allows_calendar(id);
                 if calendar
                     && let Some(target) = unique(self.model.tables.iter().flat_map(|t| {
@@ -768,10 +936,7 @@ impl Binder<'_> {
                     return self.diagnose(id, name, target, "unknown-table", None);
                 }
                 if self.kind(id) == N::IdentifierName
-                    && matches!(
-                        role,
-                        Some(Kind::ScalarOrKeyword | Kind::Unknown | Kind::TableOrAxis)
-                    )
+                    && matches!(role, Some(Kind::ScalarOrKeyword | Kind::Unknown))
                 {
                     return Target::Unresolved;
                 }
@@ -812,7 +977,7 @@ impl Binder<'_> {
     }
 }
 
-fn visual_axis(name: &str) -> bool {
+pub(crate) fn visual_axis(name: &str) -> bool {
     same(name, "ROWS") || same(name, "COLUMNS")
 }
 
@@ -821,30 +986,27 @@ fn visual_reset(name: &str) -> bool {
 }
 
 // Visual calls can omit optional slots without writing empty arguments.
-fn visual_keyword(f: &Function, index: usize, name: &str) -> bool {
-    let Some(rest) = f.arguments.get(index..) else {
-        return false;
-    };
-    if !f
-        .arguments
-        .iter()
-        .any(|a| matches!(a.kind, Kind::Axis | Kind::TableOrAxis))
-    {
-        return false;
-    }
+fn visual_keyword(f: &Function, index: usize, word: Option<&str>, visual: bool) -> Option<Kind> {
+    let rest = f.arguments.get(index..)?;
+    let name = word.unwrap_or_default();
     for a in rest {
         let matches = match a.name {
             "Ties" => same(name, "DENSE") || same(name, "SKIP"),
-            "Axis" | "Relation" => visual_axis(name),
-            "Blanks" => same(name, "DEFAULT") || same(name, "FIRST") || same(name, "LAST"),
-            "Reset" => visual_reset(name),
+            "Axis" | "Relation" if word.is_none() || visual_axis(name) => return Some(Kind::Axis),
+            "Blanks" => {
+                same(name, "KEEP")
+                    || same(name, "DEFAULT")
+                    || same(name, "FIRST")
+                    || same(name, "LAST")
+            }
+            "Reset" => visual && visual_reset(name),
             _ => false,
         };
         if matches || !a.skippable {
-            return matches;
+            return matches.then_some(Kind::Keyword);
         }
     }
-    false
+    None
 }
 
 // Fold repeated slots only for a single trailing group. A signature with

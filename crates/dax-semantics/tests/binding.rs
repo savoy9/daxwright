@@ -136,6 +136,70 @@ fn summarize_extensions_see_only_the_grouping_row() {
 }
 
 #[test]
+fn query_definitions_reject_collisions_even_when_unused() {
+    let model = model();
+    for (definitions, token, code) in [
+        ("TABLE 'dISPATCH' = {1}", "'dISPATCH'", "duplicate-table"),
+        ("TABLE Zz = {1} TABLE zz = {2}", "zz", "duplicate-table"),
+        ("VAR Zz = {1} TABLE zz = {2}", "zz", "duplicate-table"),
+        ("TABLE zz = {1} VAR Zz = {2}", "zz", "duplicate-table"),
+        ("VAR Zz = {1} VAR zz = {2}", "zz", "duplicate-variable"),
+        ("COLUMN Dispatch[units] = 1", "[units]", "duplicate-column"),
+        (
+            "TABLE Zz = {1} COLUMN Zz[value] = 1",
+            "[value]",
+            "duplicate-column",
+        ),
+        (
+            "COLUMN Dispatch[X] = 1 COLUMN dispatch[x] = 2",
+            "[x]",
+            "duplicate-column",
+        ),
+        (
+            "MEASURE Dispatch[M] = 1 MEASURE Dispatch[m] = 2",
+            "[m]",
+            "duplicate-measure",
+        ),
+        (
+            "TABLE Zz = {1} MEASURE Dispatch[M] = 1 MEASURE Zz[m] = 2",
+            "[m]",
+            "duplicate-measure",
+        ),
+    ] {
+        let text = format!("DEFINE {definitions} EVALUATE {{1}}");
+        let b = bind_query(&model, &text);
+        let [d] = b.diagnostics.as_slice() else {
+            panic!("{text}: {:?}", b.diagnostics);
+        };
+        assert_eq!(d.severity, Severity::Error);
+        assert_eq!(d.code, code, "{text}");
+        assert_eq!(&text[d.span.clone()], token, "{text}");
+    }
+    for text in [
+        "DEFINE VAR Dispatch = {1} EVALUATE Dispatch",
+        "DEFINE MEASURE Dispatch[Billed] = 7 EVALUATE { [Billed] }",
+        "DEFINE TABLE Zz = {1} COLUMN Zz[Units] = 1 COLUMN Dispatch[Value] = 2 EVALUATE Zz",
+    ] {
+        clean(&bind_query(&model, text), text);
+    }
+}
+
+#[test]
+fn query_tables_do_not_expose_same_named_model_tables_measures() {
+    for source in ["{1}", "INFO.VIEW.COLUMNS()"] {
+        let text = format!("DEFINE TABLE dispatch = {source} EVALUATE {{ Dispatch[Billed] }}");
+        let b = bind_query(&model(), &text);
+        assert!(b.diagnostics.iter().any(|d| d.code == "duplicate-table"));
+        assert!(matches!(
+            refs(&b, &text, "Dispatch[Billed]")[0],
+            Target::Unknown | Target::Unresolved
+        ));
+        assert_eq!(b.measures().count(), 0);
+        assert!(b.diagnostics.iter().all(|d| d.suggestion.is_none()));
+    }
+}
+
+#[test]
 fn known_measures_on_open_tables_are_not_unresolved_columns() {
     let load = load_tmdl([(
         "T.tmdl",

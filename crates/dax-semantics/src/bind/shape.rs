@@ -221,6 +221,9 @@ impl Binder<'_> {
                 })
                 .then_some(target);
         }
+        if table.is_some_and(|t| self.definition(t, N::TableDefinition).is_some()) {
+            return None;
+        }
         let matched = unique(
             self.model
                 .tables
@@ -265,6 +268,21 @@ impl Binder<'_> {
                         })
                 }),
         )
+    }
+
+    pub(super) fn base_column_exists(&self, table: &str, name: &str) -> bool {
+        match self.table(table) {
+            Some(Target::QueryTable(id)) => self
+                .initializer(id, SHAPE_BUDGET)
+                .named(name, None)
+                .is_some(),
+            Some(Target::Table(t)) => {
+                self.model.tables.iter().any(|table| {
+                    table.name == t && table.columns.iter().any(|c| same(&c.name, name))
+                })
+            }
+            _ => false,
+        }
     }
 
     fn column(&self, table: &str, name: &str) -> Option<Target> {
@@ -466,8 +484,9 @@ impl Binder<'_> {
         if open {
             return self.unresolved_member(member, name, open_function);
         }
+        let query_table = table.is_some_and(|t| self.definition(t, N::TableDefinition).is_some());
         for t in &self.model.tables {
-            if table.is_none_or(|q| same(q, &t.name)) {
+            if !query_table && table.is_none_or(|q| same(q, &t.name)) {
                 if !variation {
                     candidates.extend(t.measures.iter().map(|m| m.name.as_str()));
                 }
