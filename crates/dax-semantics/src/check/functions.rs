@@ -15,14 +15,15 @@ pub(super) struct Signatures {
 }
 
 impl Signatures {
-    pub(super) fn relation(
+    pub(super) fn relations(
         &mut self,
         model: &Model,
         b: &Bindings,
         call: NodeId,
         text: &str,
-    ) -> Option<Requirement> {
-        self.signature(model, b, call, text, 0)?.relation
+    ) -> &[Requirement] {
+        self.signature(model, b, call, text, 0)
+            .map_or(&[], |s| &s.relations)
     }
 
     // A placeholder breaks cycles. Only retry a truncated summary when a
@@ -151,7 +152,7 @@ struct Signature {
     min: usize,
     visual: bool,
     axes: Vec<AxisSlot>,
-    relation: Option<Requirement>,
+    relations: Vec<Requirement>,
     truncated_at: Option<usize>,
 }
 
@@ -213,7 +214,7 @@ impl Signatures {
                 .collect(),
             min,
             visual: false,
-            relation: None,
+            relations: Vec::new(),
             truncated_at: None,
             // A VAL consumes its argument even if the body never reads it.
             axes: modes
@@ -232,7 +233,7 @@ impl Signatures {
             .iter()
             .filter_map(|c| c.node())
             .nth(1)?;
-        signature.relation = Requirement::returned(b, body, list, text);
+        signature.relations = Requirement::returned(b, body, list, text);
         let defaults = tree
             .declarations(list)
             .enumerate()

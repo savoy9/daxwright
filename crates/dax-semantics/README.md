@@ -178,8 +178,9 @@ The checker also reports these semantic errors:
   scalar conversions.
 - `evaluate-table` catches a measure returned directly by `EVALUATE`.
 - `invalid-relation` checks directly projected results, including `ROW`,
-  `ADDCOLUMNS`, `COUNTROWS` and a relation supplied to a model or query
-  function. On Power BI, `ROWNUMBER` and `RANK` rejected constructors,
+  `ADDCOLUMNS` inputs and added columns, `COUNTROWS` and relations used
+  by a model or query function (constants, arguments and omitted defaults).
+  On Power BI, `ROWNUMBER` and `RANK` rejected constructors,
   `ROW`, `DATATABLE` and `GENERATESERIES` for having only generated
   columns (0xc13a0236). A `VAR` preserves that property; a `DEFINE TABLE`
   does not. `WINDOW`, `INDEX` and `OFFSET` rejected constructors, `ROW`

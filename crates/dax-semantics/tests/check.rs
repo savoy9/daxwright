@@ -372,6 +372,56 @@ fn relation_diagnostics_point_to_the_input_not_the_window_bounds() {
 }
 
 #[test]
+fn projected_relations_include_source_tables_and_all_function_inputs() {
+    let functions = "function 'Local.Pick' = (src : TABLE = {1,2}, y : SCALAR = 1) => COUNTROWS(INDEX(1,src))\n\
+                     function 'Local.Fixed' = () => INDEX(1,{1,2})\n";
+    let load = load_tmdl([("functions.tmdl", functions)]);
+    for (text, count) in [
+        ("EVALUATE ADDCOLUMNS(INDEX(1,{1,2}),\"n\",1)", 1),
+        ("EVALUATE ADDCOLUMNS(INDEX(1,DISTINCT({1,2})),\"n\",1)", 0),
+        ("DEFINE FUNCTION F = () => INDEX(1,{1,2}) EVALUATE F()", 1),
+        ("DEFINE FUNCTION F = () => INDEX(1,{1,2}) EVALUATE {1}", 0),
+        ("EVALUATE Local.Fixed()", 1),
+        ("EVALUATE {Local.Pick(,3)}", 1),
+        (
+            "DEFINE TABLE T = {1,2} EVALUATE {Local.Pick(VALUES(T[Value]))}",
+            0,
+        ),
+        (
+            "DEFINE FUNCTION F = (src : TABLE = {1,2}) => COUNTROWS(INDEX(1,src)) EVALUATE {F()}",
+            1,
+        ),
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert_eq!(result.diagnostics.len(), count, "{text}: {result:?}");
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .all(|d| d.code == "invalid-relation")
+        );
+    }
+    for (args, count) in [
+        ("{1,2},T", 1),
+        ("T,{1,2}", 1),
+        ("T,T", 0),
+        ("{1,2},{1,2}", 2),
+    ] {
+        let text = format!(
+            "DEFINE TABLE T = {{1,2}} FUNCTION F = (a : TABLE, b : TABLE) => ROW(\"a\",ROWNUMBER(a,ORDERBY([Value])),\"b\",ROWNUMBER(b,ORDERBY([Value]))) EVALUATE F({args})"
+        );
+        let result = check(&load, Input::Query(&text));
+        assert_eq!(result.diagnostics.len(), count, "{text}: {result:?}");
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .all(|d| d.code == "invalid-relation")
+        );
+    }
+}
+
+#[test]
 fn window_checks_abstain_on_deferred_ranks_and_possible_keys() {
     let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
     for text in [

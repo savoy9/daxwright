@@ -96,7 +96,7 @@ fn projected(b: &Bindings, expr: NodeId) -> impl Iterator<Item = NodeId> + '_ {
                 }
                 N::CallExpression => match b.target(id) {
                     Some(Target::Builtin("ADDCOLUMNS")) => {
-                        work.extend(tree.arguments(id).skip(2).step_by(2))
+                        work.extend(tree.arguments(id).step_by(2))
                     }
                     Some(Target::Builtin("ROW")) => {
                         work.extend(tree.arguments(id).skip(1).step_by(2))
@@ -125,23 +125,56 @@ fn rejects(name: &str, input: SourceRelation) -> bool {
 }
 
 // Store a slot, never a node ID from the function's private syntax tree.
-#[derive(Clone, Copy)]
 pub(super) struct Requirement {
     name: &'static str,
+    parameter: Option<Parameter>,
+}
+
+struct Parameter {
     slot: usize,
+    rejects_default: bool,
 }
 
 impl Requirement {
-    pub(super) fn returned(b: &Bindings, body: NodeId, list: NodeId, text: &str) -> Option<Self> {
+    pub(super) fn returned(b: &Bindings, body: NodeId, list: NodeId, text: &str) -> Vec<Self> {
         let tree = &b.syntax;
-        projected(b, body).find_map(|call| {
-            let (name, arg) = relation(b, call, text)?;
-            let SourceRelation::Parameter(p) = source(b, arg)? else {
-                return None;
-            };
-            let slot = tree.declarations(list).position(|id| id == p)?;
-            Some(Self { name, slot })
-        })
+        projected(b, body)
+            .filter_map(|call| {
+                let (name, arg) = relation(b, call, text)?;
+                match source(b, arg)? {
+                    SourceRelation::Parameter(p) => {
+                        let slot = tree.declarations(list).position(|id| id == p)?;
+                        let rejects_default = tree
+                            .declaration(p)?
+                            .initializer
+                            .and_then(|id| source(b, id))
+                            .is_some_and(|input| rejects(name, input));
+                        Some(Self {
+                            name,
+                            parameter: Some(Parameter {
+                                slot,
+                                rejects_default,
+                            }),
+                        })
+                    }
+                    input if rejects(name, input) => Some(Self {
+                        name,
+                        parameter: None,
+                    }),
+                    _ => None,
+                }
+            })
+            .collect()
+    }
+
+    fn violation(&self, b: &Bindings, call: NodeId) -> Option<NodeId> {
+        let Some(p) = &self.parameter else {
+            return Some(call);
+        };
+        match b.syntax.argument_slots(call).nth(p.slot).flatten() {
+            Some(id) => rejects(self.name, source(b, id)?).then_some(id),
+            None => p.rejects_default.then_some(call),
+        }
     }
 }
 
@@ -155,25 +188,31 @@ impl Report {
         span: &impl Fn(TextSpan) -> SourceSpan,
     ) {
         let tree = &b.syntax;
+        let mut violations = Vec::new();
         for call in projected(b, expr) {
-            let input = relation(b, call, text).or_else(|| {
-                let req = self.signatures.relation(model, b, call, text)?;
-                Some((req.name, tree.argument_slots(call).nth(req.slot)??))
-            });
-            if let Some((name, arg)) = input
-                && source(b, arg).is_some_and(|input| rejects(name, input))
-            {
-                let reason = if matches!(name, "ROWNUMBER" | "RANK") {
-                    "contains only columns added by DAX table functions"
-                } else {
-                    "may have duplicate rows"
-                };
-                self.error(
-                    "invalid-relation",
-                    span(tree.trimmed_span(arg)),
-                    format!("{name}'s relation {reason}."),
-                );
+            if let Some((name, arg)) = relation(b, call, text) {
+                if source(b, arg).is_some_and(|input| rejects(name, input)) {
+                    violations.push((name, arg));
+                }
+            } else {
+                for req in self.signatures.relations(model, b, call, text) {
+                    if let Some(arg) = req.violation(b, call) {
+                        violations.push((req.name, arg));
+                    }
+                }
             }
+        }
+        for (name, arg) in violations {
+            let reason = if matches!(name, "ROWNUMBER" | "RANK") {
+                "contains only columns added by DAX table functions"
+            } else {
+                "may have duplicate rows"
+            };
+            self.error(
+                "invalid-relation",
+                span(tree.trimmed_span(arg)),
+                format!("{name}'s relation {reason}."),
+            );
         }
     }
 }
