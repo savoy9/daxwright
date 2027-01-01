@@ -106,6 +106,11 @@ have a separate names-only gate.
 `unchecked-function` means the declaration was found but its signature
 couldn't be read. Argument types aren't checked.
 
+Model functions can take `ROWS`, `COLUMNS`, `LOWESTPARENT`, `HIGHESTPARENT`
+or `NONE` as `ANYREF` defaults. `check` recognizes visual arguments such as
+`WINDOW(1, ABS, -1, ABS, visualAxis, NONE)` in the function body. A valid
+definition doesn't mean the function can run outside a visual calculation.
+
 `check` uses the columns a model or `DEFINE` function returns when its
 body fixes their names. For example, if `Local.Rows()` returns
 `SELECTCOLUMNS(T, "@Val", T[A])`, `SUMX(Local.Rows(), [@Vla])` reports

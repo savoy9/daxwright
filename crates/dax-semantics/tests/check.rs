@@ -42,6 +42,57 @@ fn function_defaults_apply_by_position_not_by_number_of_required_parameters() {
 }
 
 #[test]
+fn model_functions_can_receive_visual_axes_and_resets() {
+    for (axis, reset) in [
+        ("ROWS", "LOWESTPARENT"),
+        ("columns", "highestparent"),
+        ("Rows", "NONE"),
+    ] {
+        let text = format!(
+            "function 'Local.Position' = (v : SCALAR NUMERIC EXPR, a : ANYREF = {axis}) => ROWNUMBER(a, ORDERBY(v, DESC))\n\
+             function 'Local.Size' = (a : anyref = {axis}, r : ANYREF = {reset}) => COUNTROWS(WINDOW(1, ABS, -1, ABS, a, r)) + COUNTROWS(WINDOW(1, ABS, -1, ABS, a, NONE))\n"
+        );
+        let load = load_tmdl([("functions.tmdl", text.as_str())]);
+        let result = check(&load, Input::Model);
+        assert!(result.diagnostics.is_empty(), "{text}: {result:?}");
+    }
+}
+
+#[test]
+fn visual_names_are_not_general_identifiers() {
+    for (body, unknown) in [
+        ("(a : ANYREF = ROSW) => ROWNUMBER(a)", "ROSW"),
+        ("(r : ANYREF = LOWESTPARNT) => 1", "LOWESTPARNT"),
+        ("(a : SCALAR = ROWS) => a", "ROWS"),
+        ("(a : ANYREF = ABS(ROWS)) => a", "ROWS"),
+        ("() => LOWESTPARENT", "LOWESTPARENT"),
+        ("(a : ANYREF) => COUNTROWS(WINDOW(-1, 0, a, NON))", "NON"),
+    ] {
+        let text = format!("function 'Local.Test' = {body}\n");
+        let load = load_tmdl([("functions.tmdl", text.as_str())]);
+        let result = check(&load, Input::Model);
+        assert_eq!(result.diagnostics.len(), 1, "{body}: {result:?}");
+        let d = &result.diagnostics[0];
+        assert_eq!(d.code, "unknown-name", "{body}: {result:?}");
+        assert_eq!(&text[d.span.start as usize..d.span.end as usize], unknown);
+    }
+
+    let load = load_tmdl([(
+        "model.tmdl",
+        "table T\n\tmeasure Bad = COUNTROWS(WINDOW(-1, 0, T, NONE))\n",
+    )]);
+    for input in [
+        Input::Model,
+        Input::Query("EVALUATE { ROWS }"),
+        Input::Query("EVALUATE WINDOW(-1, 0, T, HIGHESTPARENT)"),
+    ] {
+        let result = check(&load, input);
+        assert_eq!(result.outcome.exit_code(), 2, "{result:?}");
+        assert_eq!(result.diagnostics[0].code, "unknown-name");
+    }
+}
+
+#[test]
 fn fixed_function_outputs_are_checked_like_inline_tables() {
     for (table, column) in [
         (r#"SELECTCOLUMNS(T, "@Val", T[A])"#, "@Val"),
