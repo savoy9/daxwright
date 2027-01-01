@@ -9,8 +9,10 @@ use std::ops::Range;
 mod diagnostic;
 mod model;
 mod shape;
+mod visual;
 use diagnostic::closest;
 use shape::{FunctionShapes, SHAPE_BUDGET, Shape};
+pub(crate) use visual::{VisualUse, eager_parameter};
 
 pub use dax_core::{NodeId, ParseArena, SourceKind};
 pub use dax_model::Severity;
@@ -81,8 +83,7 @@ pub struct Bindings {
     /// One entry per use, including DEFINE qualifiers but not inferred projections.
     pub external: Vec<ExternalReference>,
     targets: HashMap<NodeId, Target>,
-    /// Calls that may receive a visual scope, with the direct axis argument when known.
-    pub(crate) visual_calls: HashMap<NodeId, Option<NodeId>>,
+    pub(crate) visual_calls: HashMap<NodeId, VisualUse>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -322,7 +323,7 @@ struct Binder<'a> {
     refs: HashMap<NodeId, &'a Reference<'a>>,
     definitions: Vec<Definition>,
     visuals: HashMap<NodeId, Visual>,
-    visual_calls: HashMap<NodeId, Option<NodeId>>,
+    visual_calls: HashMap<NodeId, VisualUse>,
     rows: HashMap<NodeId, Shape>,
     homes: HashMap<NodeId, String>,
     roles: HashMap<NodeId, Kind>,
@@ -473,10 +474,14 @@ impl Binder<'_> {
                 self.record(q, target);
             }
         }
+        let scopes = self.visual_scopes(root, kind);
         for (i, node) in tree.nodes.iter().enumerate() {
             let id = NodeId::new(i as u32).unwrap();
             match node.kind {
-                N::CallExpression => self.call_scopes(id, kind),
+                N::CallExpression => self.call_scopes(
+                    id,
+                    scopes.get(&id).copied().unwrap_or(VisualScope::Deferred),
+                ),
                 N::Parameter if matches!(kind, SourceKind::UdfBody | SourceKind::Query) => {
                     if let Some(default) = tree.declaration(id).and_then(|d| d.initializer)
                         && self.kind(default) == N::IdentifierName
@@ -542,7 +547,7 @@ impl Binder<'_> {
                 Target::QueryColumn(_)
                     if let Some(table) = &def.table
                         && (!columns.insert((table.to_lowercase(), name.to_lowercase()))
-                            || self.base_column_exists(table, name)) =>
+                            || self.column_name_taken(table, name)) =>
                 {
                     "duplicate-column"
                 }
@@ -592,62 +597,6 @@ impl Binder<'_> {
         args
     }
 
-    fn eager_argument(&self, call: NodeId, node: NodeId) -> bool {
-        let Some(callee) = self.tree.callee(call) else {
-            return false;
-        };
-        if callee == node || self.builtin(callee).is_some() {
-            return true;
-        }
-        let Some(index) = self.tree.argument_slots(call).position(|arg| {
-            arg.is_some_and(|arg| self.tree.ancestors_and_self(node).any(|n| n == arg))
-        }) else {
-            return false;
-        };
-        let Some(r) = self.refs.get(&callee) else {
-            return false;
-        };
-        let parsed;
-        let (tree, lambda, text) = match self.function(&r.name) {
-            Some(Target::QueryFunction(id)) => (
-                self.tree,
-                self.tree.declaration(id).and_then(|d| d.initializer),
-                self.text,
-            ),
-            Some(Target::Function(name)) => {
-                let Some(body) = self
-                    .model
-                    .functions
-                    .iter()
-                    .find(|f| f.name == name)
-                    .and_then(|f| f.expression.as_ref())
-                else {
-                    return false;
-                };
-                parsed = parse(body.text(), parse_options(SourceKind::UdfBody));
-                if !parsed.diagnostics.is_empty() {
-                    return false;
-                }
-                let lambda = parsed
-                    .root()
-                    .and_then(|root| parsed.children(root).first()?.node());
-                (&parsed, lambda, body.text())
-            }
-            _ => return false,
-        };
-        // An EXPR argument can be ignored entirely. Don't infer a passing
-        // mode when the declaration has no explicit hint.
-        lambda
-            .and_then(|l| tree.children(l).first()?.node())
-            .and_then(|list| tree.declarations(list).nth(index))
-            .is_some_and(|p| {
-                tree.descendant_nodes(p, false).any(|n| {
-                    tree.nodes[n.index()].kind == N::PassingModeHint
-                        && same(tree.trimmed_span(n).text(text), "VAL")
-                })
-            })
-    }
-
     fn projected(&self, column: NodeId) -> bool {
         self.refs.values().any(|r| {
             r.kind == R::Table
@@ -660,76 +609,7 @@ impl Binder<'_> {
         })
     }
 
-    // Only count direct uses. Following references through other variables
-    // or functions would require proving those declarations are used too.
-    fn direct_use(&self, node: NodeId) -> bool {
-        for n in self.tree.ancestors(node) {
-            match self.kind(n) {
-                N::CallExpression if !self.eager_argument(n, node) => return false,
-                N::EvaluateStatement | N::TableDefinition | N::MeasureDefinition => return true,
-                N::ColumnDefinition => return self.projected(n),
-                N::QueryVariableDefinition | N::FunctionDefinition => return false,
-                _ => {}
-            }
-        }
-        false
-    }
-
-    fn visual_scope(&self, call: NodeId, kind: SourceKind) -> VisualScope {
-        for n in self.tree.ancestors(call) {
-            match self.kind(n) {
-                N::CallExpression if !self.eager_argument(n, call) => return VisualScope::Deferred,
-                N::FunctionDefinition => {
-                    // A DEFINE function can inherit its caller's shape, or
-                    // never be called. Model bodies are checked separately.
-                    let called = self
-                        .definitions
-                        .iter()
-                        .find(|d| d.id == n)
-                        .is_some_and(|d| {
-                            self.refs.values().any(|r| {
-                                r.kind == R::Function
-                                    && same(&r.name, &d.name)
-                                    && self.direct_use(r.node)
-                            })
-                        });
-                    return if called {
-                        VisualScope::Visual
-                    } else {
-                        VisualScope::Deferred
-                    };
-                }
-                // A query variable need not be bound until EVALUATE uses it.
-                N::QueryVariableDefinition
-                    if !self
-                        .refs
-                        .values()
-                        .any(|r| r.declaration == Some(n) && self.direct_use(r.node)) =>
-                {
-                    return VisualScope::Deferred;
-                }
-                // An iterator can skip unused query columns. Only the direct
-                // output of the whole table establishes their use here.
-                N::ColumnDefinition => {
-                    return if !self.projected(n) {
-                        VisualScope::Deferred
-                    } else if self.rows.get(&n).is_some_and(|row| row.visual_scope) {
-                        VisualScope::Visual
-                    } else {
-                        VisualScope::Plain
-                    };
-                }
-                _ => {}
-            }
-        }
-        if matches!(kind, SourceKind::UdfBody | SourceKind::VisualCalculation) {
-            VisualScope::Visual
-        } else {
-            VisualScope::Plain
-        }
-    }
-
-    fn call_scopes(&mut self, call: NodeId, kind: SourceKind) {
+    fn call_scopes(&mut self, call: NodeId, scope: VisualScope) {
         let Some(callee) = self.tree.callee(call) else {
             return;
         };
@@ -739,14 +619,27 @@ impl Binder<'_> {
                 .iter()
                 .any(|a| matches!(a.kind, Kind::Axis | Kind::TableOrAxis))
         });
-        let scope = if f.is_none() || visual_function.is_some() {
-            self.visual_scope(call, kind)
-        } else {
-            VisualScope::Plain
-        };
         let visual = scope != VisualScope::Plain;
-        if visual && f.is_none() {
-            self.visual_calls.insert(call, None);
+        let visual_only = f.is_some_and(|f| {
+            f.name == "ISATLEVEL" || f.arguments.iter().any(|a| a.kind == Kind::Axis)
+        });
+        if visual_only && scope == VisualScope::Plain {
+            self.diagnostics.push(Diagnostic::local_error(
+                "unavailable-axis",
+                self.tree.trimmed_span(callee),
+                format!("{} requires a visual calculation.", self.value(callee)),
+            ));
+        } else if visual_only && scope == VisualScope::Visual {
+            self.visual_calls.insert(call, VisualUse::Required);
+        } else if f.is_none() && scope != VisualScope::Deferred {
+            self.visual_calls.insert(
+                call,
+                if visual {
+                    VisualUse::Inherit
+                } else {
+                    VisualUse::Plain
+                },
+            );
         }
         let args = self.call_arguments(call, f);
         let iteration = f.map(Function::iteration);
@@ -782,13 +675,16 @@ impl Binder<'_> {
                 // The optional Ties slot can be skipped without a comma.
                 role = Kind::TableOrAxis;
             }
-            if visual
+            if scope == VisualScope::Visual
                 && (keyword == Some(Kind::Axis)
                     || keyword.is_none() && matches!(role, Kind::Axis | Kind::TableOrAxis))
             {
-                self.visual_calls.entry(call).or_insert(Some(arg));
+                self.visual_calls
+                    .entry(call)
+                    .or_insert(VisualUse::Axis(arg));
             }
-            if scope == VisualScope::Plain
+            if !visual_only
+                && scope == VisualScope::Plain
                 && keyword == Some(Kind::Axis)
                 && self.kind(arg) == N::AxisPair
             {
@@ -798,10 +694,11 @@ impl Binder<'_> {
                     "A visual axis is not available in this scope.".into(),
                 ));
             }
-            let visual_word = keyword.is_some() && (visual || keyword != Some(Kind::Axis));
+            let visual_word =
+                keyword.is_some() && (visual || visual_only || keyword != Some(Kind::Axis));
             if visual_word {
                 role = Kind::Keyword;
-            } else if scope == VisualScope::Deferred
+            } else if (scope == VisualScope::Deferred || visual_only && !visual)
                 && matches!(role, Kind::Axis | Kind::TableOrAxis)
             {
                 role = Kind::Unknown;

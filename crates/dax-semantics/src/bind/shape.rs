@@ -270,17 +270,23 @@ impl Binder<'_> {
         )
     }
 
-    pub(super) fn base_column_exists(&self, table: &str, name: &str) -> bool {
+    pub(super) fn column_name_taken(&self, table: &str, name: &str) -> bool {
         match self.table(table) {
-            Some(Target::QueryTable(id)) => self
-                .initializer(id, SHAPE_BUDGET)
-                .named(name, None)
-                .is_some(),
-            Some(Target::Table(t)) => {
-                self.model.tables.iter().any(|table| {
-                    table.name == t && table.columns.iter().any(|c| same(&c.name, name))
-                })
+            Some(Target::QueryTable(id)) => {
+                self.initializer(id, SHAPE_BUDGET)
+                    .named(name, None)
+                    .is_some()
+                    || self.definitions.iter().any(|d| {
+                        matches!(d.target, Target::QueryMeasure(_))
+                            && same(&d.name, name)
+                            && d.table.as_ref().is_some_and(|t| same(t, table))
+                    })
             }
+            Some(Target::Table(t)) => self.model.tables.iter().any(|table| {
+                table.name == t
+                    && (table.columns.iter().any(|c| same(&c.name, name))
+                        || table.measures.iter().any(|m| same(&m.name, name)))
+            }),
             _ => false,
         }
     }

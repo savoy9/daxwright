@@ -251,6 +251,21 @@ fn query_definitions_reject_collisions_even_when_unused() {
         ("VAR Zz = {1} VAR zz = {2}", "zz", "duplicate-variable"),
         ("COLUMN Dispatch[units] = 1", "[units]", "duplicate-column"),
         (
+            "COLUMN Dispatch[billed] = 1",
+            "[billed]",
+            "duplicate-column",
+        ),
+        (
+            "TABLE T = {1} COLUMN T[C] = 1 MEASURE t[c] = 2",
+            "[C]",
+            "duplicate-column",
+        ),
+        (
+            "TABLE T = {1} MEASURE T[C] = 1 COLUMN t[c] = 2",
+            "[c]",
+            "duplicate-column",
+        ),
+        (
             "TABLE Zz = {1} COLUMN Zz[value] = 1",
             "[value]",
             "duplicate-column",
@@ -283,6 +298,10 @@ fn query_definitions_reject_collisions_even_when_unused() {
     for text in [
         "DEFINE VAR Dispatch = {1} EVALUATE Dispatch",
         "DEFINE MEASURE Dispatch[Billed] = 7 EVALUATE { [Billed] }",
+        "DEFINE MEASURE Dispatch[Units] = 1 EVALUATE {1}",
+        "DEFINE COLUMN Dispatch[X] = 1 MEASURE Dispatch[X] = 2 EVALUATE {1}",
+        "DEFINE TABLE T = {1} MEASURE T[Value] = 2 COLUMN T[Billed] = 1 EVALUATE T",
+        "DEFINE TABLE T = {1} TABLE U = {2} COLUMN T[C] = 1 MEASURE U[C] = 2 EVALUATE T",
         "DEFINE TABLE Zz = {1} COLUMN Zz[Units] = 1 COLUMN Dispatch[Value] = 2 EVALUATE Zz",
     ] {
         clean(&bind_query(&model, text), text);
