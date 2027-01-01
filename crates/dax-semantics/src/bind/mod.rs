@@ -549,18 +549,93 @@ impl Binder<'_> {
         args
     }
 
+    fn eager_argument(&self, call: NodeId, node: NodeId) -> bool {
+        let Some(callee) = self.tree.callee(call) else {
+            return false;
+        };
+        if callee == node || self.builtin(callee).is_some() {
+            return true;
+        }
+        let Some(index) = self.tree.argument_slots(call).position(|arg| {
+            arg.is_some_and(|arg| self.tree.ancestors_and_self(node).any(|n| n == arg))
+        }) else {
+            return false;
+        };
+        let Some(r) = self.refs.get(&callee) else {
+            return false;
+        };
+        let parsed;
+        let (tree, lambda, text) = match self.function(&r.name) {
+            Some(Target::QueryFunction(id)) => (
+                self.tree,
+                self.tree.declaration(id).and_then(|d| d.initializer),
+                self.text,
+            ),
+            Some(Target::Function(name)) => {
+                let Some(body) = self
+                    .model
+                    .functions
+                    .iter()
+                    .find(|f| f.name == name)
+                    .and_then(|f| f.expression.as_ref())
+                else {
+                    return false;
+                };
+                parsed = parse(body.text(), parse_options(SourceKind::UdfBody));
+                if !parsed.diagnostics.is_empty() {
+                    return false;
+                }
+                let lambda = parsed
+                    .root()
+                    .and_then(|root| parsed.children(root).first()?.node());
+                (&parsed, lambda, body.text())
+            }
+            _ => return false,
+        };
+        // An EXPR argument can be ignored entirely. Don't infer a passing
+        // mode when the declaration has no explicit hint.
+        lambda
+            .and_then(|l| tree.children(l).first()?.node())
+            .and_then(|list| tree.declarations(list).nth(index))
+            .is_some_and(|p| {
+                tree.descendant_nodes(p, false).any(|n| {
+                    tree.nodes[n.index()].kind == N::PassingModeHint
+                        && same(tree.trimmed_span(n).text(text), "VAL")
+                })
+            })
+    }
+
+    fn projected(&self, column: NodeId) -> bool {
+        self.refs.values().any(|r| {
+            r.kind == R::Table
+                && self.homes.get(&column).is_some_and(|t| same(t, &r.name))
+                && self
+                    .tree
+                    .ancestors(r.node)
+                    .find(|&p| self.kind(p) != N::ParenthesizedExpression)
+                    .is_some_and(|p| self.kind(p) == N::EvaluateStatement)
+        })
+    }
+
+    // Only count direct uses. Following references through other variables
+    // or functions would require proving those declarations are used too.
+    fn direct_use(&self, node: NodeId) -> bool {
+        for n in self.tree.ancestors(node) {
+            match self.kind(n) {
+                N::CallExpression if !self.eager_argument(n, node) => return false,
+                N::EvaluateStatement | N::TableDefinition | N::MeasureDefinition => return true,
+                N::ColumnDefinition => return self.projected(n),
+                N::QueryVariableDefinition | N::FunctionDefinition => return false,
+                _ => {}
+            }
+        }
+        false
+    }
+
     fn visual_scope(&self, call: NodeId, kind: SourceKind) -> VisualScope {
         for n in self.tree.ancestors(call) {
             match self.kind(n) {
-                // A function can ignore an EXPR argument entirely.
-                N::CallExpression
-                    if self
-                        .tree
-                        .callee(n)
-                        .is_some_and(|c| self.builtin(c).is_none()) =>
-                {
-                    return VisualScope::Deferred;
-                }
+                N::CallExpression if !self.eager_argument(n, call) => return VisualScope::Deferred,
                 N::FunctionDefinition => {
                     // A DEFINE function can inherit its caller's shape, or
                     // never be called. Model bodies are checked separately.
@@ -569,9 +644,11 @@ impl Binder<'_> {
                         .iter()
                         .find(|d| d.id == n)
                         .is_some_and(|d| {
-                            self.refs
-                                .values()
-                                .any(|r| r.kind == R::Function && same(&r.name, &d.name))
+                            self.refs.values().any(|r| {
+                                r.kind == R::Function
+                                    && same(&r.name, &d.name)
+                                    && self.direct_use(r.node)
+                            })
                         });
                     return if called {
                         VisualScope::Visual
@@ -581,27 +658,17 @@ impl Binder<'_> {
                 }
                 // A query variable need not be bound until EVALUATE uses it.
                 N::QueryVariableDefinition
-                    if !self.refs.values().any(|r| {
-                        r.declaration == Some(n)
-                            && self
-                                .tree
-                                .ancestors(r.node)
-                                .any(|a| self.kind(a) == N::EvaluateStatement)
-                    }) =>
+                    if !self
+                        .refs
+                        .values()
+                        .any(|r| r.declaration == Some(n) && self.direct_use(r.node)) =>
                 {
                     return VisualScope::Deferred;
                 }
                 // An iterator can skip unused query columns. Only the direct
                 // output of the whole table establishes their use here.
                 N::ColumnDefinition => {
-                    let projected = self.refs.values().any(|r| {
-                        r.kind == R::Table
-                            && self.homes.get(&n).is_some_and(|t| same(t, &r.name))
-                            && self.tree.nodes[r.node.index()]
-                                .parent
-                                .is_some_and(|p| self.kind(p) == N::EvaluateStatement)
-                    });
-                    return if !projected {
+                    return if !self.projected(n) {
                         VisualScope::Deferred
                     } else if self.rows.get(&n).is_some_and(|row| row.visual_scope) {
                         VisualScope::Visual

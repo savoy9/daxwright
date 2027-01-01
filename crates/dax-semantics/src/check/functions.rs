@@ -152,11 +152,14 @@ impl Signature {
     // ANYREF default, or an argument passed on to another function, isn't proof.
     fn direct_axis(b: &Bindings, lambda: NodeId, list: NodeId, text: &str) -> Option<Axis> {
         let tree = &b.syntax;
-        let body = tree
+        let mut body = tree
             .children(lambda)
             .iter()
             .filter_map(|c| c.node())
             .nth(1)?;
+        while tree.nodes[body.index()].kind == N::ParenthesizedExpression {
+            body = tree.expression(body)?;
+        }
         let arg = (*b.visual_calls.get(&body)?)?;
         if let Some(Target::Parameter(id)) = b.target(arg) {
             let index = tree.declarations(list).position(|p| p == *id)?;

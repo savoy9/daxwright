@@ -99,6 +99,9 @@ fn deferred_expressions_need_not_bind_a_visual_axis() {
         "DEFINE FUNCTION Local.ConstVal = (x : SCALAR EXPR) => 1 EVALUATE {Local.ConstVal(ROWNUMBER(ROWS))}",
         "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROWS) EVALUATE {1}",
         "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROSW) EVALUATE {1}",
+        "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROSW) VAR Zz = Local.Pos() EVALUATE {1}",
+        "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROSW) FUNCTION Local.Wrapped = () => Local.Pos() EVALUATE {1}",
+        "DEFINE FUNCTION Local.ConstVal = (x : SCALAR EXPR) => 1 VAR Zz = ROWNUMBER(ROWS) EVALUATE {Local.ConstVal(Zz)}",
     ] {
         let result = check(&load, Input::Query(text));
         assert!(result.diagnostics.is_empty(), "{text}: {result:?}");
@@ -108,9 +111,28 @@ fn deferred_expressions_need_not_bind_a_visual_axis() {
         "DEFINE TABLE Zz = {1} COLUMN Zz[M] = COLLAPSE(1, ROSW) EVALUATE Zz",
         "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROWS) EVALUATE {Local.Pos()}",
         "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROSW) EVALUATE {Local.Pos()}",
+        "DEFINE FUNCTION Local.Pos = () => ((ROWNUMBER(ROWS))) EVALUATE {Local.Pos()}",
+        "DEFINE FUNCTION Local.ConstVal = (x : NUMERIC VAL) => 1 EVALUATE {Local.ConstVal(ROWNUMBER(ROWS))}",
+        "DEFINE FUNCTION Local.ConstVal = (x : SCALAR VAL) => 1 VAR Zz = ROWNUMBER(ROWS) EVALUATE {Local.ConstVal(Zz)}",
+        "DEFINE FUNCTION Local.ConstVal = (x : SCALAR EXPR) => 1 VAR Zz = ROWNUMBER(ROWS) EVALUATE {Local.ConstVal(Zz), Zz}",
     ] {
         let result = check(&load, Input::Query(text));
         assert_eq!(result.outcome.exit_code(), 2, "{text}: {result:?}");
+    }
+}
+
+#[test]
+fn explicit_val_arguments_keep_their_callers_axis_scope() {
+    let load = load_tmdl([(
+        "functions.tmdl",
+        "function 'Local.ConstVal' = (x : SCALAR EXPR, y : NUMERIC VAL) => 1\n",
+    )]);
+    for (text, exit) in [
+        ("Local.ConstVal(ROWNUMBER(ROWS), 1)", 0),
+        ("Local.ConstVal(1, ROWNUMBER(ROWS))", 2),
+    ] {
+        let result = check(&load, Input::Expression(text));
+        assert_eq!(result.outcome.exit_code(), exit, "{text}: {result:?}");
     }
 }
 
@@ -128,6 +150,8 @@ fn visual_axes_belong_to_the_calculation_not_the_entire_query() {
     assert!(check(&load, Input::Query(&unused)).diagnostics.is_empty());
     for bad in [
         text.replace("COLUMNS", "ROSW"),
+        text.replace("COLUMNS", "ROSW")
+            .replace("EVALUATE Panel", "EVALUATE ((Panel))"),
         text.replace("EVALUATE Panel", "EVALUATE { ROWNUMBER(ROWS) }"),
     ] {
         let result = check(&load, Input::Query(&bad));
