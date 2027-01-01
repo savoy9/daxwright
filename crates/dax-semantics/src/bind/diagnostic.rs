@@ -1,5 +1,24 @@
 use super::*;
 
+impl Diagnostic {
+    pub(super) fn local_error(
+        code: &'static str,
+        span: dax_core::TextSpan,
+        message: String,
+    ) -> Self {
+        Self {
+            code,
+            severity: Severity::Error,
+            query_local: true,
+            outside_schema: None,
+            model_function: false,
+            span: span.start as usize..span.end() as usize,
+            message,
+            suggestion: None,
+        }
+    }
+}
+
 impl Binder<'_> {
     pub(super) fn allows_calendar(&self, id: NodeId) -> bool {
         matches!(

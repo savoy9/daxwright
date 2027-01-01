@@ -1,6 +1,6 @@
 use crate::{Bindings, NodeId, ParseArena, SourceKind, Target, bind};
 use dax_contract::{Diagnostic, Severity, SourceSpan};
-use dax_core::{NodeKind as N, parse};
+use dax_core::NodeKind as N;
 use dax_model::Model;
 use std::collections::{HashMap, HashSet};
 
@@ -29,17 +29,18 @@ impl Signatures {
                     .find(|f| f.name == *name)?
                     .expression
                     .as_ref()?;
-                let syntax = parse(body.text(), bind::parse_options(SourceKind::UdfBody));
+                let bindings = bind(model, body.text(), SourceKind::UdfBody, None);
+                let syntax = &bindings.syntax;
                 if !syntax.diagnostics.is_empty() {
                     return None;
                 }
                 let lambda = syntax.children(syntax.root()?).first()?.node()?;
-                Signature::read(name.clone(), &syntax, lambda, body.text())
+                Signature::read(name.clone(), &bindings, lambda, body.text())
             }),
             Target::QueryFunction(id) => self.query.entry(*id).or_insert_with(|| {
                 let decl = tree.declaration(*id)?;
                 let name = bind::node_value(tree, text, decl.name.node()?);
-                Signature::read(name, tree, decl.initializer?, text)
+                Signature::read(name, b, decl.initializer?, text)
             }),
             _ => {
                 skip_edges.insert(call);
@@ -54,7 +55,20 @@ impl Signatures {
                         skip_edges.insert(id);
                     }
                 }
-                ("argument-count", Severity::Error, s.bad_count(tree, call)?)
+                if let Some(message) = s.bad_count(tree, call) {
+                    ("argument-count", Severity::Error, message)
+                } else if !b.visual_calls.contains_key(&call) && s.uses_axis(b, call, text) {
+                    (
+                        "unavailable-axis",
+                        Severity::Error,
+                        format!(
+                            "'{}' needs a visual axis that is not available in this scope.",
+                            s.name
+                        ),
+                    )
+                } else {
+                    return None;
+                }
             }
             None => {
                 skip_edges.insert(call);
@@ -84,10 +98,24 @@ struct Signature {
     required: Vec<bool>,
     references: Vec<bool>,
     min: usize,
+    axis: Option<Axis>,
+}
+
+enum Axis {
+    Literal,
+    Parameter { index: usize, axis_default: bool },
+}
+
+fn is_axis(b: &Bindings, arg: NodeId, text: &str) -> bool {
+    let tree = &b.syntax;
+    tree.nodes[arg.index()].kind == N::AxisPair
+        || matches!(b.target(arg), Some(Target::Keyword | Target::Unresolved))
+            && bind::visual_axis(tree.trimmed_span(arg).text(text))
 }
 
 impl Signature {
-    fn read(name: String, tree: &ParseArena, lambda: NodeId, text: &str) -> Option<Self> {
+    fn read(name: String, b: &Bindings, lambda: NodeId, text: &str) -> Option<Self> {
+        let tree = &b.syntax;
         let list = tree.children(lambda).first()?.node()?;
         if tree.nodes[list.index()].kind != N::ParameterList {
             return None;
@@ -116,7 +144,51 @@ impl Signature {
             required,
             references,
             min,
+            axis: Self::direct_axis(b, lambda, list, text),
         })
+    }
+
+    // Only infer a requirement from the returned visual call. An unused
+    // ANYREF default, or an argument passed on to another function, isn't proof.
+    fn direct_axis(b: &Bindings, lambda: NodeId, list: NodeId, text: &str) -> Option<Axis> {
+        let tree = &b.syntax;
+        let mut body = tree
+            .children(lambda)
+            .iter()
+            .filter_map(|c| c.node())
+            .nth(1)?;
+        while tree.nodes[body.index()].kind == N::ParenthesizedExpression {
+            body = tree.expression(body)?;
+        }
+        let arg = (*b.visual_calls.get(&body)?)?;
+        if let Some(Target::Parameter(id)) = b.target(arg) {
+            let index = tree.declarations(list).position(|p| p == *id)?;
+            let axis_default = tree.declaration(*id)?.initializer.is_some_and(|default| {
+                matches!(b.target(default), Some(Target::Keyword))
+                    && bind::visual_axis(tree.trimmed_span(default).text(text))
+            });
+            return Some(Axis::Parameter {
+                index,
+                axis_default,
+            });
+        }
+        is_axis(b, arg, text).then_some(Axis::Literal)
+    }
+
+    fn uses_axis(&self, b: &Bindings, call: NodeId, text: &str) -> bool {
+        match self.axis {
+            Some(Axis::Literal) => true,
+            Some(Axis::Parameter {
+                index,
+                axis_default,
+            }) => b
+                .syntax
+                .argument_slots(call)
+                .nth(index)
+                .flatten()
+                .map_or(axis_default, |arg| is_axis(b, arg, text)),
+            None => false,
+        }
     }
 
     fn bad_count(&self, tree: &ParseArena, call: NodeId) -> Option<String> {
@@ -134,6 +206,7 @@ impl Signature {
             };
             return Some(format!("{name} expects {expected}; got {count}."));
         }
+
         let missing = tree
             .argument_slots(call)
             .zip(&self.required)

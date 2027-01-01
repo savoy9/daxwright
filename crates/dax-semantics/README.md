@@ -38,7 +38,10 @@ and call `bindings.target(reference.node)`. A qualified name, its member
 and its qualifier are individually addressable. Local targets point into
 that tree, not another parse. A `DEFINE` measure overrides the model measure
 in the query, not in the separately bound model bodies. Query targets carry
-declaration IDs and are not model edges.
+declaration IDs and are not model edges. Query tables can't reuse names of
+model tables or query variables. Query column names must be unique within
+their table, query measure names across the query. A collision is an error
+even without a reference to the declaration.
 
 An unqualified `LOOKUPVALUE` search column binds to the result column's
 table, even if the current row has a column of the same name. This applies
@@ -55,7 +58,11 @@ of the preceding `DEFINE TABLE`, even when more definitions follow the
 shape. Visual calculations use that table's columns, not unrelated model
 measures. `DENSIFY` adds a query column to that table's output, so a filter
 or sort on the result can refer to it. Binding is not a check of when a
-generated column can be evaluated.
+generated column can be evaluated. Axis names are available in visual
+calculations and function bodies, not throughout a query that happens to
+define a visual table. The engine accepts both axes even in a one-axis
+shape. The checker leaves potentially unused `DEFINE` columns, variables
+and deferred function arguments alone when it can't establish axis use.
 
 In `'Table'[Column].[Name]`, only `'Table'[Column]` is a reference. It
 must bind to a column. `daxwright-model` does not retain column variations, so
@@ -66,7 +73,8 @@ column is being read as a scalar.
 
 Binding diagnostics have half-open UTF-8 byte ranges. `unknown-table`,
 `unknown-member` (column or measure), `unknown-name` (bare name),
-`ambiguous-name` and `duplicate-variable` are errors. `unknown-function`
+`ambiguous-name`, `duplicate-variable`, `duplicate-table`, `duplicate-column`,
+`duplicate-measure` and `unavailable-axis` are errors. `unknown-function`
 is a warning at binding time. [Checking](#checking) also considers whether
 the model's function list is complete.
 A suggestion is a spelling, not a safe automatic edit. Syntax diagnostics

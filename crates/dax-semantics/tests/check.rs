@@ -59,8 +59,134 @@ fn model_functions_can_receive_visual_axes_and_resets() {
 }
 
 #[test]
+fn direct_visual_arguments_need_a_name_or_an_available_axis() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for expr in [
+        "ROWNUMBER(ROSW, ORDERBY(1, DESC))",
+        "COLLAPSE(1, ROSW)",
+        "ROWNUMBER(ROWS, ORDERBY(1, DESC))",
+        "COLLAPSE(1, columns)",
+        "RANK(ROWS, ORDERBY(1, DESC))",
+        "RANK(DENSE, ROSW, ORDERBY(1, DESC))",
+        "COUNTROWS(WINDOW(-1, 0, ROWS COLUMNS))",
+    ] {
+        let query = format!("EVALUATE {{ {expr} }}");
+        for input in [Input::Expression(expr), Input::Query(&query)] {
+            let result = check(&load, input);
+            assert_eq!(result.outcome.exit_code(), 2, "{expr}: {result:?}");
+            assert_eq!(result.diagnostics.len(), 1, "{expr}: {result:?}");
+        }
+    }
+    for expr in [
+        "ROWNUMBER(Dispatch, ORDERBY(Dispatch[Units], DESC))",
+        "VAR src = Dispatch RETURN ROWNUMBER(src, ORDERBY(Dispatch[Units], DESC))",
+        "ROWNUMBER(, ORDERBY(Dispatch[Units], DESC))",
+        "ROWNUMBER(ORDERBY(Dispatch[Units], DESC), LAST)",
+        "RANK(Dispatch, ORDERBY(Dispatch[Units]))",
+    ] {
+        let result = check(&load, Input::Expression(expr));
+        assert!(result.diagnostics.is_empty(), "{expr}: {result:?}");
+    }
+}
+
+#[test]
+fn deferred_expressions_need_not_bind_a_visual_axis() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for text in [
+        "DEFINE VAR Zz = ROWNUMBER(ROWS) EVALUATE {1}",
+        "DEFINE TABLE Zz = {1} COLUMN Zz[M] = COLLAPSE(1, ROSW) EVALUATE {1}",
+        "DEFINE TABLE Zz = {1} COLUMN Zz[M] = ROWNUMBER(ROWS) EVALUATE {MAXX(Zz, Zz[Value])}",
+        "DEFINE FUNCTION Local.ConstVal = (x : SCALAR EXPR) => 1 EVALUATE {Local.ConstVal(ROWNUMBER(ROWS))}",
+        "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROWS) EVALUATE {1}",
+        "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROSW) EVALUATE {1}",
+        "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROSW) VAR Zz = Local.Pos() EVALUATE {1}",
+        "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROSW) FUNCTION Local.Wrapped = () => Local.Pos() EVALUATE {1}",
+        "DEFINE FUNCTION Local.ConstVal = (x : SCALAR EXPR) => 1 VAR Zz = ROWNUMBER(ROWS) EVALUATE {Local.ConstVal(Zz)}",
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert!(result.diagnostics.is_empty(), "{text}: {result:?}");
+    }
+    for text in [
+        "DEFINE VAR Zz = ROWNUMBER(ROWS) EVALUATE {Zz}",
+        "DEFINE TABLE Zz = {1} COLUMN Zz[M] = COLLAPSE(1, ROSW) EVALUATE Zz",
+        "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROWS) EVALUATE {Local.Pos()}",
+        "DEFINE FUNCTION Local.Pos = () => ROWNUMBER(ROSW) EVALUATE {Local.Pos()}",
+        "DEFINE FUNCTION Local.Pos = () => ((ROWNUMBER(ROWS))) EVALUATE {Local.Pos()}",
+        "DEFINE FUNCTION Local.ConstVal = (x : NUMERIC VAL) => 1 EVALUATE {Local.ConstVal(ROWNUMBER(ROWS))}",
+        "DEFINE FUNCTION Local.ConstVal = (x : SCALAR VAL) => 1 VAR Zz = ROWNUMBER(ROWS) EVALUATE {Local.ConstVal(Zz)}",
+        "DEFINE FUNCTION Local.ConstVal = (x : SCALAR EXPR) => 1 VAR Zz = ROWNUMBER(ROWS) EVALUATE {Local.ConstVal(Zz), Zz}",
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert_eq!(result.outcome.exit_code(), 2, "{text}: {result:?}");
+    }
+}
+
+#[test]
+fn explicit_val_arguments_keep_their_callers_axis_scope() {
+    let load = load_tmdl([(
+        "functions.tmdl",
+        "function 'Local.ConstVal' = (x : SCALAR EXPR, y : NUMERIC VAL) => 1\n",
+    )]);
+    for (text, exit) in [
+        ("Local.ConstVal(ROWNUMBER(ROWS), 1)", 0),
+        ("Local.ConstVal(1, ROWNUMBER(ROWS))", 2),
+    ] {
+        let result = check(&load, Input::Expression(text));
+        assert_eq!(result.outcome.exit_code(), exit, "{text}: {result:?}");
+    }
+}
+
+#[test]
+fn visual_axes_belong_to_the_calculation_not_the_entire_query() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let text = r#"DEFINE COLUMN Panel[Result] = COLLAPSE([Fee], COLUMNS)
+        TABLE Panel = ROW("Port", 2, "Fee", 4)
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Port] DENSIFY "Padded"
+        EVALUATE Panel"#;
+    assert!(check(&load, Input::Query(text)).diagnostics.is_empty());
+    let unused = text
+        .replace("COLUMNS", "ROSW")
+        .replace("EVALUATE Panel", "EVALUATE {1}");
+    assert!(check(&load, Input::Query(&unused)).diagnostics.is_empty());
+    for bad in [
+        text.replace("COLUMNS", "ROSW"),
+        text.replace("COLUMNS", "ROSW")
+            .replace("EVALUATE Panel", "EVALUATE ((Panel))"),
+        text.replace("EVALUATE Panel", "EVALUATE { ROWNUMBER(ROWS) }"),
+    ] {
+        let result = check(&load, Input::Query(&bad));
+        assert_eq!(result.outcome.exit_code(), 2, "{bad}: {result:?}");
+    }
+}
+
+#[test]
+fn model_functions_can_define_visual_calls_but_plain_queries_cannot_use_their_axes() {
+    let text = "function 'Local.Pos' = () => ROWNUMBER(ROWS, ORDERBY(1, DESC))\n\
+                function 'Local.Default' = (a : ANYREF = ROWS) => ROWNUMBER(a, ORDERBY(1, DESC))\n\
+                function 'Local.Unused' = (a : ANYREF = ROWS) => 1\n";
+    let load = load_tmdl([("functions.tmdl", text), ("Dispatch.tmdl", DISPATCH)]);
+    assert!(check(&load, Input::Model).diagnostics.is_empty());
+    for call in ["Local.Pos()", "Local.Default()", "Local.Default(COLUMNS)"] {
+        let result = check(&load, Input::Expression(call));
+        assert_eq!(result.outcome.exit_code(), 2, "{call}: {result:?}");
+        assert_eq!(result.diagnostics[0].code, "unavailable-axis");
+    }
+    for call in ["Local.Default(Dispatch)", "Local.Unused()"] {
+        let result = check(&load, Input::Expression(call));
+        assert!(result.diagnostics.is_empty(), "{call}: {result:?}");
+    }
+    let visual = r#"DEFINE COLUMN Panel[Result] = Local.Pos() + Local.Default()
+        TABLE Panel = ROW("Port", 2)
+        WITH VISUAL SHAPE AXIS ROWS GROUP [Port] DENSIFY "Padded"
+        EVALUATE Panel"#;
+    assert!(check(&load, Input::Query(visual)).diagnostics.is_empty());
+}
+
+#[test]
 fn visual_names_are_not_general_identifiers() {
     for (body, unknown) in [
+        ("() => ROWNUMBER(ROSW, ORDERBY(1, DESC))", "ROSW"),
+        ("() => COLLAPSE(1, ROSW)", "ROSW"),
         ("(a : ANYREF = ROSW) => ROWNUMBER(a)", "ROSW"),
         ("(r : ANYREF = LOWESTPARNT) => 1", "LOWESTPARNT"),
         ("(a : SCALAR = ROWS) => a", "ROWS"),
