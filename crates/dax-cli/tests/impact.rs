@@ -47,6 +47,41 @@ fn pbir_generated_fields_require_the_corresponding_kpi_expression() {
 }
 
 #[test]
+fn report_local_measure_shadows_a_generated_kpi_field() {
+    let root = tempfile::tempdir().unwrap();
+    let report = root.path().join("definition");
+    fs::create_dir(&report).unwrap();
+    fs::write(
+        root.path().join("model.tmdl"),
+        "table T\n\tmeasure Score = 1\n\t\tkpi\n\t\t\ttrendExpression = 1\n",
+    )
+    .unwrap();
+    fs::write(report.join("report.json"), r#"{"Measure":{"Expression":{"SourceRef":{"Schema":"extension","Entity":"T"}},"Property":"_Score Trend"}}"#).unwrap();
+    let search = |expression: &str| {
+        fs::write(report.join("reportExtensions.json"), serde_json::json!({
+            "entities":[{"name":"T","measures":[{"name":"_score Trend","expression":expression}]}]
+        }).to_string()).unwrap();
+        run(
+            &[
+                root.path().to_str().unwrap(),
+                "[Score]",
+                "--reports",
+                report.to_str().unwrap(),
+            ],
+            0,
+        )
+    };
+    assert!(search("0").reports[0].references.is_empty());
+    let result = search("[Score]");
+    let hits = &result.reports[0].references;
+    assert_eq!(hits.len(), 2, "{hits:?}");
+    assert!(
+        hits.iter()
+            .any(|h| h.target.kind == "reportMeasure" && h.target.name == "_score Trend")
+    );
+}
+
+#[test]
 fn pbir_reports_absent_declared_pages_by_internal_name() {
     let root = tempfile::tempdir().unwrap();
     let folder = root.path().join("definition");

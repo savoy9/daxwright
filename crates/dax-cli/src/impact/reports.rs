@@ -467,6 +467,10 @@ fn extensions(
                 for m in &entity.measures {
                     let object = member("measure", &t.name, &m.name);
                     let hits = fields.entry(key(&object, None)).or_default();
+                    // A local declaration shadows generated KPI aliases, whose
+                    // hits name the owning measure rather than the field.
+                    let name = m.name.to_lowercase();
+                    hits.retain(|(target, _)| target.name.to_lowercase() == name);
                     if let Some(table) = home {
                         let owner = member("reportMeasure", &t.name, &m.name);
                         hits.insert((owner, Some(table.clone())));
