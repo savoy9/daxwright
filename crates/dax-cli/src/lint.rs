@@ -121,7 +121,7 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
     }
     let mut tmdl = Vec::new();
     let mut model = match folder {
-        Some(dir) => load_with_sources(dir, &mut tmdl)?,
+        Some(dir) => load_with_sources(dir, &mut tmdl, false)?,
         None => None,
     };
     if let Some(dir) = folder
@@ -145,7 +145,7 @@ pub fn command(args: &[String], format: &findings::Format) -> Result<ExitCode, S
         let mut plan = Plan::new(&tmdl, &result.diagnostics, rule)?;
         let mut report = result;
         while !plan.edits.is_empty() {
-            let mut candidate = compose_model(dir, &updated(&tmdl, &plan))?;
+            let mut candidate = compose_model(dir, &updated(&tmdl, &plan), false)?;
             if let Some(d) = candidate
                 .diagnostics
                 .iter()

@@ -235,9 +235,11 @@ pub fn merge_check(combined: &mut Option<CommandResult>, result: CommandResult) 
     if let Some(all) = combined {
         if let Some(counts) = result.coverage {
             let total = all.coverage.get_or_insert_default();
+            total.external_references += counts.external_references;
             for (totals, incoming) in [
                 (&mut total.checked, counts.checked),
                 (&mut total.skipped, counts.skipped),
+                (&mut total.partial, counts.partial),
             ] {
                 for (kind, count) in incoming {
                     *totals.entry(kind).or_default() += count;

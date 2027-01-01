@@ -66,8 +66,7 @@ fn output(folder: &Path, args: &[&str]) -> Result<String, String> {
 
 pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
     let mut files = Vec::new();
-    let mut recipe = None;
-    let mut templates = None;
+    let mut sidecars = crate::Sidecars::default();
     let prefix = output(folder, &["rev-parse", "--show-prefix"])?;
     let root = if crate::is_definition(Path::new(prefix.trim_end())) {
         "../"
@@ -76,12 +75,13 @@ pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
     };
     let recipe_path = format!("{root}{}", crate::FAMILIES);
     let template_path = format!("{root}{}", crate::TEMPLATES);
+    let external_path = format!("{root}{}", crate::EXTERNAL);
     read_paths(
         folder,
         revision,
-        &[".", &recipe_path, &template_path],
+        &[".", &recipe_path, &template_path, &external_path],
         |path, regular| {
-            let sidecar = path == recipe_path || path == template_path;
+            let sidecar = path == recipe_path || path == template_path || path == external_path;
             if !regular || (path.starts_with("../") && !sidecar) {
                 return Err(format!("Expected a regular file: {revision}:{path}"));
             }
@@ -93,9 +93,11 @@ pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
         |commit, path, text| {
             let entry = (format!("{commit}:{path}"), text);
             if path == recipe_path {
-                recipe = Some(entry);
+                sidecars.recipe = Some(entry);
             } else if path == template_path {
-                templates = Some(entry);
+                sidecars.templates = Some(entry);
+            } else if path == external_path {
+                sidecars.external = Some(entry);
             } else {
                 files.push(entry);
             }
@@ -112,15 +114,7 @@ pub fn load(folder: &Path, revision: &str) -> Result<Load, String> {
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
     );
-    Ok(match recipe {
-        Some((path, text)) => dax_semantics::families::compose_with_templates(
-            source,
-            &path,
-            &text,
-            templates.as_ref().map(|(p, t)| (p.as_str(), t.as_str())),
-        ),
-        None => source,
-    })
+    sidecars.compose(source, None)
 }
 
 pub fn commit(folder: &Path, revision: &str) -> Result<String, String> {

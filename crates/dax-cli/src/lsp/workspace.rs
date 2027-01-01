@@ -122,6 +122,7 @@ impl Workspace {
             "**/*.dax".into(),
             format!("**/{}", crate::FAMILIES),
             format!("**/{}", crate::TEMPLATES),
+            format!("**/{}", crate::EXTERNAL),
             "**/daxlint.yaml".into(),
         ];
         if matches!(self, Self::Project(_)) {
@@ -167,28 +168,17 @@ impl Workspace {
         if source.is_empty() {
             return Err("Cannot read the model: no TMDL files.".into());
         }
-        let mut load = load_tmdl(source.iter().map(|(p, t)| (p.as_str(), t.as_str())));
+        let load = load_tmdl(source.iter().map(|(p, t)| (p.as_str(), t.as_str())));
         let mut result = Analysis::default();
         result.add_files(source);
-        let root = crate::model_root(folder)?;
-        let recipe = root.join(crate::FAMILIES);
-        let optional = |path: &Path| crate::read_optional(path, |p| read(open, p));
-        if let Some(text) = optional(&recipe)? {
-            let path = root.join(crate::TEMPLATES);
-            let templates = optional(&path)?;
-            let file = path.to_string_lossy();
-            load = dax_semantics::families::compose_cached(
-                load,
-                &recipe.to_string_lossy(),
-                &text,
-                templates.as_deref().map(|body| (file.as_ref(), body)),
-                cache,
-            );
-            result.files.insert(recipe, Text::new(text));
-            if let Some(body) = templates {
-                result.files.insert(path, Text::new(body));
-            }
-        }
+        let sidecars = crate::Sidecars::read(folder, false, |p| read(open, p))?;
+        let load = sidecars.compose(load, Some(cache))?;
+        result.add_files(
+            [sidecars.recipe, sidecars.templates, sidecars.external]
+                .into_iter()
+                .flatten()
+                .collect(),
+        );
         if load.has_errors() {
             if let Some(d) = load
                 .diagnostics
@@ -213,7 +203,15 @@ impl Workspace {
         let check = dax_semantics::check_bound(&load, &bodies);
         result
             .diagnostics
-            .extend(check.diagnostics.into_iter().skip(load.diagnostics.len()));
+            .extend(
+                check
+                    .diagnostics
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, d)| {
+                        (i >= load.diagnostics.len() || d.code == "stale-external").then_some(d)
+                    }),
+            );
         let queries_found = files(open, queries, "dax")?;
         for (path, text) in &queries_found {
             nav.query(&mut index, path, text);
@@ -231,14 +229,20 @@ impl Workspace {
         }
         if let Some(rules) = result.rules(folder) {
             let lint = rules.lint_bound(&load, folder, &bodies);
-            result
-                .diagnostics
-                .extend(lint.diagnostics.into_iter().skip(load.diagnostics.len()));
+            result.diagnostics.extend(
+                lint.diagnostics
+                    .into_iter()
+                    .skip(load.diagnostics.len())
+                    .filter(|d| d.code != "external-reference"),
+            );
             let mut lint = |root: &Path, files: &[(String, String)]| {
                 let lint = rules.lint_files(&load, files, root);
-                result
-                    .diagnostics
-                    .extend(lint.diagnostics.into_iter().skip(load.diagnostics.len()));
+                result.diagnostics.extend(
+                    lint.diagnostics
+                        .into_iter()
+                        .skip(load.diagnostics.len())
+                        .filter(|d| d.code != "external-reference"),
+                );
             };
             if let Some(root) = queries {
                 lint(root, &queries_found);

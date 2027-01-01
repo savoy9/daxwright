@@ -43,6 +43,11 @@
             "$ref": "#/$defs/Dependent"
           }
         },
+        "externalReferences": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
         "notAnalysed": {
           "type": "array",
           "items": {
@@ -233,6 +238,19 @@
       "type": "object",
       "properties": {
         "checked": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
+        "externalReferences": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "partial": {
           "type": "object",
           "additionalProperties": {
             "type": "integer",
@@ -1256,6 +1274,7 @@
       "type": "string",
       "enum": [
         "binding",
+        "external",
         "endpoint",
         "wholeTable",
         "possibleFilter"

@@ -45,6 +45,42 @@ fn clean(b: &Bindings, text: &str) {
 }
 
 #[test]
+fn external_names_are_fallbacks_not_definitions() {
+    let mut load = dax_semantics::external::compose(
+        load_tmdl([(
+            "T.tmdl",
+            "table T\n\tcolumn Key\n\tmeasure Real = 1\n\tmeasure Caller = [New PM]\n",
+        )]),
+        Some((
+            "external.json",
+            r#"{"tables":["St*_*","T"],"measures":["* PM","Real"]}"#,
+        )),
+        |load| load,
+    )
+    .unwrap();
+    let mut cache = dax_semantics::BindingCache::default();
+    assert_eq!(cache.bind(&load.model)[1].bindings.external.len(), 1);
+    let text =
+        "DEFINE MEASURE T[New PM] = [Real] EVALUATE { [New PM] + SUM(T[Key]) + COUNTROWS('ST_x') }";
+    let b = bind_query(&load.model, text);
+    clean(&b, text);
+    assert_eq!(b.external.len(), 1);
+    assert_eq!(b.external[0].span.text(text), "'ST_x'");
+    assert_eq!(b.measures().next().unwrap().name, "Real");
+    let bad = bind_expression(
+        &load.model,
+        "SUM(T[Missing]) + [New PMx] + COUNTROWS('xST_x')",
+    );
+    assert_eq!(bad.diagnostics.len(), 3);
+    assert!(bad.external.is_empty());
+    load.model.external = Default::default();
+    assert_eq!(
+        cache.bind(&load.model)[1].bindings.diagnostics[0].code,
+        "unknown-member"
+    );
+}
+
+#[test]
 fn model_function_projections_keep_lineage_but_aliases_belong_to_the_call() {
     let load = load_tmdl([(
         "model.tmdl",

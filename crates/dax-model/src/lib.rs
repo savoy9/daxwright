@@ -50,6 +50,8 @@ pub struct Model {
     pub files: alloc::collections::BTreeMap<Arc<str>, Arc<FileIndex>>,
     /// True even when the recipe no longer selects any bases.
     pub has_measure_families: bool,
+    /// Deploy-time names, never definitions or evidence of a table's shape.
+    pub external: ExternalNames,
     pub name: String,
     pub source: Option<Source>,
     pub culture: Option<String>,
@@ -60,6 +62,12 @@ pub struct Model {
     pub roles: Vec<Role>,
     /// Additional structural evidence for query-scoped edits, not TOM oracle facts.
     pub preview: Option<Preview>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ExternalNames {
+    pub tables: Vec<String>,
+    pub measures: Vec<String>,
 }
 
 impl Model {

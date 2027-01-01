@@ -89,6 +89,7 @@ struct Cached {
 #[derive(Default)]
 pub struct BindingCache {
     names: Vec<Name>,
+    external: dax_model::ExternalNames,
     slots: Vec<Cached>,
     functions: FunctionShapes,
     #[cfg(test)]
@@ -119,7 +120,8 @@ impl BindingCache {
                 f.expression.as_ref().map(|e| e.text().into()),
             )
         }));
-        if self.names != names {
+        if self.names != names || self.external != model.external {
+            self.external.clone_from(&model.external);
             self.names = names;
             self.slots.clear();
             self.functions = FunctionShapes::default();

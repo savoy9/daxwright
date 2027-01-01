@@ -940,7 +940,7 @@ pub(super) fn call(
                 return Err("Supply target with timeoutMs or omit both for a folder check.".into());
             }
             return Ok((
-                offline()
+                crate::load_for_check(folder.ok_or(FOLDER)?, args.strict)
                     .map(|model| {
                         crate::live::check_input(
                             &model,

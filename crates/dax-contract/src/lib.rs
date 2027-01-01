@@ -53,6 +53,14 @@ pub struct CommandResult {
 pub struct CheckCoverage {
     pub checked: BTreeMap<String, usize>,
     pub skipped: BTreeMap<String, usize>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub partial: BTreeMap<String, usize>,
+    #[serde(default, rename = "externalReferences", skip_serializing_if = "zero")]
+    pub external_references: usize,
+}
+
+fn zero(count: &usize) -> bool {
+    *count == 0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

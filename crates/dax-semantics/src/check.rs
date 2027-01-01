@@ -162,11 +162,13 @@ fn check_bodies<
         match input {
             Input::Model => {
                 for body in crate::model_expressions(&load.model) {
-                    report.count(body.kind, true, true);
+                    report.count(body.kind, true, BodyCoverage::Skipped);
                 }
             }
-            Input::Query(_) => report.count(SourceKind::Query, false, true),
-            Input::Expression(_) => report.count(SourceKind::Expression, false, true),
+            Input::Query(_) => report.count(SourceKind::Query, false, BodyCoverage::Skipped),
+            Input::Expression(_) => {
+                report.count(SourceKind::Expression, false, BodyCoverage::Skipped)
+            }
         }
     }
     crate::locate_model(&load.model, &mut report.diagnostics);
@@ -206,6 +208,11 @@ fn check_bodies<
         Outcome::Degraded {
             engine: None,
             reason: "One or more names could not be verified against the saved schema.".into(),
+        }
+    } else if report.counts.external_references > 0 {
+        Outcome::Degraded {
+            engine: None,
+            reason: "Deploy-time names were accepted without definitions. Run check --strict on the generated model.".into(),
         }
     } else if coverage == Coverage::Visible {
         Outcome::Degraded {
@@ -255,8 +262,14 @@ struct Report {
     order: Vec<Measure>,
 }
 
+enum BodyCoverage {
+    Checked,
+    Partial,
+    Skipped,
+}
+
 impl Report {
-    fn count(&mut self, kind: SourceKind, model_body: bool, skipped: bool) {
+    fn count(&mut self, kind: SourceKind, model_body: bool, coverage: BodyCoverage) {
         use SourceKind::*;
         let key = match kind {
             Measure => "measures",
@@ -272,10 +285,10 @@ impl Report {
             Query => "queries",
             Expression | VisualCalculation | FormulaDefinition => "expressions",
         };
-        let counts = if skipped {
-            &mut self.counts.skipped
-        } else {
-            &mut self.counts.checked
+        let counts = match coverage {
+            BodyCoverage::Skipped => &mut self.counts.skipped,
+            BodyCoverage::Partial => &mut self.counts.partial,
+            BodyCoverage::Checked => &mut self.counts.checked,
         };
         *counts.entry(key.into()).or_default() += 1;
     }
@@ -290,7 +303,6 @@ impl Report {
     ) {
         let owner = body.and_then(|b| b.measure.as_ref());
         let tree = &b.syntax;
-        self.count(kind, body.is_some(), !tree.diagnostics.is_empty());
         let span = |s: TextSpan| {
             let bytes = s.start as usize..s.end() as usize;
             if let Some(at) = body.and_then(|b| b.expression.file_span(bytes)) {
@@ -307,9 +319,22 @@ impl Report {
             }
         };
         if !tree.diagnostics.is_empty() {
+            self.count(kind, body.is_some(), BodyCoverage::Skipped);
             self.syntax(text, kind, &tree.diagnostics, span);
             return;
         }
+        self.count(
+            kind,
+            body.is_some(),
+            if b.external.is_empty() {
+                BodyCoverage::Checked
+            } else {
+                BodyCoverage::Partial
+            },
+        );
+        self.counts.external_references += b.external.len();
+        self.diagnostics
+            .extend(b.external.iter().map(|r| r.diagnostic(text, span(r.span))));
         for d in &b.diagnostics {
             let function = d.code == "unknown-function";
             let hidden = matches!(self.coverage, Coverage::Visible | Coverage::StrictSchema)

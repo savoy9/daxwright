@@ -120,7 +120,7 @@ fn help(args: &[String]) -> bool {
     }
     match command.as_str() {
         "check" => println!(
-            "\n--strict rejects every unknown function when model functions are available. --project checks the nearest dax-interact.config.json with a saved schema per query. With a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
+            "\n--strict ignores daxwright.external.json and rejects every unknown function when model functions are available. --project checks the nearest dax-interact.config.json with a saved schema per query. With a saved schema, --strict passes only when representable names are verified. Model functions and possible calendars are reported but not checked."
         ),
         "schema" => println!(
             "\nSave visible names and types for offline query checks. Confirm case sensitivity with the model owner. --check compares without writing. Review names before committing."
@@ -706,7 +706,7 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
             schema::check(Path::new(source), input, &bindings, strict)
         }
         None => Ok(live::check_input(
-            &load(Path::new(source))?,
+            &load_for_check(Path::new(source), strict)?,
             input,
             dax_semantics::Coverage::model(strict),
             &bindings,
@@ -716,11 +716,17 @@ fn run(args: &[String]) -> Result<CommandResult, String> {
 }
 
 fn load(folder: &Path) -> Result<Load, String> {
-    optional_model(folder)?.ok_or_else(|| format!("No TMDL files in {}.", folder.display()))
+    load_for_check(folder, false)
+}
+
+fn load_for_check(folder: &Path, strict: bool) -> Result<Load, String> {
+    load_with_sources(folder, &mut Vec::new(), strict)?
+        .ok_or_else(|| format!("No TMDL files in {}.", folder.display()))
 }
 
 const FAMILIES: &str = "measure-families.json";
 const TEMPLATES: &str = "daxwright.templates.json";
+const EXTERNAL: &str = "daxwright.external.json";
 
 fn is_definition(folder: &Path) -> bool {
     folder
@@ -730,7 +736,7 @@ fn is_definition(folder: &Path) -> bool {
 
 fn execution_model(folder: &Path) -> Result<Load, String> {
     model_file::require_folder(folder)?;
-    let load = load(folder)?;
+    let mut load = load(folder)?;
     if let Some(d) = load
         .diagnostics
         .iter()
@@ -744,16 +750,26 @@ fn execution_model(folder: &Path) -> Result<Load, String> {
             d.source.file, pos.line, pos.column, d.message
         ));
     }
+    if load.model.external != Default::default() {
+        if let Some(reference) = dax_semantics::bind_model(&load.model).find_map(|body| {
+            body.bindings
+                .external
+                .first()
+                .map(|r| r.message(body.expression.text()))
+        }) {
+            return Err(format!(
+                "{reference} Execution requires real definitions. Supply the generated model."
+            ));
+        }
+        load.model.external = Default::default();
+    }
     Ok(load)
-}
-
-fn optional_model(folder: &Path) -> Result<Option<Load>, String> {
-    load_with_sources(folder, &mut Vec::new())
 }
 
 fn load_with_sources(
     folder: &Path,
     files: &mut Vec<(String, String)>,
+    ignore_external: bool,
 ) -> Result<Option<Load>, String> {
     if model_file::is_model(folder) {
         return model_file::load(folder).map(Some);
@@ -763,29 +779,80 @@ fn load_with_sources(
     if files.is_empty() {
         return Ok(None);
     }
-    Ok(Some(compose_model(folder, files)?))
+    Ok(Some(compose_model(folder, files, ignore_external)?))
 }
 
-fn compose_model(folder: &Path, files: &[(String, String)]) -> Result<Load, String> {
+fn compose_model(
+    folder: &Path,
+    files: &[(String, String)],
+    ignore_external: bool,
+) -> Result<Load, String> {
     let source = load_tmdl(
         files
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_str())),
     );
-    let root = model_root(folder)?;
-    let recipe = root.join(FAMILIES);
-    let Some(text) = read_optional(&recipe, read_text)? else {
-        return Ok(source);
-    };
-    let path = root.join(TEMPLATES);
-    let templates = read_optional(&path, read_text)?;
-    let path = path.to_string_lossy();
-    Ok(dax_semantics::families::compose_with_templates(
-        source,
-        &recipe.to_string_lossy(),
-        &text,
-        templates.as_deref().map(|body| (path.as_ref(), body)),
-    ))
+    Sidecars::read(folder, ignore_external, read_text)?.compose(source, None)
+}
+
+#[derive(Default)]
+struct Sidecars {
+    recipe: Option<(String, String)>,
+    templates: Option<(String, String)>,
+    external: Option<(String, String)>,
+}
+
+impl Sidecars {
+    fn read(
+        folder: &Path,
+        ignore_external: bool,
+        read: impl Fn(&Path) -> io::Result<String>,
+    ) -> Result<Self, String> {
+        let root = model_root(folder)?;
+        let optional = |name: &str| {
+            let path = root.join(name);
+            read_optional(&path, &read)
+                .map(|text| text.map(|t| (path.to_string_lossy().into_owned(), t)))
+        };
+        let recipe = optional(FAMILIES)?;
+        Ok(Self {
+            templates: if recipe.is_some() {
+                optional(TEMPLATES)?
+            } else {
+                None
+            },
+            external: if ignore_external {
+                None
+            } else {
+                optional(EXTERNAL)?
+            },
+            recipe,
+        })
+    }
+
+    fn compose(
+        &self,
+        source: Load,
+        cache: Option<&mut dax_semantics::BindingCache>,
+    ) -> Result<Load, String> {
+        fn pair((path, text): &(String, String)) -> (&str, &str) {
+            (path, text)
+        }
+        dax_semantics::external::compose(source, self.external.as_ref().map(pair), |source| {
+            let Some((path, text)) = &self.recipe else {
+                return source;
+            };
+            let library = self.templates.as_ref().map(pair);
+            match cache {
+                Some(cache) => {
+                    dax_semantics::families::compose_cached(source, path, text, library, cache)
+                }
+                None => {
+                    dax_semantics::families::compose_with_templates(source, path, text, library)
+                }
+            }
+        })
+    }
 }
 
 fn read_optional(

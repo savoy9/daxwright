@@ -43,6 +43,11 @@ model tables or query variables. Query column names must be unique within
 their table, query measure names across the query. A collision is an error
 even without a reference to the declaration.
 
+`external::compose` installs [deploy-time names](../../docs/commands.md#declare-deploy-time-names)
+before expanding recipes. `Target::External` isn't a model object.
+`bindings.external` records each use with its original span; never infer
+columns or expressions from a matching name.
+
 An unqualified `LOOKUPVALUE` search column binds to the result column's
 table, even if the current row has a column of the same name. This applies
 to each search pair, not to the search values or the optional alternate

@@ -11,6 +11,8 @@
    `--write`. Use `--check` in CI. Deploy the staged `.SemanticModel` item
    (standalone TMDL: `stage/definition`). Keep it outside the source's Fabric Git sync folder.
 2. Check all callers after saving: `daxwright check model` or MCP `check` with `{}`.
+   `external-reference` means `daxwright.external.json` supplied a deploy-time
+   name, not a definition. Recheck the generated model with `--strict` or `strict: true`.
    Without TMDL, live `check` sees deployed metadata.
 3. Lint separately: `daxwright lint model` or folder `check` with `lint: true`.
    Opt into team conventions and iterator limits in `daxlint.yaml` (`lint model --init`).

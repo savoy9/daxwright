@@ -59,7 +59,18 @@ fn run(args: &[String]) -> Result<RenameReport, String> {
         }
         options = tail;
     }
-    let recipe = crate::model_root(Path::new(folder))?.join(crate::FAMILIES);
+    let root = crate::model_root(Path::new(folder))?;
+    let external = root.join(crate::EXTERNAL);
+    if external
+        .try_exists()
+        .map_err(|e| format!("{}: {e}", external.display()))?
+    {
+        return Err(format!(
+            "Rename cannot update deploy-time declarations or inspect their definitions. Use the generated model without {}.",
+            external.display()
+        ));
+    }
+    let recipe = root.join(crate::FAMILIES);
     if recipe
         .try_exists()
         .map_err(|e| format!("{}: {e}", recipe.display()))?

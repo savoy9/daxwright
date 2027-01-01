@@ -158,6 +158,8 @@ pub enum ChangeKind {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Analysis {
     pub dependents: Vec<Dependent>,
+    #[serde(default, skip_serializing_if = "crate::zero")]
+    pub external_references: usize,
     pub not_analysed: Vec<Gap>,
     pub suggested_tests: Vec<SuggestedTest>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -219,6 +221,7 @@ pub struct Reference {
 #[serde(rename_all = "camelCase")]
 pub enum Evidence {
     Binding,
+    External,
     Endpoint,
     WholeTable,
     PossibleFilter,
