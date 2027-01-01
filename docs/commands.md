@@ -92,9 +92,11 @@ loading includes expanding and checking their definitions, even for a single que
 
 **Query definitions.** `check` reports duplicate names at the declaration,
 even if the query never uses it. `DEFINE TABLE` can't reuse a model table,
-query table or `DEFINE VAR` name. A query column can't replace an existing
-column of its table. A query measure can override a model measure once,
-and `DEFINE VAR` can use a model table's name. Names ignore case.
+query table or `DEFINE VAR` name. A query column can't replace a column or
+model measure on its table. On a `DEFINE TABLE`, a query column and a query
+measure can't share a name either. A query measure can reuse a model column's
+name or override a model measure once, and `DEFINE VAR` can use a model
+table's name. Names ignore case.
 
 **Function calls.** With a complete model, `Local.Gone(1)` fails with
 `unknown-function` (exit 2) even if the last `Local.*` definition was deleted.
@@ -116,9 +118,11 @@ Model functions can take `ROWS`, `COLUMNS`, `LOWESTPARENT`, `HIGHESTPARENT`
 or `NONE` as `ANYREF` defaults. `check` recognizes visual arguments such as
 `WINDOW(1, ABS, -1, ABS, visualAxis, NONE)` in the function body. In a
 plain query, `ROWNUMBER(ROWS, ORDERBY(1, DESC))` has no visual axis.
-`check` also catches this when a function directly returns the call and
-uses an axis literal or a default the caller didn't override. It doesn't
-trace axes through chains of functions or assume deferred arguments run.
+`check` follows calls through wrappers such as `IF`, chains of functions
+and `DEFINE VAR`, and explicit `VAL` arguments. It checks query measures
+even when unused: `RUNNINGSUM(1)` still needs a visual calculation.
+An unused function or variable, or an ignored `EXPR` argument, doesn't
+require an axis. The checker stops tracing recursive or very deep calls.
 
 `check` uses the columns a model or `DEFINE` function returns when its
 body fixes their names. For example, if `Local.Rows()` returns

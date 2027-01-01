@@ -1,3 +1,4 @@
+use crate::bind::VisualUse;
 use crate::{Bindings, NodeId, ParseArena, SourceKind, Target, bind};
 use dax_contract::{Diagnostic, Severity, SourceSpan};
 use dax_core::NodeKind as N;
@@ -11,6 +12,55 @@ pub(super) struct Signatures {
 }
 
 impl Signatures {
+    // Cache a declaration before following its calls, so cycles and shared
+    // subexpressions never expand the same body twice. Stop inferring visual
+    // requirements across unusually deep chains, without skipping arity checks.
+    fn signature(
+        &mut self,
+        model: &Model,
+        b: &Bindings,
+        call: NodeId,
+        text: &str,
+        depth: usize,
+    ) -> Option<&Signature> {
+        if depth >= 32 {
+            return None;
+        }
+        match b.target(call)? {
+            Target::Function(name) => {
+                if !self.model.contains_key(name) {
+                    self.model.insert(name.clone(), None);
+                    let body = model
+                        .functions
+                        .iter()
+                        .find(|f| f.name == *name)?
+                        .expression
+                        .as_ref()?;
+                    let bindings = bind(model, body.text(), SourceKind::UdfBody, None);
+                    let syntax = &bindings.syntax;
+                    if !syntax.diagnostics.is_empty() {
+                        return None;
+                    }
+                    let lambda = syntax.children(syntax.root()?).first()?.node()?;
+                    let s = self.read(model, name.clone(), &bindings, lambda, body.text(), depth);
+                    self.model.insert(name.clone(), s);
+                }
+                self.model.get(name)?.as_ref()
+            }
+            Target::QueryFunction(id) => {
+                if !self.query.contains_key(id) {
+                    self.query.insert(*id, None);
+                    let decl = b.syntax.declaration(*id)?;
+                    let name = bind::node_value(&b.syntax, text, decl.name.node()?);
+                    let s = self.read(model, name, b, decl.initializer?, text, depth);
+                    self.query.insert(*id, s);
+                }
+                self.query.get(id)?.as_ref()
+            }
+            _ => None,
+        }
+    }
+
     pub(super) fn check(
         &mut self,
         model: &Model,
@@ -21,33 +71,14 @@ impl Signatures {
         span: impl FnOnce() -> SourceSpan,
     ) -> Option<Diagnostic> {
         let tree = &b.syntax;
-        let signature = match b.target(call)? {
-            Target::Function(name) => self.model.entry(name.clone()).or_insert_with(|| {
-                let body = model
-                    .functions
-                    .iter()
-                    .find(|f| f.name == *name)?
-                    .expression
-                    .as_ref()?;
-                let bindings = bind(model, body.text(), SourceKind::UdfBody, None);
-                let syntax = &bindings.syntax;
-                if !syntax.diagnostics.is_empty() {
-                    return None;
-                }
-                let lambda = syntax.children(syntax.root()?).first()?.node()?;
-                Signature::read(name.clone(), &bindings, lambda, body.text())
-            }),
-            Target::QueryFunction(id) => self.query.entry(*id).or_insert_with(|| {
-                let decl = tree.declaration(*id)?;
-                let name = bind::node_value(tree, text, decl.name.node()?);
-                Signature::read(name, b, decl.initializer?, text)
-            }),
-            _ => {
-                skip_edges.insert(call);
-                return None;
-            }
-        };
-        let (code, severity, message) = match signature {
+        if !matches!(
+            b.target(call)?,
+            Target::Function(_) | Target::QueryFunction(_)
+        ) {
+            skip_edges.insert(call);
+            return None;
+        }
+        let (code, severity, message) = match self.signature(model, b, call, text, 0) {
             Some(s) => {
                 // A reference parameter can inspect a name without evaluating it.
                 for (arg, reference) in tree.argument_slots(call).zip(&s.references) {
@@ -57,7 +88,11 @@ impl Signatures {
                 }
                 if let Some(message) = s.bad_count(tree, call) {
                     ("argument-count", Severity::Error, message)
-                } else if !b.visual_calls.contains_key(&call) && s.uses_axis(b, call, text) {
+                } else if matches!(b.visual_calls.get(&call), Some(VisualUse::Plain))
+                    && (s.visual
+                        || s.axis_arguments(tree, call)
+                            .any(|arg| arg.is_none_or(|id| is_axis(b, id, text))))
+                {
                     (
                         "unavailable-axis",
                         Severity::Error,
@@ -98,23 +133,39 @@ struct Signature {
     required: Vec<bool>,
     references: Vec<bool>,
     min: usize,
-    axis: Option<Axis>,
+    visual: bool,
+    axes: Vec<AxisSlot>,
 }
 
-enum Axis {
-    Literal,
-    Parameter { index: usize, axis_default: bool },
+enum AxisSlot {
+    Unused,
+    Argument,
+    AxisDefault,
 }
 
-fn is_axis(b: &Bindings, arg: NodeId, text: &str) -> bool {
+fn is_axis(b: &Bindings, mut arg: NodeId, text: &str) -> bool {
     let tree = &b.syntax;
+    while tree.nodes[arg.index()].kind == N::ParenthesizedExpression {
+        let Some(inner) = tree.expression(arg) else {
+            return false;
+        };
+        arg = inner;
+    }
     tree.nodes[arg.index()].kind == N::AxisPair
         || matches!(b.target(arg), Some(Target::Keyword | Target::Unresolved))
             && bind::visual_axis(tree.trimmed_span(arg).text(text))
 }
 
-impl Signature {
-    fn read(name: String, b: &Bindings, lambda: NodeId, text: &str) -> Option<Self> {
+impl Signatures {
+    fn read(
+        &mut self,
+        model: &Model,
+        name: String,
+        b: &Bindings,
+        lambda: NodeId,
+        text: &str,
+        depth: usize,
+    ) -> Option<Signature> {
         let tree = &b.syntax;
         let list = tree.children(lambda).first()?.node()?;
         if tree.nodes[list.index()].kind != N::ParameterList {
@@ -139,56 +190,85 @@ impl Signature {
             .collect();
         // Defaults may precede required slots: (a = 1, b) accepts (,2), not (2).
         let min = required.iter().rposition(|&r| r).map_or(0, |i| i + 1);
-        Some(Self {
+        let mut signature = Signature {
             name,
             required,
             references,
             min,
-            axis: Self::direct_axis(b, lambda, list, text),
-        })
-    }
-
-    // Only infer a requirement from the returned visual call. An unused
-    // ANYREF default, or an argument passed on to another function, isn't proof.
-    fn direct_axis(b: &Bindings, lambda: NodeId, list: NodeId, text: &str) -> Option<Axis> {
-        let tree = &b.syntax;
-        let mut body = tree
-            .children(lambda)
-            .iter()
-            .filter_map(|c| c.node())
-            .nth(1)?;
-        while tree.nodes[body.index()].kind == N::ParenthesizedExpression {
-            body = tree.expression(body)?;
+            visual: false,
+            // A VAL consumes its argument even if the body never reads it.
+            axes: tree
+                .declarations(list)
+                .map(|p| {
+                    if bind::eager_parameter(tree, p, text) {
+                        AxisSlot::Argument
+                    } else {
+                        AxisSlot::Unused
+                    }
+                })
+                .collect(),
+        };
+        for call in tree.descendant_nodes(lambda, false) {
+            match b.visual_calls.get(&call) {
+                Some(VisualUse::Required) => signature.visual = true,
+                Some(VisualUse::Axis(arg)) => signature.add_axis(b, list, *arg, text),
+                Some(VisualUse::Inherit) => {
+                    if let Some(inner) = self.signature(model, b, call, text, depth + 1) {
+                        signature.visual = inner.visual;
+                        for arg in inner.axis_arguments(tree, call) {
+                            if let Some(arg) = arg {
+                                signature.add_axis(b, list, arg, text);
+                            } else {
+                                signature.visual = true;
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+            if signature.visual {
+                break;
+            }
         }
-        let arg = (*b.visual_calls.get(&body)?)?;
-        if let Some(Target::Parameter(id)) = b.target(arg) {
-            let index = tree.declarations(list).position(|p| p == *id)?;
-            let axis_default = tree.declaration(*id)?.initializer.is_some_and(|default| {
+        Some(signature)
+    }
+}
+
+impl Signature {
+    fn add_axis(&mut self, b: &Bindings, list: NodeId, arg: NodeId, text: &str) {
+        let tree = &b.syntax;
+        if let Some(Target::Parameter(id)) = b.target(arg)
+            && let Some(index) = tree.declarations(list).position(|p| p == *id)
+            && let Some(decl) = tree.declaration(*id)
+        {
+            let axis_default = decl.initializer.is_some_and(|default| {
                 matches!(b.target(default), Some(Target::Keyword))
                     && bind::visual_axis(tree.trimmed_span(default).text(text))
             });
-            return Some(Axis::Parameter {
-                index,
-                axis_default,
-            });
+            self.axes[index] = if axis_default {
+                AxisSlot::AxisDefault
+            } else {
+                AxisSlot::Argument
+            };
+        } else if is_axis(b, arg, text) {
+            self.visual = true;
         }
-        is_axis(b, arg, text).then_some(Axis::Literal)
     }
 
-    fn uses_axis(&self, b: &Bindings, call: NodeId, text: &str) -> bool {
-        match self.axis {
-            Some(Axis::Literal) => true,
-            Some(Axis::Parameter {
-                index,
-                axis_default,
-            }) => b
-                .syntax
-                .argument_slots(call)
-                .nth(index)
-                .flatten()
-                .map_or(axis_default, |arg| is_axis(b, arg, text)),
-            None => false,
-        }
+    // None denotes an omitted argument whose default names an axis.
+    fn axis_arguments(
+        &self,
+        tree: &ParseArena,
+        call: NodeId,
+    ) -> impl Iterator<Item = Option<NodeId>> {
+        self.axes
+            .iter()
+            .zip(tree.argument_slots(call).chain(std::iter::repeat(None)))
+            .filter_map(|(slot, arg)| match slot {
+                AxisSlot::Unused => None,
+                AxisSlot::Argument => arg.map(Some),
+                AxisSlot::AxisDefault => Some(arg),
+            })
     }
 
     fn bad_count(&self, tree: &ParseArena, call: NodeId) -> Option<String> {

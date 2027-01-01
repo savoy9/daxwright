@@ -122,6 +122,105 @@ fn deferred_expressions_need_not_bind_a_visual_axis() {
 }
 
 #[test]
+fn visual_requirements_follow_only_used_definitions_and_eager_arguments() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for (definitions, call) in [
+        (
+            "FUNCTION Local.Pos = () => ROWNUMBER(ROWS, ORDERBY(1, DESC)) FUNCTION Local.Wrap = () => Local.Pos()",
+            "Local.Wrap()",
+        ),
+        (
+            "FUNCTION Local.Pos = () => IF(FALSE(), ROWNUMBER(ROWS, ORDERBY(1, DESC)), 1)",
+            "Local.Pos()",
+        ),
+        (
+            "VAR Zz = ROWNUMBER(ROWS, ORDERBY(1, DESC)) VAR Xxz = Zz",
+            "Xxz",
+        ),
+        ("FUNCTION F = (x : VAL) => 1", "F(ROWS)"),
+        ("FUNCTION F = (x : VAL) => 1", "F((COLUMNS))"),
+        (
+            "FUNCTION F = (x : ANYREF = ROWS) => ROWNUMBER(x, ORDERBY(1, DESC)) FUNCTION G = (y : ANYREF = ROWS) => F(y)",
+            "G()",
+        ),
+        (
+            "FUNCTION F = (x : VAL) => 1 FUNCTION G = (v : ANYREF = ROWS) => F(v)",
+            "G()",
+        ),
+        (
+            "FUNCTION F = (x : VAL) => 1 FUNCTION G = () => F(ROWS)",
+            "G()",
+        ),
+        ("FUNCTION F = () => RUNNINGSUM(1, ROWS)", "F()"),
+        ("FUNCTION F = () => ROWNUMBER(ROWS) VAR Zz = F()", "Zz"),
+    ] {
+        for (expr, exit) in [
+            ("1".into(), 0),
+            (format!("Local.ConstVal({call})"), 0),
+            (call.to_string(), 2),
+            (format!("Local.Eager({call})"), 2),
+        ] {
+            let text = format!(
+                "DEFINE FUNCTION Local.ConstVal = (x : SCALAR EXPR) => 1 FUNCTION Local.Eager = (x : VAL) => 1 {definitions} EVALUATE {{ {expr} }}"
+            );
+            let result = check(&load, Input::Query(&text));
+            assert_eq!(result.outcome.exit_code(), exit, "{text}: {result:?}");
+            assert_eq!(
+                result.diagnostics.len(),
+                usize::from(exit != 0),
+                "{text}: {result:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn visual_requirements_bound_recursion_and_shared_function_bodies() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    let mut text = String::from("DEFINE FUNCTION Local.F0 = () => ROWNUMBER(ROWS)");
+    for i in 1..=64 {
+        let prev = i - 1;
+        text.push_str(&format!(
+            " FUNCTION Local.F{i} = () => Local.F{prev}() + Local.F{prev}()"
+        ));
+    }
+    text.push_str(" FUNCTION Local.Loop = () => Local.Loop() EVALUATE {Local.F64(), Local.Loop()}");
+    let result = check(&load, Input::Query(&text));
+    assert_eq!(result.diagnostics.len(), 1, "{result:?}");
+    assert_eq!(result.diagnostics[0].code, "unavailable-axis");
+}
+
+#[test]
+fn visual_only_functions_need_a_calculation_even_in_unused_measures() {
+    let load = load_tmdl([("Dispatch.tmdl", DISPATCH)]);
+    for expr in [
+        "RUNNINGSUM(1)",
+        "IF(FALSE(), MOVINGAVERAGE(1, 2), 1)",
+        "ISATLEVEL(1)",
+    ] {
+        let text = format!("DEFINE TABLE T = {{1}} MEASURE T[M] = {expr} EVALUATE T");
+        let result = check(&load, Input::Query(&text));
+        assert_eq!(result.outcome.exit_code(), 2, "{text}: {result:?}");
+        assert_eq!(result.diagnostics[0].code, "unavailable-axis");
+    }
+    for text in [
+        "DEFINE FUNCTION F = (x : EXPR) => 1 TABLE T = {1} MEASURE T[M] = F(RUNNINGSUM(1)) EVALUATE T",
+        "DEFINE VAR Zz = RUNNINGSUM(1) EVALUATE {1}",
+        "DEFINE FUNCTION F = (x : EXPR) => 1 EVALUATE {F(ROWS)}",
+        "DEFINE FUNCTION F = (x : VAL) => 1 FUNCTION G = (v : ANYREF = ROWS) => F(v) EVALUATE {G(1)}",
+        "DEFINE FUNCTION F = (x : ANYREF = ROWS) => ROWNUMBER(x, ORDERBY(Dispatch[Units], DESC)) FUNCTION G = (y : ANYREF = ROWS) => F(y) EVALUATE ADDCOLUMNS(VALUES(Dispatch[Units]), \"Position\", G(VALUES(Dispatch[Units])))",
+        r#"DEFINE FUNCTION F = (x : VAL) => 1 FUNCTION G = () => ROWNUMBER(ROWS, ORDERBY(1, DESC))
+           FUNCTION H = () => G() COLUMN Panel[Result] = RUNNINGSUM([Fee]) + H() + F(ROWS)
+           TABLE Panel = ROW("Port", 2, "Fee", 4)
+           WITH VISUAL SHAPE AXIS ROWS GROUP [Port] ORDER BY [Port] ASC DENSIFY "Padded"
+           EVALUATE Panel"#,
+    ] {
+        let result = check(&load, Input::Query(text));
+        assert!(result.diagnostics.is_empty(), "{text}: {result:?}");
+    }
+}
+
+#[test]
 fn explicit_val_arguments_keep_their_callers_axis_scope() {
     let load = load_tmdl([(
         "functions.tmdl",
@@ -162,16 +261,26 @@ fn visual_axes_belong_to_the_calculation_not_the_entire_query() {
 #[test]
 fn model_functions_can_define_visual_calls_but_plain_queries_cannot_use_their_axes() {
     let text = "function 'Local.Pos' = () => ROWNUMBER(ROWS, ORDERBY(1, DESC))\n\
+                function 'Local.Wrap' = () => IF(FALSE(), Local.Pos(), 1)\n\
+                function 'Local.Ignore' = (x : SCALAR EXPR) => 1\n\
+                function 'Local.Lazy' = () => Local.Ignore(Local.Pos())\n\
+                function 'Local.Eager' = (x : VAL) => 1\n\
                 function 'Local.Default' = (a : ANYREF = ROWS) => ROWNUMBER(a, ORDERBY(1, DESC))\n\
                 function 'Local.Unused' = (a : ANYREF = ROWS) => 1\n";
     let load = load_tmdl([("functions.tmdl", text), ("Dispatch.tmdl", DISPATCH)]);
     assert!(check(&load, Input::Model).diagnostics.is_empty());
-    for call in ["Local.Pos()", "Local.Default()", "Local.Default(COLUMNS)"] {
+    for call in [
+        "Local.Pos()",
+        "Local.Wrap()",
+        "Local.Eager(ROWS)",
+        "Local.Default()",
+        "Local.Default(COLUMNS)",
+    ] {
         let result = check(&load, Input::Expression(call));
         assert_eq!(result.outcome.exit_code(), 2, "{call}: {result:?}");
         assert_eq!(result.diagnostics[0].code, "unavailable-axis");
     }
-    for call in ["Local.Default(Dispatch)", "Local.Unused()"] {
+    for call in ["Local.Default(Dispatch)", "Local.Unused()", "Local.Lazy()"] {
         let result = check(&load, Input::Expression(call));
         assert!(result.diagnostics.is_empty(), "{call}: {result:?}");
     }
