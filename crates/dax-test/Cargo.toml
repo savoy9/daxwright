@@ -1,18 +1,25 @@
 [package]
-name = "dax-test"
+name = "daxwright-test"
 version.workspace = true
 description = "Compare DAX across bounded filter contexts"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+publish.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+include = ["/src/**/*.rs", "/LICENSE", "/LICENSE-dax-sql", "/src/suite/duckdb/worker.mjs"]
+
+[lib]
+name = "dax_test"
 
 [dependencies]
-dax-contract = { path = "../dax-contract" }
+dax-contract.workspace = true
 daxparse-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.6.2" }
-dax-live = { path = "../dax-live" }
-dax-model = { path = "../dax-model" }
-dax-semantics = { path = "../dax-semantics" }
+dax-live.workspace = true
+dax-model.workspace = true
+dax-semantics.workspace = true
 chrono = { version = "0.4", default-features = false }
 command-group = "5.0.1"
 regex = "1"

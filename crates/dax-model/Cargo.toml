@@ -1,17 +1,24 @@
 [package]
-name = "dax-model"
+name = "daxwright-model"
 version.workspace = true
 description = "Typed Power BI model and TMDL and BIM loaders"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+publish.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+include = ["/src/**/*.rs", "/LICENSE"]
+
+[lib]
+name = "dax_model"
 
 [lints]
 workspace = true
 
 [dependencies]
-dax-tmdl = { path = "../dax-tmdl" }
+dax-tmdl.workspace = true
 serde = { version = "1", default-features = false, features = ["alloc"] }
 serde_json = { version = "1", default-features = false, features = ["alloc", "raw_value"] }
 

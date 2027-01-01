@@ -36,7 +36,7 @@ fn published_schema_matches_types() {
     assert_eq!(
         fs::read_to_string(path).unwrap().replace("\r\n", "\n"),
         generated,
-        "review contract changes and regenerate with UPDATE_SCHEMA=1 cargo test -p dax-contract --test schema"
+        "review contract changes and regenerate with UPDATE_SCHEMA=1 cargo test -p daxwright-contract --test schema"
     );
 }
 

@@ -1,11 +1,18 @@
 [package]
-name = "dax-tmdl"
+name = "daxwright-tmdl"
 version.workspace = true
 description = "Lossless TMDL syntax with exact source positions and error recovery"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+publish.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+include = ["/src/**/*.rs", "/LICENSE", "/THIRD-PARTY-NOTICES.md"]
+
+[lib]
+name = "dax_tmdl"
 
 [lints]
 workspace = true

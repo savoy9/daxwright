@@ -1,11 +1,15 @@
 [package]
-name = "dax-cli"
+name = "daxwright"
 version.workspace = true
 description = "DAX checks against TMDL folders and live models"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+publish.workspace = true
+keywords.workspace = true
+categories = ["command-line-utilities", "development-tools"]
+readme = "README.md"
+include = ["/src/**/*.rs", "/LICENSE", "/NOTICE"]
 
 [features]
 live-tests = ["dax-live/live-tests"]
@@ -18,18 +22,18 @@ path = "src/main.rs"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 command-group = "5.0.1"
 ctrlc = "3.4"
-dax-debug = { path = "../dax-debug" }
-dax-test = { path = "../dax-test" }
-dax-contract = { path = "../dax-contract" }
+dax-debug.workspace = true
+dax-test.workspace = true
+dax-contract.workspace = true
 daxparse-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.6.2" }
 daxparse-format = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.6.2" }
 dax-interact-core = { git = "https://github.com/savoy9/dax-interact", rev = "bf51c4589d046e4b22a952eab0ec92b4cee17ef8" }
-dax-lint = { path = "../dax-lint" }
-dax-live = { path = "../dax-live" }
-dax-model = { path = "../dax-model" }
-dax-profile = { path = "../dax-profile" }
-dax-semantics = { path = "../dax-semantics" }
-dax-tmdl = { path = "../dax-tmdl" }
+dax-lint.workspace = true
+dax-live.workspace = true
+dax-model.workspace = true
+dax-profile.workspace = true
+dax-semantics.workspace = true
+dax-tmdl.workspace = true
 lsp-server = "0.10"
 percent-encoding = "2"
 schemars = "1"

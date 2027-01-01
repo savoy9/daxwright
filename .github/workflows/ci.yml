@@ -71,6 +71,10 @@ jobs:
       # live-tests is compile-only. The corpus run below includes ignored tests.
       - name: Compile all features including live tests
         run: mbx check --workspace --all-targets --all-features --locked
+      - name: Check Cargo package contents and build the two independent archives
+        run: |
+          python3 tools/check-packages.py mbx
+          cargo package --locked -p daxwright-contract -p daxwright-tmdl
       - name: Check generated DAX signatures
         run: |
           python3 tools/function-catalog/generate.py
@@ -84,8 +88,8 @@ jobs:
           node-version: '22'
       - name: Local DuckDB fixtures (no Power BI account or helper)
         run: |
-          mbx build --locked --release -p dax-cli
+          mbx build --locked --release -p daxwright
           python3 -B crates/dax-test/tests/duckdb.py target/release/daxwright --cold
           python3 -B crates/dax-test/tests/mcp_duckdb.py target/release/daxwright
       - name: Build portable crates for WASM
-        run: mbx build --locked -p dax-tmdl -p dax-model -p dax-semantics --target wasm32-unknown-unknown
+        run: mbx build --locked -p daxwright-tmdl -p daxwright-model -p daxwright-semantics --target wasm32-unknown-unknown

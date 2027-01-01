@@ -64,18 +64,18 @@ Two assumptions in the first draft were wrong:
 
 | Crate | Purpose |
 |---|---|
-| `dax-tmdl` | Read TMDL with source positions and recover from errors. The CLI uses those positions to edit DAX without rewriting the rest of the file. |
-| `dax-contract` | Rust types and [JSON Schema](../crates/dax-contract/daxwright.schema.json) shared by the CLI and MCP server. |
-| `dax-model` | Load tables, columns, measures, relationships, calculation groups and functions from TMDL or BIM. Keep optional VPAX statistics with their extraction dates. |
-| [dax-live](../crates/dax-live/) | Read model metadata and run queries over XMLA. |
-| [dax-semantics](../crates/dax-semantics/) | Function catalog, name binding and checks for argument counts, types, row context and measure cycles. |
-| [dax-lint](../crates/dax-lint/) | Offline conventions, relationship rules and team-defined syntax patterns. |
-| [dax-test](../crates/dax-test/) | Measure tests, fixtures, snapshots and equivalence comparisons. |
-| [dax-debug](../crates/dax-debug/) | Probe generation and refusal rules for `probe`, `explain`, `diverge` and `why_blank`. |
-| [dax-profile](../crates/dax-profile/) | Timings, scans and cache use from trace events. |
-| [dax-cli](commands.md) | The `daxwright` binary and stdio MCP server, including CLI-only formatting and project resolution. |
+| `daxwright-tmdl` | Read TMDL with source positions and recover from errors. The CLI uses those positions to edit DAX without rewriting the rest of the file. |
+| `daxwright-contract` | Rust types and [JSON Schema](../crates/dax-contract/daxwright.schema.json) shared by the CLI and MCP server. |
+| `daxwright-model` | Load tables, columns, measures, relationships, calculation groups and functions from TMDL or BIM. Keep optional VPAX statistics with their extraction dates. |
+| [daxwright-live](../crates/dax-live/) | Read model metadata and run queries over XMLA. |
+| [daxwright-semantics](../crates/dax-semantics/) | Function catalog, name binding and checks for argument counts, types, row context and measure cycles. |
+| [daxwright-lint](../crates/dax-lint/) | Offline conventions, relationship rules and team-defined syntax patterns. |
+| [daxwright-test](../crates/dax-test/) | Measure tests, fixtures, snapshots and equivalence comparisons. |
+| [daxwright-debug](../crates/dax-debug/) | Probe generation and refusal rules for `probe`, `explain`, `diverge` and `why_blank`. |
+| [daxwright-profile](../crates/dax-profile/) | Timings, scans and cache use from trace events. |
+| [daxwright](commands.md) | The `daxwright` binary and stdio MCP server, including CLI-only formatting and project resolution. |
 
-`dax-tmdl`, `dax-model` and `dax-semantics` do no I/O, so `dax-interact` could later use them in WASM.
+`daxwright-tmdl`, `daxwright-model` and `daxwright-semantics` do no I/O, so `dax-interact` could later use them in WASM.
 
 ### How the repos fit together
 
@@ -244,12 +244,12 @@ Five experiments settled the questions in "What the experiments decided". See "S
 
 **Track B, model and binder**
 
-- `dax-tmdl`: port the lexer, syntax tree and expression code. Write error recovery ourselves, because DashCraft drops the whole file on some syntax errors.
-- `dax-model`, loading from TMDL, BIM, VPAX and live metadata.
+- `daxwright-tmdl`: port the lexer, syntax tree and expression code. Write error recovery ourselves, because DashCraft drops the whole file on some syntax errors.
+- `daxwright-model`, loading from TMDL, BIM, VPAX and live metadata.
 - A function catalog covering argument types, whether each function iterates, and how it changes filters
 - Binding of tables, columns, measures, variables, functions and columns created inside a query
 
-**Move on when:** `dax-tmdl` matches Microsoft's library on the 37 public models, every measure in the test models binds with no false errors, and a model loaded from TMDL equals the same model loaded live.
+**Move on when:** `daxwright-tmdl` matches Microsoft's library on the 37 public models, every measure in the test models binds with no false errors, and a model loaded from TMDL equals the same model loaded live.
 
 ### Phase 2: `check`
 

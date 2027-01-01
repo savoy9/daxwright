@@ -1,19 +1,26 @@
 [package]
-name = "dax-profile"
+name = "daxwright-profile"
 version.workspace = true
 description = "Measure DAX queries with bounded engine traces"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+publish.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+include = ["/src/**/*.rs", "/LICENSE"]
+
+[lib]
+name = "dax_profile"
 
 [dependencies]
-dax-contract = { path = "../dax-contract" }
+dax-contract.workspace = true
 daxparse-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.6.2" }
-dax-live = { path = "../dax-live" }
-dax-model = { path = "../dax-model" }
-dax-semantics = { path = "../dax-semantics" }
-dax-test = { path = "../dax-test" }
+dax-live.workspace = true
+dax-model.workspace = true
+dax-semantics.workspace = true
+dax-test.workspace = true
 serde_json = "1"
 xmla-rs = { git = "https://github.com/savoy9/xmla-rs.git", tag = "v0.10.0" }
 

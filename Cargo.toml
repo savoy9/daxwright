@@ -7,6 +7,21 @@ version = "0.4.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/savoy9/daxwright"
+readme = "crates/INTERNAL.md"
+keywords = ["dax", "powerbi", "tmdl"]
+categories = ["development-tools"]
+publish = false
+
+[workspace.dependencies]
+dax-contract = { package = "daxwright-contract", path = "crates/dax-contract", version = "=0.4.0" }
+dax-debug = { package = "daxwright-debug", path = "crates/dax-debug", version = "=0.4.0" }
+dax-lint = { package = "daxwright-lint", path = "crates/dax-lint", version = "=0.4.0" }
+dax-live = { package = "daxwright-live", path = "crates/dax-live", version = "=0.4.0" }
+dax-model = { package = "daxwright-model", path = "crates/dax-model", version = "=0.4.0" }
+dax-profile = { package = "daxwright-profile", path = "crates/dax-profile", version = "=0.4.0" }
+dax-semantics = { package = "daxwright-semantics", path = "crates/dax-semantics", version = "=0.4.0" }
+dax-test = { package = "daxwright-test", path = "crates/dax-test", version = "=0.4.0" }
+dax-tmdl = { package = "daxwright-tmdl", path = "crates/dax-tmdl", version = "=0.4.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

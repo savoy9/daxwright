@@ -1,18 +1,25 @@
 [package]
-name = "dax-lint"
+name = "daxwright-lint"
 version.workspace = true
 description = "Offline DAX and model lint rules"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+publish.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+include = ["/src/**/*.rs", "/LICENSE", "/src/rules.yaml"]
+
+[lib]
+name = "dax_lint"
 
 [dependencies]
 daxparse-analysis = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.6.2", features = ["_bindings"] }
-dax-contract = { path = "../dax-contract" }
+dax-contract.workspace = true
 daxparse-core = { git = "https://github.com/savoy9/DaxParse-RS", tag = "v0.6.2" }
-dax-model = { path = "../dax-model" }
-dax-semantics = { path = "../dax-semantics" }
+dax-model.workspace = true
+dax-semantics.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_yaml_ng = "0.10"
 

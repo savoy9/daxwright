@@ -531,7 +531,7 @@ the exact random name with the marker and service ID. An unknown outcome or
 identity mismatch keeps the record and exits 2. Investigate rather than
 pruning by name. No token or fixture data is in the ledger.
 
-Run `cargo test -p dax-test --lib suite::helper` and
+Run `cargo test -p daxwright-test --lib suite::helper` and
 `dotnet run --project helper/tests -c Release` offline. The Rust tests
 script helper replies and run a local stand-in that stalls during input,
 setup, cleanup or exit. If both the work and cleanup fail, the work error
@@ -857,11 +857,11 @@ only usage and the reason. See [runner limits](../dax-live/README.md#previewing-
 
 ## Reproduce on Desktop
 
-Offline: `cargo test --locked -p dax-test`. For the opt-in CLI test, use
+Offline: `cargo test --locked -p daxwright-test`. For the opt-in CLI test, use
 Windows with Desktop PBIP support. From the repo root:
 
 ```powershell
-cargo build --locked -p dax-cli
+cargo build --locked -p daxwright
 $lab = Join-Path $env:TEMP "equiv-$([guid]::NewGuid())"
 uv run --no-project python crates\dax-test\tests\desktop.py $lab
 ```

@@ -138,7 +138,7 @@ URL, and `EVAL_BINARY` an absolute path to a pinned release build. Use
 `cargo` instead of `git mbx` if the local alias is absent.
 
 ```powershell
-git mbx build --locked --release -p dax-cli
+git mbx build --locked --release -p daxwright
 dotnet build helper -c Release
 dotnet build benchmarks\agent-eval\paired\engine -c Release
 uv run --no-project python benchmarks\agent-eval\round2\scripted.py --record

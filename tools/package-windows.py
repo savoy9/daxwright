@@ -135,7 +135,7 @@ def smoke_test(archive, version):
             )
 
         if run("--version").strip() != f"daxwright {version}":
-            raise RuntimeError("Executable version does not match dax-cli")
+            raise RuntimeError("Executable version does not match daxwright")
         check_skill(Path(folder, SKILL), exe)
         if json.loads(run("check", SAMPLE))["status"] != "ok":
             raise RuntimeError("Offline check failed")
@@ -164,7 +164,7 @@ def smoke_test(archive, version):
 def release_notes(version):
     tag = f"v{version}"
     if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != tag:
-        raise RuntimeError(f"Release tag must match dax-cli: expected {tag}")
+        raise RuntimeError(f"Release tag must match daxwright: expected {tag}")
     notes = Path(f"docs/releases/{tag}.md")
     if not notes.read_text(encoding="utf-8").startswith(f"**Daxwright {tag} is an alpha.**"):
         raise RuntimeError(f"Release notes must start with **Daxwright {tag} is an alpha.**")
@@ -176,7 +176,7 @@ def main():
         "cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", TARGET
     ]))
     packages = metadata["packages"]
-    version = next(p["version"] for p in packages if p["name"] == "dax-cli")
+    version = next(p["version"] for p in packages if p["name"] == "daxwright")
     target = Path(metadata["target_directory"])
     dist = target / "dist"
     dist.mkdir(exist_ok=True)

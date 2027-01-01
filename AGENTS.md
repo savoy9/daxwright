@@ -6,7 +6,7 @@ Daxwright is a DAX toolchain for coding agents. Read `docs/roadmap.md` before st
 
 - **Values come from the engine.** Parse, bind and generate queries here; leave evaluation to Power BI.
 - **Syntax belongs in DaxParse-RS**, the XMLA protocol in `xmla-rs`, and interaction rewriting in `dax-interact`. Raise missing features there.
-- **`dax-tmdl`, `dax-model` and `dax-semantics` do no I/O.** Take text in and return data, so `dax-interact` can run them in WASM. CI builds `dax-tmdl` for WASM.
+- **`daxwright-tmdl`, `daxwright-model` and `daxwright-semantics` do no I/O.** Take text in and return data, so `dax-interact` can run them in WASM. CI builds `daxwright-tmdl` for WASM.
 - **Add a crate when its first code lands**, so the workspace holds only working crates.
 
 ## Reusing code and data
@@ -23,7 +23,7 @@ Daxwright is a DAX toolchain for coding agents. Read `docs/roadmap.md` before st
 - A false error on valid input is worse than a missed one, and blocks a release.
 - For local builds, checks and tests (including CI's `mbx` commands), use `git mbx` if `git config --local --get alias.mbx` finds the alias. Otherwise use plain `cargo`.
 - Before committing, run the commands in `.github/workflows/ci.yml`.
-- `dax-tmdl` follows TOM. Before changing a parsing rule or a list in `tests/suite/tom.rs`, read `fixtures/README.md`: it covers the public-model tests and regenerating the TOM facts.
+- `daxwright-tmdl` follows TOM. Before changing a parsing rule or a list in `tests/suite/tom.rs`, read `fixtures/README.md`: it covers the public-model tests and regenerating the TOM facts.
 
 ## Landing work
 

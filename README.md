@@ -140,7 +140,8 @@ cargo install --locked --path crates/dax-cli
 ```
 
 The first build can take several minutes. To install without the examples:
-`cargo install --locked --git https://github.com/savoy9/daxwright --tag v0.4.0 dax-cli`.
+`cargo install --locked --git https://github.com/savoy9/daxwright --tag v0.4.0`.
+The CLI package on `main` is now `daxwright`; it is not yet on crates.io.
 
 Neither install includes the optional .NET helper. For Desktop, hosted
 or kept fixtures, [build the helper from source](crates/dax-test/#local-fixtures)
