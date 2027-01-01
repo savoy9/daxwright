@@ -14,9 +14,10 @@ in PBIP, with any changed `functions.tmdl`.
    `daxwright impact model '[Total]' --queries app --suite suite.json`.
    MCP `impact`: `{"object":"[Total]","queries":["app"],"suites":["suite.json"]}`.
    Read `scope` and gaps. For `truncated`, retry with `full:true` or CLI JSON.
-   In the CLI add `--reports Sales.Report` for each supplied PBIR report and `--stats current.vpax`
-   for dated sizes. Check `reports[].notAnalysed` before claiming no references.
-   Gate storage in CI with `daxwright impact current.vpax --against old.vpax --max-growth-bytes 1048576`;
+   Add `reports` (PBIR folders) and `stats` (one VPAX path) relative to the MCP root,
+   or repeat `--reports` and use `--stats` once in the CLI. Check `reports[].notAnalysed`
+   before claiming no references.
+   CLI-only CI gate: `daxwright impact current.vpax --against old.vpax --max-growth-bytes 1048576`;
    both excess growth and unknown sizes fail.
    Use `--format summary` for review, JSON for full lists.
 2. With `measure-families.json`, rename in the recipe, source and callers

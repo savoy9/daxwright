@@ -1,4 +1,5 @@
 use serde_json::{Value, json};
+use std::fs;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
@@ -79,6 +80,207 @@ fn impact_traces_queries_tests_and_both_model_versions_without_a_live_target() {
     );
     for reply in &replies[2..] {
         assert_eq!(reply["error"]["code"], -32602, "{reply}");
+    }
+}
+
+#[test]
+fn impact_matches_cli_sizes_and_reports_and_bounds_both_samples() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let folder = root.join("One.Report").join("definition");
+    fs::create_dir_all(&folder).unwrap();
+    let stats = root.join("current.vpax");
+    let mut zip = zip::ZipWriter::new(fs::File::create(&stats).unwrap());
+    zip.start_file("DaxModel.json", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(br#"{"ExtractionDate":"2026-01-01","Tables":[{"TableName":"T","Columns":[{"ColumnName":"K","TotalSize":42}]}]}"#).unwrap();
+    zip.finish().unwrap();
+    let mut model = String::from("table T\n\tcolumn K\n\tmeasure M = SUM(T[K])\n");
+    let mut fields = vec!["K".to_owned()];
+    let write = |model: &str, columns: &[String]| {
+        fs::write(root.join("model.tmdl"), model).unwrap();
+        let fields: Vec<_> = columns
+            .iter()
+            .map(|name| {
+                json!({
+                    "Column":{"Expression":{"SourceRef":{"Entity":"T"}},"Property":name}
+                })
+            })
+            .collect();
+        fs::write(
+            folder.join("report.json"),
+            json!({"fields":fields}).to_string(),
+        )
+        .unwrap();
+    };
+    write(&model, &fields);
+    let options = ["--offline", root.to_str().unwrap()];
+    let mut args = json!({"object":"T[K]","stats":"current.vpax","reports":["One.Report"]});
+    let reply = session_with(&options, &[call(1, "impact", args.clone())]);
+    let cli = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+        .args(["impact", options[1], "T[K]", "--stats"])
+        .arg(&stats)
+        .arg("--reports")
+        .arg(root.join("One.Report"))
+        .output()
+        .unwrap();
+    assert!(cli.status.success());
+    let body = &reply[0]["result"]["structuredContent"];
+    assert_eq!(body, &serde_json::from_slice::<Value>(&cli.stdout).unwrap());
+    assert_eq!(body["current"]["sizes"]["objects"][0]["bytes"], 42);
+    assert_eq!(body["reports"][0]["references"][0]["target"]["name"], "K");
+
+    for i in 0..400 {
+        model.push_str(&format!("\tcolumn C{i} = T[K] + {i}\n"));
+        fields.push(format!("C{i}"));
+    }
+    model.push_str("\tmeasure Gap = [Unknown]\n");
+    fields.push("Missing".into());
+    write(&model, &fields);
+    let cases: Vec<_> = (0..3)
+        .map(|i| json!({"id":format!("case{i}"),"input":{"query":"EVALUATE {[M]}"}}))
+        .collect();
+    fs::write(root.join("suite.json"), json!({"cases":cases}).to_string()).unwrap();
+    args["suites"] = json!(["suite.json"]);
+    let short = call(1, "impact", args.clone());
+    args["full"] = json!(true);
+    let replies = session_with(&options, &[short, call(2, "impact", args)]);
+    for (reply, limit) in replies.iter().zip([8192, 65536]) {
+        let body = &reply["result"]["structuredContent"];
+        let text = reply["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(text.len() <= limit);
+        assert_eq!(body["truncated"], true);
+        assert_eq!(body["status"], "degraded");
+        assert_eq!(body["totals"]["/reports/0/references"], 401);
+        assert_eq!(body["totals"]["/current/sizes/objects"], 402);
+        assert_eq!(
+            body["current"]["suggestedTests"].as_array().unwrap().len(),
+            3
+        );
+        assert_eq!(body["current"]["notAnalysed"][0]["object"]["name"], "Gap");
+        assert!(
+            body["reports"][0]["notAnalysed"][0]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("Missing")
+        );
+    }
+}
+
+#[test]
+fn impact_preserves_report_gaps_when_sampling_many_folders() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("model.tmdl"), "table T\n\tmeasure M = 1\n").unwrap();
+    let mut reports = Vec::new();
+    for i in 0..100 {
+        let name = format!("R{i}.Report");
+        let folder = root.join(&name).join("definition");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(
+            folder.join("report.json"),
+            r#"{"Measure":{"Expression":{"SourceRef":{"Entity":"T"}},"Property":"M"}}"#,
+        )
+        .unwrap();
+        reports.push(name);
+    }
+    reports.push("Z.Missing".into());
+    let reply = session_with(
+        &[root.to_str().unwrap()],
+        &[call(1, "impact", json!({"object":"[M]","reports":reports}))],
+    );
+    let body = &reply[0]["result"]["structuredContent"];
+    assert_eq!(body["totals"]["/reports"], 101);
+    assert_eq!(body["status"], "degraded");
+    assert!(
+        body["reports"][0]["path"]
+            .as_str()
+            .unwrap()
+            .ends_with("Z.Missing")
+    );
+    assert!(
+        !body["reports"][0]["notAnalysed"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn impact_requires_root_relative_report_and_stats_paths_and_leaves_growth_to_cli() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let replies = session_with(
+        &["tests/impact/model", "--root", root.to_str().unwrap()],
+        &[
+            call(
+                1,
+                "impact",
+                json!({"object":"[Total]","stats":"../outside.vpax"}),
+            ),
+            call(
+                2,
+                "impact",
+                json!({"object":"[Total]","stats":root.join("a.vpax")}),
+            ),
+            call(
+                3,
+                "impact",
+                json!({"object":"[Total]","reports":["../outside"]}),
+            ),
+            call(4, "impact", json!({"object":"[Total]","reports":[root]})),
+            call(5, "impact", json!({"against":"older","maxGrowthBytes":1})),
+        ],
+    );
+    for reply in replies {
+        assert_eq!(reply["error"]["code"], -32602, "{reply}");
+    }
+}
+
+#[cfg(any(unix, windows))]
+#[test]
+fn impact_does_not_follow_a_link_to_a_report_definition() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("app");
+    let outside = dir.path().join("outside");
+    fs::create_dir(&root).unwrap();
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("report.json"), "{}").unwrap();
+    let link = root.join("definition");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&outside, &link).unwrap();
+    #[cfg(windows)]
+    assert!(
+        Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(&link)
+            .arg(&outside)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let replies = session_with(
+        &["tests/impact/model", "--root", root.to_str().unwrap()],
+        &[
+            call(1, "impact", json!({"object":"[Total]","reports":["."]})),
+            call(
+                2,
+                "impact",
+                json!({"object":"[Total]","reports":["definition"]}),
+            ),
+            call(
+                3,
+                "impact",
+                json!({"object":"[Total]","stats":"definition/a.vpax"}),
+            ),
+        ],
+    );
+    let body = &replies[0]["result"]["structuredContent"];
+    assert_eq!(body["status"], "degraded");
+    assert_eq!(body["reports"][0]["files"], 0);
+    for reply in &replies[1..] {
+        assert_eq!(reply["error"]["code"], -32602);
     }
 }
 

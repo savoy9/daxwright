@@ -23,7 +23,7 @@ saving tests with compact calendars.
 |---|---|---|
 | [`lookup`](docs/commands.md#find-definitions) | Find table, column and measure definitions in TMDL, `.bim` or `.vpax`. | Both |
 | [`lsp`](docs/commands.md#use-the-language-server-in-an-editor) | Get offline diagnostics, definitions, references and hover in an editor. | Stdio |
-| [`impact`](docs/commands.md#trace-change-impact) | Find callers and tests to rerun, or compare models and `.dax` output names across folders or Git revisions offline. | Both. PBIR search, VPAX size options and growth limits are CLI only. |
+| [`impact`](docs/commands.md#trace-change-impact) | Find callers, tests, PBIR report fields and VPAX sizes, or compare models and `.dax` output names across folders or Git revisions offline. | Both. Growth limits are CLI only. |
 | [`rename`](docs/commands.md#rename-an-object) | Preview or apply a checked rename across TMDL and supplied `.dax` folders offline. | CLI only |
 | [`library`](docs/commands.md#share-private-functions) | Install or update shared DAX functions from a folder, Git or [DAX Lib](docs/commands.md#install-from-dax-lib), and compare versions and local edits across models. | CLI only |
 | [`generate`](docs/commands.md#stage-measure-families-as-tmdl) | Stage measure families as TMDL in a separate folder or check for drift. | CLI only |

@@ -7,6 +7,106 @@ const SUITE: &str = "tests/impact/suite.json";
 const PARTIAL: &str = "tests/impact/partial.json";
 
 #[test]
+fn pbir_generated_fields_require_the_corresponding_kpi_expression() {
+    let root = tempfile::tempdir().unwrap();
+    let report = root.path().join("definition");
+    fs::create_dir(&report).unwrap();
+    let model = "table T\n\tmeasure Score = 1\n\t\tkpi\n\t\t\tstatusExpression = 1\n\t\t\ttrendExpression = -1\n";
+    fs::write(root.path().join("model.tmdl"), model).unwrap();
+    let args = [
+        root.path().to_str().unwrap(),
+        "[Score]",
+        "--reports",
+        report.to_str().unwrap(),
+    ];
+    let field = |name| {
+        fs::write(
+            report.join("report.json"),
+            serde_json::json!({
+                "Measure":{"Expression":{"SourceRef":{"Entity":"T"}},"Property":name}
+            })
+            .to_string(),
+        )
+        .unwrap();
+    };
+    for name in ["_Score STATUS", "_Score Trend"] {
+        field(name);
+        assert_eq!(run(&args, 0).reports[0].references[0].target.name, "Score");
+    }
+    field("_Score Goal");
+    let result = run(&args, 1);
+    let search = &result.reports[0];
+    assert!(search.references.is_empty() && !search.not_analysed.is_empty());
+    fs::write(
+        root.path().join("model.tmdl"),
+        format!("{model}\tmeasure '_Score Trend' = 0\n"),
+    )
+    .unwrap();
+    field("_Score Trend");
+    assert!(run(&args, 0).reports[0].references.is_empty());
+}
+
+#[test]
+fn pbir_reports_absent_declared_pages_by_internal_name() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("definition");
+    let pages = folder.join("pages");
+    fs::create_dir_all(pages.join("folder")).unwrap();
+    fs::write(folder.join("report.json"), "{}").unwrap();
+    fs::write(
+        pages.join("folder").join("page.json"),
+        r#"{"name":"present","displayName":"missing"}"#,
+    )
+    .unwrap();
+    fs::write(
+        pages.join("pages.json"),
+        r#"{"pageOrder":["present","missing"],"activePageName":"other"}"#,
+    )
+    .unwrap();
+    let result = run(
+        &[MODEL, "[Total]", "--reports", folder.to_str().unwrap()],
+        1,
+    );
+    let gaps = &result.reports[0].not_analysed;
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    for name in ["missing", "other"] {
+        assert!(
+            gaps.iter()
+                .any(|g| g.path.ends_with("pages.json") && g.reason.contains(name))
+        );
+    }
+}
+
+#[test]
+fn pbir_column_depends_on_its_hidden_sort_key() {
+    let root = tempfile::tempdir().unwrap();
+    let report = root.path().join("definition");
+    fs::create_dir(&report).unwrap();
+    fs::write(root.path().join("model.tmdl"), "table T\n\tcolumn Label\n\t\tsortByColumn: Rank\n\tcolumn Rank\n\t\tisHidden\n\thierarchy H\n\t\tlevel L\n\t\t\tcolumn: Label\n").unwrap();
+    fs::write(report.join("report.json"), r#"{"fields":[
+        {"Column":{"Expression":{"SourceRef":{"Entity":"T"}},"Property":"Label"}},
+        {"HierarchyLevel":{"Expression":{"Hierarchy":{"Expression":{"SourceRef":{"Entity":"T"}},"Hierarchy":"H"}},"Level":"L"}}
+    ]}"#).unwrap();
+    let result = run(
+        &[
+            root.path().to_str().unwrap(),
+            "T[Rank]",
+            "--reports",
+            report.to_str().unwrap(),
+        ],
+        0,
+    );
+    let hits = &result.reports[0].references;
+    assert_eq!(hits.len(), 2, "{hits:?}");
+    for name in ["Label", "H"] {
+        assert!(
+            hits.iter()
+                .any(|h| h.target.name == name && h.affected_by == result.selected)
+        );
+    }
+}
+
+#[test]
 fn pbir_traces_hierarchy_levels_table_fields_and_calculation_items() {
     let root = tempfile::tempdir().unwrap();
     let old = root.path().join("old");

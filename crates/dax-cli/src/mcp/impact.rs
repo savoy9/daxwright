@@ -20,6 +20,8 @@ pub(super) struct Impact {
     queries: Vec<String>,
     against_queries: Vec<String>,
     suites: Vec<String>,
+    stats: Option<String>,
+    reports: Vec<String>,
     full: bool,
 }
 
@@ -30,7 +32,7 @@ pub(super) fn call(
     cancel: &Cancellation,
 ) -> Result<(McpResult, bool), String> {
     let input: Impact = serde_json::from_value(params.get("arguments").cloned().unwrap_or_else(|| json!({})))
-        .map_err(|_| "Supply object, against or git; queries, againstQueries and suites take arrays of paths.")?;
+        .map_err(|_| "Supply object, against or git; stats takes a .vpax path; queries, againstQueries, suites and reports take arrays of paths.")?;
     let folder = folder.ok_or("Start mcp with a model for impact.")?;
     let path = |name: &str| {
         files::resolve(root.ok_or(files::ROOT)?, name)?
@@ -88,6 +90,12 @@ pub(super) fn call(
             return Err("Expected a .json suite.".into());
         }
         args.extend(["--suite".into(), path(suite)?]);
+    }
+    if let Some(stats) = &input.stats {
+        args.extend(["--stats".into(), path(stats)?]);
+    }
+    for report in &input.reports {
+        args.extend(["--reports".into(), path(report)?]);
     }
     let result = analyse(&args, root, input.full, cancel)
         .unwrap_or_else(|e| command((refused(format!("Impact worker: {e}")), true)).0);
@@ -186,7 +194,20 @@ pub(crate) fn worker() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-// Keep tests and gaps until other lists are down to one example.
+// Drop whole reports only from the end so retained JSON pointers stay valid.
+fn truncate_reports(report: &mut ImpactReport, keep: usize) {
+    report
+        .totals
+        .entry("/reports".into())
+        .or_insert(report.reports.len());
+    for i in keep..report.reports.len() {
+        report.totals.remove(&format!("/reports/{i}/references"));
+        report.totals.remove(&format!("/reports/{i}/notAnalysed"));
+    }
+    report.reports.truncate(keep);
+}
+
+// Keep tests and gaps ahead of size and report samples.
 pub(super) fn reduce(report: &mut ImpactReport) -> bool {
     fn trim<T>(
         items: &mut Vec<T>,
@@ -210,19 +231,97 @@ pub(super) fn reduce(report: &mut ImpactReport) -> bool {
             },
         )
     };
+    if !report.truncated {
+        report
+            .reports
+            .sort_by_key(|r| (r.not_analysed.is_empty(), r.references.is_empty()));
+    }
+    report.truncated = true;
     let [callers, tests, gaps] = sides(report);
+    let with_gaps = report
+        .reports
+        .partition_point(|r| !r.not_analysed.is_empty());
+    let matches = report
+        .reports
+        .iter()
+        .map(|r| r.references.len())
+        .max()
+        .unwrap_or(0);
     let ordinary = callers
+        .max(matches)
         .max(report.changes.len())
         .max(report.query_outputs.len());
+    if report.reports.len() > with_gaps && report.reports.len() > ordinary.max(1) {
+        truncate_reports(report, with_gaps.max(report.reports.len().div_ceil(2)));
+        return true;
+    }
+    if ordinary <= 1 {
+        let mut removed = false;
+        for (i, r) in report.reports.iter_mut().enumerate() {
+            if !r.references.is_empty() {
+                report
+                    .totals
+                    .entry(format!("/reports/{i}/references"))
+                    .or_insert(r.references.len());
+                r.references.clear();
+                removed = true;
+            }
+        }
+        for (name, side) in std::iter::once(("current", &mut report.current))
+            .chain(report.before.as_mut().map(|s| ("before", s)))
+        {
+            if let Some(sizes) = side.sizes.take() {
+                report
+                    .totals
+                    .entry(format!("/{name}/sizes/objects"))
+                    .or_insert(sizes.objects.len());
+                removed = true;
+            }
+        }
+        if removed {
+            return true;
+        }
+        if with_gaps < report.reports.len() {
+            truncate_reports(report, with_gaps);
+            return true;
+        }
+    }
+    let report_gaps = report
+        .reports
+        .iter()
+        .map(|r| r.not_analysed.len())
+        .max()
+        .unwrap_or(0);
     let longest = if ordinary > 1 {
         ordinary
     } else {
-        tests.max(gaps).max(report.diagnostics.len())
+        tests
+            .max(gaps)
+            .max(report.diagnostics.len())
+            .max(report_gaps)
+            .max(with_gaps)
     };
-    report.truncated = true;
     let totals = &mut report.totals;
     if longest > 1 {
-        if report.changes.len() == longest {
+        if matches == longest || (ordinary <= 1 && report_gaps == longest) {
+            for (i, r) in report.reports.iter_mut().enumerate() {
+                if r.references.len() == longest {
+                    trim(
+                        &mut r.references,
+                        format!("/reports/{i}/references"),
+                        totals,
+                    );
+                } else if ordinary <= 1 && r.not_analysed.len() == longest {
+                    trim(
+                        &mut r.not_analysed,
+                        format!("/reports/{i}/notAnalysed"),
+                        totals,
+                    );
+                }
+            }
+        } else if ordinary <= 1 && with_gaps == longest {
+            truncate_reports(report, with_gaps.div_ceil(2));
+        } else if report.changes.len() == longest {
             trim(&mut report.changes, "/changes".into(), totals);
         } else if report.query_outputs.len() == longest {
             trim(&mut report.query_outputs, "/queryOutputs".into(), totals);

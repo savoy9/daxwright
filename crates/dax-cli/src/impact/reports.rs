@@ -52,8 +52,13 @@ fn index_fields(
     }
     for t in &model.tables {
         let table_causes = causes.get(t.name.as_str());
-        let mut add = |o: &Object, level: Option<&str>, column: Option<&str>| {
-            let hits = fields.entry(key(o, level)).or_default();
+        let sort_keys: BTreeMap<_, _> = t
+            .columns
+            .iter()
+            .filter_map(|c| Some((c.name.as_str(), c.sort_by_column.as_deref()?)))
+            .collect();
+        let mut add = |field: Field, o: &Object, column: Option<&str>| {
+            let hits = fields.entry(field).or_default();
             if affected.contains(o) {
                 hits.insert((o.clone(), None));
             }
@@ -62,25 +67,45 @@ fn index_fields(
                     hits.insert((o.clone(), Some(cause.clone())));
                 }
             }
-            if let Some(name) = column {
+            let sort = column.and_then(|name| sort_keys.get(name).copied());
+            for name in column.into_iter().chain(sort) {
                 let source = member("column", &t.name, name);
-                if affected.contains(&source) {
+                if source != *o && affected.contains(&source) {
                     hits.insert((o.clone(), Some(source)));
                 }
             }
         };
         for c in &t.columns {
-            add(&member("column", &t.name, &c.name), None, None);
+            let column = member("column", &t.name, &c.name);
+            add(key(&column, None), &column, Some(&c.name));
         }
+        let declared: BTreeSet<_> = t.measures.iter().map(|m| m.name.to_lowercase()).collect();
         for m in &t.measures {
-            add(&member("measure", &t.name, &m.name), None, None);
+            let measure = member("measure", &t.name, &m.name);
+            add(key(&measure, None), &measure, None);
+            for (suffix, expression) in [
+                ("Goal", &m.kpi_target),
+                ("Status", &m.kpi_status),
+                ("Trend", &m.kpi_trend),
+            ] {
+                if expression.is_some() {
+                    let alias = format!("_{} {suffix}", m.name);
+                    if !declared.contains(&alias.to_lowercase()) {
+                        add(
+                            key(&member("measure", &t.name, &alias), None),
+                            &measure,
+                            None,
+                        );
+                    }
+                }
+            }
         }
         for h in &t.hierarchies {
             let hierarchy = member("hierarchy", &t.name, &h.name);
             for level in &h.levels {
                 if let Some(source) = &level.column {
-                    add(&hierarchy, Some(&level.name), Some(source));
-                    add(&hierarchy, None, Some(source));
+                    add(key(&hierarchy, Some(&level.name)), &hierarchy, Some(source));
+                    add(key(&hierarchy, None), &hierarchy, Some(source));
                 }
             }
         }
@@ -157,11 +182,10 @@ fn read(
         path.join("definition")
     };
     for dir in [path, &folder] {
-        if !dir
+        let metadata = dir
             .symlink_metadata()
-            .map_err(|e| format!("Expected a PBIR definition folder: {e}"))?
-            .is_dir()
-        {
+            .map_err(|e| format!("Expected a PBIR definition folder: {e}"))?;
+        if !metadata.is_dir() || crate::is_link(&metadata) {
             return Err("Expected a regular PBIR definition folder.".into());
         }
     }
@@ -180,6 +204,9 @@ fn read(
         );
     }
     let mut pages = BTreeMap::new();
+    let mut declared_pages = BTreeSet::new();
+    let mut defined_pages = BTreeSet::new();
+    let metadata = folder.join("pages").join("pages.json");
     // Read extensions first, then page names before the visuals beneath them.
     files.sort_by_key(|p| {
         (
@@ -207,6 +234,22 @@ fn read(
         };
         report.files += 1;
         let relative = file.strip_prefix(&folder).unwrap();
+        if file == metadata {
+            if let Some(order) = value.get("pageOrder") {
+                match Vec::<String>::deserialize(order) {
+                    Ok(names) => declared_pages.extend(names),
+                    Err(e) => gap(report, &file, format!("Invalid pageOrder: {e}")),
+                }
+            }
+            if let Some(active) = value.get("activePageName") {
+                if let Some(name) = active.as_str() {
+                    declared_pages.insert(name.to_owned());
+                } else {
+                    gap(report, &file, "Invalid activePageName.");
+                }
+            }
+            continue;
+        }
         if relative == Path::new("reportExtensions.json") {
             match serde_json::from_value(value) {
                 Ok(ext) => extensions(ext, &file, report, &mut fields, models, roots),
@@ -220,7 +263,14 @@ fn read(
             .and_then(|p| p.parent()?.iter().next());
         if let Some(id) = page
             && relative.ends_with("page.json")
+            && relative.components().count() == 3
         {
+            match value["name"].as_str() {
+                Some(name) if !name.is_empty() => {
+                    defined_pages.insert(name.to_owned());
+                }
+                _ => gap(report, &file, "Missing PBIR page name."),
+            }
             pages.insert(
                 id.to_owned(),
                 value["displayName"]
@@ -281,6 +331,13 @@ fn read(
                 });
             }
         }
+    }
+    for name in declared_pages.difference(&defined_pages) {
+        gap(
+            report,
+            &metadata,
+            format!("Missing page.json for declared page {name:?}."),
+        );
     }
     Ok(())
 }
