@@ -4,6 +4,10 @@ use dax_core::{ParseOptions, parse};
 use dax_model::{DataType, Expression, Load, PartitionKind, Source};
 
 pub(crate) fn member(text: &str) -> Option<(Option<String>, String)> {
+    member_spelling(text).map(|(home, name)| (home.map(|q| q.to_lowercase()), name.to_lowercase()))
+}
+
+pub(crate) fn member_spelling(text: &str) -> Option<(Option<String>, String)> {
     let text = text.trim();
     if !text.ends_with(']') {
         return None;
@@ -12,7 +16,7 @@ pub(crate) fn member(text: &str) -> Option<(Option<String>, String)> {
     let r = tree.references(text).next()?;
     let span = tree.trimmed_span(r.node);
     (tree.diagnostics.is_empty() && span.start == 0 && span.end() as usize == text.len())
-        .then(|| (r.qualifier.map(|q| q.to_lowercase()), r.name.to_lowercase()))
+        .then(|| (r.qualifier.map(|q| q.into_owned()), r.name.into_owned()))
 }
 
 /// Page through matching definitions in model order. Never traverse or

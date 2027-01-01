@@ -73,6 +73,7 @@ struct Run<'a> {
     activated: HashSet<usize>,
     stats: stats::Stats,
     incomplete: bool,
+    external_references: usize,
     unknown_activation: bool,
 }
 
@@ -89,6 +90,7 @@ impl Rules {
             activated: HashSet::new(),
             stats: stats::Stats::new(self, &load.model),
             incomplete: false,
+            external_references: 0,
             unknown_activation: false,
         }
     }
@@ -176,15 +178,24 @@ impl Run<'_> {
     fn lint_body(&mut self, body: &Body<'_>) {
         let first = self.diagnostics.len();
         self.body(body);
+        let external = &body.bindings.external;
+        self.external_references += external.len();
+        self.diagnostics.extend(
+            external
+                .iter()
+                .map(|r| r.diagnostic(body.text, body.span(r.span))),
+        );
         // Some rules only report a finding after verifying the suggestion.
         // Protect the source without suppressing those diagnostics.
-        if body.bindings.syntax.trivia.iter().any(|t| {
-            t.kind.is_comment_trivia()
-                && t.span
-                    .text(body.text)
-                    .to_ascii_lowercase()
-                    .contains("lint-ignore")
-        }) {
+        if !external.is_empty()
+            || body.bindings.syntax.trivia.iter().any(|t| {
+                t.kind.is_comment_trivia()
+                    && t.span
+                        .text(body.text)
+                        .to_ascii_lowercase()
+                        .contains("lint-ignore")
+            })
+        {
             for d in &mut self.diagnostics[first..] {
                 d.fix = None;
             }
@@ -224,9 +235,16 @@ impl Run<'_> {
         }
         diagnostics.extend(self.diagnostics);
         let errors = diagnostics.iter().any(|d| d.severity == Severity::Error);
+        let external = (self.external_references > 0).then(|| {
+            format!(
+                "References to deploy-time names: {}. Definitions not checked.",
+                self.external_references
+            )
+        });
         let reason = [
             errors.then_some("Lint found errors."),
             self.model.partial_reason(),
+            external.as_deref(),
             self.incomplete.then_some("Some DAX could not be parsed or fingerprinted. Run check for validity diagnostics."),
         ].into_iter().flatten().collect::<Vec<_>>().join(" ");
         let outcome = if load.has_errors() {
@@ -260,6 +278,9 @@ impl Run<'_> {
     fn suppress(&mut self, scope: Scope<'_>) {
         let mut matched = HashSet::new();
         self.diagnostics.retain(|d| {
+            if d.code == "external-reference" {
+                return true;
+            }
             let (name, rule) = self.config.rules.get_key_value(&d.code).unwrap();
             let mut keep = true;
             for (i, entry) in rule.ignore.iter().enumerate() {
@@ -270,7 +291,7 @@ impl Run<'_> {
             }
             keep
         });
-        if self.incomplete {
+        if self.incomplete || self.external_references > 0 {
             return;
         }
         for (name, rule) in &self.config.rules {

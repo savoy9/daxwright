@@ -355,11 +355,19 @@ pub(crate) fn run(
             .chain(before.iter().map(|l| &l.model).zip(&earlier));
         reports::search(report_paths, &roots, selected.as_ref(), versions)
     };
+    let external = selected
+        .as_ref()
+        .is_some_and(|o| matches!(o.kind.as_str(), "externalTable" | "externalMeasure"));
     let outcome = if incomplete {
         Outcome::Refused {
             engine: None,
             reason: "Incomplete TMDL. The models and queries were not analysed.".into(),
         }
+    } else if external
+        || now.external_references > 0
+        || earlier.as_ref().is_some_and(|a| a.external_references > 0)
+    {
+        Outcome::Degraded { engine: None, reason: "Deploy-time names have no definitions. References are partial; missing results do not establish no impact.".into() }
     } else if has_gaps(&now, earlier.as_ref(), &query_outputs, &reports) {
         Outcome::Degraded { engine: None, reason: "Some expressions, tests, reports or output columns were not analysed completely. Missing results do not establish no impact.".into() }
     } else if let Some(check) = &growth_check

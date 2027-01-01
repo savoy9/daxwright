@@ -27,6 +27,7 @@ impl Loader {
             vpax: None,
             files: core::mem::take(&mut self.files),
             has_measure_families: false,
+            external: Default::default(),
             name: root.name.clone(),
             source: root.source.clone(),
             culture: root.string("culture"),

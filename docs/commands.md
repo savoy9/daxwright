@@ -89,6 +89,8 @@ With no flag, check the model's DAX bodies and measure dependencies. `--expressi
 
 If the folder contains [measure families](#generate-measure-families-in-memory),
 loading includes expanding and checking their definitions, even for a single query.
+For objects whose definitions are unavailable until deployment, see
+[deploy-time names](#declare-deploy-time-names).
 
 **Query definitions.** `check` reports duplicate names at the declaration,
 even if the query never uses it. `DEFINE TABLE` can't reuse a model table,
@@ -175,7 +177,8 @@ By default stdout is one compact [CommandResult](../crates/dax-contract/daxwrigh
 `coverage` counts DAX bodies by kind, for example
 `{"checked":{"columns":2,"functions":1,"measures":4,"roles":1},"skipped":{}}`.
 Each query file counts once; each role filter counts separately. A body
-with semantic errors still counts as checked. A syntax diagnostic or an
+with semantic errors still counts as checked unless it relies on deploy-time
+names (`partial`). A syntax diagnostic or an
 incomplete model load puts the affected bodies under `skipped` instead.
 Absent kinds count as zero. Counts cover the supplied input, not hidden
 definitions or every name inside it.
@@ -185,6 +188,40 @@ definitions or every name inside it.
 - `refused` (2): errors or an input problem. Read `reason` and `diagnostics`. A load error stops checking because declarations could be missing.
 
 Branch on `code`, not message text. Spans are zero-based, half-open UTF-8 byte ranges in the original file (including BOM and CRLF) or supplied DAX. See [coverage and missed errors](../crates/dax-semantics/README.md#checking).
+
+### Declare deploy-time names
+
+If you know how a measure is calculated, use a [measure family](#generate-measure-families-in-memory)
+instead. It gives `check` a real expression and `impact` a dependency path.
+For names only a deployment script can supply, commit `daxwright.external.json`
+beside `definition/` (inside any other TMDL folder). This is source, not a
+deployment part. Neither single-file models nor live targets read it.
+
+```json
+{"tables":["Stage *"],"measures":["* PM","Closing Balance"]}
+```
+
+Use bare names without DAX quotes or brackets. Each optional array matches
+whole names ignoring case. `*` matches zero or more characters; include at
+least one literal non-space character. Unknown fields and invalid patterns
+are errors. Keep patterns narrow: `* PM` also accepts a misspelled base.
+
+`[Net PM] + SUM('Stage A'[Cost])` relies on two names. `check` returns
+`degraded` (1), `coverage.externalReferences: 2`, and an `external-reference`
+diagnostic at each use. The body counts under `coverage.partial`, not
+`checked`. The table declaration doesn't verify `Cost`, and the measure
+declaration doesn't verify its home table, type or expression. Other errors
+still fail the check (2), including `[Net MP]` or an undeclared table.
+Real definitions and query-local names win. An exact declaration for a
+defined object warns (`stale-external`); a wildcard can still cover other
+names. Neither downgrades a result on its own.
+
+In CI run `daxwright check $model --strict` (MCP `strict: true`) on the
+generated model. This skips the file entirely and also rejects unknown
+functions. `lint` reports the uses and withholds fixes in affected bodies.
+`rename` refuses a folder with the file: it can't update the generator or
+check for collisions. Execution, including `equiv --edits`, needs actual
+definitions, not a list of names.
 
 ### Generate measure families in memory
 
@@ -1067,6 +1104,11 @@ calculated columns and tables, partition coverage, calculation items and
 selection expressions, functions and role filters. `via: binding` is a
 resolved reference, including matching `USERELATIONSHIP` and `CROSSFILTER`
 by both endpoints. `endpoint` points into the relationship definition.
+For [deploy-time names](#declare-deploy-time-names), select a concrete
+name such as `[Net PM]` or `table:Stage A`. `externalMeasure` and
+`externalTable` have no definition to trace through. `via: external`
+identifies their callers. Each side counts `externalReferences` and reports
+unverified uses in `notAnalysed`. Even an unused external target returns 1.
 `wholeTable` includes table reads that may expose a column without naming
 it. `possibleFilter` marks candidates, not explicit references: an active
 relationship or role can affect reads along filter paths. Calculation

@@ -2,7 +2,8 @@
 //! joining their edges can invent a path that never existed in either version.
 
 use crate::{
-    Bindings, Iteration, Target, bind_model, bind_query, file_span, lookup, model_lookup::member,
+    Bindings, External, Iteration, Target, bind_model, bind_query, file_span, lookup,
+    model_lookup::member,
 };
 use dax_contract::impact::{
     Analysis, Dependent, Evidence, Gap, Object, Reference, SuggestedTest, TestReference,
@@ -74,6 +75,22 @@ pub fn select(model: &Model, selector: &str) -> Result<Object, String> {
     }
     for r in &model.relationships {
         consider(object("relationship", None, &r.name));
+    }
+    if matches.is_empty() {
+        if kind.is_none_or(|k| k == "table")
+            && reference.is_none()
+            && crate::external::matches(&model.external.tables, text)
+        {
+            matches.push(object("externalTable", None, text));
+        }
+        let spelling = crate::model_lookup::member_spelling(text);
+        let name = spelling.as_ref().map_or(text, |(_, name)| name);
+        if kind.is_none_or(|k| k == "measure")
+            && reference.as_ref().is_none_or(|(home, _)| home.is_none())
+            && crate::external::matches(&model.external.measures, name)
+        {
+            matches.push(object("externalMeasure", None, name));
+        }
     }
     match matches.len() {
         1 => Ok(matches.pop().unwrap()),
@@ -153,6 +170,7 @@ pub struct ReferenceIndex<'a> {
     model: &'a Model,
     uses: BTreeMap<Object, Vec<Site>>,
     gaps: Vec<Gap>,
+    external_references: usize,
     expression_gaps: Vec<std::ops::Range<usize>>,
     tests: BTreeMap<Object, SuggestedTest>,
 }
@@ -170,6 +188,7 @@ impl<'a> ReferenceIndex<'a> {
             model,
             uses: BTreeMap::new(),
             gaps: Vec::new(),
+            external_references: 0,
             expression_gaps: Vec::new(),
             tests: BTreeMap::new(),
         };
@@ -381,6 +400,18 @@ impl<'a> ReferenceIndex<'a> {
             self.gaps.push(body.gap(d.span, d.code.default_message()));
             return;
         }
+        self.external_references += bindings.external.len();
+        for r in &bindings.external {
+            let (kind, name) = match &r.target {
+                External::Table(name) => ("externalTable", name),
+                External::Measure(name) => ("externalMeasure", name),
+            };
+            self.uses
+                .entry(object(kind, None, &name.to_lowercase()))
+                .or_default()
+                .push(body.site(r.span, Evidence::External));
+            self.gaps.push(body.gap(r.span, &r.message(text)));
+        }
         for d in &bindings.diagnostics {
             self.gaps.push(body.gap(
                 TextSpan {
@@ -425,7 +456,11 @@ impl<'a> ReferenceIndex<'a> {
         for r in tree.references(text) {
             let at = tree.trimmed_span(r.node);
             let target = match bindings.target(r.node) {
-                Some(Target::QueryMeasure(_) | Target::QueryColumn(_)) => {
+                Some(
+                    Target::QueryMeasure(_)
+                    | Target::QueryColumn(_)
+                    | Target::External(External::Measure(_)),
+                ) => {
                     if let Some((q, _)) = tree.qualified_name(r.node)
                         && let Some(Target::Table(home)) = bindings.target(q)
                     {
@@ -572,10 +607,26 @@ impl<'a> ReferenceIndex<'a> {
         }
     }
 
+    // Changes supply one set of roots for both versions. A missing definition
+    // may still have callers under a deploy-time name on this side.
+    fn local_root(&self, root: &Object) -> Object {
+        let kind = match root.kind.as_str() {
+            "table" if crate::external::matches(&self.model.external.tables, &root.name) => "table",
+            "measure" if crate::external::matches(&self.model.external.measures, &root.name) => {
+                "measure"
+            }
+            "externalMeasure" => "measure",
+            "externalTable" => "table",
+            _ => return root.clone(),
+        };
+        select(self.model, &format!("{kind}:{}", root.name)).unwrap_or_else(|_| root.clone())
+    }
+
     /// Retain all occurrences, including alternate paths. Visit each target at
     /// most once, even with cycles or multiple changed roots.
     pub fn dependents(&self, roots: &[Object]) -> Analysis {
-        let mut found = self.trace(roots);
+        let roots: Vec<_> = roots.iter().map(|root| self.local_root(root)).collect();
+        let mut found = self.trace(&roots);
         let mut suggested_tests = Vec::new();
         if !self.tests.is_empty() {
             // A case can bind cleanly but reach a model body we couldn't read.
@@ -618,9 +669,10 @@ impl<'a> ReferenceIndex<'a> {
             .model
             .vpax
             .as_ref()
-            .map(|export| sizes(self.model, export, roots, &dependents));
+            .map(|export| sizes(self.model, export, &roots, &dependents));
         Analysis {
             dependents,
+            external_references: self.external_references,
             not_analysed: self.gaps.clone(),
             suggested_tests,
             sizes,
@@ -657,7 +709,12 @@ impl<'a> ReferenceIndex<'a> {
                     via,
                 });
             };
-            for site in self.uses.get(&target).into_iter().flatten() {
+            let key = if matches!(target.kind.as_str(), "externalTable" | "externalMeasure") {
+                &object(&target.kind, None, &target.name.to_lowercase())
+            } else {
+                &target
+            };
+            for site in self.uses.get(key).into_iter().flatten() {
                 record(site, site.via);
             }
             if target.kind == "column"

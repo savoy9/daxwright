@@ -425,7 +425,16 @@ impl Binder<'_> {
             }
         }
         let target = if let (Some((q, _)), Some(table)) = (qualified, table) {
-            let qualifier = self.table(table).unwrap_or(if open {
+            let qualifier = self.table(table);
+            if qualifier.is_none() && crate::external::matches(&self.model.external.tables, table) {
+                let target = self.external(id, External::Table(table.into()));
+                self.record(q, target.clone());
+                return self
+                    .column(table, name)
+                    .or_else(|| self.measure(name, Some(table)))
+                    .unwrap_or(target);
+            }
+            let qualifier = qualifier.unwrap_or(if open {
                 Target::Unresolved
             } else {
                 Target::Unknown
@@ -481,10 +490,17 @@ impl Binder<'_> {
         if let Some(target) = target {
             return self.diagnose(member, name, target, "unknown-member", None);
         }
+        let query_table = table.is_some_and(|t| self.definition(t, N::TableDefinition).is_some());
+        if !query_table
+            && !variation
+            && crate::external::matches(&self.model.external.measures, name)
+            && self.measure(name, None).is_none()
+        {
+            return self.external(id, External::Measure(name.into()));
+        }
         if open {
             return self.unresolved_member(member, name, open_function);
         }
-        let query_table = table.is_some_and(|t| self.definition(t, N::TableDefinition).is_some());
         for t in &self.model.tables {
             if !query_table && table.is_none_or(|q| same(q, &t.name)) {
                 if !variation {

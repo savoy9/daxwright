@@ -18,6 +18,96 @@ fn call(id: u32, name: &str, arguments: Value) -> Value {
 }
 
 #[test]
+fn deploy_time_names_are_partial_in_both_front_ends() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("definition");
+    fs::create_dir(&folder).unwrap();
+    let model = folder.to_str().unwrap();
+    fs::write(folder.join("T.tmdl"), "table T\n\tmeasure Amount = [Net PM] + [NET pm] + SUM('Stage A'[Cost])\n\tmeasure Total = [Amount]\n").unwrap();
+    fs::write(
+        dir.path().join("daxwright.external.json"),
+        r#"{"tables":["Stage *"],"measures":["* PM"]}"#,
+    )
+    .unwrap();
+    let replies = session_with(
+        &["--offline", model],
+        &[
+            call(1, "check", json!({})),
+            call(2, "check", json!({"strict":true})),
+            call(3, "check", json!({"lint":true})),
+            call(4, "impact", json!({"object":"[Net PM]","full":true})),
+            call(5, "impact", json!({"object":"table:Stage A","full":true})),
+        ],
+    );
+    let run = |args: &[&str], code| {
+        let output = Command::new(env!("CARGO_BIN_EXE_daxwright"))
+            .args(args)
+            .output()
+            .unwrap();
+        let body = serde_json::from_slice::<Value>(&output.stdout).unwrap();
+        assert_eq!(output.status.code(), Some(code), "{body}");
+        body
+    };
+    let check = run(&["check", model], 1);
+    assert_eq!(
+        check["coverage"],
+        json!({"checked":{"measures":1},"skipped":{},"partial":{"measures":1},"externalReferences":3})
+    );
+    assert_eq!(check["diagnostics"].as_array().unwrap().len(), 3);
+    for d in check["diagnostics"].as_array().unwrap() {
+        assert_eq!(d["code"], "external-reference");
+        assert_eq!(d["location"]["object"]["name"], "Amount");
+    }
+    assert!(
+        check["diagnostics"][2]["message"]
+            .as_str()
+            .unwrap()
+            .contains("'Stage A'[Cost]")
+    );
+    let strict = run(&["check", model, "--strict"], 2);
+    assert_eq!(strict["diagnostics"][0]["code"], "unknown-member");
+    let lint = run(&["lint", model], 1);
+    let measure = run(&["impact", model, "[Net PM]"], 1);
+    let table = run(&["impact", model, "table:Stage A"], 1);
+    for (reply, expected) in replies
+        .iter()
+        .zip([&check, &strict, &lint, &measure, &table])
+    {
+        assert_eq!(reply["result"]["structuredContent"], *expected, "{reply}");
+    }
+    for (result, kind, count) in [
+        (&measure, "externalMeasure", 2),
+        (&table, "externalTable", 1),
+    ] {
+        assert_eq!(result["selected"]["kind"], kind);
+        let now = &result["current"];
+        assert_eq!(now["externalReferences"], 3);
+        assert_eq!(now["notAnalysed"].as_array().unwrap().len(), 3);
+        let uses = now["dependents"].as_array().unwrap();
+        assert_eq!(uses.len(), 2);
+        assert_eq!(uses[0]["object"]["name"], "Amount");
+        assert_eq!(uses[0]["references"].as_array().unwrap().len(), count);
+        assert_eq!(uses[0]["references"][0]["via"], "external");
+        assert_eq!(uses[1]["direct"], false);
+    }
+    let refused = run(&["rename", model, "[Total]", "Other", "--write"], 2);
+    assert!(
+        refused["reason"]
+            .as_str()
+            .unwrap()
+            .contains("daxwright.external.json")
+    );
+    let refused = run(&["equiv", "--desktop", "1", "[Total]", "--edits", model], 2);
+    assert!(
+        refused["reason"]
+            .as_str()
+            .unwrap()
+            .contains("generated model"),
+        "{refused}"
+    );
+}
+
+#[test]
 fn impact_traces_queries_tests_and_both_model_versions_without_a_live_target() {
     let replies = session_with(
         &["--offline", "tests/impact/model", "--root", "tests/impact"],

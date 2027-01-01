@@ -118,6 +118,14 @@ pub(super) fn side(out: &mut String, label: &str, analysis: &Analysis, index: &R
         }
     }
     writeln!(out, "- Expressions not fully analysed: {expressions}").unwrap();
+    if analysis.external_references > 0 {
+        writeln!(
+            out,
+            "- Deploy-time references: {}",
+            analysis.external_references
+        )
+        .unwrap();
+    }
     let mut reasons: Vec<_> = reasons.into_iter().collect();
     reasons.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
     for (reason, count) in reasons.iter().take(LIMIT) {

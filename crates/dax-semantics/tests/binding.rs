@@ -45,6 +45,111 @@ fn clean(b: &Bindings, text: &str) {
 }
 
 #[test]
+fn external_names_are_fallbacks_not_definitions() {
+    let mut load = dax_semantics::external::compose(
+        load_tmdl([(
+            "T.tmdl",
+            "table T\n\tcolumn Key\n\tmeasure Real = 1\n\tmeasure Caller = [New PM]\n",
+        )]),
+        Some((
+            "external.json",
+            r#"{"tables":["St*_*","T"],"measures":["* PM","Real"]}"#,
+        )),
+        |load| load,
+    )
+    .unwrap();
+    let mut cache = dax_semantics::BindingCache::default();
+    assert_eq!(cache.bind(&load.model)[1].bindings.external.len(), 1);
+    let text =
+        "DEFINE MEASURE T[New PM] = [Real] EVALUATE { [New PM] + SUM(T[Key]) + COUNTROWS('ST_x') }";
+    let b = bind_query(&load.model, text);
+    clean(&b, text);
+    assert_eq!(b.external.len(), 1);
+    assert_eq!(b.external[0].span.text(text), "'ST_x'");
+    assert_eq!(b.measures().next().unwrap().name, "Real");
+    let bad = bind_expression(
+        &load.model,
+        "SUM(T[Missing]) + [New PMx] + COUNTROWS('xST_x')",
+    );
+    assert_eq!(bad.diagnostics.len(), 3);
+    assert!(bad.external.is_empty());
+    load.model.external = Default::default();
+    assert_eq!(
+        cache.bind(&load.model)[1].bindings.diagnostics[0].code,
+        "unknown-member"
+    );
+}
+
+#[test]
+fn external_measures_still_have_measure_syntax() {
+    use dax_semantics::{Input, check};
+    let load = dax_semantics::external::compose(
+        load_tmdl([("T.tmdl", "table T\n")]),
+        Some((
+            "external.json",
+            r#"{"measures":["Net PM"],"tables":["Stage"]}"#,
+        )),
+        |load| load,
+    )
+    .unwrap();
+    for (query, code) in [
+        ("EVALUATE [Net PM]", "evaluate-table"),
+        ("EVALUATE { SUM([Net PM]) }", "argument-type"),
+        ("EVALUATE { CALCULATE(1, [Net PM] > 0) }", "measure-filter"),
+        ("EVALUATE { SUM('Stage') }", "argument-type"),
+    ] {
+        let result = check(&load, Input::Query(query));
+        assert_eq!(result.outcome.exit_code(), 2, "{query}");
+        assert!(
+            result.diagnostics.iter().any(|d| d.code == code),
+            "{result:?}"
+        );
+        assert_eq!(result.coverage.unwrap().external_references, 1);
+    }
+    let result = check(&load, Input::Expression("SUM('Stage'[Cost]) + [Net PM]"));
+    assert_eq!(result.outcome.exit_code(), 1);
+}
+
+#[test]
+fn impact_uses_each_versions_definition_or_declaration() {
+    use dax_semantics::impact::{ReferenceIndex, changes, select};
+    let source =
+        "table T\n\tmeasure Direct = [Net PM] + COUNTROWS('Stage')\n\tmeasure Caller = [Direct]\n";
+    let declared = dax_semantics::external::compose(
+        load_tmdl([("T.tmdl", source)]),
+        Some((
+            "external.json",
+            r#"{"measures":["* PM"],"tables":["Stage"]}"#,
+        )),
+        |load| load,
+    )
+    .unwrap()
+    .model;
+    let generated = format!("{source}\tmeasure 'Net PM' = 1\ntable Stage\n");
+    let defined = load_tmdl([("T.tmdl", generated.as_str())]).model;
+    for (before, current) in [(&defined, &declared), (&declared, &defined)] {
+        let roots: Vec<_> = changes(before, current)
+            .unwrap()
+            .into_iter()
+            .map(|c| c.object)
+            .collect();
+        let index = ReferenceIndex::new(current);
+        let result = index.dependents(&roots);
+        assert_eq!(result.dependents.len(), 2, "{result:?}");
+        let direct = result.dependents.iter().find(|d| d.direct).unwrap();
+        assert_eq!(direct.references.len(), 2);
+        for name in ["[Net PM]", "table:Stage"] {
+            let other = select(before, name).unwrap();
+            let local = select(current, name).unwrap();
+            let result = index.dependents(&[other]);
+            assert_eq!(result.dependents.len(), 2, "{result:?}");
+            let direct = result.dependents.iter().find(|d| d.direct).unwrap();
+            assert_eq!(direct.references[0].target, local);
+        }
+    }
+}
+
+#[test]
 fn model_function_projections_keep_lineage_but_aliases_belong_to_the_call() {
     let load = load_tmdl([(
         "model.tmdl",

@@ -100,7 +100,7 @@ fn build(source: &Path) -> Result<Files, String> {
     if inputs.is_empty() {
         return Err(format!("No TMDL files in {}.", source.display()));
     }
-    let expanded = compose_model(source, &inputs)?;
+    let expanded = compose_model(source, &inputs, true)?;
     validate(&expanded)?;
     if !expanded.model.has_measure_families {
         return Err(format!(

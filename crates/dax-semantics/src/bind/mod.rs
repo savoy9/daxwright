@@ -26,6 +26,7 @@ pub struct MeasureId {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
     Table(String),
+    External(External),
     Calendar {
         table: String,
         name: String,
@@ -77,9 +78,46 @@ pub struct Bindings {
     /// Includes dax-core's syntax diagnostics, separate from binding diagnostics.
     pub syntax: ParseArena,
     pub diagnostics: Vec<Diagnostic>,
+    /// One entry per use, including DEFINE qualifiers but not inferred projections.
+    pub external: Vec<ExternalReference>,
     targets: HashMap<NodeId, Target>,
     /// Calls that may receive a visual scope, with the direct axis argument when known.
     pub(crate) visual_calls: HashMap<NodeId, Option<NodeId>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum External {
+    Table(String),
+    Measure(String),
+}
+
+pub struct ExternalReference {
+    pub target: External,
+    pub span: dax_core::TextSpan,
+}
+
+impl ExternalReference {
+    pub fn message(&self, text: &str) -> String {
+        format!(
+            "{} relies on a deploy-time name. Definition, columns and types not checked.",
+            self.span.text(text)
+        )
+    }
+
+    pub fn diagnostic(
+        &self,
+        text: &str,
+        span: dax_contract::SourceSpan,
+    ) -> dax_contract::Diagnostic {
+        dax_contract::Diagnostic {
+            code: "external-reference".into(),
+            severity: dax_contract::Severity::Info,
+            span,
+            location: None,
+            message: self.message(text),
+            fix: None,
+        }
+    }
 }
 
 impl Bindings {
@@ -192,13 +230,16 @@ fn bind_cached(
     let Binder {
         targets,
         mut diagnostics,
+        mut external,
         visual_calls,
         ..
     } = binder;
     diagnostics.sort_by_key(|d| d.span.start);
+    external.sort_by_key(|r| r.span.start);
     Bindings {
         syntax,
         diagnostics,
+        external,
         targets,
         visual_calls,
     }
@@ -227,6 +268,7 @@ fn bind_tree<'a>(
         roles: HashMap::new(),
         lookup_results: HashMap::new(),
         targets: HashMap::new(),
+        external: Vec::new(),
         diagnostics: Vec::new(),
     };
     binder.collect(kind, table);
@@ -286,6 +328,7 @@ struct Binder<'a> {
     roles: HashMap<NodeId, Kind>,
     lookup_results: HashMap<NodeId, NodeId>,
     targets: HashMap<NodeId, Target>,
+    external: Vec<ExternalReference>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -902,11 +945,22 @@ impl Binder<'_> {
     }
 
     fn resolve_table(&mut self, id: NodeId, name: &str) -> Target {
-        let target = self.table(name).unwrap_or(Target::Unknown);
-        let suggestion = (target == Target::Unknown)
-            .then(|| closest(name, self.table_names()))
-            .flatten();
-        self.diagnose(id, name, target, "unknown-table", suggestion)
+        if let Some(target) = self.table(name) {
+            return self.diagnose(id, name, target, "unknown-table", None);
+        }
+        if crate::external::matches(&self.model.external.tables, name) {
+            return self.external(id, External::Table(name.into()));
+        }
+        let suggestion = closest(name, self.table_names());
+        self.diagnose(id, name, Target::Unknown, "unknown-table", suggestion)
+    }
+
+    fn external(&mut self, id: NodeId, target: External) -> Target {
+        self.external.push(ExternalReference {
+            target: target.clone(),
+            span: self.tree.trimmed_span(id),
+        });
+        Target::External(target)
     }
 
     fn table_names(&self) -> Vec<&str> {
@@ -1001,6 +1055,9 @@ impl Binder<'_> {
                     }))
                 {
                     return self.diagnose(id, name, target, "unknown-table", None);
+                }
+                if crate::external::matches(&self.model.external.tables, name) {
+                    return self.external(id, External::Table(name.into()));
                 }
                 if self.kind(id) == N::IdentifierName
                     && matches!(role, Some(Kind::ScalarOrKeyword | Kind::Unknown))

@@ -43,6 +43,70 @@ fn lint_uses_public_vpax_counts_without_replacing_the_tmdl_definition() {
 }
 
 #[test]
+fn external_declarations_do_not_hide_errors_or_override_real_objects() {
+    use std::fs;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let folder = root.to_str().unwrap();
+    let file = root.join("daxwright.external.json");
+    fs::write(
+        root.join("T.tmdl"),
+        "table T\n\tmeasure Revenue = 1\n\tmeasure Caller = [Revenue]\n",
+    )
+    .unwrap();
+    fs::write(&file, r#"{"tables":["t"],"measures":["revenue","* PM"]}"#).unwrap();
+    let result = command("check", &[folder]);
+    assert_eq!(result.outcome.exit_code(), 0);
+    assert_eq!(result.diagnostics.len(), 2);
+    assert!(
+        result
+            .diagnostics
+            .iter()
+            .all(|d| d.code == "stale-external" && d.severity == Severity::Warning)
+    );
+    let bad = command(
+        "check",
+        &[
+            folder,
+            "--expression",
+            "[Tax PM] + [Tax MP] + SUM(T[Missing])",
+        ],
+    );
+    assert_eq!(bad.outcome.exit_code(), 2);
+    assert_eq!(bad.coverage.unwrap().external_references, 1);
+    assert_eq!(
+        bad.diagnostics
+            .iter()
+            .filter(|d| d.code == "unknown-member")
+            .count(),
+        2
+    );
+    for name in ["a.dax", "b.dax"] {
+        fs::write(root.join(name), "EVALUATE { [Tax PM] }").unwrap();
+    }
+    let batch = command("check", &[folder, "--file", folder]);
+    assert_eq!(batch.outcome.exit_code(), 1);
+    let counts = batch.coverage.unwrap();
+    assert_eq!(counts.partial["queries"], 2);
+    assert_eq!(counts.external_references, 2);
+    assert_eq!(batch.diagnostics.len(), 4);
+    for invalid in [
+        r#"{"measures":["*"]}"#,
+        r#"{"tables":["* * *"]}"#,
+        r#"{"measurs":["Tax"]}"#,
+        "[]",
+        "{",
+    ] {
+        fs::write(&file, invalid).unwrap();
+        assert_eq!(command("check", &[folder]).outcome.exit_code(), 2);
+        assert_eq!(
+            command("check", &[folder, "--strict"]).outcome.exit_code(),
+            0
+        );
+    }
+}
+
+#[test]
 fn single_file_models_use_expression_offsets_and_remain_read_only() {
     use std::{fs, io::Write};
     use zip::{ZipWriter, write::SimpleFileOptions};
