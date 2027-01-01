@@ -416,10 +416,26 @@ impl Binder<'_> {
                 self.record(q, target);
             }
         }
+        // A model function can be called from a visual whose shape isn't in this tree.
+        let visual = kind == SourceKind::UdfBody || !self.visuals.is_empty();
         for (i, node) in tree.nodes.iter().enumerate() {
             let id = NodeId::new(i as u32).unwrap();
             match node.kind {
-                N::CallExpression => self.call_scopes(id),
+                N::CallExpression => self.call_scopes(id, visual),
+                N::Parameter if kind == SourceKind::UdfBody => {
+                    if let Some(default) = tree.declaration(id).and_then(|d| d.initializer)
+                        && self.kind(default) == N::IdentifierName
+                        && tree.descendant_nodes(id, false).any(|n| {
+                            self.kind(n) == N::TypeHint
+                                && same(tree.trimmed_span(n).text(self.text), "ANYREF")
+                        })
+                    {
+                        let name = self.value(default);
+                        if visual_axis(&name) || visual_reset(&name) {
+                            self.roles.insert(default, Kind::Keyword);
+                        }
+                    }
+                }
                 N::EvaluateStatement => {
                     if let Some(expr) = tree.expression(id) {
                         for clause in
@@ -487,7 +503,7 @@ impl Binder<'_> {
         args
     }
 
-    fn call_scopes(&mut self, call: NodeId) {
+    fn call_scopes(&mut self, call: NodeId, visual: bool) {
         let Some(callee) = self.tree.callee(call) else {
             return;
         };
@@ -517,7 +533,7 @@ impl Binder<'_> {
             if args.len() == 1 && f.is_some_and(|f| matches!(f.name, "MIN" | "MAX")) {
                 role = Kind::Column;
             }
-            let visual_word = !self.visuals.is_empty()
+            let visual_word = visual
                 && self.kind(arg) == N::IdentifierName
                 && f.is_some_and(|f| visual_keyword(f, index, &self.value(arg)));
             if visual_word {
@@ -796,6 +812,14 @@ impl Binder<'_> {
     }
 }
 
+fn visual_axis(name: &str) -> bool {
+    same(name, "ROWS") || same(name, "COLUMNS")
+}
+
+fn visual_reset(name: &str) -> bool {
+    same(name, "HIGHESTPARENT") || same(name, "LOWESTPARENT") || same(name, "NONE")
+}
+
 // Visual calls can omit optional slots without writing empty arguments.
 fn visual_keyword(f: &Function, index: usize, name: &str) -> bool {
     let Some(rest) = f.arguments.get(index..) else {
@@ -811,11 +835,9 @@ fn visual_keyword(f: &Function, index: usize, name: &str) -> bool {
     for a in rest {
         let matches = match a.name {
             "Ties" => same(name, "DENSE") || same(name, "SKIP"),
-            "Axis" | "Relation" => same(name, "ROWS") || same(name, "COLUMNS"),
+            "Axis" | "Relation" => visual_axis(name),
             "Blanks" => same(name, "DEFAULT") || same(name, "FIRST") || same(name, "LAST"),
-            "Reset" => {
-                same(name, "HIGHESTPARENT") || same(name, "LOWESTPARENT") || same(name, "NONE")
-            }
+            "Reset" => visual_reset(name),
             _ => false,
         };
         if matches || !a.skippable {
