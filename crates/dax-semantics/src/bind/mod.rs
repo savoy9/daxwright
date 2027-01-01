@@ -12,7 +12,7 @@ mod shape;
 mod visual;
 use diagnostic::closest;
 use shape::{FunctionShapes, SHAPE_BUDGET, Shape};
-pub(crate) use visual::{VisualUse, eager_parameter};
+pub(crate) use visual::{Passing, VisualUse, passing};
 
 pub use dax_core::{NodeId, ParseArena, SourceKind};
 pub use dax_model::Severity;
@@ -485,10 +485,7 @@ impl Binder<'_> {
                 N::Parameter if matches!(kind, SourceKind::UdfBody | SourceKind::Query) => {
                     if let Some(default) = tree.declaration(id).and_then(|d| d.initializer)
                         && self.kind(default) == N::IdentifierName
-                        && tree.descendant_nodes(id, false).any(|n| {
-                            self.kind(n) == N::TypeHint
-                                && same(tree.trimmed_span(n).text(self.text), "ANYREF")
-                        })
+                        && passing(tree, id, self.text) == Passing::Reference
                     {
                         let name = self.value(default);
                         if visual_axis(&name) || visual_reset(&name) {
@@ -576,25 +573,12 @@ impl Binder<'_> {
         id
     }
 
-    // WINDOW accepts omitted FromType and ToType both with and without an
-    // empty slot. The relation and every clause after it move together.
     fn call_arguments(&self, call: NodeId, f: Option<&Function>) -> Vec<Option<NodeId>> {
-        let mut args: Vec<_> = self.tree.argument_slots(call).collect();
         if f.is_some_and(|f| f.name == "WINDOW") {
-            for i in [1, 3] {
-                let Some(&Some(id)) = args.get(i) else {
-                    continue;
-                };
-                if self.kind(id) == N::IdentifierName {
-                    let word = self.value(id);
-                    if same(&word, "REL") || same(&word, "ABS") {
-                        continue;
-                    }
-                }
-                args.insert(i, None);
-            }
+            window_arguments(self.tree, call, self.text)
+        } else {
+            self.tree.argument_slots(call).collect()
         }
-        args
     }
 
     fn projected(&self, column: NodeId) -> bool {
@@ -996,6 +980,25 @@ impl Binder<'_> {
             R::Column | R::Measure => self.member(r),
         }
     }
+}
+
+// WINDOW accepts omitted FromType and ToType with or without an empty
+// slot. The relation and every clause after it move together.
+pub(crate) fn window_arguments(tree: &ParseArena, call: NodeId, text: &str) -> Vec<Option<NodeId>> {
+    let mut args: Vec<_> = tree.argument_slots(call).collect();
+    for i in [1, 3] {
+        let Some(&Some(id)) = args.get(i) else {
+            continue;
+        };
+        if tree.nodes[id.index()].kind == N::IdentifierName {
+            let word = node_value(tree, text, id);
+            if same(&word, "REL") || same(&word, "ABS") {
+                continue;
+            }
+        }
+        args.insert(i, None);
+    }
+    args
 }
 
 pub(crate) fn visual_axis(name: &str) -> bool {

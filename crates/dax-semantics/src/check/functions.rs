@@ -1,3 +1,4 @@
+use super::relations::Requirement;
 use crate::bind::VisualUse;
 use crate::{Bindings, NodeId, ParseArena, SourceKind, Target, bind};
 use dax_contract::{Diagnostic, Severity, SourceSpan};
@@ -14,6 +15,17 @@ pub(super) struct Signatures {
 }
 
 impl Signatures {
+    pub(super) fn relations(
+        &mut self,
+        model: &Model,
+        b: &Bindings,
+        call: NodeId,
+        text: &str,
+    ) -> &[Requirement] {
+        self.signature(model, b, call, text, 0)
+            .map_or(&[], |s| &s.relations)
+    }
+
     // A placeholder breaks cycles. Only retry a truncated summary when a
     // shorter path leaves more budget, not on every branch of a shared graph.
     fn signature(
@@ -140,6 +152,7 @@ struct Signature {
     min: usize,
     visual: bool,
     axes: Vec<AxisSlot>,
+    relations: Vec<Requirement>,
     truncated_at: Option<usize>,
 }
 
@@ -149,7 +162,7 @@ enum AxisSlot {
     AxisDefault,
 }
 
-fn unwrapped(tree: &ParseArena, mut arg: NodeId) -> NodeId {
+pub(super) fn unwrapped(tree: &ParseArena, mut arg: NodeId) -> NodeId {
     while tree.nodes[arg.index()].kind == N::ParenthesizedExpression {
         let Some(inner) = tree.expression(arg) else {
             break;
@@ -186,33 +199,28 @@ impl Signatures {
             .declarations(list)
             .map(|p| tree.declaration(p).unwrap().initializer.is_none())
             .collect();
-        let references = tree
+        let modes: Vec<_> = tree
             .declarations(list)
-            .map(|p| {
-                tree.descendant_nodes(p, false)
-                    .find(|id| tree.nodes[id.index()].kind == N::TypeHint)
-                    .is_some_and(|id| {
-                        tree.trimmed_span(id)
-                            .text(text)
-                            .to_ascii_uppercase()
-                            .ends_with("REF")
-                    })
-            })
+            .map(|p| bind::passing(tree, p, text))
             .collect();
         // Defaults may precede required slots: (a = 1, b) accepts (,2), not (2).
         let min = required.iter().rposition(|&r| r).map_or(0, |i| i + 1);
         let mut signature = Signature {
             name,
             required,
-            references,
+            references: modes
+                .iter()
+                .map(|&mode| mode == bind::Passing::Reference)
+                .collect(),
             min,
             visual: false,
+            relations: Vec::new(),
             truncated_at: None,
             // A VAL consumes its argument even if the body never reads it.
-            axes: tree
-                .declarations(list)
-                .map(|p| {
-                    if bind::eager_parameter(tree, p, text) {
+            axes: modes
+                .into_iter()
+                .map(|mode| {
+                    if mode == bind::Passing::Value {
                         AxisSlot::Argument
                     } else {
                         AxisSlot::Unused
@@ -225,6 +233,7 @@ impl Signatures {
             .iter()
             .filter_map(|c| c.node())
             .nth(1)?;
+        signature.relations = Requirement::returned(b, body, list, text);
         let defaults = tree
             .declarations(list)
             .enumerate()

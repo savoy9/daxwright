@@ -68,11 +68,13 @@ or sort on the result can refer to it. Binding is not a check of when a
 generated column can be evaluated. Axis names are available in visual
 calculations and function bodies, not throughout a query that happens to
 define a visual table. The engine accepts both axes even in a one-axis
-shape. The checker follows `DEFINE VAR` references and explicit `VAL`
-arguments from active expressions, including unused query measures. It
-propagates visual requirements through function calls, including axis
-defaults the caller didn't override. It skips deferred arguments, stops
-at cycles and limits nested signature inference to 32 functions.
+shape. The checker follows `DEFINE VAR` references and value arguments
+from active expressions, including unused query measures. Omitted modes
+act like `VAL` except on reference types. A read of an `EXPR` parameter
+activates its argument or, if omitted, its default. Query functions can
+forward reads to other query functions; across model trees the binder
+recognizes direct reads but can miss further forwarding. Signature
+inference stops at cycles and at 32 nested functions.
 
 In `'Table'[Column].[Name]`, only `'Table'[Column]` is a reference. It
 must bind to a column. `daxwright-model` does not retain column variations, so
@@ -175,6 +177,19 @@ The checker also reports these semantic errors:
   when no skippable parameter can shift the argument. It does not predict
   scalar conversions.
 - `evaluate-table` catches a measure returned directly by `EVALUATE`.
+- `invalid-relation` checks directly projected results, including `ROW`,
+  `ADDCOLUMNS` inputs and added columns, `COUNTROWS` and relations used
+  by a model or query function (constants, arguments and omitted defaults).
+  On Power BI, `ROWNUMBER` and `RANK` rejected constructors,
+  `ROW`, `DATATABLE` and `GENERATESERIES` for having only generated
+  columns (0xc13a0236). A `VAR` preserves that property; a `DEFINE TABLE`
+  does not. `WINDOW`, `INDEX` and `OFFSET` rejected constructors, `ROW`
+  and `DATATABLE` even as query tables because rows might repeat
+  (0xc13a0221). `INDEX` and absolute `WINDOW` accepted `DISTINCT({1,2})`
+  and `GENERATESERIES(1,2)` where `OFFSET` did not. The checker skips
+  `MATCHBY`, `PARTITIONBY`, conditional results and unknown inputs.
+  An unused `VAL` argument can hide a rank error even though it cannot
+  hide a visual requirement.
 - `measure-filter` catches a measure used directly in a Boolean filter of
   `CALCULATE` or `CALCULATETABLE`, including inside `KEEPFILTERS`. A measure
   in the row predicate of `FILTER` is valid.

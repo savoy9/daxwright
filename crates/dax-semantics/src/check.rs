@@ -11,6 +11,7 @@ use dax_model::{Load, Model};
 use std::collections::{HashMap, HashSet};
 
 mod functions;
+mod relations;
 
 pub(crate) fn parser_limit(d: &dax_core::Diagnostic) -> bool {
     matches!(
@@ -382,10 +383,19 @@ impl Report {
         // A reference argument, possible iterator or filter is not such a use.
         let mut skip_rows = HashSet::new();
         let mut skip_edges = HashSet::new();
+        if kind == SourceKind::Expression
+            && body.is_none()
+            && let Some(expr) = tree.root().and_then(|r| tree.children(r).first()?.node())
+        {
+            self.check_relations(model, b, text, expr, &span);
+        }
         for (i, node) in tree.nodes.iter().enumerate() {
             if node.kind == N::EvaluateStatement {
                 let statement = NodeId::new(i as u32).unwrap();
                 let mut expr = tree.expression(statement);
+                if let Some(id) = expr {
+                    self.check_relations(model, b, text, id, &span);
+                }
                 while let Some(id) = expr {
                     if is_measure(b.target(id)) {
                         self.error(
