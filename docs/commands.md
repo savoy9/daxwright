@@ -978,8 +978,8 @@ instead of DAX. Lookup does not return M or SQL partition expressions.
 
 ## Trace change impact
 
-Use the CLI or [MCP `impact`](#register-the-mcp-server). Use the CLI for
-Markdown summaries, `--reports`, `--stats` and `--max-growth-bytes`.
+Use the CLI or [MCP `impact`](#register-the-mcp-server). Markdown summaries
+and the CI growth gate (`--max-growth-bytes`) are CLI only.
 No sign-in, model connection or app configuration is needed.
 
 ```powershell
@@ -1030,9 +1030,13 @@ including `DEFINE` and all result sets, without supplying values for
 report folder or its `definition` folder. Only supplied files are searched,
 not PBIR-Legacy or the service. `reports` lists files read, field references
 by page and visual, and `notAnalysed` gaps (exit 1). Measures, columns and
-hierarchy levels match either model version, including removals. `target`
-names the field used; `affectedBy` identifies an indirect match through a
-level's source column, a table (including a field parameter) or a calculation item.
+hierarchy levels match either model version, including removals. Generated
+KPI Goal, Status and Trend fields resolve to the owning measure when the
+corresponding expression exists. `target` names the matched object;
+`affectedBy` identifies an indirect match through a level's source column,
+a column's sort key (even if hidden), a table (including a field parameter)
+or a calculation item. A page named in `pages.json` (`pageOrder` or
+`activePageName`) without a matching `page.json` name is a gap.
 Relationship and role matches indicate possible filter effects, not direct references.
 Report-level DAX measures are bound against the model. A matching name
 doesn't prove the report connects to this model. No reports are edited.
@@ -1997,12 +2001,17 @@ the names. Calls use your sign-in, not the app's. No auto-selection, environment
 substitution or fallback. Without list access, supply the XMLA target directly.
 
 For `impact`, supply exactly one of `object`, `git` (local revision) or
-`against` (older model under the root). Add `queries` folders and `suites`
-JSON paths under the root.
+`against` (older model under the root). Add `queries` folders, `suites`
+JSON paths, `reports` (an array of PBIR report or `definition` folders)
+and `stats` (one `.vpax` path for a TMDL or BIM model). All paths are
+relative to the root. For example:
+`{"object":"Dispatch[Units]","reports":["Sales.Report"],"stats":"current.vpax"}`.
 For `against`, optionally pair `againstQueries` folders in the same order.
 Read `scope`, `status`, `notAnalysed` and `truncated` before ruling out impact.
-The default 8 KiB reply prioritizes direct callers, tests and gaps. `totals`
-maps shortened lists (e.g. `/current/dependents`) to their original counts.
+The default 8 KiB reply prioritizes direct callers, tests and gaps over
+sizes and report matches. Check `reports[].notAnalysed` too. `totals`
+maps shortened or omitted lists (e.g. `/reports/0/references`,
+`/current/sizes/objects` or `/reports`) to their original counts.
 Retry with `full:true` (64 KiB) or use the CLI.
 
 Example team guidance for `AGENTS.md` or a skill:
@@ -2026,7 +2035,7 @@ The server doesn't accept tokens. For example, pass these arguments to `run`:
 |---|---|---|
 | `check` | `{}`, `{"expression":"[Billed]","strict":true}` or `{"target":{"desktop":12345},"query":"EVALUATE { [Billed] }"}` | Omit `target` for TMDL; add `lint: true` for [lint instead](#lint-dax). A target reads live metadata instead, never executes the supplied DAX. Omit expression and query for the whole model. |
 | `lookup` | `{"kind":"measure","table":"Dispatch","name":"units"}` | [Matching definitions](#find-definitions) with DAX and source spans where available. Page with `offset`. |
-| `impact` | `{"object":"[Billed]","queries":["src/queries"],"suites":["cases.json"]}` or `{"git":"HEAD"}` | [Offline callers, suggested tests and changed query headers](#trace-change-impact). |
+| `impact` | `{"object":"[Billed]","queries":["src/queries"],"suites":["cases.json"]}` or `{"git":"HEAD"}` | [Offline callers, tests, query headers, PBIR references and VPAX sizes](#trace-change-impact). |
 | `run` | `{"target":{"desktop":12345},"expression":"[Billed]"}` | Get typed rows. For debugging, run the original `query` and note the exact output labels. |
 | `test` | `{"target":{"desktop":12345},"suite":"cases.json"}` or `{"target":{"duckdb":"data.json"},"suite":"cases.json"}` | [Run saved or inline assertions](#run-expected-results-over-mcp) on a live model or synthetic fixtures. |
 | `equiv` | `{"target":{"desktop":12345},"left":"[Billed]","edits":true}` | Compare with local edits or supply `right` instead. Inspect `engine.comparison`. |

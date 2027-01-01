@@ -266,7 +266,7 @@ See [coverage and known gaps](../crates/dax-semantics/#checking).
 - Column used without a row context
 - Circular measure dependencies
 - Offline [language server](commands.md#use-the-language-server-in-an-editor) for model and app projects
-- MCP server with `check`, model lookup and `impact`. The [impact index](commands.md#trace-change-impact) compares model properties, traces callers, suggests test cases and compares query output names. The CLI also searches PBIR report folders, shows VPAX sizes and checks storage growth limits in CI.
+- MCP server with `check`, model lookup and `impact`. The [impact index](commands.md#trace-change-impact) compares model properties, traces callers, suggests test cases, compares query output names, searches PBIR report folders and shows VPAX sizes. The CLI also checks storage growth limits in CI.
 
 **Move on when:** on a set of valid and deliberately broken expressions, `check` agrees with the engine. False errors block the release. Missed errors are recorded as known gaps.
 
@@ -378,8 +378,6 @@ General workspace and model discovery (`find`), live storage statistics (`stats`
 and TMDL export from a live model (`export`) are possible future commands.
 Full model-level semantic diff remains open.
 Comparing agent performance with and without the language server remains open.
-Which CLI size, growth and report options to expose over
-[MCP `impact`](https://github.com/savoy9/daxwright/issues/169) is still open.
 
 ### Not planned
 

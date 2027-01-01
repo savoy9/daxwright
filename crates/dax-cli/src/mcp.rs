@@ -57,11 +57,8 @@ fn bounded(mut reply: McpResult, full: bool) -> (McpResult, String) {
     if !full {
         reply = compact::project(reply);
     }
-    let limit = if !full && matches!(reply, McpResult::Impact(_)) {
-        8192
-    } else {
-        MAX_RESULT
-    };
+    let impact = in_worker() || matches!(reply, McpResult::Impact(_));
+    let limit = if !full && impact { 8192 } else { MAX_RESULT };
     let mut buffer = vec![0; limit];
     let text = loop {
         let mut out = buffer.as_mut_slice();
@@ -84,12 +81,6 @@ fn bounded(mut reply: McpResult, full: bool) -> (McpResult, String) {
                 if impact::reduce(report) {
                     continue;
                 }
-                let mut result = refused(
-                    "Impact evidence exceeds the MCP limit. Use full:true or the CLI.".into(),
-                );
-                result.truncated = true;
-                reply = McpResult::Full(Box::new(result));
-                continue;
             }
             McpResult::Full(result) => {
                 result.truncated = true;
@@ -142,7 +133,13 @@ fn bounded(mut reply: McpResult, full: bool) -> (McpResult, String) {
                 }
             }
         }
-        let mut result = refused("Result exceeds the 64 KiB MCP limit. Narrow the query, filters or node, lower row limits, or use the CLI.".into());
+        let mut result = refused(if impact && !full {
+            "Impact evidence exceeds the MCP limit. Use full:true or the CLI.".into()
+        } else if impact {
+            "Impact evidence exceeds the 64 KiB MCP limit. Use the CLI.".into()
+        } else {
+            "Result exceeds the 64 KiB MCP limit. Narrow the query, filters or node, lower row limits, or use the CLI.".into()
+        });
         result.truncated = true;
         if let Outcome::Refused { engine, .. } = &mut result.outcome {
             *engine = usage.clone().map(|(budget, used, fingerprints)| Usage {

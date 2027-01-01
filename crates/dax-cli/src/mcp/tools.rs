@@ -154,7 +154,7 @@ struct Profile {
     without: Option<String>,
     #[serde(default)]
     rank: bool,
-    /// {left,right} in EVALUATE ROW("value",[__equiv]); omit right for edits
+    /// {left,right} in EVALUATE ROW("v",[__equiv]); omit right for edits
     #[schemars(with = "Option<Object>")]
     equiv: Option<ProfilePair>,
     #[serde(default)]
@@ -442,7 +442,7 @@ struct Comparison {
     columns: Vec<String>,
     #[serde(default)]
     filters: Vec<String>,
-    /// Template: EVALUATE ROW("value",[__equiv])
+    /// EVALUATE ROW("v",[__equiv])
     query: Option<String>,
     max_queries: Option<NonZeroU32>,
 }
@@ -567,10 +567,10 @@ fn schema<T: JsonSchema>() -> Value {
             }
             "target" => {
                 field.insert("type".into(), json!("object"));
-                let live = r#"{desktop:1}|{workspace:"powerbi://...",model:"M"}|{rayfin:"name"}"#;
+                let live = r#"{desktop:1}|{workspace:"powerbi://...",model:"M"}|{rayfin:"R"}"#;
                 if test {
                     json!(format!(
-                        r#"{live} or {{duckdb:"data.json"}} or {{duckdb:{{tables:[]}},semantics:"import"}}"#
+                        r#"{live}|{{duckdb:"data.json"}}|{{duckdb:{{tables:[]}},semantics:"import"}}"#
                     ))
                 } else {
                     json!(live)
@@ -661,7 +661,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
     );
     let impact = tool(
         "impact",
-        "Offline dependents: object or diff via against (model) or git. queries: folders; againstQueries: paired older folders; suites: JSON files. Check scope, notAnalysed and truncated.",
+        "Offline dependents: object, against (model) or git. queries: folders; againstQueries: paired older folders; suites: JSON; reports: PBIR folders; stats: .vpax. Check scope, notAnalysed, truncated.",
         schema::<super::impact::Impact>(),
         false,
     );
@@ -681,7 +681,7 @@ pub(super) fn list(mode: super::Mode) -> Value {
         tool("run","Run DAX. Check truncated; reuse typed rows.",schema::<Call<Check>>(),true),
         tool("test",r#"Suite .json or {cases:[{id:"a",kind:"dev model",input:{queryFile:"q.dax"},parameters:{p:{kind:"blank"}},expect:{value:{kind:"blank"}}}]}. Warm tests need trace permission. For "fixture" use duckdb, TMDL, optional import/directlake. Installs via npm/Git."#,schema::<Call<Test>>(),true),
         tool("equiv","Scalars or queries:true for queries/files (columns=keys, parameterSets x filters).",schema::<Call<Comparison,Equiv>>(),true),
-        tool("probe","node:\"list\" for steps, or an engine.nodes path for a value.",schema::<Call<Visual,Probe>>(),true),
+        tool("probe","node:\"list\" for steps or engine.nodes path for value.",schema::<Call<Visual,Probe>>(),true),
         tool("explain","Trace a cell or engine.nodes path.",schema::<Call<Visual,Explain>>(),true),
         tool("diverge","Trace first difference. Omit columns/filters with cell or query.",schema::<Call<Comparison,Diverge>>(),true),
         tool("why_blank","Trace blank cell or engine.nodes path.",schema::<Call<Visual,Explain>>(),true),
